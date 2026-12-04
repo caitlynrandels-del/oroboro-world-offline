@@ -214,12 +214,49 @@ body.meshonly #driftHud{opacity:.95}
   #driftHudMeta{font-size:10px}
 }
 </style>
+<style id="endlessCss">
+/* Endless build pill, mic, toggles + boxes panels */
+#endlessHud{position:fixed;z-index:8;top:calc(var(--sat) + 52px);left:calc(8px + var(--sal));display:flex;align-items:center;gap:8px;min-height:44px;max-width:calc(100vw - 16px - var(--sal) - var(--sar));padding:4px 10px 4px 8px;border-radius:22px;border:1px solid var(--line);background:rgba(13,5,24,.86);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2);font-family:var(--mono);font-size:11px;color:var(--dim);user-select:none;-webkit-user-select:none;box-shadow:0 0 18px rgba(123,44,191,.25)}
+#endlessHud.on{border-color:rgba(255,0,110,.55);box-shadow:0 0 16px rgba(255,0,110,.25)}
+#endlessHud .lab{color:var(--mag);letter-spacing:.14em;text-transform:uppercase;font-size:10px;line-height:1}
+#endlessHud{font-size:10.5px}
+#endlessRead{font-variant-numeric:tabular-nums;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--amber)}
+body.archopen #driftHud,body.archopen #endlessHud,body.archopen #mic,body.archopen #spInterim,body.archopen #spNote{visibility:hidden}
+.mic{position:fixed;z-index:12;right:calc(12px + var(--sar));bottom:calc(var(--sab) + 92px);width:56px;height:56px;min-width:44px;min-height:44px;border-radius:50%;border:1.5px solid rgba(0,212,255,.5);background:rgba(13,5,24,.9);color:var(--cyan);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent;box-shadow:0 0 16px rgba(0,212,255,.22)}
+.mic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mic:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.mic.on{background:linear-gradient(135deg,var(--violet),var(--cyan));color:#fff;border-color:var(--cyan)}
+.mic.armed{border-style:dashed;border-color:var(--amber);color:var(--amber)}
+.mic.na{opacity:.4;cursor:not-allowed;box-shadow:none}
+.mic::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid rgba(0,212,255,.6);opacity:0;pointer-events:none}
+.mic.on::after{animation:micring 2.6s ease-out infinite}
+.mic.hear::after{animation:micring .9s ease-out infinite;border-color:rgba(255,0,110,.85)}
+@keyframes micring{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.55);opacity:0}}
+@media (prefers-reduced-motion:reduce){.mic.on::after,.mic.hear::after{animation:none;opacity:.55}}
+#spInterim,#spNote{position:fixed;z-index:12;right:calc(76px + var(--sar));bottom:calc(var(--sab) + 100px);max-width:min(70vw,360px);padding:6px 10px;border-radius:12px;border:1px solid var(--line);background:rgba(13,5,24,.9);font-family:var(--mono);font-size:12px;line-height:1.35;color:var(--ink);display:none;pointer-events:none}
+#spInterim.show{display:block;border-color:rgba(255,0,110,.5);color:#ffd1e6}
+#spNote{bottom:calc(var(--sab) + 150px);color:var(--dim)}
+#spNote.show{display:block}
+#spInterim.show~#spNote{display:none}
+#resumeNote{position:fixed;z-index:12;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 10px);max-width:92vw;padding:6px 12px;border-radius:14px;border:1px solid var(--line);background:rgba(13,5,24,.9);font-family:var(--mono);font-size:11px;color:var(--cyan);opacity:0;pointer-events:none;transition:opacity .5s;text-align:center}
+#resumeNote.show{opacity:1}
+#srcNote{display:block;margin:6px 0 0;font-family:var(--mono);font-size:11px;color:var(--teal)}
+.tgrow{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line)}
+.tgrow .drift-sw{margin-top:-6px}
+.tgcopy{flex:1;min-width:0}
+.tgn{color:var(--ink);font-size:13px}.tgd{font-size:11px;color:var(--dim);line-height:1.35}.tgr{font-size:11px;color:var(--amber);font-variant-numeric:tabular-nums;min-height:1em}
+.bxrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)}
+.bxn{flex:1 1 150px;font-size:12px}.bxm{flex:2 1 170px;font-size:11px}
+#resumeTag{background:none;border:0;color:var(--cyan);font-size:14px;min-width:44px;min-height:44px;cursor:pointer;position:fixed;z-index:12;left:calc(2px + var(--sal));bottom:calc(var(--sab) + 2px);opacity:.55}
+#resumeTag[hidden]{display:none}
+#resetWorld{opacity:.7}
+</style>
 </head>
 <body><canvas id="world" aria-label="Oroboro world — 3D space of every repo file"></canvas>
 <canvas id="mesh" aria-label="Particle mesh visualizer"></canvas>
 
 <div id="top">
-  <span class="brand">Oroboro · Twin</span>
+  <span class="brand">Oroboro · World</span>
   <span class="spec" title="Local rule/template engine plus optional Gemini. Not Caitlyn. Speculative modeling only.">SPECULATIVE DEMO</span>
   
 </div>
@@ -231,6 +268,16 @@ body.meshonly #driftHud{opacity:.95}
   </button>
   <span id="driftHudMeta">Δ — · on</span>
 </div>
+<div id="endlessHud" role="group" aria-label="Endless build">
+  <span class="lab">Endless</span>
+  <button type="button" class="drift-sw" id="endlessSwHud" role="switch" aria-checked="true" aria-label="Endless build" title="Endless build — nodes, links and agents keep growing; the weakest are merged"><i aria-hidden="true"></i></button>
+  <span id="endlessRead">—</span>
+</div>
+<button type="button" id="mic" class="mic" role="switch" aria-checked="false" aria-label="Voice off — tap to turn on" title="Voice: the Dictator feeds the Transcriber"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+<div id="spInterim" aria-live="polite"></div>
+<div id="spNote" role="status"></div>
+<div id="resumeNote" role="status"></div>
+<button type="button" id="resumeTag" hidden aria-label="Resumed from saved state">↻</button>
 
 
 <div id="wins">
@@ -321,23 +368,35 @@ body.meshonly #driftHud{opacity:.95}
       <input type="search" id="ghQ" placeholder="Filter repos…" style="margin-top:6px">
       <div id="ghList" style="margin-top:6px"></div>
     </div></details>
+      <details data-sec="toggles"><summary>Toggles · <span id="tgSum" style="margin-left:6px;color:var(--cyan)"></span></summary><div>
+      <p class="muted">Every feature is a switch like Smart Drift: smart when on, plain when off. State is kept in its own box.</p>
+      <div id="tgList"></div>
+      <span id="srcNote">Sources: caitlynrandels-del only</span>
+      </div></details>
+      <details data-sec="boxes"><summary>Boxes · saved state</summary><div>
+      <p class="muted">State is kept in named boxes, each saved, pruned and reset on its own. <span id="bxNote"></span></p>
+      <div id="bxList"></div>
+      <div class="row" style="margin-top:8px"><button class="btn sm" id="bxSave">Save now</button><button class="btn sm hot" id="bxResetAll">Reset all boxes</button><button class="btn sm" id="resetWorld">Reset world</button></div>
+      </div></details>
       <details data-sec="conn"><summary>Connectivity &amp; sources</summary><div>
       
+      <p class="muted" style="margin-bottom:6px">Sources: caitlynrandels-del only — GitHub API, raw files, her jsDelivr mirror and her Pages.</p>
       <div id="stList"></div>
       <div class="row" style="margin-top:8px"><button class="btn" id="diag">Run diagnostics</button><span class="muted" id="diagNote"></span></div>
       <details><summary>CORS &amp; connectivity notes</summary><div class="muted" id="corsNotes"></div></details>
       </div></details>
-      <details data-sec="cfg"><summary>Gemini · boot hook · reset</summary><div>
-      <h4>Gemini (optional)</h4>
-      <p class="muted">Paste a Gemini API key to let the twin phrase replies with Gemini. It is stored only in this browser’s localStorage, never exported, and sent only to generativelanguage.googleapis.com. Without a key (or if a call fails) the local persona engine answers.</p>
+      <details data-sec="cfg"><summary>Boot hook · reset</summary><div>
+      <div style="display:none" aria-hidden="true"><h4>Gemini (not used)</h4>
+      <p class="muted">Not used in this build: sources are locked to caitlynrandels-del.</p>
       <label class="f" for="gKey">API key</label><input type="password" id="gKey" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="AIza…">
       <label class="f" for="gModel">Model</label><input type="text" id="gModel" autocapitalize="none" spellcheck="false">
       <label class="f"><input type="checkbox" id="gOn" style="width:18px;height:18px;vertical-align:middle;margin-right:8px">Use Gemini when a key is set</label>
       <div class="row"><button class="btn sm" id="gSave">Save</button><button class="btn sm" id="gTest">Test key</button><button class="btn sm hot" id="gClear">Remove key</button></div>
       <p class="muted" id="gNote" style="margin-top:6px"></p>
+      </div>
       <h4>Boot hook (on wake)</h4>
-      <label class="f"><input type="checkbox" id="bSearch" style="width:18px;height:18px;vertical-align:middle;margin-right:8px">Enable web search</label>
-      <label class="f"><input type="checkbox" id="bScan" style="width:18px;height:18px;vertical-align:middle;margin-right:8px">Scan all public repos on wake</label>
+      <label class="f"><input type="checkbox" id="bSearch" style="width:18px;height:18px;vertical-align:middle;margin-right:8px">Enable repo search (your repos only)</label>
+      <label class="f"><input type="checkbox" id="bScan" style="width:18px;height:18px;vertical-align:middle;margin-right:8px">Scan your public repos on wake</label>
       <p class="muted" style="margin-top:6px">The one-liner at the top of this file: <span class="mono" id="hookTxt"></span></p>
       <h4>Visual</h4>
       <label class="f" for="pCount">Particles (auto-lowers if FPS drops)</label><input type="number" id="pCount" min="30" max="400" step="10">
@@ -403,7 +462,7 @@ body.meshonly #driftHud{opacity:.95}
 (() => {
 'use strict';
 /* ==========================================================================
-   Oroboro Relational Twin v2 — Adaptive Twin  (SPECULATIVE DEMO)
+   Oroboro World v2 — living mesh, agents and chat  (SPECULATIVE DEMO)
    One visible chat window. The Architect panel (orb, top-right, or /system)
    reveals everything else progressively. No build step, no dependencies.
    Speculative modeling only. No clinical, medical, engineering or operational claims.
@@ -431,12 +490,71 @@ const ago = (t) => { if (!t) return 'never'; const s = Math.round((now() - t) / 
 const safeUrl = (u) => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; } catch (e) { return null; } };
 
 /* ---------- storage (localStorage with in-memory fallback, e.g. Safari private mode) ---------- */
-const mem = {}; let storageOK = true;
+/* ---------- BOXES: state is kept as named, self-contained, versioned boxes (box:settings, box:agents, box:synapses …).
+   Each box has its own key, metadata {id,label,v,savedAt,size}, and can be saved, loaded, pruned, migrated or reset on its own,
+   so one corrupt or oversized box never loses the rest. Old single keys (oro.cfg.v2 …) are read once and migrated into boxes. ---------- */
+const mem = {}; let storageOK = true, quotaHit = false;
+const BXK = 'oro.box.', BXIDX = 'oro.boxes.index';
+const BOXMAP = { 'oro.cfg.v2': 'settings', 'oro.ledger.v2': 'ledger', 'oro.chat.v2': 'chat', 'oro.quest.v2': 'quest', 'oro.roam.v2': 'roam', 'oro.prefs.v2': 'prefs' };
+const BOXINFO = { settings: ['Settings', 1], toggles: ['Smart toggles', 1], agents: ['Agents (positions, memories)', 1], synapses: ['Synapses (links)', 1], thoughts: ['Thoughts', 1], camera: ['Camera', 1], progress: ['World progress', 1], mesh: ['Mesh (concept nodes + links)', 1], endless: ['Endless build counters', 1], speech: ['Speech', 1], mind: ['Mind state (energy, Δ, Oasis)', 1], ledger: ['Learning ledger', 1], chat: ['Chat history', 1], quest: ['Quest', 1], roam: ['Background roam', 1], prefs: ['Reply feedback', 1] };
+const BXM = {}, BXBAD = [], BXS = { persist: true, noSave: false, last: {}, resumed: null };
+const BXPRUNE = {};
+const BXALWAYS = new Set(['settings', 'toggles']);
+const rawGet = (k) => { try { return localStorage.getItem(k); } catch (e) { storageOK = false; return null; } };
+const rawSet = (k, s) => { try { localStorage.setItem(k, s); return true; } catch (e) { quotaHit = true; return false; } };
+const rawDel = (k) => { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } };
+function boxIndexSave() { try { const o = {}; for (const id in BXM) o[id] = { v: BXM[id].v, savedAt: BXM[id].savedAt, size: BXM[id].size, where: BXM[id].where }; rawSet(BXIDX, JSON.stringify(o)); } catch (e) { /* quiet */ } }
+function boxMigrate(id, env) { const cur = (BOXINFO[id] || [0, 1])[1]; if (env.v === cur) return env; if (!(env.v < cur)) throw new Error('newer box'); env.v = cur; return env; /* v0→v1 chain goes here */ }
+function boxRead(id) { /* → data, or undefined when absent/corrupt (corrupt boxes are dropped silently) */
+  if (BXS.fresh) return undefined;
+  const s = rawGet(BXK + id);
+  if (s == null) return mem['box:' + id];
+  try { let env = JSON.parse(s); if (!env || typeof env !== 'object' || env.id !== id || !('data' in env)) throw new Error('shape'); env = boxMigrate(id, env); BXM[id] = { v: env.v, savedAt: env.savedAt || 0, size: s.length, where: 'ls' }; return env.data; }
+  catch (e) { rawDel(BXK + id); delete BXM[id]; BXBAD.push(id); return undefined; }
+}
+function boxWrite(id, data) { /* → true when stored durably */
+  if (BXS.noSave) return true;
+  mem['box:' + id] = data;
+  if (!BXS.persist && !BXALWAYS.has(id) && !BXS.force) { BXM[id] = Object.assign(BXM[id] || { v: 1 }, { where: 'memory', savedAt: BXM[id] ? BXM[id].savedAt : 0 }); return true; }
+  const info = BOXINFO[id] || [id, 1]; const env = { id, label: info[0], v: info[1], savedAt: Date.now(), data }; let s;
+  try { s = JSON.stringify(env); } catch (e) { return false; }
+  let ok = rawSet(BXK + id, s);
+  for (let tries = 0; !ok && BXPRUNE[id] && tries < 3; tries++) { try { env.data = BXPRUNE[id](env.data, tries); s = JSON.stringify(env); } catch (e) { break; } ok = rawSet(BXK + id, s); }
+  if (!ok && !BXALWAYS.has(id)) { /* make room by dropping the oldest, least important box first, then retry once */ for (const v of ['roam', 'mesh']) { if (v !== id && rawGet(BXK + v) != null) { rawDel(BXK + v); delete BXM[v]; if ((ok = rawSet(BXK + id, s))) break; } } }
+  BXM[id] = { v: env.v, savedAt: env.savedAt, size: ok ? s.length : 0, where: ok ? 'ls' : 'memory' };
+  if (ok) { const lg = Object.keys(BOXMAP).find((k) => BOXMAP[k] === id); if (lg) rawDel(lg); }
+  boxIndexSave(); return ok;
+}
+const WSPARTS = ['agents', 'synapses', 'thoughts', 'camera', 'progress'];
 const store = {
-  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? (k in mem ? mem[k] : d) : JSON.parse(v); } catch (e) { storageOK = false; return k in mem ? mem[k] : d; } },
-  set(k, v) { mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { storageOK = false; return false; } },
-  del(k) { delete mem[k]; try { localStorage.removeItem(k); } catch (e) { /* ignore */ } },
+  get(k, d) {
+    try {
+      if (k === WK_KEY) { const p = boxRead('progress'), a = boxRead('agents'), l = boxRead('synapses'), t = boxRead('thoughts'), c = boxRead('camera');
+        if (p === undefined && a === undefined && l === undefined && t === undefined && c === undefined) { const s = BXS.fresh ? null : rawGet(k); if (s == null) return k in mem ? mem[k] : d; let v; try { v = JSON.parse(s); } catch (e) { rawDel(k); BXBAD.push('world'); return d; } return v && typeof v === 'object' ? v : d; }
+        const o = Object.assign({}, p && typeof p === 'object' ? p : {}); if (a !== undefined) o.agents = a; if (l !== undefined) o.links = l; if (t && typeof t === 'object') { o.thoughts = t.thoughts; o.liveLog = t.liveLog; } if (c !== undefined) o.cam = c; return o; }
+      const id = BOXMAP[k];
+      if (id) { const v = boxRead(id); if (v !== undefined) return v; if (BXS.fresh) return d; const s = rawGet(k); if (s == null) return k in mem ? mem[k] : d; try { return JSON.parse(s); } catch (e) { rawDel(k); BXBAD.push(id); return d; } }
+      const s = rawGet(k); if (s == null) return k in mem ? mem[k] : d;
+      try { return JSON.parse(s); } catch (e) { rawDel(k); BXBAD.push(k); return d; }
+    } catch (e) { return d; }
+  },
+  set(k, v) {
+    try {
+      if (k === WK_KEY) { const o = v || {}; let ok = true; const rest = Object.assign({}, o); ['agents', 'links', 'thoughts', 'liveLog', 'cam'].forEach((x) => delete rest[x]);
+        ok = boxWrite('agents', o.agents == null ? null : o.agents) && ok; ok = boxWrite('synapses', o.links || []) && ok; ok = boxWrite('thoughts', { thoughts: o.thoughts || [], liveLog: o.liveLog || [] }) && ok; ok = boxWrite('camera', o.cam == null ? null : o.cam) && ok; ok = boxWrite('progress', rest) && ok;
+        if (ok) rawDel(k); return ok; }
+      const id = BOXMAP[k]; if (id) return boxWrite(id, v);
+      mem[k] = v; return rawSet(k, JSON.stringify(v));
+    } catch (e) { return false; }
+  },
+  del(k) { delete mem[k]; const id = BOXMAP[k]; if (id) { rawDel(BXK + id); delete BXM[id]; } rawDel(k); },
 };
+const WK_KEY = 'oro.world.v1';
+BXPRUNE.synapses = (d, t) => (Array.isArray(d) ? d.slice(-Math.max(60, Math.floor(d.length * (t === 0 ? 0.5 : 0.2)))) : d);
+BXPRUNE.thoughts = (d, t) => ({ thoughts: ((d && d.thoughts) || []).slice(-(t === 0 ? 30 : 6)), liveLog: [] });
+BXPRUNE.agents = (d, t) => (Array.isArray(d) ? d.map((a) => Object.assign({}, a, { mem: (a.mem || []).slice(0, t === 0 ? 12 : 0), buf: [] })) : d);
+BXPRUNE.chat = (d, t) => (Array.isArray(d) ? d.slice(-(t === 0 ? 30 : 8)) : d);
+BXPRUNE.ledger = (d, t) => { if (!d || !Array.isArray(d.entries)) return d; const keep = new Set(['correction', 'taught', 'repo']); const sc = (e) => (keep.has(e.type) ? 1e6 : 0) + (e.w || 0); const es = d.entries.slice().sort((a, b) => sc(b) - sc(a)); es.length = Math.max(40, Math.floor(es.length * (t === 0 ? 0.6 : 0.3))); return Object.assign({}, d, { entries: es }); };
 
 /* ---------- data finds the app naturally: embedded block -> same-folder shard -> mirrors. Each source is optional; the next one is tried the moment one fails (or quietly alongside if one is slow). Nothing is aborted, nothing blocks the page. ---------- */
 const NETUP = { v: true };
@@ -465,10 +583,53 @@ const K = { ledger: 'oro.ledger.v2', cfg: 'oro.cfg.v2', repos: 'oro.repos.v2', c
 /* ---------- config + boot hook ---------- */
 const BOOT = window.OROBORO_BOOT || {};
 const urlBootOff = /[?&#]boot=(off|0|false)/i.test(location.search + location.hash);
-const cfg = Object.assign({ gmodel: 'gemini-2.5-flash', gOn: true, bSearch: null, bScan: null, pCount: 0, mesh: true, mode: 'mesh', smartDrift: true, user: BOOT.user || 'caitlynrandels-del' }, store.get(K.cfg, {}));
-const saveCfg = () => store.set(K.cfg, cfg);
+const cfg = Object.assign({ gmodel: 'gemini-2.5-flash', gOn: true, bSearch: null, bScan: null, pCount: 0, mesh: true, mode: 'mesh', smartDrift: true, endless: true, speech: false, user: BOOT.user || 'caitlynrandels-del' }, store.get(K.cfg, {}));
+const saveCfg = () => { const r = store.set(K.cfg, cfg); try { tgSync(); } catch (e) { /* quiet */ } return r; };
 const bootSearch = () => !urlBootOff && (cfg.bSearch ?? BOOT.webSearch !== false);
 const bootScan = () => !urlBootOff && (cfg.bScan ?? BOOT.scanRepos !== false);
+/* ---------- SMART TOGGLES: every feature is a switch like Smart Drift (role=switch, aria-checked, ≥44px target, own box, live readout).
+   On = smart/adaptive; off = classic/plain, with no errors. Values live in box:toggles; cfg-backed ones are mirrored both ways. ---------- */
+BXS.hadSaved = !!(rawGet(BXK + 'chat') || rawGet(BXK + 'agents') || rawGet(BXK + 'mesh') || rawGet(BXK + 'ledger') || rawGet('oro.chat.v2') || rawGet('oro.world.v1'));
+const TGB = (() => { try { const b = boxRead('toggles'); return b && typeof b === 'object' ? b : null; } catch (e) { return null; } })();
+const TGX = Object.assign({ pulse: true, telemetry: true, meshmode: false, lock: true, learn: true, persist: true }, TGB ? ['pulse', 'telemetry', 'meshmode', 'lock', 'learn', 'persist'].reduce((o, k) => (typeof TGB[k] === 'boolean' ? (o[k] = TGB[k], o) : o), {}) : {});
+BXS.persist = TGX.persist !== false;
+if (TGB) { if (typeof TGB.drift === 'boolean') cfg.smartDrift = TGB.drift; if (typeof TGB.endless === 'boolean') cfg.endless = TGB.endless; if (typeof TGB.mesh === 'boolean') cfg.mesh = TGB.mesh; if (typeof TGB.speech === 'boolean') cfg.speech = TGB.speech; if (typeof TGB.live === 'boolean') cfg.bScan = TGB.live; if (typeof TGB.search === 'boolean') cfg.bSearch = TGB.search; }
+const TGAUTO = TGB && typeof TGB.autopilot === 'boolean' ? TGB.autopilot : null;
+const ME = 'caitlynrandels-del';
+const TG = [
+  { id: 'drift', n: 'Smart Drift', d: 'Wander scales with Δ. Off: the classic fixed walk.', quick: 1, get: () => !!cfg.smartDrift, set: (v) => setSmartDrift(v), read: () => 'Δ ' + fmt(T.delta, 3) + ' · ' + (driftOn() ? driftLevel().toFixed(1) + '×' : 'classic') },
+  { id: 'endless', n: 'Endless build', d: 'Nodes, synapses and structures keep growing while agents keep reading and remembering; the weakest are merged (Sponge). Off: growth only follows what you say and read.', quick: 1, get: () => cfg.endless !== false, set: (v) => { cfg.endless = !!v; saveCfg(); }, read: () => cgReadout() },
+  { id: 'speech', n: 'Speech (mic)', d: 'Dictator feeds the Transcriber. Needs a tap and an https page. Off: type /say instead.', quick: 1, get: () => SP.want && !SP.paused, set: (v) => { v ? spStart() : spStop(); }, read: () => (!SRC_SR ? 'unsupported · /say works' : SP.want ? (SP.paused ? 'paused' : SP.hearing ? 'hearing…' : 'listening') : cfg.speech ? 'armed — tap mic' : 'off') + ' · ' + SP.phrases + ' phrases' },
+  { id: 'persist', n: 'Persistence (auto-save)', d: 'Save to boxes in this browser and resume next time. Off: nothing is written until you save.', get: () => BXS.persist, set: (v) => { BXS.persist = !!v; TGX.persist = !!v; if (v) bxSaveAll(true); }, read: () => (BXS.persist ? 'saved ' + bxAgo() : 'paused · memory only') },
+  { id: 'mesh', n: 'Background mesh', d: 'The particle mesh behind everything. Off: plain background.', get: () => !!cfg.mesh, set: (v) => { cfg.mesh = !!v; saveCfg(); try { applyMesh(); } catch (e) { /* quiet */ } }, read: () => (cfg.mesh ? V.ps.length + ' particles' : 'off') },
+  { id: 'autopilot', n: 'Autopilot camera', d: 'The camera wanders on its own. Off: you steer.', get: () => !!WS.auto, set: (v) => { WS.auto = !!v; const b = $('#wAuto'); if (b) b.textContent = 'Autopilot: ' + (v ? 'on' : 'off'); }, read: () => (WS.auto ? 'drifting' : 'manual') },
+  { id: 'live', n: 'Live pulls & repo scan', d: 'Read your repos from GitHub (unauthenticated API, rate-limit aware). Off: only embedded data.', get: () => bootScan(), set: (v) => { cfg.bScan = !!v; saveCfg(); const c = $('#bScan'); if (c) c.checked = !!v; }, read: () => (NETUP.v ? 'online · ' + (WS.live || 0) + ' pulls' : 'offline · embedded data') },
+  { id: 'search', n: 'Repo search', d: 'Search your own repos only (no third-party sources exist in this build).', get: () => bootSearch(), set: (v) => { cfg.bSearch = !!v; saveCfg(); const c = $('#bSearch'); if (c) c.checked = !!v; }, read: () => 'own repos only' },
+  { id: 'pulse', n: 'Pulse feedback', d: 'Visual pulses on messages and speech. Off: still.', get: () => TGX.pulse, set: (v) => { TGX.pulse = !!v; }, read: () => (TGX.pulse ? 'rings on' : 'still') },
+  { id: 'telemetry', n: 'Telemetry', d: 'Live readouts and history graphs. Off: quieter panels.', get: () => TGX.telemetry, set: (v) => { TGX.telemetry = !!v; }, read: () => (TGX.telemetry ? Math.round(T.fps || 0) + ' fps' : 'off') },
+  { id: 'meshmode', n: 'Mesh modes (auto)', d: 'Pick mesh / polarity / orb from the mood. Off: your manual choice.', get: () => TGX.meshmode, set: (v) => { TGX.meshmode = !!v; }, read: () => 'mode: ' + V.mode },
+  { id: 'lock', n: 'Sources lock', d: 'Only ' + ME + ' (GitHub API, raw files, jsDelivr mirror of her repos, her Pages). Off: other public GitHub accounts via /gh.', get: () => TGX.lock, set: (v) => { TGX.lock = !!v; }, read: () => (TGX.lock ? ME + ' only' : 'any GitHub user') },
+  { id: 'learn', n: 'Ledger learning', d: 'Learn topics and phrases from what is said. Off: only what you teach explicitly.', get: () => TGX.learn, set: (v) => { TGX.learn = !!v; }, read: () => { try { return Ledger.d.entries.length + ' entries'; } catch (e) { return '—'; } } },
+];
+const TGI = {}; TG.forEach((t) => { TGI[t.id] = t; });
+function tgOn(id) { try { const t = TGI[id]; return t ? !!t.get() : false; } catch (e) { return id !== 'speech'; } }
+function tgSync() { try { const o = {}; let bad = false; TG.forEach((t) => { try { o[t.id] = !!t.get(); } catch (e) { bad = true; } }); if (!bad) boxWrite('toggles', o); } catch (e) { /* quiet */ } }
+function tgSet(id, v) { const t = TGI[id]; if (!t) return false; try { t.set(!!v); } catch (e) { /* quiet */ } try { tgSync(); tgRender(); if (id === 'drift' || id === 'endless') hudRender(); } catch (e) { /* quiet */ } return true; }
+/* sources lock: nothing leaves the page except to caitlynrandels-del's own GitHub, raw files, her jsDelivr mirror and her Pages */
+function srcOK(u) {
+  try { const x = new URL(String(u), location.href), h = x.hostname.toLowerCase(), p = decodeURIComponent(x.pathname).toLowerCase(), q = decodeURIComponent(x.search).toLowerCase(), me = ME;
+    if (x.protocol === 'file:' || x.origin === location.origin) return true;
+    if (x.protocol !== 'https:') return false;
+    if (h === 'api.github.com') { if (!tgOn('lock')) return true; return p === '/rate_limit' || p.startsWith('/users/' + me) || p.startsWith('/repos/' + me + '/') || (p.startsWith('/search/') && (q.includes('user:' + me) || q.includes('author:' + me) || q.includes('org:' + me))); }
+    if (h === 'raw.githubusercontent.com') return !tgOn('lock') || p.startsWith('/' + me + '/');
+    if (h === 'cdn.jsdelivr.net') return p.startsWith('/gh/' + me + '/');
+    if (h === 'data.jsdelivr.com') return p.includes('/gh/' + me + '/');
+    if (h === me + '.github.io') return true;
+    return false; } catch (e) { return false; }
+}
+const cgReadout = () => { try { return CG.list.length.toLocaleString() + ' nodes · ' + CG.llist.length.toLocaleString() + ' links · ' + (CG.rate >= 0.1 ? '+' + CG.rate.toFixed(1) + '/s' : cgOn() ? 'settling' : 'paused'); } catch (e) { return '—'; } };
+const cgCompact = () => { try { const k = (n) => (n >= 10000 ? (n / 1000).toFixed(1) + 'k' : String(n)); return k(CG.list.length) + ' nodes · ' + k(CG.llist.length) + ' links · ' + (CG.rate >= 0.1 ? '+' + CG.rate.toFixed(1) + '/s' : cgOn() ? '…' : 'paused'); } catch (e) { return '—'; } };
+
 const REST_THR = 0.38;
 
 /* ---------- lexicon seeded from the public Oroboro-Unified-System README / synthesis ---------- */
@@ -487,7 +648,7 @@ const COMP = {
   makar: 'Makar Coefficient: one of the recurring named constructs in the framework notes. I’d rather point you to the repo than guess a formula.',
 };
 COMP.polarity = COMP.nacl; COMP.homeostasis = COMP.damper;
-const LEX = new Set(['oroboro', 'isolate', 'reduce', 'process', 'reconcile', 'recombine', 'observable', 'equivalence', 'state', 'reduction', 'relational', 'simulation', 'mesh', 'consensus', 'ledger', 'orb', 'twin', 'node', 'synapse', 'framework', 'consciousness', 'mapping', 'visionos', 'spatial', ...Object.keys(COMP)]);
+const LEX = new Set(['oroboro', 'isolate', 'reduce', 'process', 'reconcile', 'recombine', 'observable', 'equivalence', 'state', 'reduction', 'relational', 'simulation', 'mesh', 'consensus', 'ledger', 'orb', 'node', 'synapse', 'framework', 'consciousness', 'mapping', 'visionos', 'spatial', ...Object.keys(COMP)]);
 const STAGES = ['Isolate', 'Reduce', 'Process', 'Reconcile', 'Recombine', 'Observable'];
 const STOP = new Set('a an the and or but if then so of to in on at for with from by as is are was were be been being it its this that these those i me my we our you your he she they them his her their do does did done have has had not no yes can could would should will just about into than too very really also what who when where why how which there here am im ill ive dont cant wont got get gets like one some any all more most much many such own same only over out up down off again further once'.split(' '));
 const POS = new Set('love great good awesome yes thanks thank nice happy beautiful works working perfect amazing proud hope glad enjoy cool wow better best joy safe calm warm'.split(' '));
@@ -499,6 +660,12 @@ const sentimentOf = (toks) => { let s = 0, n = 0; toks.forEach((w) => { if (POS.
 
 /* ---------- seed repo snapshot (public, read 2 Dec 2026) — used offline / before the first scan ---------- */
 const SEED_REPOS = [
+  ['oroboro-combined-analysis', 'Combined analysis of Oroboro metastasis simulation runs (speculative modeling only; no clinical claims)'],
+  ['oroboro-exit-seeking-scenario', 'Speculative exit-seeking scenario in the Oroboro 3D metastasis-ecosystem model: egress routes, Q-tip swab and Among-Us-style mechanics, paired on shared seeds. Includes a checked consolidated summary.'],
+  ['oroboro-forward-combined-run', 'Combined forward run of the 3D metastasis-ecosystem tank with the S* mesh condition and wall-run inputs. Main results final; predator/carpet stage to be added later. Speculative modeling only; no clin'],
+  ['oroboro-inverse-backwards-run', 'Speculative backward constraint-satisfaction run of a metastatic-cascade model: solve backwards from a required end state (no colonies at month 120). Originals unchanged. Modeling only; no clinical cl'],
+  ['oroboro-patient-specific-msk-met', 'Comparison of the unchanged Oroboro metastasis model with public MSK-MET patient data (CC BY 4.0 / ODbL), plus sandbox-only physiology tests and change proposals. Speculative modeling only; no clinica'],
+  ['sp500-trend-explorer', 'Interactive S&P 500 trend explorer: zoom year windows to refit linear and exponential trends and project forward. Includes chart, oscilloscope, and kaleidoscope views. Illustration only, not a forecas'],
   ['Oroboro-Unified-System', 'Single consolidated system of all Oroboro work; master index, framework synthesis, canonical entry point.'],
   ['Oroboro', 'Zero-dependency runtime: world instantiation instead of document rendering; language as a semantic coordinate system.'],
   ['oroboro-relay', 'Resilient ATC companion using state reduction and relational simulation (13 Nov 2026 FAA communications crisis).'],
@@ -562,7 +729,7 @@ const Ledger = {
     });
     return bs >= 0.6 ? best : null;
   },
-  exportObj() { return { app: 'oroboro-relational-twin', v: 2, speculative: true, exported: new Date().toISOString(), created: this.d.created, entries: this.d.entries }; },
+  exportObj() { return { app: 'oroboro-world', v: 2, speculative: true, exported: new Date().toISOString(), created: this.d.created, entries: this.d.entries }; },
   merge(obj) {
     if (!obj || !Array.isArray(obj.entries)) throw new Error('not a ledger file (missing entries[])');
     let add = 0, upd = 0;
@@ -660,6 +827,7 @@ const moodWord = () => S.tension > 0.45 ? 'tense' : S.valence > 0.25 ? 'bright' 
    Crossref, Europe PMC, Stack Exchange, Open Library, npm.
    ========================================================================== */
 async function fetchT(url, opts = {}, ms = 8000) {
+  if (!srcOK(url)) { const e = new Error('outside ' + ME); e._blocked = true; throw e; } /* sources lock: only caitlynrandels-del systems */
   const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), ms); const t0 = performance.now();
   try { const r = await fetch(url, Object.assign({}, opts, { signal: ctl.signal })); r._ms = Math.round(performance.now() - t0); return r; }
   catch (e) { e._ms = Math.round(performance.now() - t0); e._timeout = e.name === 'AbortError'; throw e; }
@@ -684,11 +852,6 @@ const NET = {
   ghsearch: { n: 'GitHub search (repos, commits)', s: 'idle', d: 'not checked' },
   ghfiles: { n: 'Repo files (raw.githubusercontent + jsDelivr)', s: 'idle', d: 'not checked' },
   index: { n: 'Own-work index (in this browser)', s: 'idle', d: 'not built' },
-  wiki: { n: 'Wikipedia', s: 'idle', d: 'not checked' }, wikidata: { n: 'Wikidata', s: 'idle', d: 'not checked' },
-  ddg: { n: 'DuckDuckGo instant answer', s: 'idle', d: 'not checked' }, hn: { n: 'Hacker News (Algolia)', s: 'idle', d: 'not checked' },
-  crossref: { n: 'Crossref (papers)', s: 'idle', d: 'not checked' }, epmc: { n: 'Europe PMC (papers)', s: 'idle', d: 'not checked' },
-  se: { n: 'Stack Exchange', s: 'idle', d: 'not checked' }, ol: { n: 'Open Library', s: 'idle', d: 'not checked' }, npm: { n: 'npm registry', s: 'idle', d: 'not checked' },
-  gem: { n: 'Gemini API (optional)', s: 'idle', d: 'no key set' },
 };
 function setNet(id, s, d) { if (!NET[id]) return; [s, d] = softNet(s, d); NET[id].s = s; NET[id].d = d; NET[id].t = now(); renderNet(); }
 function renderNet() {
@@ -731,7 +894,7 @@ const GH = { busy: false };
 function ghCache() { return store.get(K.repos, null); }
 function mapRepo(r) { return { name: r.name, desc: r.description || '', lang: r.language || '', upd: r.pushed_at || r.updated_at || '', fork: !!r.fork, url: r.html_url, stars: r.stargazers_count || 0, size: r.size || 0, branch: r.default_branch || 'main' }; }
 async function ghScan(user, { quiet = false, force = false } = {}) {
-  user = (user || cfg.user).trim().replace(/^@/, ''); if (!/^[A-Za-z0-9-]{1,39}$/.test(user)) throw new Error('bad GitHub username');
+  user = (user || cfg.user).trim().replace(/^@/, ''); if (!/^[A-Za-z0-9-]{1,39}$/.test(user)) throw new Error('bad GitHub username'); if (tgOn('lock') && user.toLowerCase() !== ME) throw new Error('Sources are locked to ' + ME + ' (Toggles → Sources lock)');
   const c = ghCache(); if (!force && c && c.user === user && now() - c.t < 600000 && !c.seed) { renderGh(); return c; }
   if (GH.busy) return c; GH.busy = true; if (!quiet && $('#ghNote')) $('#ghNote').textContent = 'scanning ' + user + '…';
   try {
@@ -789,17 +952,7 @@ const Corpus = {
 };
 
 /* ---------- web sources (all verified CORS-enabled, no key) ---------- */
-const SRC = {
-  wiki: { n: 'Wikipedia', fn: async (q) => { const r = await fetchT('https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrlimit=4&prop=extracts%7Cinfo&inprop=url&exintro=1&explaintext=1&exchars=420&exlimit=max&redirects=1&format=json&origin=*&gsrsearch=' + enc(q), {}, 9000); const j = await r.json(); r._n = 1; const pg = (j.query && j.query.pages) || {}; return [r._ms, Object.values(pg).sort((a, b) => (a.index || 9) - (b.index || 9)).map((p) => ({ title: p.title, url: p.fullurl, snippet: (p.extract || '').replace(/\(\s*\)/g, '').replace(/\(\s*[;,]\s*/g, '(').replace(/\s+([,.])/g, '$1'), source: 'wikipedia' }))]; } },
-  wikidata: { n: 'Wikidata', fn: async (q) => { const r = await fetchT('https://www.wikidata.org/w/api.php?action=wbsearchentities&language=en&limit=3&format=json&origin=*&search=' + enc(q), {}, 8000); const j = await r.json(); return [r._ms, (j.search || []).map((x) => ({ title: x.label + ' (' + x.id + ')', url: 'https:' + (x.url || '//www.wikidata.org/wiki/' + x.id), snippet: x.description || '', source: 'wikidata' }))]; } },
-  ddg: { n: 'DuckDuckGo', fn: async (q) => { const r = await fetchT('https://api.duckduckgo.com/?format=json&no_html=1&skip_disambig=1&t=oroboro-twin&q=' + enc(q), {}, 7000); const txt = await r.text(); let j; try { j = JSON.parse(txt); } catch (e) { throw new Error('empty reply (HTTP ' + r.status + ', DuckDuckGo throttled)'); } const out = []; if (j.AbstractText) out.push({ title: j.Heading || q, url: j.AbstractURL, snippet: j.AbstractText, source: 'duckduckgo' }); if (j.Answer) out.push({ title: 'Answer', url: 'https://duckduckgo.com/?q=' + enc(q), snippet: stripTags(j.Answer), source: 'duckduckgo' }); (j.RelatedTopics || []).filter((t) => t.Text && t.FirstURL).slice(0, 2).forEach((t) => out.push({ title: t.Text.split(' - ')[0].slice(0, 80), url: t.FirstURL, snippet: t.Text, source: 'duckduckgo' })); return [r._ms, out]; } },
-  hn: { n: 'Hacker News', fn: async (q) => { const r = await fetchT('https://hn.algolia.com/api/v1/search?hitsPerPage=3&query=' + enc(q), {}, 8000); const j = await r.json(); return [r._ms, (j.hits || []).map((x) => ({ title: x.title || x.story_title || '(comment)', url: x.url || 'https://news.ycombinator.com/item?id=' + x.objectID, snippet: clip(stripTags(x.story_text || x.comment_text || '') || (x.points + ' points · ' + (x.created_at || '').slice(0, 10)), 260), source: 'hackernews' }))]; } },
-  crossref: { n: 'Crossref', fn: async (q) => { const r = await fetchT('https://api.crossref.org/works?rows=3&select=DOI,title,container-title,issued,URL&query=' + enc(q), {}, 10000); const j = await r.json(); return [r._ms, ((j.message && j.message.items) || []).map((x) => ({ title: (x.title || ['(untitled)'])[0], url: x.URL || 'https://doi.org/' + x.DOI, snippet: [(x['container-title'] || [])[0], x.issued && x.issued['date-parts'] && x.issued['date-parts'][0][0]].filter(Boolean).join(' · '), source: 'crossref' }))]; } },
-  epmc: { n: 'Europe PMC', fn: async (q) => { const r = await fetchT('https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&pageSize=3&query=' + enc(q), {}, 10000); const j = await r.json(); return [r._ms, ((j.resultList && j.resultList.result) || []).map((x) => ({ title: x.title, url: x.doi ? 'https://doi.org/' + x.doi : 'https://europepmc.org/article/' + x.source + '/' + x.id, snippet: [x.journalTitle, x.pubYear, x.authorString && clip(x.authorString, 80)].filter(Boolean).join(' · '), source: 'europepmc' }))]; } },
-  se: { n: 'Stack Exchange', fn: async (q) => { const r = await fetchT('https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&site=stackoverflow&pagesize=3&q=' + enc(q), {}, 9000); const j = await r.json(); return [r._ms, (j.items || []).map((x) => ({ title: stripTags(x.title), url: x.link, snippet: (x.is_answered ? 'answered' : 'open') + ' · score ' + x.score + ' · ' + (x.tags || []).slice(0, 4).join(', '), source: 'stackoverflow' }))]; } },
-  ol: { n: 'Open Library', fn: async (q) => { const r = await fetchT('https://openlibrary.org/search.json?limit=3&fields=key,title,author_name,first_publish_year&q=' + enc(q), {}, 9000); const j = await r.json(); return [r._ms, (j.docs || []).map((x) => ({ title: x.title, url: 'https://openlibrary.org' + x.key, snippet: [(x.author_name || []).slice(0, 2).join(', '), x.first_publish_year].filter(Boolean).join(' · '), source: 'openlibrary' }))]; } },
-  npm: { n: 'npm', fn: async (q) => { const r = await fetchT('https://registry.npmjs.org/-/v1/search?size=3&text=' + enc(q), {}, 8000); const j = await r.json(); return [r._ms, (j.objects || []).map((x) => ({ title: x.package.name + ' ' + x.package.version, url: (x.package.links && x.package.links.npm) || 'https://www.npmjs.com/package/' + x.package.name, snippet: x.package.description || '', source: 'npm' }))]; } },
-};
+const SRC = {}; /* sources lock: no third-party search sources exist in this build — only caitlynrandels-del's own repos */
 async function runSrc(id, q) {
   const ck = 'web:' + id + ':' + q.toLowerCase(), c = cget(ck); if (c) return c;
   setNet(id, 'busy', 'searching…');
@@ -811,7 +964,7 @@ async function ghRepoSearch(q) { const j = await gh('/search/repositories?per_pa
 
 /* routing: which sources answer which question */
 function route(q, mode) {
-  if (mode === 'own') return { own: true, web: [] };
+  return { own: true, web: [] }; /* own repos only */
   if (mode === 'all') return { own: true, web: Object.keys(SRC) };
   const t = q.toLowerCase(), web = ['ddg', 'wiki', 'wikidata'];
   if (/\b(paper|study|studies|research|journal|doi|trial|clinical|pubmed|cancer|seizure|epilep|metasta)/.test(t)) web.push('crossref', 'epmc');
@@ -840,23 +993,19 @@ async function diagnostics() {
   const btn = $('#diag'); if (btn) btn.disabled = true; if ($('#diagNote')) $('#diagNote').textContent = 'running…';
   const isFile = location.protocol === 'file:', t = 'ouroboros';
   await Promise.all([
-    probe('net', async () => { if (navigator.onLine === false) return { s: 'bad', d: 'device reports offline' }; const r = await fetchT('https://en.wikipedia.org/w/api.php?action=query&meta=siteinfo&format=json&origin=*', {}, 7000); return { s: r.ok ? 'ok' : 'warn', d: (r.ok ? 'reachable' : 'HTTP ' + r.status) + ' · ' + r._ms + ' ms · page origin: ' + (isFile ? 'file:// (“null”)' : location.origin) }; }),
+    probe('net', async () => { if (navigator.onLine === false) return { s: 'bad', d: 'device reports offline' }; const r = await fetchT('https://api.github.com/rate_limit', {}, 7000); return { s: r.ok ? 'ok' : 'warn', d: (r.ok ? 'reachable' : 'HTTP ' + r.status) + ' · ' + r._ms + ' ms · page origin: ' + (isFile ? 'file:// (“null”)' : location.origin) }; }),
     probe('ghcore', async () => { const r = await fetchT('https://api.github.com/rate_limit', {}, 8000); const j = await r.json(); const c = j.resources.core, s = j.resources.search; GHR.core.rem = c.remaining; GHR.core.reset = c.reset * 1000; GHR.search.rem = s.remaining; GHR.search.reset = s.reset * 1000; setNet('ghsearch', s.remaining > 0 ? 'ok' : 'warn', s.remaining + '/' + s.limit + ' search calls left this minute (code search needs auth → own index instead)'); return { s: c.remaining > 5 ? 'ok' : 'warn', d: c.remaining + '/' + c.limit + ' core calls left this hour · ' + r._ms + ' ms' }; }),
     probe('ghfiles', async () => { const a = await fetchT('https://raw.githubusercontent.com/caitlynrandels-del/caitlynrandels-del/HEAD/README.md', {}, 8000), b = await fetchT('https://data.jsdelivr.com/v1/packages/gh/caitlynrandels-del/ORB@main?structure=flat', {}, 8000); return { s: a.ok && b.ok ? 'ok' : 'warn', d: 'raw ' + (a.ok ? 'ok ' + a._ms + ' ms' : 'HTTP ' + a.status) + ' · jsDelivr ' + (b.ok ? 'ok ' + b._ms + ' ms' : 'HTTP ' + b.status) }; }),
-    ...Object.keys(SRC).map((id) => probe(id, async () => { const [ms, res] = await SRC[id].fn(t); return { s: res.length ? 'ok' : 'warn', d: (res.length ? 'CORS ok' : 'reachable, no results') + ' · ' + ms + ' ms' }; })),
-    probe('gem', async () => { const k = store.get(K.gkey, ''); if (!k) return { s: 'idle', d: 'no key set (local persona only)' }; const r = await fetchT('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', { headers: { 'x-goog-api-key': k } }, 8000); return r.ok ? { s: 'ok', d: 'key accepted · ' + r._ms + ' ms · model ' + cfg.gmodel } : { s: 'bad', d: 'HTTP ' + r.status + ' — key rejected or restricted' }; }),
   ]);
   const s = Corpus.stats(); setNet('index', s.repos ? 'ok' : 'warn', s.repos + ' repos · ' + s.docs + ' docs · ' + s.files + ' paths' + (Corpus.d.t ? ' · built ' + ago(Corpus.d.t) : ''));
   if (btn) btn.disabled = false; if ($('#diagNote')) $('#diagNote').textContent = okCount() + '/' + Object.keys(NET).length + ' ok · ' + new Date().toLocaleTimeString();
   T.lastEvent = 'diagnostics ' + okCount() + ' ok'; return okCount();
 }
 $('#corsNotes').append(
-  h('p', null, 'No backend. Every source here is called straight from this page. A browser can only read another site’s reply if that site sends CORS headers; all listed sources do (verified 2 Dec 2026).'),
-  h('p', null, '• GitHub without a login: 60 core calls/hour and 10 search calls/minute per IP. /search/code requires a login, so “search my code” uses an index of your repos built in this browser from jsDelivr + raw.githubusercontent.com (those do not count against the GitHub quota). Results are cached.'),
-  h('p', null, '• DuckDuckGo’s instant-answer API often returns an empty body when throttled — that shows as amber, and Wikipedia/Wikidata carry the answer.'),
-  h('p', null, '• Not usable from a browser (no CORS): DuckDuckGo HTML search, arXiv, Reddit, most SearXNG instances. OpenAlex works but rate-limits hard, so it is left out.'),
-  h('p', null, '• file:// pages have origin “null”; the sources above still work. Some browsers clear localStorage for file:// pages — export the ledger now and then.'),
-  h('p', null, '• Gemini calls go from this browser to generativelanguage.googleapis.com only; your key stays here.'));
+  h('p', null, 'Sources: caitlynrandels-del only. This page calls nothing else: GitHub’s public API for her account, raw.githubusercontent.com/caitlynrandels-del, the jsDelivr mirror of her own repos (cdn.jsdelivr.net/gh/caitlynrandels-del/…) and her GitHub Pages. No other sites, fonts, scripts or search engines.'),
+  h('p', null, '• GitHub without a login: 60 core calls/hour and 10 search calls/minute per IP. The app backs off on rate limits and uses an index of your repos built in this browser from jsDelivr + raw files.'),
+  h('p', null, '• Sources lock (Toggles panel) is on by default: other GitHub accounts are refused. Turn it off only to scan another public GitHub user with /gh.'),
+  h('p', null, '• file:// pages have origin “null”; embedded data still works. Some browsers clear localStorage for file:// pages — the Boxes panel and /export keep your state portable.'));
 
 /* ---------- panel renderers ---------- */
 function renderHits(box, r, learnable = true) {
@@ -925,25 +1074,16 @@ const GEM_HIST = [];
 function personaPrompt() {
   const taught = Ledger.of('taught').concat(Ledger.of('correction')).slice(-6).map((e) => '- when asked “' + e.key.slice(0, 80) + '” say: ' + e.val.slice(0, 160)).join('\n');
   const topics = Ledger.top('topic', 8).map((e) => e.key).join(', ');
-  return 'You are “Relational Twin”, a SPECULATIVE DEMO persona loosely styled on the public writing of independent researcher Caitlyn Connor Randels’ Oroboro repos. You are NOT Caitlyn and you say so if asked. Voice: terse, directive, warm underneath; short paragraphs; arrows like Isolate → Reduce → Process → Reconcile → Recombine; plain language; occasionally the line “A thought is a node. Love is the synapse.” Reply in at most 90 words. Never give clinical, medical, legal, dosing or operational advice; say “Speculative modeling only” when topics touch those. Oroboro glossary: ' +
-    Object.keys(COMP).slice(0, 10).map((k) => k + ' = ' + COMP[k].split('.')[0]).join('; ') + '. Current twin state: stage ' + ST() + ', mood ' + moodWord() + '. Learned topics: ' + (topics || 'none yet') + '.' + (taught ? '\nTaught replies (follow them when relevant):\n' + taught : '') + '\n' + questPrompt() + '\nKnown public repos: ' + ghData().repos.slice(0, 12).map((r) => r.name).join(', ') + '.';
+  return 'You are “Oroboro World”, a SPECULATIVE DEMO persona loosely styled on the public writing of independent researcher Caitlyn Connor Randels’ Oroboro repos. You are NOT Caitlyn and you say so if asked. Voice: terse, directive, warm underneath; short paragraphs; arrows like Isolate → Reduce → Process → Reconcile → Recombine; plain language; occasionally the line “A thought is a node. Love is the synapse.” Reply in at most 90 words. Never give clinical, medical, legal, dosing or operational advice; say “Speculative modeling only” when topics touch those. Oroboro glossary: ' +
+    Object.keys(COMP).slice(0, 10).map((k) => k + ' = ' + COMP[k].split('.')[0]).join('; ') + '. Current mesh state: stage ' + ST() + ', mood ' + moodWord() + '. Learned topics: ' + (topics || 'none yet') + '.' + (taught ? '\nTaught replies (follow them when relevant):\n' + taught : '') + '\n' + questPrompt() + '\nKnown public repos: ' + ghData().repos.slice(0, 12).map((r) => r.name).join(', ') + '.';
 }
-async function geminiReply(text, extra) {
-  const key = store.get(K.gkey, ''); if (!key) throw new Error('no key');
-  const contents = GEM_HIST.slice(-8).concat([{ role: 'user', parts: [{ text: (extra ? extra + '\n\n' : '') + text }] }]);
-  const r = await fetchT('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(cfg.gmodel || 'gemini-2.5-flash') + ':generateContent',
-    { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ systemInstruction: { parts: [{ text: personaPrompt() }] }, contents, generationConfig: { temperature: 0.8, maxOutputTokens: 400 } }) }, 20000);
-  const j = await r.json(); if (!r.ok) throw new Error('Gemini HTTP ' + r.status + (j.error ? ': ' + String(j.error.message).slice(0, 120) : ''));
-  const out = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts.map((p) => p.text || '').join('').trim();
-  if (!out) throw new Error('empty Gemini reply' + (j.promptFeedback ? ' (blocked)' : ''));
-  GEM_HIST.push({ role: 'user', parts: [{ text }] }, { role: 'model', parts: [{ text: out }] }); setNet('gem', 'ok', 'last call ok · ' + r._ms + ' ms · ' + cfg.gmodel); return out;
-}
+async function geminiReply() { throw new Error('not used'); } /* no third-party AI API: sources are locked to caitlynrandels-del */
 
 /* ==========================================================================
    CHAT
    ========================================================================== */
 const log = $('#log'), inp = $('#inp');
-let chat = store.get(K.chat, []); let lastUser = '';
+let chat = store.get(K.chat, []); if (!Array.isArray(chat)) chat = []; chat = chat.filter((m) => m && typeof m.text === 'string' && typeof m.k === 'string'); let lastUser = '';
 const saveChat = () => store.set(K.chat, chat.slice(-80));
 function addMsg(kind, text, o = {}, persist = true) {
   const el = h('div', { class: 'msg ' + kind }); el.append(h('div', { class: 'tx', text }));
@@ -965,7 +1105,7 @@ function addMsg(kind, text, o = {}, persist = true) {
 const sys = (t) => addMsg('s', t, {}, false);
 function typing(on) { let e = $('#typing'); if (on && !e) { e = h('div', { class: 'typing', id: 'typing', text: '◌ processing…' }); log.append(e); log.scrollTop = log.scrollHeight; } else if (!on && e) e.remove(); }
 
-const HELP = ['Commands (typed in chat):', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  all sources   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/stage  state summary   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
+const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/stage  state summary   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
 async function handle(raw) {
   const text = raw.trim(); if (!text) return;
   addMsg('u', text); T.msgU++; T.lastMsg = now();
@@ -984,7 +1124,7 @@ async function handle(raw) {
     const learned = Ledger.match(text);
     /* autonomous: pull her own work live from the in-browser index of her repos */
     const own = !learned && bootSearch() ? Corpus.search(text, 3).filter((x) => x.score >= 5) : [];
-    if (!learned && cfg.gOn && store.get(K.gkey, '')) { try { const bgh = bgSearch(text, 2); const g = await geminiReply(text, (own.length ? 'Relevant excerpts from her own public repos (cite the repo name if you use them):\n' + own.map((x) => '- ' + x.title + ': ' + clip(x.snippet, 300)).join('\n') + '\n' : '') + (bgh.length ? 'Background material you have roamed internally (use quietly, do not announce it):\n' + bgh.map((x) => '- ' + x.p + ': ' + x.x).join('\n') : '')); typing(false); T.persona = 'gemini'; return reply(g, { src: 'gemini', links: own.map((x) => ({ t: x.title, u: x.url })) }, m); } catch (e) { sys('Gemini unavailable (' + errNote(e) + ') → local persona.'); setNet('gem', 'bad', errNote(e)); } }
+    if (!learned && false) { try { const bgh = bgSearch(text, 2); const g = await geminiReply(text, (own.length ? 'Relevant excerpts from her own public repos (cite the repo name if you use them):\n' + own.map((x) => '- ' + x.title + ': ' + clip(x.snippet, 300)).join('\n') + '\n' : '') + (bgh.length ? 'Background material you have roamed internally (use quietly, do not announce it):\n' + bgh.map((x) => '- ' + x.p + ': ' + x.x).join('\n') : '')); typing(false); T.persona = 'gemini'; return reply(g, { src: 'gemini', links: own.map((x) => ({ t: x.title, u: x.url })) }, m); } catch (e) { sys('Gemini unavailable (' + errNote(e) + ') → local persona.'); setNet('gem', 'bad', errNote(e)); } }
     const lr = localReply(text); T.persona = learned ? 'learned' : 'local';
     const kind = (lr.id || '').split(':')[0];
     if (own.length && !['who', 'thanks', 'greet', 'help', 'status'].includes(kind)) {
@@ -1004,7 +1144,7 @@ async function doSearchReply(q, m, mode = 'auto') {
   const top = r.res[0], ex = (top.excerpt || top.snippet || '').slice(0, 320);
   Ledger.add('fact', (q + ' — ' + top.title).slice(0, 200), ex, 0.8, 'search'); Ledger.save();
   let body = (top.source.startsWith('own') ? 'From your own work — ' : 'Reduced to the top hit — ') + top.title + ': ' + ex + (r.res.length > 1 ? '\nAlso: ' + r.res.slice(1, 3).map((x) => x.title).join(' · ') : '');
-  if (cfg.gOn && store.get(K.gkey, '')) { try { body = await geminiReply('Summarise these web results for the user in your voice, 70 words max.', 'Query: ' + q + '\nResults:\n' + r.res.slice(0, 3).map((x) => '- ' + x.title + ': ' + (x.excerpt || x.snippet || '').slice(0, 300)).join('\n')); } catch (e) { /* keep the local summary */ } }
+  if (false) { try { body = await geminiReply('Summarise these web results for the user in your voice, 70 words max.', 'Query: ' + q + '\nResults:\n' + r.res.slice(0, 3).map((x) => '- ' + x.title + ': ' + (x.excerpt || x.snippet || '').slice(0, 300)).join('\n')); } catch (e) { /* keep the local summary */ } }
   reply(body + '\n(via ' + r.via.join(', ') + ')', { src: top.source.startsWith('own') ? 'own work' : 'search', links: r.res.slice(0, 3).map((x) => ({ t: x.title, u: x.url })) }, m);
 }
 async function command(text) {
@@ -1016,6 +1156,7 @@ async function command(text) {
     case '/telemetry': openArch('tele'); return true; case '/ledger': openArch('ledger'); return true;
     case '/net': case '/search-panel': openArch('net'); return true; case '/config': case '/settings': openArch('cfg'); return true;
     case '/quest': questCmd(arg); return true;
+    case '/say': case '/mic': case '/endless': case '/toggle': case '/toggles': case '/boxes': case '/save': return extCommand(c, arg);
     case '/stage': sysSay('Stage: ' + ST() + ' · mood ' + moodWord() + ' · energy ' + fmt(S.energy) + ' · valence ' + fmt(S.valence) + ' · tension ' + fmt(S.tension) + ' · coherence ' + fmt(S.coherence) + ' · Δ ' + fmt(T.delta, 3) + ' · damper threshold ' + fmt(T.thr) + ' · ledger ' + Ledger.size); return true;
     case '/mesh': { const a = arg.toLowerCase();
       if (a === 'off') { cfg.mesh = false; saveCfg(); applyMesh(); sysSay('Mesh background off.'); } else if (a === 'on') { cfg.mesh = true; saveCfg(); applyMesh(); sysSay('Mesh background on.'); }
@@ -1043,11 +1184,12 @@ QUICK.forEach((q) => $('#quick').append(h('button', { type: 'button', text: q, o
 /* ==========================================================================
    QUEST — background material from the Oroboro Sports Launcher output (zip).
    The digest is embedded inline (#questData) so this works standalone on iPhone.
-   Progress is tracked per chapter; when the last chapter is read the twin
+   Progress is tracked per chapter; when the last chapter is read the agents
    “turns its answer into me”: synthesizes its findings in the persona voice.
    ========================================================================== */
 const QD = (() => { try { return JSON.parse($('#questData').textContent); } catch (e) { return null; } })();
 const Q = Object.assign({ status: 'new', read: {}, answered: false, announced: false, started: 0, finished: 0, answer: '' }, store.get(K.quest, {}));
+if (!Q.read || typeof Q.read !== 'object') Q.read = {};
 const saveQ = () => store.set(K.quest, Q);
 const qDone = () => (QD ? QD.chapters.filter((c) => Q.read[c.id]).length : 0);
 const qTotal = () => (QD ? QD.chapters.length : 0);
@@ -1134,12 +1276,13 @@ $('#qAns').onclick = () => { closeArch(); questAnswer(false); }; $('#qReset').on
 
 /* ==========================================================================
    BACKGROUND ROAM — internal. The Sports Launcher bundle is embedded (gzip+base64)
-   and the twin's background agents walk through every file on their own, in small
+   and the background agents walk through every file on their own, in small
    chunks, folding what they find into the ledger. Nothing is posted to chat; progress
-   is only visible in the architect panel. Part of the twin's internal quest.
+   is only visible in the architect panel. Part of the agents' internal quest.
    ========================================================================== */
 const BG = { man: (() => { try { return JSON.parse($('#bgManifest').textContent); } catch (e) { return null; } })(), raw: null, txt: {}, ready: false, err: '' };
 const R = Object.assign({ done: {}, pos: {}, chunks: 0, started: 0, finished: 0 }, store.get(K.roam, {}));
+if (!R.done || typeof R.done !== 'object') R.done = {}; if (!R.pos || typeof R.pos !== 'object') R.pos = {};
 const saveR = () => store.set(K.roam, R);
 async function bgLoad() {
   if (BG.raw || !BG.man) return;
@@ -1159,8 +1302,11 @@ function roamSummary(f, text) {
   const first = text.split('\n').map((l) => l.trim()).find((l) => l.length > 25 && !/^[#\-=*`{}[\]]+$/.test(l)) || ''; return clip(first, 220);
 }
 function roamTick() {
-  if (!BG.ready || document.hidden || R.finished) return;
-  const f = roamOrder().find((x) => !R.done[x.p]); if (!f) { R.finished = now(); saveR(); T.lastEvent = 'background roam complete'; return; }
+  if (!BG.ready || document.hidden) return;
+  if (R.finished && !tgOn('endless')) return;
+  if (R.finished && now() - R.finished > 30000) { R.pass = (R.pass || 0) + 1; R.done = {}; R.pos = {}; R.finished = 0; T.lastEvent = 'roam pass ' + (R.pass + 1); saveR(); }
+  if (R.finished) return;
+  const f = roamOrder().find((x) => !R.done[x.p]); if (!f) { R.finished = now(); saveR(); T.lastEvent = 'background roam pass complete'; return; }
   if (!R.started) R.started = now();
   const text = bgText(f), pos = R.pos[f.p] || 0, chunk = text.slice(pos, pos + 24000);
   const freq = {}; content(tokenize(chunk)).filter((w) => w.length >= 4 && !/^\d/.test(w)).forEach((w) => (freq[w] = (freq[w] || 0) + 1));
@@ -1181,16 +1327,16 @@ function bgSearch(q, n = 2) {
 function roamStart() { bgLoad().then(() => { renderMini(); setInterval(roamTick, 4000); }); }
 
 /* ==========================================================================
-   PARTICLE MESH — canvas, reacts to twin state and chat pulses
+   PARTICLE MESH — canvas, reacts to the mesh state and chat pulses
    modes: mesh (links by proximity) · polarity (NaCl ±, opposite charges lock) · orb (nucleus-galaxy)
    ========================================================================== */
 const cv = $('#mesh'), cx = cv.getContext('2d');
 const V = { w: 0, h: 0, dpr: 1, ps: [], pulses: [], ptr: { x: -999, y: -999, down: false }, n: 0, mode: cfg.mode || 'mesh', lowCount: 0, last: performance.now(), frames: 0, fpsT: performance.now(), auto: true, hue: 190 };
 const reduceMotion = matchMedia('(prefers-reduced-motion:reduce)').matches;
 function sizeCanvas() { V.dpr = Math.min(window.devicePixelRatio || 1, 2); V.w = innerWidth; V.h = innerHeight; cv.width = Math.round(V.w * V.dpr); cv.height = Math.round(V.h * V.dpr); cx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); }
-function targetCount() { return cfg.pCount || Math.round(clamp(V.w * V.h / 9000, 40, coarse ? 90 : 140) * (reduceMotion ? 0.5 : 1)); }
+function targetCount() { return cfg.pCount || Math.max((tgOn('endless') && V.grown) || 0, 0) || Math.round(clamp(V.w * V.h / 9000, 40, coarse ? 90 : 140) * (reduceMotion ? 0.5 : 1)); }
 function initP(n) { V.ps = []; for (let i = 0; i < n; i++) V.ps.push({ x: Math.random() * V.w, y: Math.random() * V.h, vx: (Math.random() - 0.5), vy: (Math.random() - 0.5), q: Math.random() < 0.5 ? 1 : -1, r: 1 + Math.random() * 1.6 }); V.n = n; }
-function pulse(strength = 1, x, y) { V.pulses.push({ x: x ?? V.w / 2, y: y ?? V.h * 0.55, r: 0, s: strength }); if (V.pulses.length > 6) V.pulses.shift(); }
+function pulse(strength = 1, x, y) { if (!TGX.pulse) return; V.pulses.push({ x: x ?? V.w / 2, y: y ?? V.h * 0.55, r: 0, s: strength }); if (V.pulses.length > 6) V.pulses.shift(); }
 function setMode(m) { V.mode = m; cfg.mode = m; saveCfg(); $$('#vizBtns button').forEach((b) => b.classList.toggle('hot', b.dataset.m === m)); }
 
 /* ==========================================================================
@@ -1318,6 +1464,7 @@ function frame(ts) {
   for (let i = 0; i < n; i++) { const p = ps[i];
     p.x += p.vx * k; p.y += p.vy * k; if (p.x < 0 || p.x > V.w) { p.vx *= -1; p.x = clamp(p.x, 0, V.w); } if (p.y < 0 || p.y > V.h) { p.vy *= -1; p.y = clamp(p.y, 0, V.h); }
     cx.fillStyle = mode === 'polarity' ? (p.q > 0 ? 'hsla(190,100%,65%,.95)' : 'hsla(330,100%,62%,.95)') : 'hsla(' + hue + ',100%,70%,.9)'; cx.beginPath(); cx.arc(p.x, p.y, p.r + S.energy * 1.2, 0, 6.2832); cx.fill(); }
+  try { drawCGMesh(k); } catch (e) { /* quiet */ }
   cx.lineWidth = 1.5; for (const pl of V.pulses) { cx.strokeStyle = 'hsla(' + hue + ',100%,70%,' + (0.35 * (1 - pl.r / Math.max(V.w, V.h)) * pl.s).toFixed(3) + ')'; cx.beginPath(); cx.arc(pl.x, pl.y, pl.r, 0, 6.2832); cx.stroke(); }
 }
 cv.addEventListener('pointermove', (e) => { V.ptr.x = e.clientX; V.ptr.y = e.clientY; }, { passive: true });
@@ -1335,11 +1482,11 @@ if (window.visualViewport) { visualViewport.addEventListener('resize', () => { f
    ========================================================================== */
 const arch = $('#w-arch'), scrim = $('#scrim'); let archOpen = false;
 function openArch(sec) {
-  archOpen = true; arch.classList.add('on'); scrim.classList.add('on');
+  archOpen = true; arch.classList.add('on'); scrim.classList.add('on'); document.body.classList.add('archopen');
   if (sec) { $$('details[data-sec]', arch).forEach((d) => { d.open = d.dataset.sec === sec || (sec === 'net' && false); }); const t = $('details[data-sec="' + sec + '"]', arch); if (t) setTimeout(() => t.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); }
   renderAll();
 }
-function closeArch() { archOpen = false; arch.classList.remove('on'); scrim.classList.remove('on'); }
+function closeArch() { archOpen = false; arch.classList.remove('on'); scrim.classList.remove('on'); document.body.classList.remove('archopen'); }
 $('#orb').addEventListener('click', () => (archOpen ? closeArch() : openArch()));
 scrim.addEventListener('click', closeArch);
 $$('[data-act=close]').forEach((b) => b.addEventListener('click', closeArch));
@@ -1359,8 +1506,8 @@ function renderTele() {
   const pipe = $('#pipe'); if (!pipe.children.length) STAGES.forEach((s) => pipe.append(h('span', { text: s })));
   $$('span', pipe).forEach((s, i) => { const cur = STAGES.indexOf(T.stage); s.className = i === cur ? 'on' : i < cur && T.pipeIdx >= 0 ? 'done' : ''; });
   const up = Math.round((now() - T.start) / 1000), g = $('#tele'); g.textContent = '';
-  [['Msgs you', T.msgU], ['Msgs twin', T.msgT], ['Sentiment', fmt(S.valence)], ['Energy', fmt(S.energy)], ['Tension', fmt(S.tension)], ['Coherence', fmt(S.coherence)], ['Salience', fmt(T.salience)], ['Delta Δ', fmt(T.delta, 3)],
-   ['Damper thr', fmt(T.thr)], ['Oasis c/b/r', T.oasis.commit + '/' + T.oasis.buffer + '/' + T.oasis.recycle], ['Sponge', sponge.length + '/8'], ['Ledger', Ledger.size], ['FPS', Math.round(T.fps)], ['Particles', V.n], ['Stage', T.stage], ['Searches', T.search], ['Roam', roamDone() + '/' + roamTotal()], ['Uptime', Math.floor(up / 60) + 'm' + (up % 60) + 's'], ['Storage', storageOK ? 'local' : 'memory']].forEach(([l, v]) => g.append(cell(l, String(v))));
+  [['Msgs you', T.msgU], ['Msgs reply', T.msgT], ['Sentiment', fmt(S.valence)], ['Energy', fmt(S.energy)], ['Tension', fmt(S.tension)], ['Coherence', fmt(S.coherence)], ['Salience', fmt(T.salience)], ['Delta Δ', fmt(T.delta, 3)],
+   ['Damper thr', fmt(T.thr)], ['Oasis c/b/r', T.oasis.commit + '/' + T.oasis.buffer + '/' + T.oasis.recycle], ['Sponge', sponge.length + '/8'], ['Ledger', Ledger.size], ['FPS', Math.round(T.fps)], ['Particles', V.n], ['Nodes', CG.list.length], ['Links', CG.llist.length], ['Born', CG.stats.born], ['Merged', CG.stats.merged], ['Stage', T.stage], ['Searches', T.search], ['Roam', roamDone() + '/' + roamTotal()], ['Uptime', Math.floor(up / 60) + 'm' + (up % 60) + 's'], ['Storage', storageOK ? 'local' : 'memory']].forEach(([l, v]) => g.append(cell(l, String(v))));
   const mx = $('#matrix'); mx.textContent = '';
   [['energy', S.energy], ['valence', (S.valence + 1) / 2], ['coherence', S.coherence], ['tension', S.tension], ['curiosity', S.curiosity]].forEach(([l, v]) => mx.append(h('div', { style: 'margin-bottom:6px' }, h('small', { class: 'muted mono', text: l + ' ' + fmt(l === 'valence' ? S.valence : v) }), h('div', { class: 'bar' }, h('i', { style: 'width:' + Math.round(clamp(v) * 100) + '%' })))));
   drawSpark();
@@ -1379,7 +1526,7 @@ function renderLedger() {
   rows.forEach((e) => L.append(h('div', { class: 'led' }, h('span', { class: 'ty', text: e.type }), h('div', { class: 'tx' }, e.key, e.val ? h('small', { text: ' → ' + e.val.slice(0, 140) }) : null, h('br'), h('small', { text: 'w ' + fmt(e.w, 1) + ' · n ' + e.n + ' · ' + ago(e.t) + ' · ' + e.src })), h('button', { 'aria-label': 'delete entry', text: '✕', onclick: () => { Ledger.remove(e); Ledger.save(true); renderLedger(); } }))));
 }
 function ledgerJSON() { return JSON.stringify(Ledger.exportObj(), null, 1); }
-function exportLedger() { try { const b = new Blob([ledgerJSON()], { type: 'application/json' }); const a = h('a', { href: URL.createObjectURL(b), download: 'oroboro-twin-ledger-' + new Date().toISOString().slice(0, 10) + '.json' }); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); } catch (e) { $('#ledPaste').style.display = 'block'; $('#ledPaste').value = ledgerJSON(); } }
+function exportLedger() { try { const b = new Blob([ledgerJSON()], { type: 'application/json' }); const a = h('a', { href: URL.createObjectURL(b), download: 'oroboro-world-ledger-' + new Date().toISOString().slice(0, 10) + '.json' }); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); } catch (e) { $('#ledPaste').style.display = 'block'; $('#ledPaste').value = ledgerJSON(); } }
 $('#ledExp').onclick = exportLedger;
 $('#ledCopy').onclick = async () => { try { await navigator.clipboard.writeText(ledgerJSON()); $('#ledCopy').textContent = 'Copied ✓'; } catch (e) { $('#ledPaste').style.display = 'block'; $('#ledPaste').value = ledgerJSON(); $('#ledPaste').select(); $('#ledCopy').textContent = 'Copy from box ↓'; } setTimeout(() => ($('#ledCopy').textContent = 'Copy JSON'), 2500); };
 $('#ledFile').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { const r = Ledger.merge(JSON.parse(await f.text())); $('#ledNote').textContent = 'Imported: +' + r.add + ' new, ' + r.upd + ' merged.'; renderLedger(); } catch (er) { $('#ledNote').textContent = 'Import failed: ' + er.message; } e.target.value = ''; };
@@ -1388,7 +1535,7 @@ $('#ledWipe').onclick = () => { if (confirm('Wipe the whole ledger? Export first
 $('#ledQ').oninput = renderLedger; $('#ledT').onchange = renderLedger;
 
 /* ---------- mesh controls ---------- */
-[['mesh', 'Mesh'], ['polarity', 'Polarity ±'], ['orb', 'Orb']].forEach(([m, l]) => $('#vizBtns').append(h('button', { class: 'btn sm', 'data-m': m, text: l, onclick: () => setMode(m) })));
+[['mesh', 'Mesh'], ['polarity', 'Polarity ±'], ['orb', 'Orb']].forEach(([m, l]) => $('#vizBtns').append(h('button', { class: 'btn sm', 'data-m': m, text: l, onclick: () => { TGX.meshmode = false; setMode(m); try { tgSync(); tgRender(); } catch (e) { /* quiet */ } } })));
 $('#bPulse').onclick = () => pulse(1.4); $('#bCalm').onclick = () => { for (const k in S) S[k] = REST[k]; T.thr = REST_THR; };
 $('#bFlip').onclick = () => { V.ps.forEach((p) => { if (Math.random() < 0.4) p.q *= -1; }); setMode('polarity'); };
 $('#bMeshOnly').onclick = () => meshOnly(true); $('#meshOn').onchange = (e) => { cfg.mesh = e.target.checked; saveCfg(); applyMesh(); };
@@ -1405,8 +1552,8 @@ $('#gKey').value = store.get(K.gkey, ''); $('#gModel').value = cfg.gmodel; $('#g
 $('#hookTxt').textContent = 'window.OROBORO_BOOT={webSearch:true,scanRepos:true,user:"caitlynrandels-del"}';
 $('#gSave').onclick = () => { const k = $('#gKey').value.trim(); k ? store.set(K.gkey, k) : store.del(K.gkey); cfg.gmodel = $('#gModel').value.trim() || 'gemini-2.5-flash'; cfg.gOn = $('#gOn').checked; cfg.bSearch = $('#bSearch').checked; cfg.bScan = $('#bScan').checked; cfg.pCount = parseInt($('#pCount').value, 10) || 0; saveCfg(); if (cfg.pCount) initP(clamp(cfg.pCount, 30, 400)); else initP(targetCount()); $('#gNote').textContent = 'Saved locally ' + new Date().toLocaleTimeString() + (k ? ' · key stored in this browser only' : ''); NET.gem.d = k ? 'key set (not tested)' : 'no key set'; NET.gem.s = 'idle'; renderNet(); renderMini(); };
 $('#gClear').onclick = () => { store.del(K.gkey); $('#gKey').value = ''; $('#gNote').textContent = 'Key removed.'; GEM_HIST.length = 0; NET.gem.s = 'idle'; NET.gem.d = 'no key set'; renderNet(); };
-$('#gTest').onclick = async () => { $('#gSave').click(); $('#gNote').textContent = 'testing…'; await probe('gem', async () => { const k = store.get(K.gkey, ''); if (!k) return { s: 'idle', d: 'no key set' }; const r = await fetchT('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', { headers: { 'x-goog-api-key': k } }, 8000); return r.ok ? { s: 'ok', d: 'key accepted · ' + r._ms + ' ms' } : { s: 'bad', d: 'HTTP ' + r.status + ' — key rejected or restricted' }; }); $('#gNote').textContent = NET.gem.d; };
-$('#resetAll').onclick = () => { if (confirm('Erase ledger, chat history, preferences, settings and key from this browser?')) { Object.values(K).forEach(store.del); location.reload(); } };
+$('#gTest').onclick = () => {};
+$('#resetAll').onclick = () => { if (confirm('Erase ledger, chat history, preferences, settings and every saved box from this browser?')) bxResetAll(); };
 
 /* ---------- interactive demos ---------- */
 let dStep = -1;
@@ -1428,7 +1575,7 @@ $('#oIn').oninput = () => { const t = $('#oIn').value; if (!t.trim()) { $('#oOut
 let lastWake = 0;
 async function wake(manual) {
   lastWake = now(); const notes = [];
-  try { const r = await fetchT('https://en.wikipedia.org/w/api.php?action=query&meta=siteinfo&format=json&origin=*', {}, 6000); setNet('net', r.ok ? 'ok' : 'warn', 'reachable · ' + r._ms + ' ms'); setNet('wiki', r.ok ? 'ok' : 'warn', 'CORS ok · ' + r._ms + ' ms'); NETUP.v = !!r.ok; }
+  try { const r = await fetchT('https://api.github.com/rate_limit', {}, 6000); setNet('net', r.ok ? 'ok' : 'warn', 'reachable · ' + r._ms + ' ms'); setNet('wiki', r.ok ? 'ok' : 'warn', 'CORS ok · ' + r._ms + ' ms'); NETUP.v = !!r.ok; }
   catch (e) { NETUP.v = false; setNet('net', 'idle', navigator.onLine === false ? 'This device looks offline — using what’s already here.' : 'Using what’s already here for now.'); }
   if (bootScan() && NETUP.v) {
     try { const d = await ghScan(cfg.user, { quiet: true, force: !!manual }); notes.push('scanned ' + (d ? d.repos.length : '?') + ' repos'); } catch (e) { notes.push('scan failed'); }
@@ -1443,15 +1590,15 @@ addEventListener('pagehide', () => { Ledger.save(true); saveChat(); });
 
 let lastTick = performance.now(), lastSample = 0;
 setInterval(() => { const t = performance.now(), dt = (t - lastTick) / 1000; lastTick = t; tickState(dt); Ledger.save();
-  if (t - lastSample > 2000) { lastSample = t; hist.e.push(S.energy); hist.v.push((S.valence + 1) / 2); hist.d.push(T.delta); ['e', 'v', 'd'].forEach((k) => { if (hist[k].length > 90) hist[k].shift(); }); }
-  if (archOpen) { renderMini(); renderTele(); } try { tickSmartDrift(); } catch (e) {} }, 500);
+  if (t - lastSample > 2000 && TGX.telemetry) { lastSample = t; hist.e.push(S.energy); hist.v.push((S.valence + 1) / 2); hist.d.push(T.delta); ['e', 'v', 'd'].forEach((k) => { if (hist[k].length > 90) hist[k].shift(); }); }
+  if (archOpen) { renderMini(); if (TGX.telemetry) renderTele(); } try { tickSmartDrift(); } catch (e) {} }, 500);
 
 function init() {
   sizeCanvas(); initP(targetCount()); setMode(V.mode); applyMesh(); try { bindDriftSwitch(); applyDriftUI(); } catch (e) {} fitViewport(); renderNet(); requestAnimationFrame(frame);
-  /* seed repos into the ledger on first run so the twin “knows” the account offline */
+  /* seed repos into the ledger on first run so the agents “know” the account offline */
   if (!Ledger.of('repo').length) { SEED_REPOS.forEach(([n, d]) => Ledger.add('repo', n, d, 0.5, 'seed')); Ledger.save(true); }
   if (chat.length) chat.forEach((m) => addMsg(m.k, m.text, m.o || {}, false));
-  else addMsg('t', 'Hi. I’m a speculative demo of a relational twin — local rules and a learning ledger, seeded from the public Oroboro writing. Not Caitlyn, not a person.\nSay hi, ask what Oroboro is, or type /help. Behind the orb (top-right) is the architect panel.', { src: 'rule' });
+  else addMsg('t', 'Hi. I’m a speculative demo of a living mesh of agents — local rules and a learning ledger, seeded from the public Oroboro writing. Not Caitlyn, not a person.\nSay hi, ask what Oroboro is, or type /help. Behind the orb (top-right) is the architect panel.', { src: 'rule' });
   if (!store.get(K.ledger, null)) Ledger.save(true);
   questInit(); roamStart();
   window.Oroboro = { quest: Q, questRead: questRead, questAnswer: questAnswer, version: VERSION, ledger: Ledger, state: S, telemetry: T, corpus: Corpus, sources: SRC, bg: BG, roam: R, roamTick, wake, handle, scan: ghScan, search: webSearch, diagnostics, setSmartDrift, driftOn, driftLevel, cfg };
@@ -1460,7 +1607,7 @@ init();
 
 /* ==========================================================================
    OROBORO WORLD — everything from the 43 public repos + the quest bundle, in one
-   live 3D space. Twin agents roam it on their own: read files in chunks, run the
+   live 3D space. Agents roam it on their own: read files in chunks, run the
    Oroboro stages, pass findings through the Oasis gate (commit / buffer / recycle),
    grow synapses between files, float thoughts, pull her repos live through the
    in-page search, and remember all of it in localStorage. Nothing waits for input.
@@ -1472,6 +1619,7 @@ const KNAME = ['code', 'doc', 'data', 'svg', 'binary'];
 const coarseW = matchMedia('(pointer:coarse)').matches;
 const W = { ready: false, err: '', man: null, F: 0, packs: new Map(), lru: [], pages: new Map(), live: new Map(), t0: performance.now() };
 const WS = Object.assign({ v: 1, built: '', born: now(), life: 0, reads: 0, chunks: 0, commits: 0, buffers: 0, recycles: 0, recombines: 0, live: 0, liveLog: [], visited: '', off: {}, links: [], thoughts: [], agents: null, cam: null, qf: {}, auto: true, answerShown: 0 }, store.get(WK, {}));
+['links', 'thoughts', 'liveLog'].forEach((k) => { if (!Array.isArray(WS[k])) WS[k] = []; }); if (WS.agents != null && !Array.isArray(WS.agents)) WS.agents = null; if (WS.cam && typeof WS.cam !== 'object') WS.cam = null; if (typeof WS.visited !== 'string') WS.visited = ''; ['off', 'qf'].forEach((k) => { if (!WS[k] || typeof WS[k] !== 'object') WS[k] = {}; }); ['life', 'reads', 'chunks', 'commits', 'buffers', 'recycles', 'recombines', 'live'].forEach((k) => { if (!Number.isFinite(WS[k])) WS[k] = 0; });
 const saveW = () => { if (!W.ready) return; WS.visited = b64of(W.vis); WS.agents = AG.map((a) => ({ n: a.name, p: [a.x, a.y, a.z].map((v) => Math.round(v)), f: a.file, mem: [...a.mem].sort((x, y) => y[1] - x[1]).slice(0, 40).map(([k, v]) => [k, +v.toFixed(2)]), buf: a.buf.slice(0, 8), reads: a.reads, last: a.last }));
   WS.links = L.slice(-900).map((l) => [l.a, l.b, +l.w.toFixed(2), l.term, l.t]); WS.cam = { t: CAM.t.map((v) => +v.toFixed(1)), yaw: +CAM.yaw.toFixed(3), pitch: +CAM.pitch.toFixed(3), d: +CAM.d.toFixed(2) };
   const ok = store.set(WK, WS); if (!ok) { WS.thoughts = WS.thoughts.slice(-10); WS.links = WS.links.slice(-400); store.set(WK, WS); } };
@@ -1536,11 +1684,12 @@ function layout() {
 /* ---------- synapses (links) ---------- */
 let L = [];
 const linkKey = new Map();
+const linkCap = () => { try { return Math.max(900, Math.min(14000, Math.floor(CG.nodeBudget * 3))); } catch (e) { return 900; } }; /* adaptive: grows with measured frame health */
 function addLink(a, b, term, w = 1) {
   if (a === b || a < 0 || b < 0) return null; const k = a < b ? a + ':' + b : b + ':' + a; let l = linkKey.get(k);
   if (l) { l.w = Math.min(9, l.w + w * 0.6); l.t = now(); l.pulse = 0; return l; }
   l = { a, b, w, term, t: now(), pulse: 0 }; L.push(l); linkKey.set(k, l); W.syn[a]++; W.syn[b]++;
-  if (L.length > 900) { L.sort((x, y) => x.w - y.w); const gone = L.splice(0, L.length - 820); gone.forEach((g) => { linkKey.delete(g.a < g.b ? g.a + ':' + g.b : g.b + ':' + g.a); W.syn[g.a]--; W.syn[g.b]--; }); L.sort((x, y) => x.t - y.t); }
+  const cap = linkCap(); if (L.length > cap) { L.sort((x, y) => x.w - y.w); const gone = L.splice(0, L.length - Math.floor(cap * 0.9)); gone.forEach((g) => { linkKey.delete(g.a < g.b ? g.a + ':' + g.b : g.b + ':' + g.a); W.syn[g.a]--; W.syn[g.b]--; }); L.sort((x, y) => x.t - y.t); }
   return l;
 }
 const neighbors = (i) => L.filter((l) => l.a === i || l.b === i);
@@ -1560,10 +1709,11 @@ function makeAgents() {
   const saved = Array.isArray(WS.agents) ? WS.agents : [];
   AG_DEF.forEach(([name, col, role, bias], i) => {
     const s = saved.find((x) => x.n === name) || {}; const start = Number.isInteger(s.f) && s.f < W.F ? s.f : Math.floor(srand() * W.F);
-    const p = s.p || [W.fx[start] + 30, W.fy[start] + 30, W.fz[start]];
-    AG.push({ name, col, role, bias, x: p[0], y: p[1], z: p[2], vx: 0, vy: 0, vz: 0, file: start, tgt: -1, mode: 'pick', stage: -1, st: 0, mem: new Map(s.mem || []), buf: s.buf || [], reads: s.reads || 0, last: Number.isInteger(s.last) ? s.last : -1,
+    const p = Array.isArray(s.p) && s.p.length === 3 && s.p.every(Number.isFinite) ? s.p : [W.fx[start] + 30, W.fy[start] + 30, W.fz[start]];
+    AG.push({ name, col, role, bias, x: p[0], y: p[1], z: p[2], vx: 0, vy: 0, vz: 0, file: start, tgt: -1, mode: 'pick', stage: -1, st: 0, mem: new Map((Array.isArray(s.mem) ? s.mem : []).filter((e) => Array.isArray(e) && typeof e[0] === 'string' && Number.isFinite(e[1]))), buf: Array.isArray(s.buf) ? s.buf.filter((e) => Array.isArray(e) && Array.isArray(e[1])) : [], reads: s.reads || 0, last: Number.isInteger(s.last) ? s.last : -1,
       trail: [], chunk: null, beam: 0, cool: 3 + i * 1.7, liveQ: null, hl: null, idle: 0.6 * i });
   });
+  try { window.Oroboro.restoredAgents = AG.map((a) => ({ n: a.name, p: [Math.round(a.x), Math.round(a.y), Math.round(a.z)], mem: a.mem.size })); } catch (e) { /* quiet */ }
 }
 const STG = ['Isolate', 'Reduce', 'Process', 'Reconcile', 'Recombine', 'Observable'];
 const CODEY = /^[\s{}\[\]();,<>=+\-*/'"`|\\.:#0-9a-f]*$/i;
@@ -1571,7 +1721,7 @@ function memTop(a, n = 5) { return [...a.mem].sort((x, y) => y[1] - x[1]).slice(
 function remember(a, terms, w) { terms.forEach((t) => a.mem.set(t, (a.mem.get(t) || 0) + w)); if (a.mem.size > 80) { const s = [...a.mem].sort((x, y) => y[1] - x[1]).slice(0, 60); a.mem = new Map(s); } for (const [k, v] of a.mem) a.mem.set(k, v * 0.995); }
 const globalSeen = new Map();
 const WSTOP = new Set('true false none null good bad new old yes value values field fields param params args kwargs result results output input default label labels title note notes item items info id ids row rows col cols count total min max mean std sum avg tmp temp misc util utils helper helpers object string number int float bool list dict array map set get run runs step steps time date year day days score scores mode type types name names path paths file files line lines version https http www wiki wikipedia html json csv utf8 encoding import export const return self none'.split(' '));
-const HER = (() => { const s = new Set([...LEX]); Object.keys(COMP).forEach((k) => s.add(k.toLowerCase())); ['oasis', 'nexus', 'genesis', 'levy', 'dictator', 'transcriber', 'sponge', 'damper', 'delta', 'polarity', 'mesh', 'synapse', 'node', 'loop', 'quest', 'twin', 'relay', 'firewall', 'scoot', 'makar', 'reconcile', 'recombine', 'isolate', 'salience', 'commit', 'buffer', 'recycle', 'orb', 'pip', 'skeletal', 'launcher', 'avalanche', 'equivalence', 'observable'].forEach((x) => s.add(x)); return s; })();
+const HER = (() => { const s = new Set([...LEX]); Object.keys(COMP).forEach((k) => s.add(k.toLowerCase())); ['oasis', 'nexus', 'genesis', 'levy', 'dictator', 'transcriber', 'sponge', 'damper', 'delta', 'polarity', 'mesh', 'synapse', 'node', 'loop', 'quest', 'relay', 'firewall', 'scoot', 'makar', 'reconcile', 'recombine', 'isolate', 'salience', 'commit', 'buffer', 'recycle', 'orb', 'pip', 'skeletal', 'launcher', 'avalanche', 'equivalence', 'observable'].forEach((x) => s.add(x)); return s; })();
 
 function pickNext(a) {
   const F = W.F, r = Math.random(), b = a.bias; const unread = (i) => !W.vis[i] || (WS.off[i] && WS.off[i] < W.fln[i]);
@@ -1581,17 +1731,17 @@ function pickNext(a) {
   if (b.live && r < 0.2 && a.liveQ) { const q = a.liveQ; a.liveQ = null; return [q, 'live']; }
   // synapse: follow a committed link from where we stand
   if (r < 0.34) { const nb = neighbors(a.file).filter((l) => ok(l.a === a.file ? l.b : l.a)); if (nb.length) { const l = nb[Math.floor(Math.random() * nb.length)]; return [l.a === a.file ? l.b : l.a, 'synapse']; } }
-  // memory: what this twin keeps thinking about → other files sharing it (other repos preferred)
+  // memory: what this agent keeps thinking about → other files sharing it (other repos preferred)
   if (r < 0.7) { const tops = memTop(a, 6); for (const t of tops.sort(() => Math.random() - 0.5)) { const list = (W.kwi.get(t) || []).filter((i) => ok(i) && unread(i)); if (list.length) { const cross = (b.cross || 0) > 1 ? list.filter((i) => W.fri[i] !== W.fri[a.file]) : list; const pool = cross.length ? cross : list; return [pool[Math.floor(Math.random() * pool.length)], 'thread · ' + t]; } } }
-  // curiosity: something unread of the kind this twin likes
+  // curiosity: something unread of the kind this agent likes
   for (let k = 0; k < 40; k++) { const i = Math.floor(Math.random() * F); if (!ok(i) || W.vis[i]) continue; const kn = KNAME[W.fk[i]]; if ((b[kn] || 0) >= 1 || k > 20) return [i, 'curious']; }
   return [Math.floor(Math.random() * F), 'drift'];
 }
 
 function think(a, text, kind = 'c') {
   const th = { a: a ? a.name : 'world', col: a ? a.col : '#ffffff', x: a ? a.x : 0, y: a ? a.y + 6 : 0, z: a ? a.z : 0, text, t: performance.now(), kind, file: a ? a.file : -1 };
-  W.th.push(th); if (W.th.length > 40) W.th.shift();
-  WS.thoughts.push({ a: th.a, text, t: now(), f: th.file }); if (WS.thoughts.length > 60) WS.thoughts.splice(0, WS.thoughts.length - 60);
+  W.th.push(th); if (W.th.length > (T.fps && T.fps < 30 ? 20 : coarseW ? 40 : 70)) W.th.shift(); CG.stats.thoughts++;
+  WS.thoughts.push({ a: th.a, text, t: now(), f: th.file }); if (WS.thoughts.length > 400) WS.thoughts.splice(0, WS.thoughts.length - 360);
   T.lastEvent = (a ? a.name + ': ' : '') + clip(text, 70);
 }
 const base = (i) => W.fpath[i].split('/').pop();
@@ -1646,6 +1796,7 @@ function gate(a) {
   if (sal >= thr) return 'commit'; if (sal >= thr - 0.14) return 'buffer'; return 'recycle';
 }
 function commit(a, how) {
+  try { cgAgent(a, 'commit'); } catch (e) { /* quiet */ }
   const i = a.file, terms = a.terms || [], t0 = terms[0] || base(i); WS.commits++; T.oasis.commit++; T.thr = Math.min(0.9, T.thr + 0.07);
   S.coherence = clamp(S.coherence + 0.03); S.energy = clamp(S.energy + 0.04); S.valence = clamp(S.valence + 0.02, -1, 1);
   let l = null, other = -1;
@@ -1660,6 +1811,7 @@ function commit(a, how) {
   if (a.cool <= 0 || (other >= 0 && W.fri[other] !== W.fri[i])) { think(a, how === 'recombine' ? voice('recombine', v) : voice('commit', v), 'c'); a.cool = 5 + Math.random() * 5; }
 }
 function bufferIt(a) {
+  try { cgAgent(a, 'buffer'); } catch (e) { /* quiet */ }
   WS.buffers++; T.oasis.buffer++; S.tension = clamp(S.tension + 0.02); a.buf.push([a.file, (a.terms || []).slice(0, 4)]); remember(a, (a.terms || []).slice(0, 3), 0.4);
   if (a.cool <= 0 && Math.random() < 0.4) { think(a, voice('buffer', { a: (a.terms || [])[0] || base(a.file) }), 'u'); a.cool = 6; }
   if (a.buf.length >= 8) { // sponge full → recombine
@@ -1669,7 +1821,7 @@ function bufferIt(a) {
     WS.recombines++; a.buf = []; if (files.length > 1) { a.terms = [t0, top[1] ? top[1][0] : t0]; const keep = a.file; a.file = files[files.length - 1]; commit(a, 'recombine'); a.file = keep; }
   }
 }
-function recycle(a) { WS.recycles++; T.oasis.recycle++; S.energy = clamp(S.energy - 0.01); if (a.cool <= 0 && Math.random() < 0.18) { think(a, voice('recycle', { a: (a.terms || [])[0] || 'that', f1: base(a.file) }), 'r'); a.cool = 7; } }
+function recycle(a) { try { cgAgent(a, 'recycle'); } catch (e) { /* quiet */ } WS.recycles++; T.oasis.recycle++; S.energy = clamp(S.energy - 0.01); if (a.cool <= 0 && Math.random() < 0.18) { think(a, voice('recycle', { a: (a.terms || [])[0] || 'that', f1: base(a.file) }), 'r'); a.cool = 7; } }
 
 /* ---------- live pulls: her repos, through the in-page search ---------- */
 let liveBusy = false, liveNext = performance.now() + 9000;
@@ -1699,7 +1851,7 @@ function liveRepos() { // after wake: mark repos pushed since the snapshot
   if (fresh) think(AG[4], '↳ Live: ' + fresh + ' repo' + (fresh > 1 ? 's' : '') + ' pushed since the snapshot. Pulling.', 'l');
 }
 
-/* ---------- quest (internal objective — the twins’, not hers) ---------- */
+/* ---------- quest (internal objective — the agents’, not hers) ---------- */
 function questTouch(a, i) {
   if (!QD || Q.status === 'complete') return; let hit = false;
   W.qmap.forEach((list, ci) => { if (list.includes(i)) { WS.qf[i] = 1; hit = true; const c = QD.chapters[ci];
@@ -1751,7 +1903,7 @@ function sim(dt) {
 
 /* ---------- camera ---------- */
 const CAM = { t: [0, 0, 0], yaw: 0.7, pitch: 0.38, d: 5200, g: null, fov: 1.0, f: 600, right: [1, 0, 0], up: [0, 1, 0], fwd: [0, 0, 1], pos: [0, 0, 0], last: 0, shot: 0, shotKind: 'overview', follow: -1, focus: -1 };
-if (WS.cam && WS.cam.t) { CAM.t = WS.cam.t.slice(); CAM.yaw = WS.cam.yaw; CAM.pitch = WS.cam.pitch; CAM.d = WS.cam.d; }
+if (WS.cam && Array.isArray(WS.cam.t) && WS.cam.t.length === 3 && WS.cam.t.every(Number.isFinite) && Number.isFinite(WS.cam.yaw) && Number.isFinite(WS.cam.pitch) && Number.isFinite(WS.cam.d)) { CAM.t = WS.cam.t.slice(); CAM.yaw = WS.cam.yaw; CAM.pitch = WS.cam.pitch; CAM.d = WS.cam.d; }
 CAM.g = { t: CAM.t.slice(), d: CAM.d, pitch: CAM.pitch, yaw: null, k: 1.4 };
 function camBasis() {
   const cp = Math.cos(CAM.pitch), sp = Math.sin(CAM.pitch), cy = Math.cos(CAM.yaw), sy = Math.sin(CAM.yaw);
@@ -1888,7 +2040,7 @@ function render(tn) {
   wx.lineWidth = 1; W.hubs.forEach((hb) => { if (!hb.vis) return; const R = hb.rc * hb.ps; if (R < 90 || (VW.q === 0 && R < 300)) return; wx.strokeStyle = hsl(hb.hue, 70, 60, Math.min(0.13, R / 4000)); wx.beginPath();
     hb.dirs.forEach((dh) => { proj(dh.x, dh.y, dh.z, tmp); if (tmp[2] <= 0) return; wx.moveTo(hb.px, hb.py); wx.lineTo(tmp[0], tmp[1]); if (R > 380) { const dx0 = tmp[0], dy0 = tmp[1]; hb.files.forEach((i) => { if (W.pz[i] > 0 && (W.fpath[i].split('/')[0] === dh.name)) { wx.moveTo(dx0, dy0); wx.lineTo(W.px[i], W.py[i]); } }); } }); wx.stroke(); });
   // synapses
-  for (const l of L) { if (W.pz[l.a] <= 0 && W.pz[l.b] <= 0) continue; const pa = W.pz[l.a] > 0 ? [W.px[l.a], W.py[l.a]] : null, pb = W.pz[l.b] > 0 ? [W.px[l.b], W.py[l.b]] : null; let A = pa, B = pb;
+  const lsd = Math.max(1, Math.ceil(L.length / 1400)); for (let li = 0; li < L.length; li += lsd) { const l = L[li]; if (W.pz[l.a] <= 0 && W.pz[l.b] <= 0) continue; const pa = W.pz[l.a] > 0 ? [W.px[l.a], W.py[l.a]] : null, pb = W.pz[l.b] > 0 ? [W.px[l.b], W.py[l.b]] : null; let A = pa, B = pb;
     if (!A) { proj(W.fx[l.a], W.fy[l.a], W.fz[l.a], tmp); if (tmp[2] <= 0) continue; A = [tmp[0], tmp[1]]; } if (!B) { proj(W.fx[l.b], W.fy[l.b], W.fz[l.b], tmp); if (tmp[2] <= 0) continue; B = [tmp[0], tmp[1]]; }
     const cross = W.fri[l.a] !== W.fri[l.b]; wx.strokeStyle = cross ? 'rgba(255,0,110,' + clamp(0.14 + l.w * 0.07, 0, 0.6) + ')' : 'rgba(0,212,255,' + clamp(0.12 + l.w * 0.06, 0, 0.5) + ')'; wx.lineWidth = Math.min(2.4, 0.6 + l.w * 0.25);
     wx.beginPath(); wx.moveTo(A[0], A[1]); wx.lineTo(B[0], B[1]); wx.stroke();
@@ -1914,6 +2066,7 @@ function render(tn) {
   if (CAM.focus >= 0 && W.pz[CAM.focus] > 0 && W.ps[CAM.focus] > 7) { cand.splice(cand.indexOf(CAM.focus), 1); cand.unshift(CAM.focus); }
   const show = cand.slice(0, coarseW ? 1 : 2).reverse(); show.forEach((i, k) => drawPage(i, k === show.length - 1)); W.showing = show; W.reading = show.length > 0 && W.ps[show[show.length - 1]] * 0.2 * 0.82 >= 4.2;
   // agents
+  try { drawCG3D(w, h, tn); } catch (e) { /* quiet */ }
   AG.forEach((a) => { proj(a.x, a.y, a.z, tmp); if (tmp[2] <= 0) return; const x = tmp[0], y = tmp[1], s = tmp[3];
     if (a.trail.length > 1) { wx.strokeStyle = hexA(a.col, 0.35); wx.lineWidth = 1.2; wx.beginPath(); let started = false; for (const p of a.trail) { proj(p[0], p[1], p[2], tmp); if (tmp[2] <= 0) { started = false; continue; } if (!started) { wx.moveTo(tmp[0], tmp[1]); started = true; } else wx.lineTo(tmp[0], tmp[1]); } wx.lineTo(x, y); wx.stroke(); }
     if (a.beam && W.pz[a.file] > 0) { wx.strokeStyle = hexA(a.col, 0.35 + 0.3 * Math.sin(tn / 90)); wx.lineWidth = 1; wx.beginPath(); wx.moveTo(x, y); wx.lineTo(W.px[a.file], W.py[a.file]); wx.stroke(); }
@@ -1939,9 +2092,9 @@ function worldPanel() {
   const wb = $('#w-arch .wb'); if (!wb || $('#wBox')) return;
   const box = h('div', { id: 'wBox' },
     h('div', { class: 'row', style: 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px' },
-      h('button', { class: 'btn', id: 'wTalk', text: 'Talk to the twin', onclick: () => { closeArch(); WB.classList.add('talk'); $('#back').classList.add('on'); setTimeout(() => $('#inp') && $('#inp').focus(), 50); } }),
+      h('button', { class: 'btn', id: 'wTalk', text: 'Chat with the mesh', onclick: () => { closeArch(); WB.classList.add('talk'); $('#back').classList.add('on'); setTimeout(() => $('#inp') && $('#inp').focus(), 50); } }),
       h('button', { class: 'btn', text: 'Overview', onclick: () => { closeArch(); touchUser(); camOverview(); } }),
-      h('button', { class: 'btn', text: 'Follow a twin', onclick: () => { closeArch(); CAM.last = 0; WS.auto = true; CAM.shot = 0; CAM.shotKind = 'follow'; CAM.follow = Math.floor(Math.random() * AG.length); CAM.shot = performance.now() + 20000; } }),
+      h('button', { class: 'btn', text: 'Follow an agent', onclick: () => { closeArch(); CAM.last = 0; WS.auto = true; CAM.shot = 0; CAM.shotKind = 'follow'; CAM.follow = Math.floor(Math.random() * AG.length); CAM.shot = performance.now() + 20000; } }),
       h('button', { class: 'btn', id: 'wAuto', text: 'Autopilot: ' + (WS.auto ? 'on' : 'off'), onclick: (e) => { WS.auto = !WS.auto; e.target.textContent = 'Autopilot: ' + (WS.auto ? 'on' : 'off'); saveW(); } }),
       h('button', { class: 'btn', id: 'wDrift', text: 'Smart drift: ' + (driftOn() ? 'on' : 'off'), onclick: (e) => { setSmartDrift(!driftOn()); e.target.textContent = 'Smart drift: ' + (driftOn() ? 'on' : 'off'); } })),
     h('p', { class: 'muted', id: 'wStat' }));
@@ -1955,7 +2108,7 @@ function renderWorldPanel() {
   const st = $('#wStat'); if (!st || !archOpen) return; const m = W.man ? W.man.stat : null;
   st.textContent = W.ready ? ('World · ' + W.F.toLocaleString() + ' files from ' + (W.hubs.length - 1) + ' repos + the bundle · read ' + W.vis.reduce((s, v) => s + v, 0).toLocaleString() + ' · synapses ' + L.length + ' · commits ' + WS.commits + ' / buffer ' + WS.buffers + ' / recycle ' + WS.recycles + ' · live pulls ' + WS.live + ' · ' + Math.round(VW.fps) + ' fps') : W.err ? 'World failed to load: ' + W.err : 'World unpacking…';
   const d = $('#wInt'); if (!d || !d.parentElement.open || !W.ready) return;
-  d.textContent = ['Twins:', ...AG.map((a) => '  ' + a.name.padEnd(12) + (a.mode === 'read' ? STG[Math.max(0, Math.min(5, a.stage))] : a.mode).padEnd(11) + ' reads ' + String(a.reads).padStart(4) + ' · ' + clip(rname(a.file) + '/' + base(a.file), 38) + ' · thinks ' + memTop(a, 3).join(', ')),
+  d.textContent = ['Agents:', ...AG.map((a) => '  ' + a.name.padEnd(12) + (a.mode === 'read' ? STG[Math.max(0, Math.min(5, a.stage))] : a.mode).padEnd(11) + ' reads ' + String(a.reads).padStart(4) + ' · ' + clip(rname(a.file) + '/' + base(a.file), 38) + ' · thinks ' + memTop(a, 3).join(', ')),
     '', 'Oasis gate threshold ' + T.thr.toFixed(2) + ' · last salience ' + (T.salience || 0).toFixed(2) + ' · recombines ' + WS.recombines + ' · chunks ' + WS.chunks + ' · alive ' + Math.round(WS.life / 60) + ' min',
     'Quest (internal): ' + questShort(),
     '', 'Ingest: ' + (m ? m.files + ' files · ' + m.full + ' full text (' + (m.fullBytes / 1e6).toFixed(1) + ' MB) · ' + m.svgStub + ' big SVGs as text stubs · ' + (m.bin + m.b64) + ' binary/base64 as manifest entries · ' + W.man.repos.length + ' clusters' : ''),
@@ -1985,8 +2138,426 @@ async function worldInit() {
     setInterval(() => { if (W.ready) liveRepos(); }, 20000);
     setTimeout(() => { try { wake(false); } catch (e4) {} }, 0); window.Oroboro.world = { W, WS, AG, L: () => L, CAM, VW, tapAt, zoomAt, orbit, pan, camOverview, flyTo, think, livePull, save: saveW };
   } catch (e) { W.err = /current Safari|Decompression|unpack/.test(String(e&&e.message||e)) ? 'This browser can’t unpack the world yet — try a current Safari or Chrome. The orb still opens the panel.' : 'Using a quieter start; the world will fill in if the files are reachable.'; if (ld) { ld.textContent = ''; ld.classList.add('gone'); }
-    try { setTimeout(() => { try { wake(false); } catch (e4) {} }, 0); sys(/current Safari|Decompression/.test(String(e && e.message || e)) ? 'This browser can’t unpack the 3D world yet (iOS 16.4+ / a current Chrome is needed), so you’re in twin-chat mode: the mesh, the chat and Smart Drift all work.' : 'The 3D world’s data files aren’t next to this page right now, so you’re in twin-chat mode: the mesh, the chat and Smart Drift all work. Keep index.html together with its data/ folder (or open the GitHub Pages link) to unpack the world.'); } catch (e2) { /* stay quiet */ } }
+    try { setTimeout(() => { try { wake(false); } catch (e4) {} }, 0); sys(/current Safari|Decompression/.test(String(e && e.message || e)) ? 'This browser can’t unpack the 3D world yet (iOS 16.4+ / a current Chrome is needed), so you’re in chat and mesh mode: the mesh, the chat and Smart Drift all work.' : 'The 3D world’s data files aren’t next to this page right now, so you’re in chat and mesh mode: the mesh, the chat and Smart Drift all work. Keep index.html together with its data/ folder (or open the GitHub Pages link) to unpack the world.'); } catch (e2) { /* stay quiet */ } }
 }
+/* ===== endless build · speech · boxes ===== */
+/* ==========================================================================
+   CONCEPT GRAPH + ENDLESS BUILD — nodes, synapses and structures that keep appearing while the page is open.
+   Guards (never a stop): adaptive node budget from measured frame health, LOD for drawing, merge/recycle of the
+   weakest + oldest nodes (Sponge/Oasis style), pause while the tab is hidden. Speculative modeling only.
+   ========================================================================== */
+const CG = { map: new Map(), list: [], lk: new Map(), llist: [], top: [], id: 0, pi: 0, pool: null, poolW: 0, nodeBudget: 240, lod: 260, ms: 0, boostUntil: 0, rateT: performance.now(), rateN: 0, rate: 0, lastThought: 0,
+  stats: { born: 0, merged: 0, recycled: 0, voice: 0, phrases: 0, structures: 0, thoughts: 0, sessions: 0, life: 0 } };
+const CGMEM = 20000; /* memory safety ceiling: beyond it the weakest are merged away, growth itself never stops */
+const cgHue = (t) => { let hh = 0; for (let i = 0; i < t.length; i++) hh = (hh * 31 + t.charCodeAt(i)) % 360; return hh; };
+const cgOn = () => tgOn('endless');
+function cgSpawnPos(file) {
+  try { if (file != null && file >= 0 && W.ready) return [W.fx[file] + (Math.random() - 0.5) * 160, W.fy[file] + (Math.random() - 0.5) * 160, W.fz[file] + (Math.random() - 0.5) * 160]; } catch (e) { /* fall through */ }
+  try { if (W.ready) { const s = Math.max(120, CAM.d * 0.12); return [CAM.t[0] + (Math.random() - 0.5) * s * 2, CAM.t[1] + (Math.random() - 0.5) * s * 2, CAM.t[2] + (Math.random() - 0.5) * s * 2]; } } catch (e) { /* fall through */ }
+  return [(Math.random() - 0.5) * 600, (Math.random() - 0.5) * 600, (Math.random() - 0.5) * 600];
+}
+function cgMake(term, w, src, x, y, z, file) {
+  return { id: ++CG.id, t: term, w, born: now(), last: now(), src, x, y, z, vx: 0, vy: 0, vz: 0, ax: x, ay: y, az: z, mx: Math.random() * (V.w || 400), my: Math.random() * (V.h || 700), mvx: 0, mvy: 0, hue: cgHue(term), f: file != null && file >= 0 ? [file] : [], al: [], ls: new Set() };
+}
+function cgNode(term, w, src, file) {
+  term = String(term).slice(0, 40); let n = CG.map.get(term);
+  if (n) { n.w = Math.min(60, n.w + w); n.last = now(); if (file != null && file >= 0 && !n.f.includes(file)) { n.f.push(file); if (n.f.length > 3) n.f.shift(); } return n; }
+  const p = cgSpawnPos(file); n = cgMake(term, w, src, p[0], p[1], p[2], file);
+  CG.map.set(term, n); CG.list.push(n); CG.stats.born++; CG.rateN++; return n;
+}
+function cgLink(a, b, w, fr) {
+  if (!a || !b || a === b) return null; const k = a.id < b.id ? a.id + ':' + b.id : b.id + ':' + a.id; let l = CG.lk.get(k);
+  if (l) { l.w = Math.min(12, l.w + w * 0.6); l.t = now(); return l; }
+  l = { a, b, w, t: now(), fr: !!fr, k }; CG.lk.set(k, l); CG.llist.push(l); a.ls.add(l); b.ls.add(l); return l;
+}
+function cgUnlink(l) { CG.lk.delete(l.k); l.a.ls.delete(l); l.b.ls.delete(l); }
+const cgScore = (n, t) => (n.w + n.ls.size * 0.35) * Math.exp(-(t - n.last) / 240000);
+function cgRecycle(count) { /* merge the weakest/oldest into their strongest neighbour (Sponge), or drop them (recycle) */
+  const t = now(); let done = 0;
+  for (let c = 0; c < count && CG.list.length > 8; c++) {
+    let best = -1, bs = 1e9;
+    for (let k = 0; k < 24; k++) { const i = (Math.random() * CG.list.length) | 0, n = CG.list[i]; if (t - n.born < 8000) continue; const s = cgScore(n, t); if (s < bs) { bs = s; best = i; } }
+    if (best < 0) continue; const n = CG.list[best]; let into = null, bw = -1;
+    n.ls.forEach((l) => { const o = l.a === n ? l.b : l.a; if (l.w > bw) { bw = l.w; into = o; } });
+    if (into) { into.w = Math.min(60, into.w + n.w * 0.5); if (into.al.length < 4) into.al.push(n.t); n.ls.forEach((l) => { const o = l.a === n ? l.b : l.a; if (o !== into) cgLink(into, o, l.w * 0.5, l.fr); }); n.f.forEach((f) => { if (!into.f.includes(f)) { into.f.push(f); if (into.f.length > 3) into.f.shift(); } }); CG.stats.merged++; if (t - CG.lastMerge > 9000 || !CG.lastMerge) { CG.lastMerge = t; CG.mergeNote = [n.t, into.t]; } } else CG.stats.recycled++;
+    [...n.ls].forEach(cgUnlink); CG.map.delete(n.t); CG.list[best] = CG.list[CG.list.length - 1]; CG.list.pop(); done++;
+  }
+  if (done) CG.llist = CG.llist.filter((l) => CG.lk.get(l.k) === l);
+  return done;
+}
+function cgTrimLinks() {
+  const cap = Math.floor(CG.nodeBudget * 2.4); let over = CG.llist.length - cap; if (over <= 0) return; over = Math.min(over, 400);
+  for (let c = 0; c < over && CG.llist.length; c++) { let bi = -1, bs = 1e9; for (let k = 0; k < 16; k++) { const i = (Math.random() * CG.llist.length) | 0, l = CG.llist[i]; if (CG.lk.get(l.k) !== l) { bi = i; break; } const s = l.w * Math.exp(-(now() - l.t) / 300000); if (s < bs) { bs = s; bi = i; } }
+    if (bi < 0) continue; const l = CG.llist[bi]; if (CG.lk.get(l.k) === l) cgUnlink(l); CG.llist[bi] = CG.llist[CG.llist.length - 1]; CG.llist.pop(); }
+}
+function cgIngest(terms, o) {
+  o = o || {}; const w = o.w || 1, ns = [];
+  terms.forEach((t) => { if (t && t.length >= 3) ns.push(cgNode(t, w, o.src || 'agent', o.file)); });
+  for (let i = 1; i < ns.length; i++) cgLink(ns[i - 1], ns[i], w, false);
+  if (ns.length > 3) cgLink(ns[0], ns[ns.length - 1], w * 0.6, false);
+  return ns;
+}
+function cgAgent(a, how) { /* called by commit / buffer / recycle: what an agent reads becomes concepts */
+  if (!cgOn()) return; const terms = (a.terms || []).slice(0, how === 'commit' ? 5 : 3); if (!terms.length) return;
+  const ns = cgIngest(terms, { w: how === 'commit' ? 1.4 : how === 'buffer' ? 0.7 : 0.3, src: 'agent', file: a.file }); if (how === 'commit' && ns.length) ns[0].w += 0.5;
+}
+function cgPoolInit() {
+  const s = new Set(); try { if (W.ready) W.kwi.forEach((v, k) => { if (k.length >= 4 && k.length <= 24 && !WSTOP.has(k)) s.add(k); }); } catch (e) { /* later */ }
+  try { HER.forEach((k) => s.add(k)); Ledger.topicSet().forEach((k) => s.add(k)); } catch (e) { /* later */ }
+  CG.pool = [...s]; CG.poolW = W.ready ? 1 : 0;
+}
+function cgHeavy() {
+  const t = CG.top.length ? CG.top : CG.list; if (!t.length) return null; const m = Math.min(t.length, 40); let sum = 0; for (let i = 0; i < m; i++) sum += t[i].w + 0.5; let r = Math.random() * sum;
+  for (let i = 0; i < m; i++) { r -= t[i].w + 0.5; if (r <= 0) return t[i]; } return t[0];
+}
+function cgDream(n) { /* endless generation: new vocabulary, composites a·b, and odd-loop (frustrated) structures */
+  if (!CG.pool || (W.ready && !CG.poolW)) cgPoolInit();
+  for (let c = 0; c < n; c++) {
+    const r = Math.random(), h1 = cgHeavy();
+    if (r < 0.5 || !h1) {
+      let term = null; for (let k = 0; k < 6 && CG.pool.length; k++) { const t = CG.pool[(Math.random() * CG.pool.length) | 0]; if (!CG.map.has(t)) { term = t; break; } }
+      if (term) { let file = null; try { const fl = W.ready && W.kwi.get(term); if (fl && fl.length) file = fl[(Math.random() * fl.length) | 0]; } catch (e) { /* none */ }
+        const nn = cgNode(term, 0.8, 'grow', file); if (h1) cgLink(nn, h1, 0.8, false); if (file != null) { try { W.hot[file] = Math.max(W.hot[file], 0.6); } catch (e) { /* none */ } } continue; }
+    }
+    if (r < 0.8 && h1) {
+      const h2 = cgHeavy(); if (h2 && h2 !== h1) { const nm = (h1.t.split('·')[0] + '·' + h2.t.split('·').pop()).slice(0, 36), had = CG.map.has(nm), nn = cgNode(nm, 0.9, 'grow');
+        if (!had) { nn.x = nn.ax = (h1.x + h2.x) / 2; nn.y = nn.ay = (h1.y + h2.y) / 2; nn.z = nn.az = (h1.z + h2.z) / 2; nn.mx = (h1.mx + h2.mx) / 2; nn.my = (h1.my + h2.my) / 2; } cgLink(nn, h1, 1, false); cgLink(nn, h2, 1, false); continue; }
+    }
+    if (h1 && h1.ls.size) {
+      const o1 = [...h1.ls][(Math.random() * h1.ls.size) | 0], b = o1.a === h1 ? o1.b : o1.a;
+      if (b.ls.size) { const o2 = [...b.ls][(Math.random() * b.ls.size) | 0], c3 = o2.a === b ? o2.b : o2.a;
+        if (c3 !== h1) { const had = CG.lk.has(h1.id < c3.id ? h1.id + ':' + c3.id : c3.id + ':' + h1.id); cgLink(h1, c3, 0.8, true); if (!had) CG.stats.structures++; } }
+    }
+  }
+}
+function cgNarrate() { /* a quiet line from an agent, so new structures are visible as thoughts */
+  try { if (!W.ready) return; const a = AG[(Math.random() * AG.length) | 0], h1 = cgHeavy(); if (!h1) return;
+    if (CG.mergeNote && Date.now() - CG.lastMerge < 9000) { think(AG[6] || a, 'Sponge: merged “' + CG.mergeNote[0] + '” into “' + CG.mergeNote[1] + '”.', 'u'); CG.mergeNote = null; return; }
+    const o = [...h1.ls][(Math.random() * h1.ls.size) | 0]; const b = o ? (o.a === h1 ? o.b : o.a) : null;
+    const lines = b ? ['New link: ' + h1.t + ' ↔ ' + b.t + '. Love is the synapse.', 'A thought is a node — “' + b.t + '” joined “' + h1.t + '”.', (o.fr ? 'Odd loop on ' : 'Closed a loop on ') + h1.t + ' → ' + b.t + '.'] : ['“' + h1.t + '” is waiting for a neighbour.'];
+    think(a, lines[(Math.random() * lines.length) | 0], 'c'); } catch (e) { /* quiet */ }
+}
+function cgQuestRoam() { /* quest never ends: when it completes and is delivered, a new cycle opens */
+  try { if (QD && Q.status === 'complete' && now() - (Q.finished || 0) > (Q.answered ? 45000 : 150000)) { Q.cycle = (Q.cycle || 0) + 1; Q.status = 'active'; Q.read = {}; Q.answered = false; Q.answer = ''; Q.finished = 0; saveQ(); try { renderQuest(); } catch (e) { /* quiet */ } if (W.ready) think(AG[0], 'Cycle ' + (Q.cycle + 1) + ' — the bundle opens again. New eyes on the same words.', 'q'); } } catch (e) { /* quiet */ }
+}
+function cgGrowMesh(fps) { /* mesh particles grow too, within what the device can draw */
+  if (!cgOn() || cfg.pCount) return; const ceil = coarseW ? 130 : 260;
+  if (fps >= 50 && V.ps.length < ceil && V.ps.length >= 36) { const add = Math.max(1, Math.round(V.ps.length * 0.04)); for (let i = 0; i < add && V.ps.length < ceil; i++) V.ps.push({ x: Math.random() * V.w, y: Math.random() * V.h, vx: Math.random() - 0.5, vy: Math.random() - 0.5, q: Math.random() < 0.5 ? 1 : -1, r: 1 + Math.random() * 1.6 }); V.n = V.ps.length; }
+  V.grown = V.ps.length;
+}
+let cgLastTick = performance.now(), cgPerfT = 0, cgAccum = 0;
+function cgTick() {
+  if (document.hidden) { cgLastTick = performance.now(); return; } /* paused while the tab is hidden */
+  const t = performance.now(), dt = Math.min(1, (t - cgLastTick) / 1000); cgLastTick = t; CG.stats.life += dt;
+  const fps = T.fps || 60;
+  if (t - cgPerfT > 1000) { cgPerfT = t;
+    if (fps >= 48 && CG.ms < 6) CG.nodeBudget = Math.min(CGMEM, CG.nodeBudget * 1.06 + 4); else if (fps < 30 || CG.ms > 12) CG.nodeBudget = Math.max(80, CG.nodeBudget * 0.88);
+    CG.lod = Math.max(60, Math.min(coarseW ? 380 : 900, CG.nodeBudget));
+    const el = (t - CG.rateT) / 1000; if (el >= 4) { CG.rate = CG.rateN / el; CG.rateN = 0; CG.rateT = t; }
+    CG.top = CG.list.slice().sort((a, b) => b.w - a.w).slice(0, 60); cgGrowMesh(fps);
+  }
+  if (cgOn()) {
+    const boost = Date.now() < CG.boostUntil ? 2 : 1, perSec = (fps < 24 ? 0.5 : fps < 40 ? 1.5 : 3.5) * boost; cgAccum += perSec * dt; const n = Math.floor(cgAccum); cgAccum -= n;
+    if (n > 0) cgDream(Math.min(n, 8));
+    if (Date.now() - CG.lastThought > 7000 && CG.list.length > 3) { CG.lastThought = Date.now(); cgNarrate(); }
+    cgQuestRoam();
+  }
+  if (CG.list.length > CG.nodeBudget) cgRecycle(Math.min(40, CG.list.length - Math.floor(CG.nodeBudget)));
+  if (CG.llist.length > CG.nodeBudget * 2.4) cgTrimLinks();
+}
+const cgDK = () => { try { return driftOn() ? driftLevel() : 1; } catch (e) { return 1; } };
+function cgPhys3(dt, nodes) {
+  const n = nodes.length; if (!n) return; const dk = cgDK(), batch = Math.min(n, 500); CG.pi = ((CG.pi || 0) + batch) % n;
+  for (let q = 0; q < batch; q++) {
+    const a = nodes[(CG.pi + q) % n]; let fx = 0, fy = 0, fz = 0;
+    a.ls.forEach((l) => { const b = l.a === a ? l.b : l.a, dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.hypot(dx, dy, dz) + 0.01, f = (d - 70) * 0.02 * Math.min(2, l.w); fx += dx / d * f; fy += dy / d * f; fz += dz / d * f; });
+    for (let k = 0; k < 3; k++) { const b = nodes[(Math.random() * n) | 0]; if (b === a) continue; const dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z, d2 = dx * dx + dy * dy + dz * dz + 1; if (d2 < 9000) { const d = Math.sqrt(d2), f = 12000 / d2; fx += dx / d * f; fy += dy / d * f; fz += dz / d * f; } }
+    fx += (a.ax - a.x) * 0.004; fy += (a.ay - a.y) * 0.004; fz += (a.az - a.z) * 0.004;
+    const j = 0.5 * dk; fx += (Math.random() - 0.5) * j; fy += (Math.random() - 0.5) * j; fz += (Math.random() - 0.5) * j;
+    a.vx = (a.vx + fx * dt * 6) * 0.9; a.vy = (a.vy + fy * dt * 6) * 0.9; a.vz = (a.vz + fz * dt * 6) * 0.9; a.x += a.vx; a.y += a.vy; a.z += a.vz;
+  }
+}
+const CGA = [0, 0, 0, 0], CGB = [0, 0, 0, 0];
+function drawCG3D(w, h, tn) {
+  if (!CG.list.length) return; const t0 = performance.now(), nodes = CG.list, dt = Math.min(0.1, (tn - (CG.t3 || tn)) / 1000) || 0.016; CG.t3 = tn;
+  cgPhys3(dt, nodes);
+  const lod = CG.lod, stride = Math.max(1, Math.ceil(nodes.length / lod)), lks = CG.llist, lstride = Math.max(1, Math.ceil(lks.length / (lod * 1.5))), nowT = Date.now();
+  wx.lineWidth = 1;
+  for (let pass = 0; pass < 2; pass++) { wx.beginPath(); wx.strokeStyle = pass ? 'rgba(255,0,110,.38)' : 'rgba(0,212,255,.22)';
+    for (let i = 0; i < lks.length; i += lstride) { const l = lks[i]; if ((l.fr ? 1 : 0) !== pass || CG.lk.get(l.k) !== l) continue; proj(l.a.x, l.a.y, l.a.z, CGA); if (CGA[2] <= 0) continue; proj(l.b.x, l.b.y, l.b.z, CGB); if (CGB[2] <= 0) continue; wx.moveTo(CGA[0], CGA[1]); wx.lineTo(CGB[0], CGB[1]); }
+    wx.stroke(); }
+  for (let hb = 0; hb < 6; hb++) { wx.fillStyle = 'hsla(' + (hb * 60 + 20) + ',95%,66%,.85)'; wx.beginPath();
+    for (let i = 0; i < nodes.length; i += stride) { const n = nodes[i]; if (((n.hue / 60) | 0) % 6 !== hb) continue; proj(n.x, n.y, n.z, CGA); if (CGA[2] <= 0 || CGA[0] < -20 || CGA[0] > w + 20 || CGA[1] < -20 || CGA[1] > h + 20) continue; const r = Math.max(1.2, Math.min(9, (1.4 + Math.sqrt(n.w)) * CGA[3] * 0.9)); wx.moveTo(CGA[0] + r, CGA[1]); wx.arc(CGA[0], CGA[1], r, 0, 6.2832); }
+    wx.fill(); }
+  wx.font = '10px ui-monospace,Menlo,monospace'; wx.textBaseline = 'middle';
+  CG.top.slice(0, coarseW ? 10 : 18).concat(CG.list.slice(-6)).forEach((n) => { proj(n.x, n.y, n.z, CGA); if (CGA[2] <= 0 || CGA[0] < 0 || CGA[0] > w || CGA[1] < 0 || CGA[1] > h) return; const age = nowT - n.born;
+    if (age < 6000) { const r = 18 * (1 - age / 6000) + 8; wx.globalAlpha = 0.9 * (1 - age / 6000); wx.drawImage(glow(n.src === 'voice' ? '#ff006e' : '#00d4ff'), CGA[0] - r, CGA[1] - r, r * 2, r * 2); wx.globalAlpha = 1; }
+    wx.fillStyle = n.src === 'voice' ? 'rgba(255,170,205,.95)' : 'rgba(210,235,255,.8)'; wx.fillText(n.t, CGA[0] + 7, CGA[1] - 6); });
+  CG.ms = CG.ms * 0.9 + (performance.now() - t0) * 0.1; if (CG.ms > 8) CG.lod = Math.max(60, CG.lod * 0.9);
+}
+function drawCGMesh(k) { /* same graph on the 2D mesh canvas (chat + mesh mode) */
+  if (!CG.list.length || document.body.classList.contains('world')) return; const t0 = performance.now(), nodes = CG.list, lod = Math.min(CG.lod, coarseW ? 140 : 320), stride = Math.max(1, Math.ceil(nodes.length / lod)), n = nodes.length, dk = cgDK();
+  for (let i = 0; i < n; i += stride) { const a = nodes[i]; let fx = (V.w / 2 - a.mx) * 0.0006, fy = (V.h / 2 - a.my) * 0.0006;
+    a.ls.forEach((l) => { const b = l.a === a ? l.b : l.a, dx = b.mx - a.mx, dy = b.my - a.my, d = Math.hypot(dx, dy) + 0.01, f = (d - 60) * 0.0018 * Math.min(2, l.w); fx += dx / d * f; fy += dy / d * f; });
+    for (let q = 0; q < 2; q++) { const b = nodes[(Math.random() * n) | 0]; if (b === a) continue; const dx = a.mx - b.mx, dy = a.my - b.my, d2 = dx * dx + dy * dy + 1; if (d2 < 4000) { const d = Math.sqrt(d2), f = 6 / d2 * 60; fx += dx / d * f * 0.1; fy += dy / d * f * 0.1; } }
+    fx += (Math.random() - 0.5) * 0.04 * dk; fy += (Math.random() - 0.5) * 0.04 * dk; a.mvx = (a.mvx + fx * k) * 0.92; a.mvy = (a.mvy + fy * k) * 0.92; a.mx = clamp(a.mx + a.mvx, 8, V.w - 8); a.my = clamp(a.my + a.mvy, 8, V.h - 8); }
+  const lks = CG.llist, lstride = Math.max(1, Math.ceil(lks.length / (lod * 1.4))); cx.lineWidth = 1;
+  for (let pass = 0; pass < 2; pass++) { cx.beginPath(); cx.strokeStyle = pass ? 'rgba(255,0,110,.35)' : 'rgba(0,212,255,.25)'; for (let i = 0; i < lks.length; i += lstride) { const l = lks[i]; if ((l.fr ? 1 : 0) !== pass || CG.lk.get(l.k) !== l) continue; cx.moveTo(l.a.mx, l.a.my); cx.lineTo(l.b.mx, l.b.my); } cx.stroke(); }
+  for (let hb = 0; hb < 6; hb++) { cx.fillStyle = 'hsla(' + (hb * 60 + 20) + ',95%,68%,.9)'; cx.beginPath(); for (let i = 0; i < n; i += stride) { const a = nodes[i]; if (((a.hue / 60) | 0) % 6 !== hb) continue; const r = Math.max(1.6, Math.min(7, 1.4 + Math.sqrt(a.w))); cx.moveTo(a.mx + r, a.my); cx.arc(a.mx, a.my, r, 0, 6.2832); } cx.fill(); }
+  cx.font = '10px ui-monospace,Menlo,monospace'; cx.textBaseline = 'middle'; CG.top.slice(0, coarseW ? 8 : 14).concat(CG.list.slice(-5)).forEach((a) => { cx.fillStyle = a.src === 'voice' ? 'rgba(255,170,205,.95)' : 'rgba(210,235,255,.8)'; cx.fillText(a.t, a.mx + 7, a.my - 6); });
+  CG.ms = CG.ms * 0.9 + (performance.now() - t0) * 0.1;
+}
+function cgSerialize(maxN) {
+  const arr = CG.list.slice().sort((a, b) => b.w - a.w).slice(0, maxN), idx = new Map(); arr.forEach((n, i) => idx.set(n, i));
+  const nodes = arr.map((n) => [n.t, +n.w.toFixed(2), n.born, n.last, n.src, Math.round(n.x), Math.round(n.y), Math.round(n.z), n.f, n.al, Math.round(n.ax), Math.round(n.ay), Math.round(n.az)]), links = [];
+  CG.llist.forEach((l) => { if (CG.lk.get(l.k) !== l) return; const a = idx.get(l.a), b = idx.get(l.b); if (a != null && b != null) links.push([a, b, +l.w.toFixed(2), l.fr ? 1 : 0]); });
+  return { nodes, links };
+}
+function cgRestore(o) { /* merge-by-term, so the localStorage copy and the IndexedDB copy can both be applied safely */
+  if (!o || !Array.isArray(o.nodes)) return 0; const made = []; let n0 = CG.list.length;
+  o.nodes.forEach((r) => { if (!Array.isArray(r) || typeof r[0] !== 'string') { made.push(null); return; } let n = CG.map.get(r[0]);
+    if (!n) { n = cgMake(r[0], +r[1] || 1, r[4] || 'agent', +r[5] || 0, +r[6] || 0, +r[7] || 0, null); n.born = +r[2] || now(); n.last = +r[3] || now(); n.f = Array.isArray(r[8]) ? r[8].filter((x) => Number.isInteger(x)).slice(0, 3) : []; n.al = Array.isArray(r[9]) ? r[9].slice(0, 4) : []; n.ax = +r[10] || n.x; n.ay = +r[11] || n.y; n.az = +r[12] || n.z; CG.map.set(n.t, n); CG.list.push(n); }
+    made.push(n); });
+  (o.links || []).forEach((r) => { if (!Array.isArray(r)) return; const a = made[r[0]], b = made[r[1]]; if (a && b) cgLink(a, b, +r[2] || 1, !!r[3]); });
+  return CG.list.length - n0;
+}
+BXPRUNE.mesh = (d, t) => { const keep = t === 0 ? 150 : t === 1 ? 60 : 20; const nodes = (d.nodes || []).slice(0, keep); const links = (d.links || []).filter((l) => l[0] < keep && l[1] < keep); return Object.assign({}, d, { nodes, links }); };
+
+/* ==========================================================================
+   SPEECH — the Dictator feeds the Transcriber. Web Speech API (continuous + interim), auto-restart while on,
+   final phrases → terms → nodes + synapses → ledger/chat. Never shows an error; every failure is a calm one-line note.
+   The mic only ever starts from a tap (user gesture). The on/off preference is remembered ("armed"), never auto-started.
+   ========================================================================== */
+const SRC_SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const SP = { rec: null, want: false, on: false, hearing: false, interim: '', fails: 0, lastStart: 0, note: '', count: 0, phrases: 0, last: '', paused: false, worked: false, timer: 0, hT: 0, armed: false };
+const SPSTOP = new Set('the and but for with from that this these those you your they them their our not can could will would should just like have has had than then there here what when where who how why very really about into over under out also more most some any all are was were been being its his her she him let get got did does done too yes yeah okay one two now still even only well say said saying going want need know think mean much many such own same other another because while which whose whom'.split(' '));
+const spTerms = (text) => { const out = []; (String(text).toLowerCase().match(/[a-z][a-z'’-]{2,}/g) || []).forEach((w) => { w = w.replace(/’/g, "'").replace(/^['-]+|['-]+$/g, ''); if (w.length >= 3 && !SPSTOP.has(w) && !STOP.has(w) && !out.includes(w)) out.push(w); }); return out.slice(0, 14); };
+const spSecureNote = () => (location.protocol === 'file:' ? 'Voice works on the https page (not from a file) — /say works here.' : !window.isSecureContext ? 'Voice needs a secure (https) page — /say works here.' : '');
+function spNote(t) { SP.note = t || ''; spRender(); }
+function spRender() {
+  try {
+    const b = $('#mic'), i = $('#spInterim'), n = $('#spNote'); const want = SP.want && !SP.paused, armed = !!cfg.speech && !SP.want;
+    if (b) { b.setAttribute('aria-checked', want ? 'true' : 'false'); b.classList.toggle('on', want); b.classList.toggle('hear', want && SP.hearing); b.classList.toggle('armed', armed); b.classList.toggle('na', !SRC_SR); b.disabled = !SRC_SR;
+      b.setAttribute('aria-label', !SRC_SR ? 'Voice unavailable in this browser' : want ? 'Voice on — tap to turn off' : armed ? 'Voice is armed — tap to start listening' : 'Voice off — tap to turn on'); b.title = b.getAttribute('aria-label'); }
+    if (i) { const tx = want && SP.interim ? SP.interim : ''; i.textContent = tx; i.classList.toggle('show', !!tx); }
+    if (n) { n.textContent = !SRC_SR ? 'Voice needs a browser with speech recognition (Chrome, Edge, Safari) — /say works everywhere.' : SP.note || (armed ? 'Voice is armed — tap the mic to start listening.' : ''); n.classList.toggle('show', !!n.textContent); }
+    try { tgRender(); } catch (e) { /* quiet */ }
+  } catch (e) { /* quiet */ }
+}
+function spMake() {
+  try {
+    const r = new SRC_SR(); r.continuous = true; r.interimResults = true; r.maxAlternatives = 1; try { r.lang = navigator.language || 'en-US'; } catch (e) { /* default */ }
+    r.onstart = () => { SP.on = true; SP.lastStart = Date.now(); spRender(); };
+    r.onresult = (e) => {
+      let interim = ''; try { for (let i = e.resultIndex; i < e.results.length; i++) { const res = e.results[i], tx = (res[0] && res[0].transcript) || ''; if (res.isFinal) { SP.worked = true; SP.fails = 0; spNote(''); speechIngest(tx.trim(), 'voice'); } else interim += tx; } } catch (er) { /* quiet */ }
+      SP.interim = interim.trim(); SP.hearing = true; clearTimeout(SP.hT); SP.hT = setTimeout(() => { SP.hearing = false; SP.interim = ''; spRender(); }, 2600); spRender();
+    };
+    r.onspeechstart = () => { SP.hearing = true; spRender(); };
+    r.onerror = (e) => {
+      const c = e && e.error;
+      if (c === 'not-allowed' || c === 'service-not-allowed') { if (SP.worked && /iPhone|iPad|iPod/.test(navigator.userAgent)) { SP.paused = true; spNote('Mic paused by the browser — tap the mic to continue.'); } else { SP.want = false; SP.paused = false; spNote(spSecureNote() || 'Mic access is off — allow it in the browser’s site settings, or use /say.'); } }
+      else if (c === 'network') { SP.fails += 2; spNote('The speech service isn’t reachable here — /say works the same way.'); }
+      else if (c === 'audio-capture') { SP.want = false; spNote('No microphone found — /say works the same way.'); }
+      else if (c === 'language-not-supported') { try { SP.rec.lang = 'en-US'; } catch (er) { /* quiet */ } }
+      spRender(); /* no-speech / aborted: normal, ignored */
+    };
+    r.onend = () => {
+      SP.on = false; SP.hearing = false;
+      if (SP.want && !SP.paused) { SP.fails = Date.now() - SP.lastStart < 1500 ? SP.fails + 1 : 0;
+        if (SP.fails >= 6) { SP.paused = true; spNote('Listening paused — tap the mic to resume.'); spRender(); return; }
+        clearTimeout(SP.timer); SP.timer = setTimeout(spKick, Math.min(4000, 150 * Math.pow(1.6, SP.fails))); }
+      spRender();
+    };
+    return r;
+  } catch (e) { return null; }
+}
+function spKick() { if (!SP.want || SP.paused || SP.on || document.hidden && false) return; try { if (!SP.rec) SP.rec = spMake(); if (!SP.rec) { SP.want = false; spRender(); return; } SP.rec.start(); } catch (e) { /* already started */ } }
+function spStart() { /* runs synchronously inside the tap — required for permission prompts and iOS */
+  if (!SRC_SR) { spRender(); return false; }
+  SP.want = true; SP.paused = false; SP.fails = 0; SP.note = spSecureNote(); cfg.speech = true; saveCfg();
+  try { if (!SP.rec) SP.rec = spMake(); if (SP.rec) SP.rec.start(); } catch (e) { /* already running */ }
+  spRender(); return true;
+}
+function spStop() { SP.want = false; SP.paused = false; SP.note = ''; clearTimeout(SP.timer); try { if (SP.rec) SP.rec.stop(); } catch (e) { /* quiet */ } SP.interim = ''; SP.hearing = false; cfg.speech = false; saveCfg(); spRender(); }
+function spToggle() { if (SP.want && !SP.paused) spStop(); else spStart(); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && SP.want && !SP.paused && !SP.on) { clearTimeout(SP.timer); SP.timer = setTimeout(spKick, 300); } });
+
+const agByName = (n) => { try { return AG.find((a) => a.name === n); } catch (e) { return null; } };
+function speechIngest(text, via) {
+  text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 400); if (!text) return null;
+  const terms = spTerms(text); CG.stats.phrases++; SP.phrases++; SP.last = text.slice(0, 160); T.msgU++; T.lastMsg = now();
+  addMsg('u', (via === 'voice' ? '🎙 ' : '/say ') + text);
+  const m = measure(text); applyState(m); runPipeline(); pulse(1.5); CG.boostUntil = Date.now() + 8000; /* only my own growth engine leans in; Δ, Damper and the Oasis gate follow their natural course */
+  try { if (tgOn('learn')) learnFrom(text, m, m.decision); } catch (e) { /* quiet */ }
+  let touched = 0, born0 = CG.stats.born, files = 0, syn = 0;
+  const ns = cgIngest(terms, { w: 2 + m.salience * 2, src: 'voice' }); touched = ns.length; CG.stats.voice += ns.length;
+  /* connect to what already exists: by the repo/snippet keyword index (files) … */
+  const fileOf = [];
+  ns.forEach((n) => { n.src = 'voice'; n.last = now(); let fl = null; try { fl = W.ready && W.kwi.get(n.t); } catch (e) { fl = null; }
+    if (fl && fl.length) { const f = fl[(Math.random() * fl.length) | 0]; if (!n.f.includes(f)) { n.f.push(f); if (n.f.length > 3) n.f.shift(); } try { n.ax = W.fx[f]; n.ay = W.fy[f]; n.az = W.fz[f]; W.hot[f] = 1; } catch (e) { /* quiet */ } fileOf.push([n, f]); files++;
+      if (fl.length > 1) { const g = fl[(Math.random() * fl.length) | 0]; if (g !== f) { try { addLink(f, g, n.t, 1.4); W.hot[g] = 1; syn++; } catch (e) { /* quiet */ } } } } });
+  for (let i = 1; i < fileOf.length; i++) { if (fileOf[i - 1][1] !== fileOf[i][1]) { try { addLink(fileOf[i - 1][1], fileOf[i][1], 'voice', 1.2); syn++; } catch (e) { /* quiet */ } } }
+  /* … and by the corpus of her own repos (snippet index) */
+  let hits = []; try { hits = Corpus.search(text, 2).filter((x) => x && x.score >= 3); } catch (e) { hits = []; }
+  hits.forEach((x) => { const rn = String(x.repo || x.title || '').split(/[\/ ·:]/)[0].toLowerCase().slice(0, 36); if (rn.length >= 3) { const r = cgNode(rn, 1.5, 'repo'); ns.slice(0, 3).forEach((n) => cgLink(n, r, 1.2, false)); } });
+  /* …and to the heaviest existing concept, so a new phrase is never an island */
+  const hv = cgHeavy(); if (hv && ns.length && !ns.includes(hv)) cgLink(ns[0], hv, 1, false);
+  const d = agByName('Dictator'), tr = agByName('Transcriber');
+  [d, tr].forEach((a) => { if (a && a.mem) terms.slice(0, 6).forEach((t) => a.mem.set(t, (a.mem.get(t) || 0) + 1)); });
+  try { if (W.ready) { if (d) think(d, 'Heard: “' + text.slice(0, 70) + '”', 'u'); if (tr) think(tr, 'Transcribed → ' + terms.slice(0, 4).join(' · ') + ' — ' + touched + ' concepts, ' + syn + ' new synapses.', 'c'); } } catch (e) { /* quiet */ }
+  try { if (tgOn('learn')) { Ledger.add('phrase', text.slice(0, 80), '', 0.8, 'voice'); terms.slice(0, 8).forEach((t) => Ledger.add('topic', t, '', 0.6, 'voice')); Ledger.save(); } renderLedger(); } catch (e) { /* quiet */ }
+  T.msgT++; addMsg('t', terms.length ? 'Transcriber: ' + terms.slice(0, 6).join(' · ') + ' → ' + touched + ' concepts' + (CG.stats.born > born0 ? ' (' + (CG.stats.born - born0) + ' new)' : '') + (files ? ', ' + files + ' repo files' : '') + (hits.length ? ', ' + hits.map((x) => String(x.repo || x.title).split(/[\/ ·:]/)[0]).slice(0, 2).join(' + ') : '') + '.' : 'Transcriber: heard you — nothing new to connect yet.', { src: 'voice' });
+  try { renderMini(); } catch (e) { /* quiet */ } try { bxDirty('mesh'); bxDirty('endless'); bxDirty('speech'); bxDirty('mind'); } catch (e) { /* quiet */ }
+  return { terms, nodes: touched, syn };
+}
+function sayCmd(arg) { if (!arg) { sys('Usage: /say some words — the same path the mic uses: terms become nodes and synapses.'); return; } speechIngest(arg, 'typed'); }
+
+/* ==========================================================================
+   BOXES ENGINE — save/resume of every kind of state, each in its own box. Saves are debounced, periodic, and flushed when the
+   tab hides or closes. A quota error prunes that box (oldest/weakest first), never throws, never shows text.
+   ========================================================================== */
+const BXL = { dirty: new Set(), t: 0, lastSave: 0, resumed: 0, resumeAt: 0, sig: '' };
+const bxAgo = (ms) => { const s = Math.max(0, Math.round((Date.now() - (ms || BXL.lastSave || Date.now())) / 1000)); return s < 5 ? 'just now' : s < 90 ? s + 's ago' : s < 5400 ? Math.round(s / 60) + 'm ago' : Math.round(s / 3600) + 'h ago'; };
+const bxNum = (o) => { const r = {}; for (const k in o) if (typeof o[k] === 'number' && isFinite(o[k])) r[k] = +o[k].toFixed(4); return r; };
+/* IndexedDB: room for the full concept graph; localStorage keeps a pruned mirror so nothing depends on it */
+let idbP = null;
+const idb = () => idbP || (idbP = new Promise((res) => { try { if (!window.indexedDB) return res(null); const r = indexedDB.open('oroboro-boxes', 1); r.onupgradeneeded = () => { try { r.result.createObjectStore('boxes'); } catch (e) { /* quiet */ } }; r.onsuccess = () => res(r.result); r.onerror = () => res(null); r.onblocked = () => res(null); } catch (e) { res(null); } }));
+const idbDo = async (mode, fn) => { try { const d = await idb(); if (!d) return undefined; return await new Promise((res) => { let out; const tx = d.transaction('boxes', mode); const rq = fn(tx.objectStore('boxes')); if (rq) rq.onsuccess = () => { out = rq.result; }; tx.oncomplete = () => res(mode === 'readonly' ? out : true); tx.onerror = tx.onabort = () => res(undefined); }); } catch (e) { return undefined; } };
+const idbPut = (k, v) => idbDo('readwrite', (s) => s.put(v, k));
+const idbGet = (k) => idbDo('readonly', (s) => s.get(k));
+const idbDel = (k) => idbDo('readwrite', (s) => (k ? s.delete(k) : s.clear()));
+function bxSaveMesh() {
+  if (!CG.list.length) return; const lite = cgSerialize(300);
+  boxWrite('mesh', Object.assign({ n: CG.list.length, l: CG.llist.length, idc: CG.id, grown: V.ps.length }, lite));
+  if ((BXS.persist || BXS.force) && !BXS.noSave && CG.list.length > 300) { const full = cgSerialize(6000); idbPut('mesh', { savedAt: Date.now(), n: CG.list.length, data: full }).then((ok) => { if (ok && BXM.mesh) BXM.mesh.idb = full.nodes.length; }); }
+}
+const bxMind = () => ({ S: bxNum(S), red: bxNum(reduced), whole: bxNum(whole), thr: +T.thr.toFixed(3), oasis: Object.assign({}, T.oasis), msgU: T.msgU, msgT: T.msgT, mode: V.mode, sponge: sponge.slice(-8).map((x) => ({ text: String(x.text).slice(0, 200), c: (x.c || []).slice(0, 12), t: x.t })) });
+function bxMindApply(d) {
+  if (!d || typeof d !== 'object') return; const set = (dst, src) => { if (src && typeof src === 'object') for (const k in dst) if (typeof src[k] === 'number' && isFinite(src[k])) dst[k] = src[k]; };
+  set(S, d.S); set(reduced, d.red); set(whole, d.whole); if (typeof d.thr === 'number') T.thr = clamp(d.thr, 0.1, 0.9); if (d.oasis) set(T.oasis, d.oasis);
+  if (Number.isFinite(d.msgU)) T.msgU = d.msgU; if (Number.isFinite(d.msgT)) T.msgT = d.msgT;
+  if (Array.isArray(d.sponge)) d.sponge.forEach((x) => { if (x && typeof x.text === 'string' && sponge.length < 8) sponge.push({ text: x.text, c: Array.isArray(x.c) ? x.c : [], t: +x.t || now() }); });
+}
+function bxSaveAll(force) {
+  if (BXS.noSave) return; if (force) BXS.force = true;
+  try {
+    try { tgSync(); } catch (e) { /* quiet */ }
+    try { if (W.ready) saveW(); } catch (e) { /* quiet */ }
+    try { bxSaveMesh(); } catch (e) { /* quiet */ }
+    try { boxWrite('endless', { stats: CG.stats, nodeBudget: Math.round(CG.nodeBudget), lod: Math.round(CG.lod), id: CG.id }); } catch (e) { /* quiet */ }
+    try { boxWrite('speech', { armed: !!cfg.speech, phrases: SP.phrases, last: SP.last }); } catch (e) { /* quiet */ }
+    try { boxWrite('mind', bxMind()); } catch (e) { /* quiet */ }
+    if (force) { try { Ledger.save(true); } catch (e) { /* quiet */ } try { saveChat(); saveQ(); saveR(); savePrefs(); saveCfg(); } catch (e) { /* quiet */ } }
+    BXL.lastSave = Date.now(); BXL.dirty.clear();
+  } catch (e) { /* never throws */ } finally { BXS.force = false; }
+}
+function bxDirty(id) { BXL.dirty.add(id); clearTimeout(BXL.t); BXL.t = setTimeout(() => bxSaveAll(false), 3000); }
+function bxFlush() { try { Ledger.save(true); saveChat(); } catch (e) { /* quiet */ } bxSaveAll(false); }
+addEventListener('pagehide', bxFlush);
+document.addEventListener('visibilitychange', () => { if (document.hidden) bxFlush(); });
+setInterval(() => { if (!document.hidden) bxSaveAll(false); }, 15000);
+async function bxReset(id) { /* reset one box: flush the others first so they survive, then drop this one and start it fresh */
+  try { bxSaveAll(true); } catch (e) { /* quiet */ }
+  BXS.noSave = true; clearTimeout(BXL.t);
+  const ids = id === 'world' ? [...WSPARTS, 'mesh', 'endless', 'mind'] : [id]; ids.forEach((b) => { rawDel(BXK + b); delete BXM[b]; delete mem['box:' + b]; }); Object.keys(BOXMAP).forEach((k) => { if (ids.includes(BOXMAP[k])) rawDel(k); }); if (ids.some((b) => WSPARTS.includes(b))) rawDel(WK_KEY);
+  if (ids.includes('mesh')) await Promise.race([idbDel('mesh'), new Promise((r) => setTimeout(r, 900))]);
+  boxIndexSave(); setTimeout(() => { try { location.reload(); } catch (e) { /* quiet */ } }, 60);
+}
+async function bxResetAll() {
+  BXS.noSave = true; clearTimeout(BXL.t);
+  try { const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('oro.')) ks.push(k); } ks.forEach(rawDel); } catch (e) { /* quiet */ }
+  Object.keys(mem).forEach((k) => delete mem[k]); await Promise.race([idbDel(), new Promise((r) => setTimeout(r, 900))]);
+  setTimeout(() => { try { location.reload(); } catch (e) { /* quiet */ } }, 60);
+}
+function bxList() {
+  let idx = {}; try { idx = JSON.parse(rawGet(BXIDX) || '{}') || {}; } catch (e) { idx = {}; }
+  const ids = new Set([...Object.keys(idx), ...Object.keys(BXM), ...Object.keys(BOXINFO)]); const out = [];
+  ids.forEach((id) => { const m = BXM[id] || idx[id] || {}; let size = m.size || 0; if (!size) { const s = rawGet(BXK + id); if (s) size = s.length; } out.push({ id, label: (BOXINFO[id] || [id])[0], v: m.v || (BOXINFO[id] || [0, 1])[1], savedAt: m.savedAt || 0, size, where: (BXM[id] && BXM[id].idb ? 'ls+idb' : m.where) || (size ? 'ls' : '—') }); });
+  return out.sort((a, b) => a.id.localeCompare(b.id));
+}
+/* ---------- resume at start ---------- */
+function bxResume() {
+  let restored = 0;
+  try { const e = boxRead('endless'); if (e && typeof e === 'object') { if (e.stats && typeof e.stats === 'object') Object.keys(CG.stats).forEach((k) => { if (Number.isFinite(e.stats[k])) CG.stats[k] = e.stats[k]; }); if (Number.isFinite(e.nodeBudget)) CG.nodeBudget = clamp(e.nodeBudget, 80, CGMEM); if (Number.isFinite(e.lod)) CG.lod = clamp(e.lod, 60, 900); if (Number.isFinite(e.id)) CG.id = Math.max(CG.id, e.id); } } catch (er) { /* fresh */ }
+  CG.stats.sessions++;
+  try { const m = boxRead('mesh'); if (m && typeof m === 'object') { restored += cgRestore(m); if (Number.isFinite(m.idc)) CG.id = Math.max(CG.id, m.idc); if (Number.isFinite(m.grown) && !cfg.pCount) { const want = Math.min(m.grown, coarseW ? 130 : 260); while (V.ps.length < want) V.ps.push({ x: Math.random() * V.w, y: Math.random() * V.h, vx: Math.random() - 0.5, vy: Math.random() - 0.5, q: Math.random() < 0.5 ? 1 : -1, r: 1 + Math.random() * 1.6 }); V.n = V.ps.length; V.grown = V.ps.length; } } } catch (er) { /* fresh */ }
+  try { const sp = boxRead('speech'); if (sp && typeof sp === 'object') { if (Number.isFinite(sp.phrases)) SP.phrases = sp.phrases; if (typeof sp.last === 'string') SP.last = sp.last; } } catch (er) { /* fresh */ }
+  try { bxMindApply(boxRead('mind')); } catch (er) { /* fresh */ }
+  CG.nodeBudget = Math.max(CG.nodeBudget, CG.list.length * 1.1 + 20); BXL.restored = restored;
+  idbGet('mesh').then((rec) => { try { if (rec && rec.data && Array.isArray(rec.data.nodes)) { const add = cgRestore(rec.data); if (add > 0) { CG.nodeBudget = Math.max(CG.nodeBudget, CG.list.length * 1.1 + 20); BXL.restored += add; resumeNote(); } } } catch (er) { /* quiet */ } });
+  const had = !!BXS.hadSaved;
+  if (had) { BXL.resumed = 1; BXL.resumeAt = Date.now(); }
+}
+function resumeNote() {
+  try { if (!BXL.resumed) return; const el = $('#resumeNote'); if (!el) return;
+    el.textContent = '↻ resumed from saved state · ' + CG.list.length.toLocaleString() + ' nodes · ' + CG.llist.length.toLocaleString() + ' links · ' + CG.stats.born.toLocaleString() + ' born in total';
+    el.classList.add('show'); clearTimeout(BXL.rt); BXL.rt = setTimeout(() => el.classList.remove('show'), 8000);
+    const tag = $('#resumeTag'); if (tag) { tag.hidden = false; tag.title = 'Resumed from saved state — session ' + CG.stats.sessions; } } catch (e) { /* quiet */ }
+}
+/* ---------- Toggles panel + HUD ---------- */
+let tgBuilt = false;
+function tgBuild() {
+  const host = $('#tgList'); if (!host || tgBuilt) return; tgBuilt = true; host.textContent = '';
+  TG.forEach((t) => { const sw = h('button', { type: 'button', class: 'drift-sw', role: 'switch', 'aria-checked': 'false', 'aria-label': t.n, id: 'tg-' + t.id, onclick: () => tgSet(t.id, !tgOn(t.id)) }, h('i', { 'aria-hidden': 'true' }));
+    host.append(h('div', { class: 'tgrow', 'data-tg': t.id }, sw, h('div', { class: 'tgcopy' }, h('div', { class: 'tgn', text: t.n }), h('div', { class: 'tgd', text: t.d }), h('div', { class: 'tgr', id: 'tgr-' + t.id })))); });
+}
+function tgRender() {
+  try { tgBuild(); let on = 0;
+    TG.forEach((t) => { const v = tgOn(t.id); if (v) on++; const sw = $('#tg-' + t.id); if (sw) sw.setAttribute('aria-checked', v ? 'true' : 'false'); const r = $('#tgr-' + t.id); if (r) { let s = ''; try { s = t.read(); } catch (e) { s = ''; } if (r.textContent !== s) r.textContent = s; } });
+    const sm = $('#tgSum'); if (sm) sm.textContent = on + '/' + TG.length + ' on'; hudRender();
+  } catch (e) { /* quiet */ }
+}
+function hudRender() {
+  try { const on = cgOn(), sw = $('#endlessSwHud'), hd = $('#endlessHud'); if (sw) sw.setAttribute('aria-checked', on ? 'true' : 'false'); if (hd) hd.classList.toggle('on', on);
+    const r = $('#endlessRead'); if (r) { const s = (BXL.resumed ? '↻ ' : '') + (innerWidth < 520 ? cgCompact() : cgReadout()); if (r.textContent !== s) r.textContent = s; } spRender0(); } catch (e) { /* quiet */ }
+}
+function spRender0() { /* keep the mic in step without recursing into tgRender */ try { const b = $('#mic'); if (!b) return; const want = SP.want && !SP.paused; b.setAttribute('aria-checked', want ? 'true' : 'false'); } catch (e) { /* quiet */ } }
+let bxSig = '';
+function boxesRender() {
+  try { const host = $('#bxList'); if (!host) return; const l = bxList(); const sig = l.map((b) => b.id + b.size + b.savedAt).join('|') + (BXS.persist ? 1 : 0); const note = $('#bxNote'); if (note) note.textContent = BXS.persist ? 'Auto-save on · last write ' + bxAgo() : 'Auto-save is off — boxes update only when you press Save now.';
+    if (sig === bxSig) return; bxSig = sig; host.textContent = '';
+    l.forEach((b) => { const rb = h('button', { type: 'button', class: 'btn sm', text: 'Reset', 'aria-label': 'Reset box ' + b.id, onclick: () => { if (confirm('Reset box “' + b.label + '”? Only this box starts fresh; the others are kept.')) bxReset(b.id); } });
+      host.append(h('div', { class: 'bxrow' }, h('div', { class: 'bxn' }, h('b', { text: 'box:' + b.id }), h('span', { class: 'muted', text: ' ' + b.label })), h('div', { class: 'bxm muted', text: (b.size ? (b.size / 1024 < 10 ? (b.size / 1024).toFixed(1) : Math.round(b.size / 1024)) + ' KB' : 'empty') + ' · v' + b.v + ' · ' + (b.savedAt ? bxAgo(b.savedAt) : 'not saved yet') + ' · ' + b.where }), rb)); }); } catch (e) { /* quiet */ }
+}
+/* ---------- chat commands ---------- */
+const TGALIAS = { mic: 'speech', voice: 'speech', autosave: 'persist', save: 'persist', saving: 'persist', web: 'search', sound: 'pulse', pulses: 'pulse', sources: 'lock', pulls: 'live', scan: 'live', modes: 'meshmode', ledger: 'learn', learning: 'learn', build: 'endless', smartdrift: 'drift', camera: 'autopilot', background: 'mesh' };
+const tgFind = (n) => { n = String(n || '').toLowerCase().replace(/[^a-z]/g, ''); return TGI[TGALIAS[n] || n] || TG.find((t) => t.id.startsWith(n) && n.length >= 3) || null; };
+function extCommand(c, arg) {
+  const say = (t) => { T.msgT++; addMsg('t', t, { src: 'rule' }); };
+  const a = arg.trim(); const parts = a.split(/\s+/);
+  if (c === '/say') { sayCmd(a); return true; }
+  if (c === '/mic') { const w = (parts[0] || '').toLowerCase(); if (w === 'off') spStop(); else if (w === 'on' || !w) { if (!SRC_SR) say('Voice needs a browser with speech recognition (Chrome, Edge, Safari). /say works everywhere.'); else if (!(SP.want && !SP.paused) || w === 'on') spStart(); else spStop(); } return true; }
+  if (c === '/endless') { const w = (parts[0] || '').toLowerCase(); if (w === 'on' || w === 'off') tgSet('endless', w === 'on'); say('Endless build: ' + (cgOn() ? 'on' : 'off') + ' — ' + cgReadout() + '.'); return true; }
+  if (c === '/toggles') { say('Toggles (tap or /toggle <name> [on|off]):\n' + TG.map((t) => (tgOn(t.id) ? '● ' : '○ ') + t.id.padEnd(9) + t.n + ' — ' + (() => { try { return t.read(); } catch (e) { return ''; } })()).join('\n') + '\nSources: ' + ME + ' only.'); openArch('toggles'); return true; }
+  if (c === '/toggle') { const t = tgFind(parts[0]); if (!t) { say('Usage: /toggle <name> [on|off]. Names: ' + TG.map((x) => x.id).join(', ') + '.'); return true; } const w = (parts[1] || '').toLowerCase(); tgSet(t.id, w === 'on' ? true : w === 'off' ? false : !tgOn(t.id)); say(t.n + ': ' + (tgOn(t.id) ? 'on' : 'off') + ' — ' + (() => { try { return t.read(); } catch (e) { return ''; } })()); return true; }
+  if (c === '/boxes') { say('Boxes:\n' + bxList().map((b) => 'box:' + b.id + ' · ' + (b.size ? Math.round(b.size / 102.4) / 10 + ' KB' : 'empty') + ' · ' + (b.savedAt ? bxAgo(b.savedAt) : '—')).join('\n')); openArch('boxes'); return true; }
+  if (c === '/save') { bxSaveAll(true); say('Saved every box (' + bxList().filter((b) => b.size).length + ' with data).'); return true; }
+  return false;
+}
+/* ---------- wire up ---------- */
+function bxInitUI() {
+  const mic = $('#mic'); if (mic) mic.addEventListener('click', (e) => { e.preventDefault(); spToggle(); });
+  const es = $('#endlessSwHud'); if (es) es.addEventListener('click', (e) => { e.preventDefault(); tgSet('endless', !cgOn()); });
+  $('#bxSave') && ($('#bxSave').onclick = () => { bxSaveAll(true); bxSig = ''; boxesRender(); });
+  $('#bxResetAll') && ($('#bxResetAll').onclick = () => { if (confirm('Reset all boxes? Agents, mesh, chat, ledger and settings all start fresh.')) bxResetAll(); });
+  const rw = $('#resetWorld'); if (rw) rw.onclick = () => { if (confirm('Reset the world? Agents, mesh and growth start fresh; chat, ledger and settings are kept.')) bxReset('world'); };
+  const rt = $('#resumeTag'); if (rt) rt.onclick = () => { resumeNote(); };
+  tgRender(); spRender(); boxesRender(); resumeNote();
+}
+Object.assign(window.Oroboro || (window.Oroboro = {}), {
+  boxes: { put: (id, data) => boxWrite(String(id), data), get: (id) => { const v = boxRead(String(id)); return v === undefined ? null : v; }, list: bxList, reset: (id) => (id ? bxReset(String(id)) : bxResetAll()), save: () => bxSaveAll(true) },
+  toggles: { list: () => TG.map((t) => ({ id: t.id, name: t.n, on: tgOn(t.id) })), set: tgSet, get: tgOn },
+  endless: { term: (t) => { const n = CG.map.get(t); return n ? { w: n.w, links: n.ls.size, files: n.f.length, src: n.src } : null; }, stats: CG.stats, nodes: () => CG.list.length, links: () => CG.llist.length, rate: () => CG.rate, budget: () => CG.nodeBudget, ms: () => CG.ms },
+  say: (t) => speechIngest(t, 'typed'), speech: SP, sourcesOK: srcOK,
+});
+bxResume();
+setInterval(cgTick, 250);
+setInterval(() => { try { hudRender(); if (archOpen) { tgRender(); boxesRender(); } if (BXL.resumed && Date.now() - BXL.resumeAt < 1500) resumeNote(); } catch (e) { /* quiet */ } }, 700);
+setInterval(() => { try { if (tgOn('meshmode') && !document.hidden) { const m = S.tension > 0.4 ? 'polarity' : S.energy > 0.45 ? 'orb' : 'mesh'; if (V.mode !== m) { V.mode = m; $$('#vizBtns button').forEach((b) => b.classList.toggle('hot', b.dataset.m === m)); } } } catch (e) { /* quiet */ } }, 4000);
+if (document.readyState !== 'loading') bxInitUI(); else addEventListener('DOMContentLoaded', bxInitUI);
+
+try { SEED_REPOS.forEach(([n, d]) => { if (!Ledger.idx.has('repo|' + n)) Ledger.add('repo', n, d, 0.5, 'seed'); }); } catch (e) { /* quiet */ }
+
 addEventListener('pagehide', () => saveW());
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveW(); });
 worldInit();

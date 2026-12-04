@@ -1,23 +1,47 @@
-# Oroboro World — offline-safe · Smart Drift
+# Oroboro World — endless build · speech · boxes
 
 Speculative modeling only. No clinical, medical, engineering or operational claims.
 
-`index.html` is the whole app (about 210 KB). The world data lives beside it in `data/*.js` (46 small script shards, about 32 MB total).
+Oroboro World is a living space: a mesh of concept nodes and synapses, seven agents (Genesis, Nexus, Transcriber, Dictator, Levy, Oasis, Sponge) walking every file of the public repos, a chat, and a learning ledger.
+
+`index.html` is the whole app (about 280 KB). The world data lives beside it in `data/*.js` (46 small script shards, about 32 MB total).
+
+**Sources: caitlynrandels-del only.** The page talks to nothing else: GitHub's public API for her account, `raw.githubusercontent.com/caitlynrandels-del`, the jsDelivr mirror of her own repos (`cdn.jsdelivr.net/gh/caitlynrandels-del/…`) and her GitHub Pages. No fonts, scripts, CDNs, search engines or AI APIs from anywhere else. A *Sources lock* toggle (on by default) enforces this inside the page's single network helper.
+
+## Open it
+- GitHub Pages: enable *Settings → Pages → Deploy from a branch → main / (root)*, then open https://caitlynrandels-del.github.io/oroboro-world-offline/ (HTTPS, so the mic works).
+- From disk: download the repo (Code → Download ZIP), unzip, open `index.html`. Everything works except the microphone (browsers don't allow speech recognition from `file://`; use `/say`).
+- `raw.githubusercontent.com` shows HTML as plain text, so it can't be used as a page link.
 
 ## How it finds its data (nothing is forced, each step is optional)
 1. Data embedded in the page, if any.
-2. `data/NAME.js` next to `index.html`. It loads through plain `<script>` tags, so it works on GitHub Pages **and** when you open the folder from disk (`file://`).
-3. Mirrors of this repo's `data/` folder (jsDelivr, GitHub Pages), so a lone `index.html` still assembles itself when online.
+2. `data/NAME.js` next to `index.html`. It loads through plain `<script>` tags, so it works on GitHub Pages **and** from disk.
+3. Mirrors of this repo's `data/` folder (jsDelivr, GitHub Pages).
 
-If none of them is reachable the page simply stays in twin-chat + mesh mode, with the Smart Drift switch working, and no error text is shown.
-Web search and the GitHub repo scan are optional extras that start only after the world has assembled.
+If none is reachable the page stays in chat and mesh mode, and no error text is shown.
+
+## Endless build
+Nodes, synapses and structures keep growing while the page is open: agents turn what they read into concepts, a "dreaming" pass adds new vocabulary from the keyword index, composite `a·b` nodes and odd loops. There is no finish line (the quest opens a new cycle, the background roam starts a new pass).
+It regulates itself instead of stopping: the node budget follows measured frame health, the weakest and oldest nodes are merged into their strongest neighbour (Sponge/Oasis style), drawing uses LOD, and everything pauses while the tab is hidden.
+Switch: the **ENDLESS** pill (top left) with a live readout of nodes, links and growth rate. Also `/endless on|off`.
+
+## Speech (the Dictator feeds the Transcriber)
+1. Open the page over **HTTPS** (GitHub Pages) in Chrome, Edge or Safari.
+2. Tap the round **mic** button (bottom right). Allow the microphone when the browser asks.
+3. Speak. Interim words show next to the mic; each finished phrase becomes terms → nodes and synapses, linked to existing concepts and repo files, with a pulse, the ledger and the chat.
+It restarts itself when the browser ends a session. Tap again to turn off. The on/off choice is remembered, but listening only ever starts from your tap. No microphone, no support, or permission refused? The mic shows a calm note and **`/say some words`** does the same thing by typing.
+
+## Smart toggles
+Every feature is a switch like Smart Drift (`role="switch"`, 44px target, live readout, own box): **Drift · Endless · Speech · Persistence · Background mesh · Autopilot · Live pulls & repo scan · Repo search · Pulse · Telemetry · Mesh modes · Sources lock · Ledger learning**.
+Open them in the architect panel (orb → *Toggles*), or `/toggles` and `/toggle <name> [on|off]`.
+
+## It remembers (boxes)
+State is kept in named, versioned boxes in this browser: `settings, toggles, agents, synapses, thoughts, camera, progress, mesh, endless, speech, mind, ledger, chat, quest, roam, prefs`. Each box has its own key, size and saved-at time and can be pruned, migrated or reset on its own, so one damaged box never loses the rest. The large mesh also keeps a full copy in IndexedDB.
+Saves happen after changes, every 15 s, and when the tab hides or closes. A full or blocked storage is handled quietly (oldest/weakest first). Open it again and it resumes: agents where they were, mesh and counters continuing from their totals.
+*Architect panel → Boxes* shows each box, with *Reset* per box, *Save now*, *Reset all boxes* and *Reset world*. Code: `Oroboro.boxes.put/get/list/reset`.
 
 ## Smart Drift
-The DRIFT pill (top left) and *Mesh controls → Smart drift*. Also `/mesh drift on` and `/mesh drift off`.
-On: drift scales with measured Δ, frustrated NaCl edges can escape, and the mesh gently reconciles toward the Nexus centroid.
-Off: the original classic walk. The setting is remembered.
+The DRIFT pill and *Mesh controls → Smart drift*. Also `/mesh drift on|off`. On: drift scales with measured Δ. Off: the original classic walk.
 
-## Open it
-- GitHub Pages: enable *Settings → Pages → Deploy from a branch → main / (root)*, then open https://caitlynrandels-del.github.io/oroboro-world-offline/
-- From disk: download the repo (Code → Download ZIP), unzip, open `index.html`.
-- `raw.githubusercontent.com` shows HTML as plain text, so it can't be used as a page link.
+## Commands
+`/help` lists everything: `/say`, `/mic`, `/endless`, `/toggles`, `/toggle`, `/boxes`, `/save`, `/own`, `/gh`, `/quest`, `/mesh`, `/system`.
