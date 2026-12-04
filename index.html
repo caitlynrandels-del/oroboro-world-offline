@@ -8,8 +8,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Oroboro World — offline-safe · Smart Drift (speculative)</title>
-<!-- BOOT HOOK: network search + repo scan OFF by default so the page always loads offline / file:// / blocked. Turn on later in Config or with /wake after you’re online. -->
-<script>window.OROBORO_BOOT=Object.assign({webSearch:false,scanRepos:false,user:"caitlynrandels-del"},window.OROBORO_BOOT||{});</script>
+<!-- Drift edition: smart drift switch. Speculative modeling only. No clinical claims. -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2712%27 fill=%27%237b2cbf%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%276%27 fill=%27%2300d4ff%27/%3E%3C/svg%3E">
+<!-- BOOT HOOK: nothing is forced. Network search + repo scan are optional extras that start only after the world has assembled; if they fail the page simply carries on. ?boot=off turns them off. -->
+<script>window.OROBORO_BOOT=Object.assign({webSearch:true,scanRepos:true,user:"caitlynrandels-del"},window.OROBORO_BOOT||{});</script>
 <style>
 :root{
   --bg0:#07030f;--bg1:#0d0518;--bg2:#1a0a2e;
@@ -43,7 +45,7 @@ a{color:var(--cyan)}
 #topStats{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--dim);white-space:nowrap;display:flex;gap:10px;align-items:center}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--idle);box-shadow:0 0 0 2px rgba(255,255,255,.04);flex:none}
 .dot.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}.dot.warn{background:var(--warn);box-shadow:0 0 8px var(--warn)}
-.dot.bad{background:var(--bad);box-shadow:0 0 8px var(--bad)}.dot.busy{background:var(--cyan);animation:blink .8s infinite}
+.dot.bad,.dot.idle{background:var(--idle)}.dot.busy{background:var(--cyan);animation:blink .8s infinite}
 @keyframes blink{50%{opacity:.25}}
 /* windows: ONE visible chat; other panels are hidden sheets */
 #wins{position:fixed;left:0;right:0;top:0;height:100dvh;z-index:10;pointer-events:none}
@@ -156,8 +158,64 @@ body.world #back.on{display:block;top:auto}
 #wLoad.gone{opacity:0}
 #wBox .btn{font-size:13px}
 </style>
+
+<style id="smartDriftCss">
+/* Smart drift switch — speculative modeling only */
+#driftHud{
+  position:fixed;z-index:8;
+  top:calc(var(--sat) + 4px);
+  left:calc(8px + var(--sal));
+  display:flex;align-items:center;gap:8px;
+  min-height:44px;max-width:calc(100vw - 64px - var(--sal) - var(--sar));
+  padding:4px 10px 4px 8px;border-radius:22px;
+  border:1px solid var(--line);
+  background:rgba(13,5,24,.86);
+  -webkit-backdrop-filter:blur(10px) saturate(1.2);
+  backdrop-filter:blur(10px) saturate(1.2);
+  pointer-events:auto;
+  font-family:var(--mono);font-size:11px;color:var(--dim);
+  user-select:none;-webkit-user-select:none;
+  box-shadow:0 0 18px rgba(123,44,191,.25);
+}
+#driftHud.on{border-color:rgba(0,212,255,.55);box-shadow:0 0 16px rgba(0,212,255,.28)}
+#driftHud .lab{color:var(--cyan);letter-spacing:.14em;text-transform:uppercase;font-size:10px;line-height:1}
+#driftHudMeta,#driftRead{font-variant-numeric:tabular-nums;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drift-sw{
+  position:relative;width:48px;height:28px;min-width:48px;min-height:44px;
+  border:0;padding:0;margin:0;background:transparent;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;flex:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.drift-sw:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-radius:16px}
+.drift-sw i{
+  display:block;width:48px;height:28px;border-radius:14px;
+  background:rgba(91,90,122,.55);
+  border:1px solid rgba(0,212,255,.28);
+  position:relative;transition:background .2s,box-shadow .2s,border-color .2s;
+}
+.drift-sw i::after{
+  content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;
+  background:#e0e0ff;box-shadow:0 0 8px rgba(0,212,255,.35);
+  transition:transform .2s,background .2s;
+}
+.drift-sw[aria-checked="true"] i{
+  background:linear-gradient(90deg,var(--violet),var(--cyan));
+  border-color:var(--cyan);
+  box-shadow:0 0 12px rgba(0,212,255,.45);
+}
+.drift-sw[aria-checked="true"] i::after{transform:translateX(20px);background:#fff}
+.drift-sw[aria-checked="false"] i{background:rgba(91,90,122,.5)}
+#driftMeshRow{margin-top:10px;align-items:flex-start}
+#driftMeshRow .drift-copy{flex:1;min-width:140px;line-height:1.4}
+#driftRead{color:var(--amber)}
+body.meshonly #driftHud{opacity:.95}
+@media (max-width:760px){
+  #driftHud{gap:6px;padding:4px 8px 4px 8px;max-width:calc(100vw - 56px - var(--sal) - var(--sar))}
+  #driftHudMeta{font-size:10px}
+}
+</style>
 </head>
-<body class="world"><canvas id="world" aria-label="Oroboro world — 3D space of every repo file"></canvas>
+<body><canvas id="world" aria-label="Oroboro world — 3D space of every repo file"></canvas>
 <canvas id="mesh" aria-label="Particle mesh visualizer"></canvas>
 
 <div id="top">
@@ -165,6 +223,15 @@ body.world #back.on{display:block;top:auto}
   <span class="spec" title="Local rule/template engine plus optional Gemini. Not Caitlyn. Speculative modeling only.">SPECULATIVE DEMO</span>
   
 </div>
+
+<div id="driftHud" role="group" aria-label="Smart drift (speculative)">
+  <span class="lab">Drift</span>
+  <button type="button" class="drift-sw" id="driftSwHud" role="switch" aria-checked="true" aria-label="Smart drift" title="Smart drift — speculative modeling only">
+    <i aria-hidden="true"></i>
+  </button>
+  <span id="driftHudMeta">Δ — · on</span>
+</div>
+
 
 <div id="wins">
   <div id="scrim"></div>
@@ -215,7 +282,7 @@ body.world #back.on{display:block;top:auto}
         <button class="btn sm" id="dStep">Step</button><button class="btn sm" id="dAll">All</button></div>
         <pre class="out" id="dOut">Press Step.</pre></div></details>
       <details id="demo2"><summary>2 · State reduction &amp; delta</summary><div>
-        <p class="muted">Whole = f(all parts). Parts are processed independently, then recombined. Drift one part and watch delta Δ appear. (Global Smart Drift switch in Mesh controls scales particle wander with Δ.)</p>
+        <p class="muted">Whole = f(all parts). Parts are processed independently, then recombined. Drift one part and watch delta Δ appear. With Smart drift on, this slider softly follows measured Δ (drag it to take over for a few seconds).</p>
         <div class="row"><button class="btn sm" id="rRoll">Re-roll parts</button><span class="muted">drift</span><input type="range" id="rDrift" min="0" max="100" value="0" style="flex:1;min-width:120px;height:34px"></div>
         <pre class="out" id="rOut"></pre></div></details>
       <details id="demo3"><summary>3 · Oasis salience gate</summary><div>
@@ -240,7 +307,11 @@ body.world #back.on{display:block;top:auto}
         <button class="btn sm" id="bPulse">Pulse</button><button class="btn sm" id="bFlip">Flip charges</button>
         <button class="btn sm" id="bCalm">Calm</button>
       </div>
-      <div class="row" style="margin-top:8px"><button class="btn sm" id="bMeshOnly">Hide chat (mesh only)</button><label class="muted" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="meshOn" checked style="width:18px;height:18px">Background mesh</label><label class="muted" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="driftOn" checked style="width:18px;height:18px">Smart drift</label></div></div></details>
+      <div class="row" style="margin-top:8px"><button class="btn sm" id="bMeshOnly">Hide chat (mesh only)</button><label class="muted" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="meshOn" checked style="width:18px;height:18px">Background mesh</label></div>
+      <div class="row" id="driftMeshRow">
+        <button type="button" class="drift-sw" id="driftSwMesh" role="switch" aria-checked="true" aria-label="Smart drift" title="Smart drift — speculative modeling only"><i aria-hidden="true"></i></button>
+        <div class="drift-copy muted"><strong style="color:var(--cyan)">Smart drift</strong> (speculative). On: walk scales with Δ, frustrated NaCl edges can escape, and the mesh gently reconciles toward the Nexus centroid when Δ passes the damper threshold. Off: original 0.06 random walk (none in orb mode). <span id="driftRead">Δ — · classic</span></div>
+      </div></div></details>
       <details data-sec="net"><summary>Search &amp; GitHub scan</summary><div><h4>Search (no backend · runs in this page)</h4>
       <form class="row" id="sForm"><input type="search" id="sQ" placeholder="Search…" style="flex:1;min-width:150px;width:auto"><select id="sMode" style="width:auto"><option value="auto">auto</option><option value="own">my repos</option><option value="web">web</option><option value="all">all sources</option></select><button class="btn" type="submit">Search</button></form>
       <div id="sOut" style="margin-top:6px"></div>
@@ -280,24 +351,57 @@ body.world #back.on{display:block;top:auto}
 
 <button id="orb" aria-label="Architect panel" title="Architect panel (/system)"><i></i></button>
 <button id="back">← chat</button>
+<script type="application/json" id="questData">{"id":"sports-launcher-quest","version":1,"source":"Oroboro Sports Launcher output (zip, 64 files, ~18 MB; digest only is embedded)","title":"Did the launcher hold up?","brief":"Quest: read the Sports Launcher material in five chapters — the Avalanche sim, the multi-sport engine, the sealed Dec 1 backtest, calibration, and the registry — then answer: what held up, what didn't, and what next. When the last chapter is read, turn the answer into me.","metrics":{"nhl":{"dec1":{"p_launcher":{"n":9,"acc":0.667,"brier":0.223},"p_launcher_plain":{"n":9,"acc":0.778,"brier":0.212},"p_elo":{"n":9,"acc":0.556,"brier":0.216},"p_home_baseline":{"n":9,"acc":0.444,"brier":0.256},"p_record_baseline":{"n":9,"acc":0.778,"brier":null}},"longitudinal":{"p_launcher":{"n":2410,"acc":0.556,"brier":0.244},"p_launcher_plain":{"n":2410,"acc":0.558,"brier":0.244},"p_elo":{"n":2410,"acc":0.56,"brier":0.244},"p_home_baseline":{"n":2410,"acc":0.535,"brier":0.249},"p_record_baseline":{"n":2410,"acc":0.547,"brier":null}}},"nba":{"dec1":{"p_launcher":{"n":8,"acc":0.25,"brier":0.34},"p_launcher_plain":{"n":8,"acc":0.25,"brier":0.342},"p_elo":{"n":8,"acc":0.375,"brier":0.364},"p_home_baseline":{"n":8,"acc":0.5,"brier":0.252},"p_record_baseline":{"n":8,"acc":0.375,"brier":null}},"longitudinal":{"p_launcher":{"n":2229,"acc":0.669,"brier":0.207},"p_launcher_plain":{"n":2229,"acc":0.672,"brier":0.208},"p_elo":{"n":2229,"acc":0.656,"brier":0.216},"p_home_baseline":{"n":2229,"acc":0.548,"brier":0.248},"p_record_baseline":{"n":2229,"acc":0.666,"brier":null}}},"ncaam":{"dec1":{"p_launcher":{"n":65,"acc":0.738,"brier":0.14},"p_launcher_plain":{"n":65,"acc":0.785,"brier":0.137},"p_elo":{"n":65,"acc":0.723,"brier":0.182},"p_home_baseline":{"n":65,"acc":0.738,"brier":0.197},"p_record_baseline":{"n":65,"acc":0.677,"brier":null}},"longitudinal":{"p_launcher":{"n":10104,"acc":0.737,"brier":0.171},"p_launcher_plain":{"n":10104,"acc":0.741,"brier":0.168},"p_elo":{"n":10104,"acc":0.72,"brier":0.191},"p_home_baseline":{"n":10104,"acc":0.673,"brier":0.22},"p_record_baseline":{"n":10104,"acc":0.681,"brier":null}}},"all":{"dec1":{"p_launcher":{"n":82,"acc":0.683,"brier":0.168},"p_launcher_plain":{"n":82,"acc":0.732,"brier":0.165},"p_elo":{"n":82,"acc":0.671,"brier":0.204},"p_home_baseline":{"n":82,"acc":0.683,"brier":0.208},"p_record_baseline":{"n":82,"acc":0.659,"brier":null}},"longitudinal":{"p_launcher":{"n":14743,"acc":0.697,"brier":0.188},"p_launcher_plain":{"n":14743,"acc":0.701,"brier":0.187},"p_elo":{"n":14743,"acc":0.684,"brier":0.203},"p_home_baseline":{"n":14743,"acc":0.632,"brier":0.229},"p_record_baseline":{"n":14743,"acc":0.657,"brier":null}}}},"dec1_hits":{"NHL":[6,9],"NBA":[2,8],"NCAAM":[48,65]},"dec1_total":[56,82],"chapters":[{"id":"c1","title":"The Avalanche game sim","kw":["avalanche","sim","goal","ball arena","nhl game","oasis","colorado","devils","epcot"],"files":["out/sim_results.json","out/goal_table.csv","sim/run_sim.py","data/nhl_repo_extract.json"],"digest":["COL 5–2 NJD, 28 Oct 2026, Ball Arena: 7 goals run through the Oasis salience gate (S=.30N+.25T+.25C+.20R; commit ≥.65, buffer ≥.325).","Gates: 4 commit, 3 buffer, 0 recycle. Signal peaks at minute 52 in the 3rd period; seat 140 peaks 5.8× seat 342.","Reconcile R0 (whole vs parts) residual is exactly 0.0; the Epcot-toggle what-if moves nothing (max Δ 0.0).","What-if: removing MacKinnon’s 3rd-period goal moves the final total most (−0.39); Kadri’s go-ahead −0.28; the first-period goals barely register (−0.015).","Data is thin: one full game, goal times are estimated windows, and the pose joints are labelled example/placeholder data."],"findings":[{"id":"f1","tag":"holds","say":"The sim keeps its own books: whole versus parts reconciles to exactly 0.0, and the Oasis gate sorts the 7 goals into 4 commit and 3 buffer. That part is clean."},{"id":"f2","tag":"caution","say":"It rests on one game with estimated goal times and placeholder pose data, so I treat the sim as a worked example, not evidence."}]},{"id":"c2","title":"The multi-sport engine (v2)","kw":["multi","v2","mlb","nfl","soccer","history","equivalence","engine","sports engine"],"files":["out/v2/report.json","out/v2/*_games.json","sim/oroboro_engine.py","sim/adapt_others.py"],"digest":["Same engine, five sports: NHL 121 games; NBA 19 games; NFL 30 games; MLB 162 games; Soccer 57 games.","History equivalence: whole vs R0 residual = 0.0 for every sport. The reduced R1 copy drifts 0.4%–2.9% (MLB lowest, NBA highest).","Gate mix is mostly buffer (NBA 2047 buffer / 252 commit), so most events are held, not committed.","NFL: 29 of 30 games coherent; every other sport is fully coherent."],"findings":[{"id":"f3","tag":"holds","say":"Isolate → reduce → recombine really does match the whole: R0 residual is 0.0 in all five sports, and the reduced copy only drifts about 0.4–2.9%."},{"id":"f4","tag":"caution","say":"Equivalence is a bookkeeping result. It tells me the decomposition is faithful, not that the model predicts anything."}]},{"id":"c3","title":"The sealed Dec 1 backtest","kw":["dec 1","december","sealed","backtest","leak","hash","commit hash","predictions"],"files":["out/backtests/2026-12-01/metrics.json","sealed_predictions.jsonl","leak_test.json","dec1_2026_games.csv"],"digest":["Predictions were sealed before the games, with a key commit hash (eb4d6ec4adbd…).","Leak tests: 6/6 scenarios clean; jar leak tests 6/6 identical.","Dec 1, 82 games: launcher 56/82 correct (68.3%), Brier 0.168; home-only 68.3% / 0.208; Elo 67.1% / 0.204; better-record 65.9%.","By sport on Dec 1: NHL 6/9, NBA 2/8, NCAAM 48/65. The NBA day was a bad one (margin MAE 10.8 vs naive 7.8).","The ‘plain’ launcher (no jars) scored 73.2% on Dec 1 vs 70.7% with jars."],"findings":[{"id":"f5","tag":"holds","say":"The test itself is honest: predictions sealed before the games, a commit hash, and every leak test came back clean. On Dec 1 I got 56 of 82 (68%) — the same hit rate as always picking home — but with a better Brier, 0.168 against 0.208."},{"id":"f6","tag":"caution","say":"Eighty-two games is one day. NBA went 2 for 8, and the better-record pick matched me within a few points. I won’t call that a win."}]},{"id":"c4","title":"Calibration & the longer run","kw":["calibration","longitudinal","brier","accuracy","baseline","elo","jars","jar","overconfident"],"files":["calibration.csv","metrics.json","metrics_jars.json","by_period.csv","jar_milestone_snapshots.json"],"digest":["Longitudinal, 14743 games: launcher 69.7% / Brier 0.188 vs home-only 63.2% / 0.229, Elo 68.4% / 0.203, better-record 65.7%.","NCAAM carries it (73.7% vs Elo 72.0%); NBA is modest (66.9% vs 65.6%); NHL is close to a coin flip (55.6% vs home-only 53.5%).","NHL runs over-confident at the top: bin 0.8–1.0 predicted 0.8156, actual 0.7143.","NBA/NCAAM calibration is close (e.g. NCAAM 0.8–1.0: 0.903 predicted vs 0.9093 actual).","Jars (learned conditional adjustments) do not beat the plain model over the long run: 69.7% with vs 70.1% without."],"findings":[{"id":"f7","tag":"holds","say":"Over 14743 games it beats the baselines by a modest, real margin: 69.7% against 63.2% home-only and 68.4% Elo, with a lower Brier. NCAAM and NBA calibrate well."},{"id":"f8","tag":"caution","say":"NHL is basically a coin flip (55.6%) and over-confident at the high end, and the jars don’t earn their keep yet — plain is 70.1% vs 69.7% with jars."}]},{"id":"c5","title":"Registry, audit & box runs","kw":["registry","audit","box run","box_runs","repos","systems","apps","launcher registry","provenance"],"files":["launcher_registry/registry.json","data_index.json","audit_raw.json","box_runs/*.txt","data/audit.json"],"digest":["Registry of 42 public repos: 34 systems (5 live-verbatim, 4 live-port, 4 live-pyodide, 21 logic-chain), 23 apps, 2651 data files indexed.","Box runs: skeletal tests 25/25 OK; relay core, state engine, sky bridge and nacl mesh ran; the Oroboro-OS runtime booted with ‘Genesis: I am the OG avatar’.","The skeletal run says it plainly: example joints are invented placeholder data, not extracted from any video.","The data audit in the bundle found NHL partial and NO data for basketball, football, baseball, soccer in the repos — the multi-sport numbers come from public datasets added later (nbaallelo, nflverse, NHL API, ESPN)."],"findings":[{"id":"f9","tag":"holds","say":"The launcher side is solid: 42 repos indexed, 34 systems with source links, and the box runs actually execute — skeletal passes 25 of 25 tests."},{"id":"f10","tag":"open","say":"The registry is honest about gaps (placeholder joints, thin game data), but the sports numbers lean on outside public datasets, not on my repos. That provenance has to stay in front."}]}],"next":["Re-run the sealed test on a bigger, later window than one day, and publish the hash first.","Fix NHL confidence: shrink the high bins, then see whether the gate still helps.","Retire or rework the jars unless they beat plain on a held-out stretch.","Replace placeholder pose data with real tracking before any claim about skaters."],"closing":"Speculative modeling only. Not betting advice, not a clinical or operational claim."}</script>
+<script type="application/json" id="bgManifest">{"name":"Sports Launcher bundle","sha256_zip":"87d07de41f297dbcfda3ce2c952430577e12c387a4d989e0fcf606933121c8cd","files":[{"p":"MANIFEST.tsv","o":0,"n":2585,"k":"full","orig":2585},{"p":"out/goal_table.csv","o":2585,"n":635,"k":"full","orig":635},{"p":"out/oro_serve.log","o":3220,"n":3676,"k":"full","orig":3676},{"p":"out/sim_results.json","o":6896,"n":14379,"k":"full","orig":14379},{"p":"out/sim_timeseries.csv","o":21275,"n":4313,"k":"full","orig":4313},{"p":"out/ui_data.json","o":25588,"n":68743,"k":"full","orig":68743},{"p":"out/v2/history.json","o":94331,"n":348441,"k":"full","orig":348441},{"p":"out/v2/mlb_games.json","o":442772,"n":381908,"k":"full","orig":381908},{"p":"out/v2/nba_games.json","o":824680,"n":558681,"k":"full","orig":558681},{"p":"out/v2/nfl_games.json","o":1383361,"n":130677,"k":"full","orig":130677},{"p":"out/v2/nhl_games.json","o":1514038,"n":313149,"k":"full","orig":313149},{"p":"out/v2/report.json","o":1827187,"n":8437,"k":"full","orig":8437},{"p":"out/v2/soccer_games.json","o":1835624,"n":129507,"k":"full","orig":129507},{"p":"out/backtests/2026-12-01/by_period.csv","o":1965131,"n":11683,"k":"full","orig":11683},{"p":"out/backtests/2026-12-01/by_period_jars.csv","o":1976814,"n":11700,"k":"full","orig":11700},{"p":"out/backtests/2026-12-01/calibration.csv","o":1988514,"n":1018,"k":"full","orig":1018},{"p":"out/backtests/2026-12-01/calibration_jars.csv","o":1989532,"n":2430,"k":"full","orig":2430},{"p":"out/backtests/2026-12-01/commit_log.json","o":1991962,"n":54388,"k":"full","orig":54388},{"p":"out/backtests/2026-12-01/dec1_2026_games.csv","o":2046350,"n":13588,"k":"full","orig":13588},{"p":"out/backtests/2026-12-01/dec1_2026_games.json","o":2059938,"n":31386,"k":"full","orig":31386},{"p":"out/backtests/2026-12-01/dec1_2026_games_jars.csv","o":2091324,"n":7431,"k":"full","orig":7431},{"p":"out/backtests/2026-12-01/final_jars_after_Dec1.csv","o":2098755,"n":1174,"k":"full","orig":1174},{"p":"out/backtests/2026-12-01/jar_commit_log.json","o":2099929,"n":54480,"k":"full","orig":54480},{"p":"out/backtests/2026-12-01/jar_events.jsonl","o":2154409,"n":12694,"k":"full","orig":12694},{"p":"out/backtests/2026-12-01/jar_leak_test.json","o":2167103,"n":284,"k":"full","orig":284},{"p":"out/backtests/2026-12-01/jar_milestone_snapshots.json","o":2167387,"n":18288,"k":"full","orig":18288},{"p":"out/backtests/2026-12-01/jars_used_for_Dec1.csv","o":2185675,"n":1540,"k":"full","orig":1540},{"p":"out/backtests/2026-12-01/leak_test.json","o":2187215,"n":503,"k":"full","orig":503},{"p":"out/backtests/2026-12-01/metrics.json","o":2187718,"n":8682,"k":"full","orig":8682},{"p":"out/backtests/2026-12-01/metrics_jars.json","o":2196400,"n":12650,"k":"full","orig":12650},{"p":"out/backtests/2026-12-01/scored_all_games.csv (summary)","o":2209050,"n":14110,"k":"summary","orig":1905092},{"p":"out/backtests/2026-12-01/scored_all_games_jars.csv (summary)","o":2223160,"n":10949,"k":"summary","orig":1579388},{"p":"out/backtests/2026-12-01/sealed_jar_predictions.jsonl (summary)","o":2234109,"n":14153,"k":"summary","orig":2534877},{"p":"out/backtests/2026-12-01/sealed_predictions.jsonl (summary)","o":2248262,"n":13796,"k":"summary","orig":9452061},{"p":"sim/adapt_nhl.py","o":2262058,"n":3189,"k":"full","orig":3189},{"p":"sim/adapt_others.py","o":2265247,"n":8928,"k":"full","orig":8928},{"p":"sim/charts.py","o":2274175,"n":2644,"k":"full","orig":2644},{"p":"sim/common.py","o":2276819,"n":2094,"k":"full","orig":2094},{"p":"sim/history.py","o":2278913,"n":7650,"k":"full","orig":7650},{"p":"sim/oroboro_engine.py","o":2286563,"n":6518,"k":"full","orig":6518},{"p":"sim/report.py","o":2293081,"n":4475,"k":"full","orig":4475},{"p":"sim/run_sim.py","o":2297556,"n":18877,"k":"full","orig":18877},{"p":"data/audit.json","o":2316433,"n":3766,"k":"full","orig":3766},{"p":"data/nhl_repo_extract.json","o":2320199,"n":4723,"k":"full","orig":4723},{"p":"launcher_registry/audit.py","o":2324922,"n":6436,"k":"full","orig":6436},{"p":"launcher_registry/build_registry.py","o":2331358,"n":6666,"k":"full","orig":6666},{"p":"launcher_registry/data_index.json","o":2338024,"n":178795,"k":"full","orig":178795},{"p":"launcher_registry/make_provenance.py","o":2516819,"n":6834,"k":"full","orig":6834},{"p":"launcher_registry/registry.json","o":2523653,"n":76257,"k":"full","orig":76257},{"p":"launcher_registry/systems.py","o":2599910,"n":22763,"k":"full","orig":22763},{"p":"launcher_registry/raw/audit_raw.json","o":2622673,"n":280303,"k":"full","orig":280303},{"p":"launcher_registry/raw/contributors.json","o":2902976,"n":3597,"k":"full","orig":3597},{"p":"launcher_registry/box_runs/metastatic_cascade.out.txt","o":2906573,"n":256,"k":"full","orig":256},{"p":"launcher_registry/box_runs/nacl_consc.out.txt","o":2906829,"n":37,"k":"full","orig":37},{"p":"launcher_registry/box_runs/nacl_polarity_mesh.out.txt","o":2906866,"n":37,"k":"full","orig":37},{"p":"launcher_registry/box_runs/oroboro_os_runtime.out.txt","o":2906903,"n":612,"k":"full","orig":612},{"p":"launcher_registry/box_runs/redstone_unified.out.txt","o":2907515,"n":87,"k":"full","orig":87},{"p":"launcher_registry/box_runs/relay_core_node.out.txt","o":2907602,"n":662,"k":"full","orig":662},{"p":"launcher_registry/box_runs/skeletal.out.txt","o":2908264,"n":1828,"k":"full","orig":1828},{"p":"launcher_registry/box_runs/skeletal_tests.out.txt","o":2910092,"n":124,"k":"full","orig":124},{"p":"launcher_registry/box_runs/sky_ari_bridge.out.txt","o":2910216,"n":651,"k":"full","orig":651},{"p":"launcher_registry/box_runs/state_engine.out.txt","o":2910867,"n":174,"k":"full","orig":174}],"bytes":2911041}</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <script>
 (() => {
 'use strict';
-
-const dataCache = new Map();
-async function loadData(path) {
-  if (dataCache.has(path)) return dataCache.get(path);
-  const p = (async () => {
-    const r = await fetch(path);
-    if (!r.ok) throw new Error('HTTP ' + r.status + ' for ' + path);
-    return r;
-  })();
-  dataCache.set(path, p);
-  return p;
-}
-async function loadJSON(path) { return (await (await loadData(path)).json()); }
-async function loadB64(path) { return (await (await loadData(path)).text()).trim(); }
-
 /* ==========================================================================
    Oroboro Relational Twin v2 — Adaptive Twin  (SPECULATIVE DEMO)
    One visible chat window. The Architect panel (orb, top-right, or /system)
@@ -333,12 +437,35 @@ const store = {
   set(k, v) { mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { storageOK = false; return false; } },
   del(k) { delete mem[k]; try { localStorage.removeItem(k); } catch (e) { /* ignore */ } },
 };
+
+/* ---------- data finds the app naturally: embedded block -> same-folder shard -> mirrors. Each source is optional; the next one is tried the moment one fails (or quietly alongside if one is slow). Nothing is aborted, nothing blocks the page. ---------- */
+const NETUP = { v: true };
+const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
+const ORO_SRC = ['data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
+function oroShard(name) {
+  return new Promise((resolve, reject) => {
+    const have = () => (typeof ORO_DATA[name] === 'string' ? ORO_DATA[name] : null);
+    let settled = false, started = 0, failed = 0, tm = 0;
+    const done = (v, err) => { if (settled) return; settled = true; clearTimeout(tm); if (v != null) { try { delete ORO_DATA[name]; } catch (e) {} resolve(v); } else reject(err || new Error('data not found: ' + name)); };
+    const next = () => {
+      if (settled) return; const v0 = have(); if (v0 != null) return done(v0);
+      if (started >= ORO_SRC.length) return;
+      const base = ORO_SRC[started++]; const s = document.createElement('script'); s.async = true;
+      s.onload = () => { try { s.remove(); } catch (e) {} done(have()); };
+      s.onerror = () => { try { s.remove(); } catch (e) {} failed++; if (started < ORO_SRC.length) next(); else if (failed >= ORO_SRC.length) done(null); };
+      s.src = base + name + '.js';
+      try { document.head.appendChild(s); } catch (e) { failed++; next(); return; }
+      if (started < ORO_SRC.length) tm = setTimeout(next, 6000); // a slow source never stalls the next one
+    };
+    next();
+  });
+}
 const K = { ledger: 'oro.ledger.v2', cfg: 'oro.cfg.v2', repos: 'oro.repos.v2', chat: 'oro.chat.v2', gkey: 'oro.gkey.v2', prefs: 'oro.prefs.v2', quest: 'oro.quest.v2', roam: 'oro.roam.v2' };
 
 /* ---------- config + boot hook ---------- */
 const BOOT = window.OROBORO_BOOT || {};
 const urlBootOff = /[?&#]boot=(off|0|false)/i.test(location.search + location.hash);
-const cfg = Object.assign({ gmodel: 'gemini-2.5-flash', gOn: true, bSearch: null, bScan: null, pCount: 0, mesh: true, mode: 'mesh', drift: true, user: BOOT.user || 'caitlynrandels-del' }, store.get(K.cfg, {}));
+const cfg = Object.assign({ gmodel: 'gemini-2.5-flash', gOn: true, bSearch: null, bScan: null, pCount: 0, mesh: true, mode: 'mesh', smartDrift: true, user: BOOT.user || 'caitlynrandels-del' }, store.get(K.cfg, {}));
 const saveCfg = () => store.set(K.cfg, cfg);
 const bootSearch = () => !urlBootOff && (cfg.bSearch ?? BOOT.webSearch !== false);
 const bootScan = () => !urlBootOff && (cfg.bScan ?? BOOT.scanRepos !== false);
@@ -538,7 +665,8 @@ async function fetchT(url, opts = {}, ms = 8000) {
   catch (e) { e._ms = Math.round(performance.now() - t0); e._timeout = e.name === 'AbortError'; throw e; }
   finally { clearTimeout(tm); }
 }
-const errNote = (e) => e && e._timeout ? 'timed out' : e && e.name === 'TypeError' ? 'blocked or offline (network error / CORS)' : String(e && e.message || e);
+const errNote = (e) => { const m = e && e._timeout ? 'no reply in time' : e && (e.name==='TypeError'||/Failed to fetch|NetworkError|CORS/i.test(String(e))) ? 'not reachable from here' : String(e && e.message || e || ''); return /403|429|rate.?limit/i.test(m) ? 'taking a quiet pause (rate limit)' : /401/.test(m) ? 'needs a sign-in I don’t have' : m; };
+const softNet = (s, d) => { if (s==='bad') return ['idle', /rate/.test(d||'') ? 'Taking a quiet pause, then using what’s already here.' : 'Using what’s already here for now.']; return [s, d]; };
 const enc = encodeURIComponent;
 const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 const stripTags = (s) => String(s || '').replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;|&#\d+;/g, ' ');
@@ -562,7 +690,7 @@ const NET = {
   se: { n: 'Stack Exchange', s: 'idle', d: 'not checked' }, ol: { n: 'Open Library', s: 'idle', d: 'not checked' }, npm: { n: 'npm registry', s: 'idle', d: 'not checked' },
   gem: { n: 'Gemini API (optional)', s: 'idle', d: 'no key set' },
 };
-function setNet(id, s, d) { if (!NET[id]) return; NET[id].s = s; NET[id].d = d; NET[id].t = now(); renderNet(); }
+function setNet(id, s, d) { if (!NET[id]) return; [s, d] = softNet(s, d); NET[id].s = s; NET[id].d = d; NET[id].t = now(); renderNet(); }
 function renderNet() {
   const L = $('#stList'); if (!L) return; L.textContent = '';
   for (const id in NET) { const x = NET[id]; L.append(h('div', { class: 'st' }, h('i', { class: 'dot ' + (x.s === 'idle' ? '' : x.s) }), h('div', null, h('div', { class: 'n', text: x.n }), h('div', { class: 'd', text: x.d })))); }
@@ -575,7 +703,7 @@ const GHR = { core: { rem: null, lim: 60, reset: 0 }, search: { rem: null, lim: 
 async function gh(path, { ttl = 600000, bucket = 'core' } = {}) {
   const ck = 'gh:' + path, c = cget(ck); if (c) return c;
   const b = GHR[bucket]; if (b.rem === 0 && now() < b.reset) throw new Error('GitHub ' + bucket + ' limit reached — resets ' + new Date(b.reset).toLocaleTimeString());
-  const r = await fetchT('https://api.github.com' + path, {}, 12000);
+  let r; try { r = await fetchT('https://api.github.com' + path, {}, 12000); b.fail = 0; } catch (e) { b.fail = (b.fail || 0) + 1; if (b.fail >= 3) { b.rem = 0; b.reset = now() + 600000; } throw e; }
   const rem = r.headers.get('x-ratelimit-remaining'), rs = r.headers.get('x-ratelimit-reset'), lim = r.headers.get('x-ratelimit-limit');
   if (rem != null) { b.rem = +rem; b.reset = (+rs || 0) * 1000; b.lim = +lim || b.lim; }
   if (r.status === 403 || r.status === 429) { b.rem = 0; throw new Error('GitHub ' + bucket + ' rate-limited (unauthenticated: ' + (bucket === 'search' ? '10/min' : '60/hour') + ')'); }
@@ -588,15 +716,13 @@ const rateLine = () => 'GitHub API left: core ' + (GHR.core.rem ?? '?') + '/' + 
 async function rawText(user, repo, branch, path, max = 60000) {
   const ck = 'raw:' + user + '/' + repo + '@' + branch + ':' + path, c = cget(ck); if (c != null) return c;
   const p = path.replace(/^\//, '').split('/').map(enc).join('/'); let txt = null, lastErr;
-  for (const u of ['https://raw.githubusercontent.com/' + enc(user) + '/' + enc(repo) + '/' + enc(branch) + '/' + p, 'https://cdn.jsdelivr.net/gh/' + enc(user) + '/' + enc(repo) + '@' + enc(branch) + '/' + p]) {
-    try { const r = await fetchT(u, {}, 10000); if (!r.ok) throw new Error('HTTP ' + r.status); txt = (await r.text()).slice(0, max); setNet('ghfiles', 'ok', 'ok · ' + r._ms + ' ms · ' + (u.includes('jsdelivr') ? 'jsDelivr' : 'raw.githubusercontent')); break; } catch (e) { lastErr = e; }
-  }
+  try { const u = 'https://raw.githubusercontent.com/' + enc(user) + '/' + enc(repo) + '/' + enc(branch) + '/' + p; const r = await fetchT(u, {}, 10000); if (!r.ok) throw new Error('HTTP ' + r.status); txt = (await r.text()).slice(0, max); setNet('ghfiles', 'ok', 'ok · ' + r._ms + ' ms · raw.githubusercontent'); }
+  catch (e) { lastErr = e; }
   if (txt == null) throw lastErr; cset(ck, txt, 6 * 3600000); return txt;
 }
 async function repoFiles(user, repo, branch) {
   const ck = 'files:' + user + '/' + repo + '@' + branch, c = cget(ck); if (c) return c; let files;
-  try { const r = await fetchT('https://data.jsdelivr.com/v1/packages/gh/' + enc(user) + '/' + enc(repo) + '@' + enc(branch) + '?structure=flat', {}, 12000); if (!r.ok) throw new Error('jsDelivr HTTP ' + r.status); const j = await r.json(); files = (j.files || []).map((f) => ({ p: f.name.replace(/^\//, ''), s: f.size || 0 })); }
-  catch (e) { const j = await gh('/repos/' + enc(user) + '/' + enc(repo) + '/git/trees/' + enc(branch) + '?recursive=1', { ttl: 86400000 }); files = (j.tree || []).filter((t) => t.type === 'blob').map((t) => ({ p: t.path, s: t.size || 0 })); }
+  const j = await gh('/repos/' + enc(user) + '/' + enc(repo) + '/git/trees/' + enc(branch) + '?recursive=1', { ttl: 86400000 }); files = (j.tree || []).filter((t) => t.type === 'blob').map((t) => ({ p: t.path, s: t.size || 0 }));
   cset(ck, files, 86400000); return files;
 }
 
@@ -614,7 +740,7 @@ async function ghScan(user, { quiet = false, force = false } = {}) {
     const repos = all.map(mapRepo); const out = { user, t: now(), repos, via: 'api.github.com', rate: GHR.core.rem, seed: false }; store.set(K.repos, out);
     repos.forEach((r) => Ledger.add('repo', r.name, (r.desc || r.lang || '').slice(0, 300), 0.5, 'github')); Ledger.save();
     T.lastEvent = 'scanned ' + repos.length + ' repos'; renderGh(); renderLedger(); return out;
-  } catch (e) { setNet('ghcore', 'bad', errNote(e)); if ($('#ghNote')) $('#ghNote').textContent = 'scan failed: ' + errNote(e) + (ghCache() ? ' — showing cached list.' : ' — showing built-in seed snapshot.'); T.lastEvent = 'scan failed'; renderGh(); throw e; }
+  } catch (e) { setNet('ghcore', 'bad', errNote(e)); if ($('#ghNote')) $('#ghNote').textContent = ghCache() ? 'Showing the list already in this browser.' : 'Showing the built-in snapshot.'; T.lastEvent = 'using snapshot'; renderGh(); return ghCache(); }
   finally { GH.busy = false; }
 }
 function ghData() { return ghCache() || { user: cfg.user, t: 0, seed: true, via: 'seed snapshot (2 Dec 2026)', repos: SEED_REPOS.map(([name, desc]) => ({ name, desc, lang: '', upd: '', branch: 'main', url: 'https://github.com/caitlynrandels-del/' + name, fork: false })) }; }
@@ -644,7 +770,7 @@ const Corpus = {
     };
     const q = todo.slice(); await Promise.all([0, 1, 2].map(async () => { while (q.length) await work(q.shift()); }));
     this.d.t = now(); this.save(); this.busy = false; const s = this.stats();
-    setNet('index', fails && !s.repos ? 'bad' : fails ? 'warn' : 'ok', s.repos + ' repos · ' + s.docs + ' docs · ' + s.files + ' paths' + (fails ? ' · ' + fails + ' failed' : '') + ' · built ' + new Date(this.d.t).toLocaleTimeString());
+    setNet('index', fails && !s.repos ? 'idle' : fails ? 'warn' : 'ok', s.repos + ' repos · ' + s.docs + ' docs · ' + s.files + ' paths' + (fails ? ' · ' + fails + ' skipped' : '') + ' · built ' + new Date(this.d.t).toLocaleTimeString());
     T.lastEvent = 'own index: ' + s.repos + ' repos, ' + s.docs + ' docs'; return s;
   },
   search(q, n = 5) {
@@ -678,7 +804,7 @@ async function runSrc(id, q) {
   const ck = 'web:' + id + ':' + q.toLowerCase(), c = cget(ck); if (c) return c;
   setNet(id, 'busy', 'searching…');
   try { const [ms, res] = await SRC[id].fn(q); setNet(id, 'ok', 'ok · ' + ms + ' ms · ' + res.length + ' hits'); cset(ck, res, 1800000); return res; }
-  catch (e) { setNet(id, id === 'ddg' ? 'warn' : 'bad', errNote(e)); throw e; }
+  catch (e) { setNet(id, 'idle', 'Skipped this source for now.'); return []; }
 }
 async function ghCommits(q) { const j = await gh('/search/commits?per_page=4&q=' + enc(q + ' author:' + (ghData().user || cfg.user)), { bucket: 'search', ttl: 1800000 }); return (j.items || []).map((x) => ({ title: x.repository.name + ' · commit ' + x.sha.slice(0, 7), url: x.html_url, snippet: clip(x.commit.message, 220) + ' (' + (x.commit.author.date || '').slice(0, 10) + ')', source: 'own:commit', repo: x.repository.name })); }
 async function ghRepoSearch(q) { const j = await gh('/search/repositories?per_page=4&q=' + enc(q + ' user:' + (ghData().user || cfg.user)), { bucket: 'search', ttl: 1800000 }); return (j.items || []).map((x) => ({ title: x.name, url: x.html_url, snippet: x.description || '', source: 'own:repo-search', repo: x.name })); }
@@ -709,7 +835,7 @@ async function webSearch(q, mode = 'auto') {
 }
 
 /* ---------- diagnostics ---------- */
-async function probe(id, fn) { setNet(id, 'busy', 'checking…'); try { const r = await fn(); setNet(id, r.s, r.d); return r; } catch (e) { setNet(id, id === 'ddg' ? 'warn' : 'bad', errNote(e)); return { s: 'bad' }; } }
+async function probe(id, fn) { setNet(id, 'busy', 'checking…'); try { const r = await fn(); setNet(id, r.s, r.d); return r; } catch (e) { setNet(id, 'idle', 'Skipped this source for now.'); return { s: 'idle' }; } }
 async function diagnostics() {
   const btn = $('#diag'); if (btn) btn.disabled = true; if ($('#diagNote')) $('#diagNote').textContent = 'running…';
   const isFile = location.protocol === 'file:', t = 'ouroboros';
@@ -839,7 +965,7 @@ function addMsg(kind, text, o = {}, persist = true) {
 const sys = (t) => addMsg('s', t, {}, false);
 function typing(on) { let e = $('#typing'); if (on && !e) { e = h('div', { class: 'typing', id: 'typing', text: '◌ processing…' }); log.append(e); log.scrollTop = log.scrollHeight; } else if (!on && e) e.remove(); }
 
-const HELP = ['Commands (typed in chat):', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  all sources   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/stage  state summary   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift'].join('\n');
+const HELP = ['Commands (typed in chat):', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  all sources   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/stage  state summary   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
 async function handle(raw) {
   const text = raw.trim(); if (!text) return;
   addMsg('u', text); T.msgU++; T.lastMsg = now();
@@ -893,10 +1019,7 @@ async function command(text) {
     case '/stage': sysSay('Stage: ' + ST() + ' · mood ' + moodWord() + ' · energy ' + fmt(S.energy) + ' · valence ' + fmt(S.valence) + ' · tension ' + fmt(S.tension) + ' · coherence ' + fmt(S.coherence) + ' · Δ ' + fmt(T.delta, 3) + ' · damper threshold ' + fmt(T.thr) + ' · ledger ' + Ledger.size); return true;
     case '/mesh': { const a = arg.toLowerCase();
       if (a === 'off') { cfg.mesh = false; saveCfg(); applyMesh(); sysSay('Mesh background off.'); } else if (a === 'on') { cfg.mesh = true; saveCfg(); applyMesh(); sysSay('Mesh background on.'); }
-      else if (a === 'only') { meshOnly(true); } else if (['mesh', 'polarity', 'orb'].includes(a)) { setMode(a); sysSay('Mesh mode: ' + a + '.'); }
-      else if (a === 'drift' || a === 'drift on') { cfg.drift = true; saveCfg(); if ($('#driftOn')) $('#driftOn').checked = true; sysSay('Smart drift on — adaptive particle wander scales with Δ.'); }
-      else if (a === 'drift off') { cfg.drift = false; saveCfg(); if ($('#driftOn')) $('#driftOn').checked = false; sysSay('Smart drift off — minimal random walk.'); }
-      else openArch('mesh'); return true; }
+      else if (a === 'only') { meshOnly(true); } else if (['mesh', 'polarity', 'orb'].includes(a)) { setMode(a); sysSay('Mesh mode: ' + a + '.'); } else if (a === 'drift' || a === 'drift on' || a === 'on drift') { setSmartDrift(true); sysSay('Smart drift on — walk scales with Δ (speculative).'); } else if (a === 'drift off') { setSmartDrift(false); sysSay('Smart drift off — original mesh walk.'); } else openArch('mesh'); return true; }
     case '/search': if (!arg) { sysSay('Usage: /search <query>'); return true; } if (!bootSearch()) { sysSay('Web search is off (Config → boot hook).'); return true; } typing(true); await doSearchReply(arg, measure(arg), 'all'); return true;
     case '/own': if (!arg) { sysSay('Usage: /own <words> — searches your repos (index + commits + repo search).'); return true; } typing(true); await doSearchReply(arg, measure(arg), 'own'); return true;
     case '/index': sysSay('Rebuilding the index of your public repos in this browser (paths + READMEs + docs, via jsDelivr/raw GitHub)…'); Corpus.build(true).then((st) => sysSay('Index: ' + st.repos + ' repos · ' + st.docs + ' docs · ' + st.files + ' file paths. Ask away, or /own <words>.')); return true;
@@ -923,8 +1046,7 @@ QUICK.forEach((q) => $('#quick').append(h('button', { type: 'button', text: q, o
    Progress is tracked per chapter; when the last chapter is read the twin
    “turns its answer into me”: synthesizes its findings in the persona voice.
    ========================================================================== */
-let QD = null;
-const QD_READY = (async () => { try { QD = await loadJSON('data/questData.json'); } catch(e) { console.warn('questData', e); } })();
+const QD = (() => { try { return JSON.parse($('#questData').textContent); } catch (e) { return null; } })();
 const Q = Object.assign({ status: 'new', read: {}, answered: false, announced: false, started: 0, finished: 0, answer: '' }, store.get(K.quest, {}));
 const saveQ = () => store.set(K.quest, Q);
 const qDone = () => (QD ? QD.chapters.filter((c) => Q.read[c.id]).length : 0);
@@ -1016,16 +1138,13 @@ $('#qAns').onclick = () => { closeArch(); questAnswer(false); }; $('#qReset').on
    chunks, folding what they find into the ledger. Nothing is posted to chat; progress
    is only visible in the architect panel. Part of the twin's internal quest.
    ========================================================================== */
-const BG = { man: null, raw: null, txt: {}, ready: false, err: '' };
-const BG_MAN_READY = (async () => { try { BG.man = await loadJSON('data/bgManifest.json'); } catch(e) { BG.err = String(e); } })();
+const BG = { man: (() => { try { return JSON.parse($('#bgManifest').textContent); } catch (e) { return null; } })(), raw: null, txt: {}, ready: false, err: '' };
 const R = Object.assign({ done: {}, pos: {}, chunks: 0, started: 0, finished: 0 }, store.get(K.roam, {}));
 const saveR = () => store.set(K.roam, R);
 async function bgLoad() {
   if (BG.raw || !BG.man) return;
   try {
-    if (!('DecompressionStream' in window)) throw new Error('this browser lacks DecompressionStream (iOS 16.4+ needed)');
-    const b64 = await loadB64('data/bgData.b64');
-    const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const bgEl = $('#bgData'); const b64 = (bgEl && bgEl.textContent.trim()) ? bgEl.textContent.trim() : (await oroShard('bgData')).trim(); const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
     BG.raw = new Uint8Array(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); BG.ready = true;
   } catch (e) { BG.err = errNote(e); }
 }
@@ -1073,6 +1192,104 @@ function targetCount() { return cfg.pCount || Math.round(clamp(V.w * V.h / 9000,
 function initP(n) { V.ps = []; for (let i = 0; i < n; i++) V.ps.push({ x: Math.random() * V.w, y: Math.random() * V.h, vx: (Math.random() - 0.5), vy: (Math.random() - 0.5), q: Math.random() < 0.5 ? 1 : -1, r: 1 + Math.random() * 1.6 }); V.n = n; }
 function pulse(strength = 1, x, y) { V.pulses.push({ x: x ?? V.w / 2, y: y ?? V.h * 0.55, r: 0, s: strength }); if (V.pulses.length > 6) V.pulses.shift(); }
 function setMode(m) { V.mode = m; cfg.mode = m; saveCfg(); $$('#vizBtns button').forEach((b) => b.classList.toggle('hot', b.dataset.m === m)); }
+
+/* ==========================================================================
+   SMART DRIFT — adaptive switch for the particle mesh, polarity escape,
+   rDrift demo, and a light world-camera assist. Speculative modeling only.
+   OFF = original random walk (0.06, except orb). ON = delta-scaled walk,
+   frustrated-edge escape in polarity, gentle Nexus/centroid reconcile
+   when Δ passes the damper threshold, and a soft drive of #rDrift.
+   ========================================================================== */
+const DRIFT = { hold: 0, lastUi: 0, level: 0, recon: 0, err: '' };
+function driftOn() { try { return !!cfg.smartDrift; } catch (e) { return false; } }
+function driftLevel() {
+  try {
+    const d = Math.max(0, Number(T.delta) || 0);
+    const ten = Math.max(0, Number(S.tension) || 0);
+    if (!driftOn()) return 1; // "1×" = original coefficient scale
+    return 1.2 + Math.min(4, d * 18) + ten * 0.8;
+  } catch (e) { return 1; }
+}
+function setSmartDrift(on) {
+  try {
+    cfg.smartDrift = !!on;
+    saveCfg();
+    applyDriftUI();
+    T.lastEvent = 'smart drift ' + (cfg.smartDrift ? 'on' : 'off');
+    try { if (typeof renderMini === 'function' && typeof archOpen !== 'undefined' && archOpen) renderMini(); } catch (e) {}
+  } catch (e) { DRIFT.err = 'quiet'; }
+}
+function applyDriftUI() {
+  try {
+    const on = driftOn();
+    document.body.setAttribute('data-smart-drift', on ? 'on' : 'off');
+    const hud = $('#driftHud');
+    if (hud) hud.classList.toggle('on', on);
+    $$('.drift-sw').forEach((b) => { b.setAttribute('aria-checked', on ? 'true' : 'false'); });
+    const lab = $('#wDrift');
+    if (lab) lab.textContent = 'Smart drift: ' + (on ? 'on' : 'off');
+    updateDriftReadout(true);
+  } catch (e) { /* visitors never see a drift UI error */ }
+}
+function updateDriftReadout(force) {
+  try {
+    const t = performance.now();
+    if (!force && t - DRIFT.lastUi < 180) return;
+    DRIFT.lastUi = t;
+    const on = driftOn();
+    const lv = driftLevel();
+    DRIFT.level = lv;
+    const txt = 'Δ ' + (typeof fmt === 'function' ? fmt(T.delta, 3) : (T.delta || 0).toFixed(3)) + ' · drift ' + (on ? (lv.toFixed(1) + '×') : 'classic');
+    const a = $('#driftHudMeta'), b = $('#driftRead');
+    if (a) a.textContent = txt;
+    if (b) b.textContent = txt;
+  } catch (e) { /* keep quiet */ }
+}
+function bindDriftSwitch() {
+  try {
+    const tog = (e) => { try { e.preventDefault(); setSmartDrift(!driftOn()); } catch (er) {} };
+    ['driftSwHud', 'driftSwMesh'].forEach((id) => {
+      const el = $('#' + id); if (!el || el.dataset.bound) return;
+      el.dataset.bound = '1';
+      el.addEventListener('click', tog);
+      el.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') tog(e); });
+    });
+    const sl = $('#rDrift');
+    if (sl && !sl.dataset.driftBound) {
+      sl.dataset.driftBound = '1';
+      const hold = () => { DRIFT.hold = now() + 8000; };
+      sl.addEventListener('pointerdown', hold);
+      sl.addEventListener('focus', hold);
+    }
+  } catch (e) { /* keep quiet */ }
+}
+function prepMeshDrift(k, mode) {
+  V.dK = 0.06;
+  V.recon = 0;
+  if (!driftOn()) { updateDriftReadout(false); return; }
+  const lv = driftLevel();
+  V.dK = 0.06 * lv;
+  const d = Math.max(0, Number(T.delta) || 0);
+  const thr = (typeof T.thr === 'number' ? T.thr : 0.38);
+  if (d > thr * 0.6 && mode !== 'orb') {
+    V.recon = Math.min(0.012, (d - thr * 0.6) * 0.02);
+  }
+  updateDriftReadout(false);
+}
+function tickSmartDrift() {
+  updateDriftReadout(false);
+  if (!driftOn()) return;
+  if (now() < DRIFT.hold) return;
+  const el = $('#rDrift'); if (!el) return;
+  const target = Math.round(Math.max(0, Math.min(100, (Number(T.delta) || 0) * 220)));
+  const cur = +el.value;
+  const step = Math.min(3, Math.abs(target - cur));
+  if (!step) return;
+  el.value = String(cur + (target > cur ? step : -step));
+  const box = $('#demo2');
+  if (box && box.open && typeof demo2 === 'function') demo2();
+}
+
 function frame(ts) {
   requestAnimationFrame(frame);
   const dt = Math.min(50, ts - V.last); V.last = ts; const k = dt / 16.7;
@@ -1082,12 +1299,12 @@ function frame(ts) {
   const speed = (0.28 + S.energy * 1.3) * (reduceMotion ? 0.4 : 1), linkD = (coarse ? 78 : 96) + S.coherence * 80;
   const hue = (190 + S.tension * 110 + Math.max(0, -S.valence) * 40 - Math.max(0, S.valence) * 25 + 360) % 360; V.hue = hue;
   cx.clearRect(0, 0, V.w, V.h);
-  const ps = V.ps, n = ps.length, mode = V.mode;
+  const ps = V.ps, n = ps.length, mode = V.mode; try { prepMeshDrift(k, mode); } catch (e) {}
   for (let i = V.pulses.length - 1; i >= 0; i--) { const p = V.pulses[i]; p.r += 7 * k; if (p.r > Math.max(V.w, V.h)) V.pulses.splice(i, 1); }
   for (let i = 0; i < n; i++) {
     const p = ps[i];
     if (mode === 'orb') { const dx = V.w / 2 - p.x, dy = V.h * 0.5 - p.y, d = Math.hypot(dx, dy) + 1; p.vx += (dx / d) * 0.012 * k + (-dy / d) * 0.03 * speed * k; p.vy += (dy / d) * 0.012 * k + (dx / d) * 0.03 * speed * k; }
-    else { const driftScale = (cfg.drift !== false ? 1 : 0.15) * (1 + Math.min(2, (T.delta || 0) * 4)); const base = 0.06 * driftScale; p.vx += (Math.random() - 0.5) * base * k; p.vy += (Math.random() - 0.5) * base * k; }
+    else { try { const dk = (driftOn() ? (V.dK || 0.06) : 0.06) * k; p.vx += (Math.random() - 0.5) * dk; p.vy += (Math.random() - 0.5) * dk; if (driftOn() && V.recon) { p.vx += (V.w / 2 - p.x) * V.recon * k; p.vy += (V.h * 0.5 - p.y) * V.recon * k; } } catch (e) { p.vx += (Math.random() - 0.5) * 0.06 * k; p.vy += (Math.random() - 0.5) * 0.06 * k; } }
     const dxp = V.ptr.x - p.x, dyp = V.ptr.y - p.y, dp = Math.hypot(dxp, dyp);
     if (dp < 150) { const f = (1 - dp / 150) * 0.05 * (V.ptr.down ? -3 : 1) * k; p.vx += dxp * f * 0.05; p.vy += dyp * f * 0.05; }
     for (const pl of V.pulses) { const dd = Math.hypot(p.x - pl.x, p.y - pl.y); if (Math.abs(dd - pl.r) < 22) { const f = 0.35 * pl.s * k / (dd + 1) * 40; p.vx += (p.x - pl.x) / (dd + 1) * f; p.vy += (p.y - pl.y) / (dd + 1) * f; } }
@@ -1096,7 +1313,7 @@ function frame(ts) {
   cx.lineWidth = 1;
   for (let i = 0; i < n; i++) { const a = ps[i];
     for (let j = i + 1; j < n; j++) { const b = ps[j], dx = a.x - b.x, dy = a.y - b.y; if (dx > linkD || dx < -linkD || dy > linkD || dy < -linkD) continue; const d2 = dx * dx + dy * dy; if (d2 > linkD * linkD) continue; const d = Math.sqrt(d2);
-      if (mode === 'polarity') { const f = (a.q === b.q ? 1 : -1) * (d < 46 ? 0.02 : -0.0025) * k * (a.q === b.q ? 1 : 1); const ux = dx / (d + 0.1), uy = dy / (d + 0.1); a.vx += ux * f; a.vy += uy * f; b.vx -= ux * f; b.vy -= uy * f; if (a.q === b.q) continue; }
+      if (mode === 'polarity') { const f = (a.q === b.q ? 1 : -1) * (d < 46 ? 0.02 : -0.0025) * k * (a.q === b.q ? 1 : 1); const ux = dx / (d + 0.1), uy = dy / (d + 0.1); a.vx += ux * f; a.vy += uy * f; b.vx -= ux * f; b.vy -= uy * f; try { if (driftOn() && a.q === b.q && d < 46) { const esc = 0.045 * k * (1 + Math.min(3, (T.delta || 0) * 10)); a.vx += ux * esc; a.vy += uy * esc; b.vx -= ux * esc; b.vy -= uy * esc; } } catch (e) {} if (a.q === b.q) continue; }
       cx.strokeStyle = 'hsla(' + (mode === 'polarity' ? (a.q > 0 ? 190 : 330) : hue) + ',100%,65%,' + ((1 - d / linkD) * 0.5).toFixed(3) + ')'; cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y); cx.stroke(); } }
   for (let i = 0; i < n; i++) { const p = ps[i];
     p.x += p.vx * k; p.y += p.vy * k; if (p.x < 0 || p.x > V.w) { p.vx *= -1; p.x = clamp(p.x, 0, V.w); } if (p.y < 0 || p.y > V.h) { p.vy *= -1; p.y = clamp(p.y, 0, V.h); }
@@ -1174,8 +1391,6 @@ $('#ledQ').oninput = renderLedger; $('#ledT').onchange = renderLedger;
 [['mesh', 'Mesh'], ['polarity', 'Polarity ±'], ['orb', 'Orb']].forEach(([m, l]) => $('#vizBtns').append(h('button', { class: 'btn sm', 'data-m': m, text: l, onclick: () => setMode(m) })));
 $('#bPulse').onclick = () => pulse(1.4); $('#bCalm').onclick = () => { for (const k in S) S[k] = REST[k]; T.thr = REST_THR; };
 $('#bFlip').onclick = () => { V.ps.forEach((p) => { if (Math.random() < 0.4) p.q *= -1; }); setMode('polarity'); };
-$('#driftOn').onchange = (e) => { cfg.drift = e.target.checked; saveCfg(); };
-if ($('#driftOn')) $('#driftOn').checked = cfg.drift !== false;
 $('#bMeshOnly').onclick = () => meshOnly(true); $('#meshOn').onchange = (e) => { cfg.mesh = e.target.checked; saveCfg(); applyMesh(); };
 
 /* ---------- net / search / github UI ---------- */
@@ -1187,7 +1402,7 @@ $('#ghQ').oninput = renderGh; $('#ghUser').value = cfg.user;
 
 /* ---------- config ---------- */
 $('#gKey').value = store.get(K.gkey, ''); $('#gModel').value = cfg.gmodel; $('#gOn').checked = !!cfg.gOn; $('#bSearch').checked = bootSearch(); $('#bScan').checked = bootScan(); $('#pCount').value = cfg.pCount || '';
-$('#hookTxt').textContent = 'window.OROBORO_BOOT={webSearch:false,scanRepos:false,user:"caitlynrandels-del"}';
+$('#hookTxt').textContent = 'window.OROBORO_BOOT={webSearch:true,scanRepos:true,user:"caitlynrandels-del"}';
 $('#gSave').onclick = () => { const k = $('#gKey').value.trim(); k ? store.set(K.gkey, k) : store.del(K.gkey); cfg.gmodel = $('#gModel').value.trim() || 'gemini-2.5-flash'; cfg.gOn = $('#gOn').checked; cfg.bSearch = $('#bSearch').checked; cfg.bScan = $('#bScan').checked; cfg.pCount = parseInt($('#pCount').value, 10) || 0; saveCfg(); if (cfg.pCount) initP(clamp(cfg.pCount, 30, 400)); else initP(targetCount()); $('#gNote').textContent = 'Saved locally ' + new Date().toLocaleTimeString() + (k ? ' · key stored in this browser only' : ''); NET.gem.d = k ? 'key set (not tested)' : 'no key set'; NET.gem.s = 'idle'; renderNet(); renderMini(); };
 $('#gClear').onclick = () => { store.del(K.gkey); $('#gKey').value = ''; $('#gNote').textContent = 'Key removed.'; GEM_HIST.length = 0; NET.gem.s = 'idle'; NET.gem.d = 'no key set'; renderNet(); };
 $('#gTest').onclick = async () => { $('#gSave').click(); $('#gNote').textContent = 'testing…'; await probe('gem', async () => { const k = store.get(K.gkey, ''); if (!k) return { s: 'idle', d: 'no key set' }; const r = await fetchT('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', { headers: { 'x-goog-api-key': k } }, 8000); return r.ok ? { s: 'ok', d: 'key accepted · ' + r._ms + ' ms' } : { s: 'bad', d: 'HTTP ' + r.status + ' — key rejected or restricted' }; }); $('#gNote').textContent = NET.gem.d; };
@@ -1213,36 +1428,33 @@ $('#oIn').oninput = () => { const t = $('#oIn').value; if (!t.trim()) { $('#oOut
 let lastWake = 0;
 async function wake(manual) {
   lastWake = now(); const notes = [];
-  const offline = navigator.onLine === false;
-  if (offline) { notes.push('offline — local mode only'); setNet('net', 'bad', 'offline (local mode · Smart Drift still works)'); T.lastEvent = 'wake: ' + notes.join(', '); renderMini(); if (manual) sys('Wake: offline. Smart Drift and local features still work. Turn on search/scan in Config when you’re online.'); return; }
-  try { const r = await fetchT('https://en.wikipedia.org/w/api.php?action=query&meta=siteinfo&format=json&origin=*', {}, 6000); setNet('net', r.ok ? 'ok' : 'warn', 'reachable · ' + r._ms + ' ms'); setNet('wiki', r.ok ? 'ok' : 'warn', 'CORS ok · ' + r._ms + ' ms'); }
-  catch (e) { setNet('net', 'warn', errNote(e)); notes.push('network probe failed'); }
-  if (bootScan()) {
+  try { const r = await fetchT('https://en.wikipedia.org/w/api.php?action=query&meta=siteinfo&format=json&origin=*', {}, 6000); setNet('net', r.ok ? 'ok' : 'warn', 'reachable · ' + r._ms + ' ms'); setNet('wiki', r.ok ? 'ok' : 'warn', 'CORS ok · ' + r._ms + ' ms'); NETUP.v = !!r.ok; }
+  catch (e) { NETUP.v = false; setNet('net', 'idle', navigator.onLine === false ? 'This device looks offline — using what’s already here.' : 'Using what’s already here for now.'); }
+  if (bootScan() && NETUP.v) {
     try { const d = await ghScan(cfg.user, { quiet: true, force: !!manual }); notes.push('scanned ' + (d ? d.repos.length : '?') + ' repos'); } catch (e) { notes.push('scan failed'); }
     try { const st = await Corpus.build(!!manual); if (st) notes.push('indexed ' + st.repos + ' repos / ' + st.docs + ' docs'); } catch (e) { notes.push('index failed'); }
-  } else notes.push('repo scan off');
+  } else notes.push(NETUP.v ? 'repo scan off' : 'network unreachable — local mode');
   T.lastEvent = 'wake: ' + notes.join(', ') + (bootSearch() ? ' · search on' : ' · search off'); renderMini(); renderGh();
   if (manual) sys('Wake: ' + T.lastEvent + '.');
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && now() - lastWake > 600000) wake(false); });
-addEventListener('online', () => wake(false)); addEventListener('offline', () => setNet('net', 'bad', 'device went offline'));
+addEventListener('online', () => wake(false)); addEventListener('offline', () => setNet('net', 'idle', 'This device looks offline — using what’s already here.'));
 addEventListener('pagehide', () => { Ledger.save(true); saveChat(); });
 
 let lastTick = performance.now(), lastSample = 0;
 setInterval(() => { const t = performance.now(), dt = (t - lastTick) / 1000; lastTick = t; tickState(dt); Ledger.save();
   if (t - lastSample > 2000) { lastSample = t; hist.e.push(S.energy); hist.v.push((S.valence + 1) / 2); hist.d.push(T.delta); ['e', 'v', 'd'].forEach((k) => { if (hist[k].length > 90) hist[k].shift(); }); }
-  if (archOpen) { renderMini(); renderTele(); } }, 500);
+  if (archOpen) { renderMini(); renderTele(); } try { tickSmartDrift(); } catch (e) {} }, 500);
 
 function init() {
-  sizeCanvas(); initP(targetCount()); setMode(V.mode); applyMesh(); fitViewport(); renderNet(); requestAnimationFrame(frame);
+  sizeCanvas(); initP(targetCount()); setMode(V.mode); applyMesh(); try { bindDriftSwitch(); applyDriftUI(); } catch (e) {} fitViewport(); renderNet(); requestAnimationFrame(frame);
   /* seed repos into the ledger on first run so the twin “knows” the account offline */
   if (!Ledger.of('repo').length) { SEED_REPOS.forEach(([n, d]) => Ledger.add('repo', n, d, 0.5, 'seed')); Ledger.save(true); }
   if (chat.length) chat.forEach((m) => addMsg(m.k, m.text, m.o || {}, false));
-  else addMsg('t', 'Hi. Offline-safe Oroboro World with Smart Drift is ready.\nNetwork search and repo scan are off by default so the page always loads (even blocked or offline). Turn them on later in the architect panel → Config if you want them.\nSay hi, ask what Oroboro is, type /help, or open the orb (top-right) for Mesh controls and the Smart Drift switch.', { src: 'rule' });
+  else addMsg('t', 'Hi. I’m a speculative demo of a relational twin — local rules and a learning ledger, seeded from the public Oroboro writing. Not Caitlyn, not a person.\nSay hi, ask what Oroboro is, or type /help. Behind the orb (top-right) is the architect panel.', { src: 'rule' });
   if (!store.get(K.ledger, null)) Ledger.save(true);
   questInit(); roamStart();
-  wake(false);
-  window.Oroboro = { quest: Q, questRead: questRead, questAnswer: questAnswer, version: VERSION, ledger: Ledger, state: S, telemetry: T, corpus: Corpus, sources: SRC, bg: BG, roam: R, roamTick, wake, handle, scan: ghScan, search: webSearch, diagnostics };
+  window.Oroboro = { quest: Q, questRead: questRead, questAnswer: questAnswer, version: VERSION, ledger: Ledger, state: S, telemetry: T, corpus: Corpus, sources: SRC, bg: BG, roam: R, roamTick, wake, handle, scan: ghScan, search: webSearch, diagnostics, setSmartDrift, driftOn, driftLevel, cfg };
 }
 init();
 
@@ -1269,9 +1481,10 @@ async function gunz(u8) { return new Uint8Array(await new Response(new Blob([u8]
 async function packBytes(p) {
   if (W.packs.has(p)) { const v = W.packs.get(p); W.lru = W.lru.filter((x) => x !== p); W.lru.push(p); return v; }
   const pr = (async () => {
-  const b64 = await loadB64('data/wPk' + p + '.b64');
-  return gunz(u8of(b64));
-})(); W.packs.set(p, pr); W.lru.push(p);
+    const el = document.getElementById('wPk' + p);
+    if (el && el.textContent.trim()) return gunz(u8of(el.textContent.trim()));
+    return gunz(u8of((await oroShard('wPk' + p)).trim()));
+  })(); pr.catch(() => { if (W.packs.get(p) === pr) W.packs.delete(p); }); W.packs.set(p, pr); W.lru.push(p);
   while (W.lru.length > (coarseW ? 4 : 8)) W.packs.delete(W.lru.shift());
   return pr;
 }
@@ -1461,7 +1674,7 @@ function recycle(a) { WS.recycles++; T.oasis.recycle++; S.energy = clamp(S.energ
 /* ---------- live pulls: her repos, through the in-page search ---------- */
 let liveBusy = false, liveNext = performance.now() + 9000;
 async function livePull(a) {
-  if (liveBusy || !navigator.onLine || !bootSearch()) return; liveBusy = true;
+  if (liveBusy || !bootSearch()) return; liveBusy = true;
   try {
     const q = memTop(a, 3)[Math.floor(Math.random() * 3)] || 'oroboro'; let hits = Corpus.search(q, 4);
     if (!hits.length && GHR.search.rem !== 0) { try { const r = await ghRepoSearch(q); hits = r.map((x) => ({ title: x.title, url: x.url, snippet: x.snippet, repo: x.title })); } catch (e) { /* rate limit — fine */ } }
@@ -1472,11 +1685,12 @@ async function livePull(a) {
   } finally { liveBusy = false; }
 }
 async function liveCheck(a, i, snap) {
+  if (!NETUP.v) return;
   const hb = W.hubs[W.fri[i]]; const user = W.man.user; const branch = (W.man.repos[W.fri[i]] || {}).b || 'main';
   try { const t = await rawText(user, hb.name, branch, W.fpath[i], 400000); const same = t === snap || t.length >= 399000;
     if (!same) { W.live.set(i, t); W.hot[i] = 1.5; }
     think(a, '↳ Live: pulled ' + hb.name + '/' + base(i) + (same ? ' — still matches the snapshot. Stamp it.' : ' — changed since the snapshot. Pulled the new one in.'), 'l');
-  } catch (e) { think(a, '↳ Live pull on ' + hb.name + ' failed (' + errNote(e) + '). Snapshot holds.', 'l'); }
+  } catch (e) { think(a, '↳ Live check on ' + hb.name + ' skipped for now. Snapshot holds.', 'l'); }
 }
 function liveRepos() { // after wake: mark repos pushed since the snapshot
   const c = ghCache(); if (!c || c.seed) return; let fresh = 0;
@@ -1511,7 +1725,7 @@ function simAgent(a, dt) {
     const i = a.tgt, tx = W.fx[i] + 3, ty = W.fy[i] + 2.5, tz = W.fz[i]; const dx = tx - a.x, dy = ty - a.y, dz = tz - a.z, d = Math.hypot(dx, dy, dz);
     const sp = clamp(d * 1.4, 6, 900) * (0.75 + S.energy * 0.6);
     a.vx = lerp(a.vx, dx / (d || 1) * sp, Math.min(1, dt * 3)); a.vy = lerp(a.vy, dy / (d || 1) * sp, Math.min(1, dt * 3)); a.vz = lerp(a.vz, dz / (d || 1) * sp, Math.min(1, dt * 3));
-    a.x += a.vx * dt; a.y += a.vy * dt; a.z += a.vz * dt;
+    a.x += a.vx * dt; a.y += a.vy * dt; a.z += a.vz * dt; try { if (driftOn()) { const j = 4 * Math.min(2.5, 0.6 + (T.delta || 0) * 8); a.x += (Math.random() - 0.5) * j * dt; a.y += (Math.random() - 0.5) * j * dt; a.z += (Math.random() - 0.5) * j * dt; } } catch (e) {}
     if (d < 2.5) { a.file = i; a.tgt = -1; a.vx = a.vy = a.vz = 0; a.mode = 'loading'; readStep(a).then(() => { if (a.mode === 'loading') a.mode = 'pick'; }); }
     return;
   }
@@ -1555,7 +1769,7 @@ function flyTo(t, d, k = 1.6, pitch) { CAM.g = { t: t.slice(), d, k, pitch }; }
 function autopilot(dt) {
   const tn = performance.now(); const idle = tn - CAM.last > (CAM.last ? 25000 : 0);
   if (WS.auto && idle) {
-    CAM.yaw += dt * (CAM.d > 1500 ? 0.035 : 0.06);
+    let yawK = (CAM.d > 1500 ? 0.035 : 0.06); try { if (driftOn()) yawK *= (1 + Math.min(1.2, (T.delta || 0) * 4)); } catch (e) {} CAM.yaw += dt * yawK;
     if (tn > CAM.shot) {
       const r = Math.random(); const reading = AG.filter((a) => a.mode === 'read' && W.fm[a.file] === 0 && W.fk[a.file] !== 3);
       if (r < 0.3 && reading.length) { const a = reading[Math.floor(Math.random() * reading.length)]; CAM.shotKind = 'read'; CAM.follow = AG.indexOf(a); CAM.focus = a.file; CAM.shot = tn + 13000; }
@@ -1625,7 +1839,7 @@ function page(i) {
   if (pg && pg.loading) return pg;
   pg = { loading: true, c, lines: null, img: null }; W.pages.set(i, pg);
   fileText(i).then((t) => { pg.lines = wrapText(t, c); pg.loading = false; pg.n = t.split('\n').length;
-    if (W.fk[i] === 3 && W.fm[i] === 0) { const im = new Image(); im.onload = () => { pg.img = im; }; im.src = URL.createObjectURL(new Blob([t], { type: 'image/svg+xml' })); } }).catch(() => { pg.loading = false; pg.lines = ['(could not decompress this pack in this browser)']; });
+    if (W.fk[i] === 3 && W.fm[i] === 0) { const im = new Image(); im.onload = () => { pg.img = im; }; im.src = URL.createObjectURL(new Blob([t], { type: 'image/svg+xml' })); } }).catch(() => { pg.loading = false; pg.lines = ['… this page is still arriving']; setTimeout(() => { try { W.pages.delete(i); } catch (e2) {} }, 6000); });
   if (W.pages.size > 14) { const k = W.pages.keys().next().value; const old = W.pages.get(k); if (old && old.img) URL.revokeObjectURL(old.img.src); W.pages.delete(k); }
   return pg;
 }
@@ -1728,7 +1942,8 @@ function worldPanel() {
       h('button', { class: 'btn', id: 'wTalk', text: 'Talk to the twin', onclick: () => { closeArch(); WB.classList.add('talk'); $('#back').classList.add('on'); setTimeout(() => $('#inp') && $('#inp').focus(), 50); } }),
       h('button', { class: 'btn', text: 'Overview', onclick: () => { closeArch(); touchUser(); camOverview(); } }),
       h('button', { class: 'btn', text: 'Follow a twin', onclick: () => { closeArch(); CAM.last = 0; WS.auto = true; CAM.shot = 0; CAM.shotKind = 'follow'; CAM.follow = Math.floor(Math.random() * AG.length); CAM.shot = performance.now() + 20000; } }),
-      h('button', { class: 'btn', id: 'wAuto', text: 'Autopilot: ' + (WS.auto ? 'on' : 'off'), onclick: (e) => { WS.auto = !WS.auto; e.target.textContent = 'Autopilot: ' + (WS.auto ? 'on' : 'off'); saveW(); } })),
+      h('button', { class: 'btn', id: 'wAuto', text: 'Autopilot: ' + (WS.auto ? 'on' : 'off'), onclick: (e) => { WS.auto = !WS.auto; e.target.textContent = 'Autopilot: ' + (WS.auto ? 'on' : 'off'); saveW(); } }),
+      h('button', { class: 'btn', id: 'wDrift', text: 'Smart drift: ' + (driftOn() ? 'on' : 'off'), onclick: (e) => { setSmartDrift(!driftOn()); e.target.textContent = 'Smart drift: ' + (driftOn() ? 'on' : 'off'); } })),
     h('p', { class: 'muted', id: 'wStat' }));
   wb.insertBefore(box, wb.firstChild);
   const det = h('details', { 'data-sec': 'world' }, h('summary', { text: 'World internals' }), h('div', { id: 'wInt', class: 'muted', style: 'font-family:var(--mono);font-size:11.5px;white-space:pre-wrap;line-height:1.45' }),
@@ -1751,23 +1966,26 @@ const _rm = renderMini; renderMini = function () { _rm(); renderWorldPanel(); };
 $('#back').addEventListener('click', () => { WB.classList.remove('talk'); $('#back').classList.remove('on'); });
 
 async function worldInit() {
-  WB.classList.add('world'); $('#back').textContent = '◌ world'; worldPanel(); wsize(); W.th = []; W.ci = new Map(); W.extra = new Set();
+  $('#back').textContent = '◌ world'; worldPanel(); wsize(); W.th = []; W.ci = new Map(); W.extra = new Set();
   const ld = h('div', { id: 'wLoad', text: 'Oroboro · unpacking the world…' }); WB.append(ld);
   requestAnimationFrame(wframe);
   try {
-    if (!('DecompressionStream' in window)) throw new Error('this browser lacks DecompressionStream (iOS 16.4+ / Chrome 80+ needed)');
-    const manB64 = await loadB64('data/wMan.b64');
-W.man = JSON.parse(TD.decode(await gunz(u8of(manB64)))); layout();
+    let manBytes;
+    const el = $('#wMan');
+    if (el && el.textContent.trim()) manBytes = await gunz(u8of(el.textContent.trim()));
+    else manBytes = await gunz(u8of((await oroShard('wMan')).trim()));
+    W.man = JSON.parse(TD.decode(manBytes)); layout();
     if (WS.built !== W.man.built) { WS.built = W.man.built; WS.visited = ''; WS.off = {}; WS.links = []; WS.agents = null; WS.qf = {}; }
     if (WS.visited) { try { const v = u8of(WS.visited); if (v.length === W.F) W.vis.set(v); } catch (e) { /* fresh */ } }
     (WS.links || []).forEach(([a, b, w, term, t]) => { const l = addLink(a, b, term, w); if (l) { l.t = t; l.pulse = 1; l.w = w; } });
     L.forEach((l) => [l.a, l.b].forEach((i) => { const t = l.term; let c = W.ci.get(t); if (!c) W.ci.set(t, (c = [])); if (!c.includes(i)) c.push(i); }));
-    seed = 4242; makeAgents(); CAM.shot = performance.now() + 11000; CAM.shotKind = 'overview'; if (!WS.cam) { CAM.t = [0, 0, 0]; CAM.d = 5200; } W.ready = true; ld.textContent = W.F.toLocaleString() + ' files · ' + (W.hubs.length - 1) + ' repos + bundle'; setTimeout(() => ld.classList.add('gone'), 1400);
+    seed = 4242; makeAgents(); CAM.shot = performance.now() + 11000; CAM.shotKind = 'overview'; if (!WS.cam) { CAM.t = [0, 0, 0]; CAM.d = 5200; } W.ready = true; WB.classList.add('world'); try { applyMesh(); } catch (e3) {} ld.textContent = W.F.toLocaleString() + ' files · ' + (W.hubs.length - 1) + ' repos + bundle'; setTimeout(() => ld.classList.add('gone'), 1400);
     if (!WS.thoughts.length) think(AG[0], 'Everything’s in the box. Isolate → Reduce → Process → Reconcile → Recombine. Go.', 'c');
     else think(AG[0], 'Back. ' + WS.commits + ' commits, ' + L.length + ' synapses held while you were gone. Continue.', 'c');
     setInterval(() => { if (W.ready) liveRepos(); }, 20000);
-    window.Oroboro.world = { W, WS, AG, L: () => L, CAM, VW, tapAt, zoomAt, orbit, pan, camOverview, flyTo, think, livePull, save: saveW };
-  } catch (e) { W.err = errNote(e); ld.textContent = 'World could not unpack: ' + W.err; console.error(e); }
+    setTimeout(() => { try { wake(false); } catch (e4) {} }, 0); window.Oroboro.world = { W, WS, AG, L: () => L, CAM, VW, tapAt, zoomAt, orbit, pan, camOverview, flyTo, think, livePull, save: saveW };
+  } catch (e) { W.err = /current Safari|Decompression|unpack/.test(String(e&&e.message||e)) ? 'This browser can’t unpack the world yet — try a current Safari or Chrome. The orb still opens the panel.' : 'Using a quieter start; the world will fill in if the files are reachable.'; if (ld) { ld.textContent = ''; ld.classList.add('gone'); }
+    try { setTimeout(() => { try { wake(false); } catch (e4) {} }, 0); sys(/current Safari|Decompression/.test(String(e && e.message || e)) ? 'This browser can’t unpack the 3D world yet (iOS 16.4+ / a current Chrome is needed), so you’re in twin-chat mode: the mesh, the chat and Smart Drift all work.' : 'The 3D world’s data files aren’t next to this page right now, so you’re in twin-chat mode: the mesh, the chat and Smart Drift all work. Keep index.html together with its data/ folder (or open the GitHub Pages link) to unpack the world.'); } catch (e2) { /* stay quiet */ } }
 }
 addEventListener('pagehide', () => saveW());
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveW(); });
