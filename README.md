@@ -4,7 +4,9 @@ Speculative modeling only. No clinical, medical, engineering or operational clai
 
 Oroboro World is a living space: a mesh of concept nodes and synapses, seven agents (Genesis, Nexus, Transcriber, Dictator, Levy, Oasis, Sponge) walking every file of the public repos, a chat, and a learning ledger.
 
-`index.html` is the whole app (about 280 KB). The world data lives beside it in `data/*.js` (46 small script shards, about 32 MB total).
+`index.html` is the whole app (about 340 KB). The world data lives beside it in `data/*.js` (47 small script shards, about 32 MB total) plus `data/hopper-knowledge.json`, the readable copy of the Library · Hopper knowledge (see below).
+
+The repository name is historical; it is kept as it is so existing links and the data mirrors below keep working.
 
 **Sources: caitlynrandels-del only.** The page talks to nothing else: GitHub's public API for her account, `raw.githubusercontent.com/caitlynrandels-del`, the jsDelivr mirror of her own repos (`cdn.jsdelivr.net/gh/caitlynrandels-del/…`) and her GitHub Pages. No fonts, scripts, CDNs, search engines or AI APIs from anywhere else. A *Sources lock* toggle (on by default) enforces this inside the page's single network helper.
 
@@ -32,7 +34,7 @@ Switch: the **ENDLESS** pill (top left) with a live readout of nodes, links and 
 It restarts itself when the browser ends a session. Tap again to turn off. The on/off choice is remembered, but listening only ever starts from your tap. No microphone, no support, or permission refused? The mic shows a calm note and **`/say some words`** does the same thing by typing.
 
 ## Smart toggles
-Every feature is a switch like Smart Drift (`role="switch"`, 44px target, live readout, own box): **Drift · Endless · Speech · Persistence · Background mesh · Autopilot · Live pulls & repo scan · Repo search · Pulse · Telemetry · Mesh modes · Sources lock · Ledger learning**.
+Every feature is a switch like Smart Drift (`role="switch"`, 44px target, live readout, own box): **Drift · Endless · Speech · Persistence · Background mesh · Autopilot · Live pulls & repo scan · Repo search · Pulse · Telemetry · Mesh modes · Sources lock · Ledger learning · Library reading**.
 Open them in the architect panel (orb → *Toggles*), or `/toggles` and `/toggle <name> [on|off]`.
 
 ## It remembers (boxes)
@@ -40,8 +42,15 @@ State is kept in named, versioned boxes in this browser: `settings, toggles, age
 Saves happen after changes, every 15 s, and when the tab hides or closes. A full or blocked storage is handled quietly (oldest/weakest first). Open it again and it resumes: agents where they were, mesh and counters continuing from their totals.
 *Architect panel → Boxes* shows each box, with *Reset* per box, *Save now*, *Reset all boxes* and *Reset world*. Code: `Oroboro.boxes.put/get/list/reset`.
 
+## Library · Hopper (speculative knowledge the agents carry)
+What the Hopper read, as data the app uses: pass 1 (metastasis literature), pass 2 (open game code, a history text, her GitHub as the operating manual), pass 3 (tick + storyteller layer, 13 chunk-vs-whole equivalence tests, archaeology-methods texts) and a sweep of two open textbooks for each of 143 majors (10 cross-discipline patterns, guide principles, suggested simulation parameters, sources with URLs). **Speculative modelling and literature synthesis only; cross-links to Oroboro are analogies and design ideas, never findings; no clinical claims.**
+- **Where it lives:** `data/hopperKnowledge.js` (gzip+base64 shard, loaded with the same loader as every other shard), `data/hopper-knowledge.json` (readable copy of the same data, about 200 KB), and an embedded core copy inside `index.html` (`#hopperKB`) used when the shard cannot be reached.
+- **What the app does with it:** seeds it into the learning ledger (entries with `src: hopper`, protected from pruning), seeds each agent's memory and the concept mesh with role-fitting terms, and has the agents read it one note at a time (switch: **Library reading**).
+- **Browse it:** the **LIBRARY** pill (top left; also in the top bar) or the architect panel → *Library · Hopper*: tabs for Guide, Insights, Parameters, Results, Archaeology, Sources and Majors, plus search. In chat: `/library [query]` (alias `/hopper`), or ask about a library topic.
+- **Rules it was built under:** open-access or publicly readable sources only, no shadow-library copies, no leaked or decompiled game code, and failed fetches are listed as failed rather than filled in. Levy weights are inherited software defaults, not literature constants.
+
 ## Smart Drift
 The DRIFT pill and *Mesh controls → Smart drift*. Also `/mesh drift on|off`. On: drift scales with measured Δ. Off: the original classic walk.
 
 ## Commands
-`/help` lists everything: `/say`, `/mic`, `/endless`, `/toggles`, `/toggle`, `/boxes`, `/save`, `/own`, `/gh`, `/quest`, `/mesh`, `/system`.
+`/help` lists everything: `/say`, `/mic`, `/endless`, `/toggles`, `/toggle`, `/boxes`, `/save`, `/own`, `/gh`, `/quest`, `/library`, `/mesh`, `/system`.
