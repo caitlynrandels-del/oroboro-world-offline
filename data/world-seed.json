@@ -3,7 +3,8 @@
  "v": 2,
  "kind": "world-seed",
  "speculative": true,
- "note": "Base world seeded from Caitlyn's Ledger export of 2026-12-04. Speculative modeling only; no clinical claims. Voice phrase transcripts and regenerated hopper-library entries are intentionally excluded.",
+ "seedVersion": "ws-2026-12-04b",
+ "note": "Base world seeded from Caitlyn's Ledger export of 2026-12-04, including her voice phrase transcripts (she approved making them public). Speculative modeling only; no clinical claims. Regenerated hopper-library entries and empty-value topics are excluded.",
  "source_exported": "2026-12-04T23:11:14.416Z",
  "entries": [
   {
@@ -917,6 +918,16 @@
    "src": "roam"
   },
   {
+   "i": "6mt0a61",
+   "type": "phrase",
+   "key": "So what happens when I just kinda start talking into it",
+   "val": "",
+   "w": 0.8,
+   "n": 1,
+   "t": 1796423790463,
+   "src": "voice"
+  },
+  {
    "i": "qqaolhz",
    "type": "fact",
    "key": "roam: sim/report.py",
@@ -937,6 +948,16 @@
    "src": "world"
   },
   {
+   "i": "y661u6h",
+   "type": "phrase",
+   "key": "That's Nate",
+   "val": "",
+   "w": 0.8,
+   "n": 1,
+   "t": 1796423795748,
+   "src": "voice"
+  },
+  {
    "i": "1g8b701",
    "type": "fact",
    "key": "roam: launcher_registry/audit.py",
@@ -945,6 +966,16 @@
    "n": 2,
    "t": 1796424891519,
    "src": "roam"
+  },
+  {
+   "i": "d60qyk4",
+   "type": "phrase",
+   "key": "Meet and I",
+   "val": "",
+   "w": 0.8,
+   "n": 1,
+   "t": 1796423799593,
+   "src": "voice"
   },
   {
    "i": "0hsi4m4",
@@ -1097,6 +1128,16 @@
    "src": "world"
   },
   {
+   "i": "pybie9f",
+   "type": "phrase",
+   "key": "How do we handle permissions",
+   "val": "",
+   "w": 0.8,
+   "n": 1,
+   "t": 1796424042039,
+   "src": "voice"
+  },
+  {
    "i": "vkubk5t",
    "type": "topic",
    "key": "multidb",
@@ -1105,6 +1146,16 @@
    "n": 1,
    "t": 1796424050761,
    "src": "world"
+  },
+  {
+   "i": "fbde7mt",
+   "type": "phrase",
+   "key": "I was in the sit",
+   "val": "",
+   "w": 0.8,
+   "n": 1,
+   "t": 1796424060270,
+   "src": "voice"
   },
   {
    "i": "6wkor1v",
@@ -1167,6 +1218,16 @@
    "src": "roam"
   },
   {
+   "i": "svf4dv0",
+   "type": "phrase",
+   "key": "I'm just gonna kinda let you run for a bit and then",
+   "val": "",
+   "w": 0.8,
+   "n": 1,
+   "t": 1796424074696,
+   "src": "voice"
+  },
+  {
    "i": "dq41j9y",
    "type": "fact",
    "key": "roam: sim/adapt_nhl.py",
@@ -1177,6 +1238,16 @@
    "src": "roam"
   },
   {
+   "i": "fyavjuf",
+   "type": "phrase",
+   "key": "Once I can kind of focus on the screen more",
+   "val": "",
+   "w": 0.8,
+   "n": 1,
+   "t": 1796424078997,
+   "src": "voice"
+  },
+  {
    "i": "rb5sax0",
    "type": "fact",
    "key": "roam: sim/oroboro_engine.py",
@@ -1185,6 +1256,16 @@
    "n": 2,
    "t": 1796425726823,
    "src": "roam"
+  },
+  {
+   "i": "ss4phwi",
+   "type": "phrase",
+   "key": "Cause it's really freaking bright right now in this drive",
+   "val": "",
+   "w": 0.8,
+   "n": 1,
+   "t": 1796424084045,
+   "src": "voice"
   },
   {
    "i": "8o4tj7b",
@@ -1207,6 +1288,16 @@
    "src": "roam"
   },
   {
+   "i": "vy48ydz",
+   "type": "phrase",
+   "key": "To the mountains in Colorado cause that's where I think I'm gonna park Park",
+   "val": "",
+   "w": 0.8,
+   "n": 1,
+   "t": 1796424090791,
+   "src": "voice"
+  },
+  {
    "i": "0x9va8j",
    "type": "fact",
    "key": "roam: sim/history.py",
@@ -1225,6 +1316,16 @@
    "n": 1,
    "t": 1796424095601,
    "src": "world"
+  },
+  {
+   "i": "rj879lu",
+   "type": "phrase",
+   "key": "I just wish I could have the music at the same time",
+   "val": "",
+   "w": 0.8,
+   "n": 1,
+   "t": 1796424095803,
+   "src": "voice"
   },
   {
    "i": "zn6di1v",
@@ -1475,6 +1576,16 @@
    "n": 2,
    "t": 1796425790886,
    "src": "roam"
+  },
+  {
+   "i": "qpdxglk",
+   "type": "phrase",
+   "key": "Eric goes there it goes there it goes there it is there it is",
+   "val": "",
+   "w": 0.8,
+   "n": 1,
+   "t": 1796424166304,
+   "src": "voice"
   },
   {
    "i": "opvxmzx",
@@ -1927,6 +2038,16 @@
    "src": "world"
   },
   {
+   "i": "s60bsf5",
+   "type": "phrase",
+   "key": "I am horrible",
+   "val": "",
+   "w": 0.8,
+   "n": 1,
+   "t": 1796424574731,
+   "src": "voice"
+  },
+  {
    "i": "d3i7tfh",
    "type": "topic",
    "key": "generator",
@@ -1965,6 +2086,36 @@
    "n": 1,
    "t": 1796424618623,
    "src": "world"
+  },
+  {
+   "i": "bv1ageb",
+   "type": "phrase",
+   "key": "Microphone",
+   "val": "",
+   "w": 0.8,
+   "n": 1,
+   "t": 1796424639743,
+   "src": "voice"
+  },
+  {
+   "i": "p70t3wo",
+   "type": "phrase",
+   "key": "What does that mean",
+   "val": "",
+   "w": 0.8,
+   "n": 1,
+   "t": 1796424651260,
+   "src": "voice"
+  },
+  {
+   "i": "z7pete1",
+   "type": "phrase",
+   "key": "I need to analyze like I know what connections are making",
+   "val": "",
+   "w": 0.8,
+   "n": 1,
+   "t": 1796424657026,
+   "src": "voice"
   },
   {
    "i": "bh6gbog",
@@ -2067,6 +2218,16 @@
    "src": "world"
   },
   {
+   "i": "5rzqz7z",
+   "type": "phrase",
+   "key": "And so what the other ideas are saying is that basically other people can't add",
+   "val": "",
+   "w": 0.8,
+   "n": 1,
+   "t": 1796425284222,
+   "src": "voice"
+  },
+  {
    "i": "l0z81i1",
    "type": "topic",
    "key": "heldout",
@@ -2075,6 +2236,66 @@
    "n": 1,
    "t": 1796425742213,
    "src": "world"
+  },
+  {
+   "i": "h88xti2",
+   "type": "phrase",
+   "key": "I stamp them all super fast take me to your music",
+   "val": "",
+   "w": 0.8,
+   "n": 1,
+   "t": 1796425763120,
+   "src": "voice"
+  },
+  {
+   "i": "asmsf5f",
+   "type": "phrase",
+   "key": "Oh my God everything",
+   "val": "",
+   "w": 0.8,
+   "n": 1,
+   "t": 1796425799337,
+   "src": "voice"
+  },
+  {
+   "i": "jo243lz",
+   "type": "phrase",
+   "key": "Wild colors",
+   "val": "",
+   "w": 0.8,
+   "n": 1,
+   "t": 1796425804395,
+   "src": "voice"
+  },
+  {
+   "i": "pxqnvef",
+   "type": "phrase",
+   "key": "To bring",
+   "val": "",
+   "w": 0.8,
+   "n": 1,
+   "t": 1796425810855,
+   "src": "voice"
+  },
+  {
+   "i": "g2zlj19",
+   "type": "phrase",
+   "key": "Ring ding ding ding ding ding ding",
+   "val": "",
+   "w": 0.8,
+   "n": 1,
+   "t": 1796425819010,
+   "src": "voice"
+  },
+  {
+   "i": "ghrgrvc",
+   "type": "phrase",
+   "key": "Touch",
+   "val": "",
+   "w": 0.8,
+   "n": 1,
+   "t": 1796425825524,
+   "src": "voice"
   },
   {
    "i": "a1z9y5h",
