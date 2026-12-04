@@ -1,0 +1,2090 @@
+{
+ "app": "oroboro-world",
+ "v": 2,
+ "kind": "world-seed",
+ "speculative": true,
+ "note": "Base world seeded from Caitlyn's Ledger export of 2026-12-04. Speculative modeling only; no clinical claims. Voice phrase transcripts and regenerated hopper-library entries are intentionally excluded.",
+ "source_exported": "2026-12-04T23:11:14.416Z",
+ "entries": [
+  {
+   "i": "06j1oxl",
+   "type": "repo",
+   "key": "oroboro-combined-analysis",
+   "val": "Combined analysis of Oroboro metastasis simulation runs (speculative modeling only; no clinical claims)",
+   "w": 1,
+   "n": 2,
+   "t": 1796423759475,
+   "src": "seed"
+  },
+  {
+   "i": "ndpd4a4",
+   "type": "repo",
+   "key": "oroboro-exit-seeking-scenario",
+   "val": "Speculative exit-seeking scenario in the Oroboro 3D metastasis-ecosystem model: egress routes, Q-tip swab and Among-Us-style mechanics, paired on shared seeds. Includes a checked consolidated summary. Modeling only; no clinical claims.",
+   "w": 1,
+   "n": 2,
+   "t": 1796423759475,
+   "src": "seed"
+  },
+  {
+   "i": "w6e27jl",
+   "type": "repo",
+   "key": "oroboro-forward-combined-run",
+   "val": "Combined forward run of the 3D metastasis-ecosystem tank with the S* mesh condition and wall-run inputs. Main results final; predator/carpet stage to be added later. Speculative modeling only; no clinical claims.",
+   "w": 1,
+   "n": 2,
+   "t": 1796423759475,
+   "src": "seed"
+  },
+  {
+   "i": "4cyh7eb",
+   "type": "repo",
+   "key": "oroboro-inverse-backwards-run",
+   "val": "Speculative backward constraint-satisfaction run of a metastatic-cascade model: solve backwards from a required end state (no colonies at month 120). Originals unchanged. Modeling only; no clinical claims.",
+   "w": 1,
+   "n": 2,
+   "t": 1796423759475,
+   "src": "seed"
+  },
+  {
+   "i": "fvho122",
+   "type": "repo",
+   "key": "oroboro-patient-specific-msk-met",
+   "val": "Comparison of the unchanged Oroboro metastasis model with public MSK-MET patient data (CC BY 4.0 / ODbL), plus sandbox-only physiology tests and change proposals. Speculative modeling only; no clinical claims.",
+   "w": 1,
+   "n": 2,
+   "t": 1796423759475,
+   "src": "seed"
+  },
+  {
+   "i": "g8qtl4q",
+   "type": "repo",
+   "key": "sp500-trend-explorer",
+   "val": "Interactive S&P 500 trend explorer: zoom year windows to refit linear and exponential trends and project forward. Includes chart, oscilloscope, and kaleidoscope views. Illustration only, not a forecast. Speculative modeling only.",
+   "w": 1,
+   "n": 2,
+   "t": 1796423759475,
+   "src": "seed"
+  },
+  {
+   "i": "kqxadqt",
+   "type": "repo",
+   "key": "Oroboro-Unified-System",
+   "val": "Single solitary consolidated system of all Oroboro work by Caitlyn Connor Randels. Master index of every repository, core framework synthesis from conversations and code, and the canonical entry point. Speculative modeling only.",
+   "w": 1,
+   "n": 2,
+   "t": 1796423759475,
+   "src": "seed"
+  },
+  {
+   "i": "vdtofbe",
+   "type": "repo",
+   "key": "Oroboro",
+   "val": "A zero-dependency runtime that replaces document rendering with world instantiation. Oroboro treats language as a semantic coordinate system. By declaring <!DOCTYPE Oroboro>, it weaponizes invalid HTML spec: code is no longer written to display a page, but to compile an infinite, living universe.",
+   "w": 1,
+   "n": 2,
+   "t": 1796423759475,
+   "src": "seed"
+  },
+  {
+   "i": "4w1llu2",
+   "type": "repo",
+   "key": "oroboro-relay",
+   "val": "Oroboro Relay – Resilient ATC Companion using state reduction and relational simulation. Prototype addressing the 13 Nov 2026 FAA communications crisis.",
+   "w": 1,
+   "n": 2,
+   "t": 1796423759475,
+   "src": "seed"
+  },
+  {
+   "i": "u8vli0j",
+   "type": "repo",
+   "key": "oroboro-os",
+   "val": "Oroboro OS — Deterministic operating system built from Genesis, Nexus, Transcriber, Dictator, Levy, and the full GitHub archive. Single-file bootable system.",
+   "w": 1,
+   "n": 2,
+   "t": 1796423759475,
+   "src": "seed"
+  },
+  {
+   "i": "4k1u9su",
+   "type": "repo",
+   "key": "ORB",
+   "val": "Oroboro MemoryOS is the layer that makes AI remember your team’s ongoing context instead of starting from scratch every time.",
+   "w": 1,
+   "n": 2,
+   "t": 1796423759475,
+   "src": "seed"
+  },
+  {
+   "i": "zcr25y7",
+   "type": "repo",
+   "key": "sky-ari-ai",
+   "val": "World Simulation, AI, Logistics Solved, and OASIS",
+   "w": 1,
+   "n": 2,
+   "t": 1796423759475,
+   "src": "seed"
+  },
+  {
+   "i": "hhrela2",
+   "type": "repo",
+   "key": "AegisMesh",
+   "val": "Sky-Ari-AI is a self-healing logistics mesh that replaces reactive supply chains with a biological nervous system. Using dynamic nodes, synapses, and continuous loops, it ingests multi-source data, simulates disruptions, and autonomously reroutes global freight.",
+   "w": 1,
+   "n": 2,
+   "t": 1796423759475,
+   "src": "seed"
+  },
+  {
+   "i": "qek7gxi",
+   "type": "repo",
+   "key": "oroboro-launcher",
+   "val": "Oroboro Launcher: CLI tool that turns source files/folders (HTML, Python, Swift/VisionOS) into runnable apps with minimal manual steps. Automates the file-to-app transition for Oroboro / VisionOS work.",
+   "w": 1,
+   "n": 2,
+   "t": 1796423759475,
+   "src": "seed"
+  },
+  {
+   "i": "htwd8bs",
+   "type": "repo",
+   "key": "oroboro-sports-launcher",
+   "val": "Oroboro Sports Launcher: speculative multi-sport simulations and an unofficial NHL 27-style experience, built on the Oroboro framework. Speculative modeling only.",
+   "w": 1,
+   "n": 2,
+   "t": 1796423759475,
+   "src": "seed"
+  },
+  {
+   "i": "q9w4xh5",
+   "type": "repo",
+   "key": "epilepsy-sim",
+   "val": "Oroboro relational simulation architecture testbed adapted for epilepsy and seizure dynamics. Speculative modeling only. Includes cell shading, public-data inputs, trigger/drug instances, and psilocin on-off gate analysis.",
+   "w": 1,
+   "n": 2,
+   "t": 1796423759475,
+   "src": "seed"
+  },
+  {
+   "i": "15jkpp2",
+   "type": "repo",
+   "key": "metastatic-cascade-analysis",
+   "val": "Refined analysis of a 1.21-million-run parameter sweep across five organotropism configurations: Establishment-Stage Control and Onset Dependence in Metastatic Dissemination, Dormancy and Colonization. Independent research by Caitlyn Randels, November 2026.",
+   "w": 1,
+   "n": 2,
+   "t": 1796423759475,
+   "src": "seed"
+  },
+  {
+   "i": "ukw6joz",
+   "type": "repo",
+   "key": "oroboro-repo-log",
+   "val": "Catalog and November 28, 2026 additions log for Oroboro GitHub repositories",
+   "w": 1,
+   "n": 2,
+   "t": 1796423759475,
+   "src": "seed"
+  },
+  {
+   "i": "rbm11be",
+   "type": "repo",
+   "key": "Paradox-Engine-via-Oroboro",
+   "val": "Oroboro Paradox Engine is a zero-dependency HTML5/JS app featuring a breathing organic cell membrane, particle ecosystem, and audio-reactive arcane structures on a canvas reacting to MIDI/clicks.",
+   "w": 1,
+   "n": 2,
+   "t": 1796423759475,
+   "src": "seed"
+  },
+  {
+   "i": "pyvzd67",
+   "type": "repo",
+   "key": "Full-Interactive-React-App-Firefly-Edition-",
+   "val": "Cyberpunk React mini-game: a glowing cyan ORB drifts around a neon grid stage. Click floating fireflies (cyan/magenta/amber) to send the ORB after them — it captures each one and stores it in mason jars on a shelf. Includes a live diagnostic panel, fake mod logs, and a shader toggle",
+   "w": 1,
+   "n": 2,
+   "t": 1796423759475,
+   "src": "seed"
+  },
+  {
+   "i": "5ov180d",
+   "type": "repo",
+   "key": "SimulationEngine---Template---Stateful-Particle-Engine",
+   "val": "Oroboro Logic Adaptation- \"Stateful Particle\" Simulation Engine- Highly customizable for use by \"all\" industries ",
+   "w": 1,
+   "n": 2,
+   "t": 1796423759475,
+   "src": "seed"
+  },
+  {
+   "i": "hx0j3na",
+   "type": "fact",
+   "key": "quest: brief",
+   "val": "Quest: read the Sports Launcher material in five chapters — the Avalanche sim, the multi-sport engine, the sealed Dec 1 backtest, calibration, and the registry — then answer: what held up, what didn't, and what next. When the last chapter is read, turn the answer into me.",
+   "w": 2,
+   "n": 1,
+   "t": 1796423759043,
+   "src": "quest"
+  },
+  {
+   "i": "hqgb5so",
+   "type": "topic",
+   "key": "avalanche",
+   "val": "quest-zip/data/audit.json",
+   "w": 0.9,
+   "n": 3,
+   "t": 1796424370033,
+   "src": "quest"
+  },
+  {
+   "i": "9o4bz6f",
+   "type": "topic",
+   "key": "oasis",
+   "val": "sky-ari-ai/sky-ari-OASIS-ULTIMATE/OASIS_MAP_FROM_YOUR_FILES_1.md",
+   "w": 3.15,
+   "n": 12,
+   "t": 1796424634193,
+   "src": "quest"
+  },
+  {
+   "i": "rac075x",
+   "type": "topic",
+   "key": "colorado",
+   "val": "oroboro-sports-launcher/launcher/build_launcher.py",
+   "w": 3.1700000000000017,
+   "n": 19,
+   "t": 1796424722954,
+   "src": "quest"
+  },
+  {
+   "i": "geawpmp",
+   "type": "topic",
+   "key": "longitudinal",
+   "val": "oroboro-sports-launcher/out/backtests/2026-12-01/metrics_jars.json",
+   "w": 0.65,
+   "n": 2,
+   "t": 1796424678200,
+   "src": "quest"
+  },
+  {
+   "i": "bh16biq",
+   "type": "topic",
+   "key": "brier",
+   "val": "oroboro-sports-launcher/out/backtests/2026-12-01/metrics.json",
+   "w": 5.11,
+   "n": 24,
+   "t": 1796425850948,
+   "src": "quest"
+  },
+  {
+   "i": "s7v6a2f",
+   "type": "topic",
+   "key": "baseline",
+   "val": "Oroboro/research/metastasis-native/data/integrated/baseline_compare.csv",
+   "w": 1.8500000000000005,
+   "n": 12,
+   "t": 1796425838938,
+   "src": "quest"
+  },
+  {
+   "i": "kchkbub",
+   "type": "fact",
+   "key": "note from Caitlyn: beep beep rye",
+   "val": "beep beep rye",
+   "w": 3,
+   "n": 1,
+   "t": 1796423759043,
+   "src": "caitlyn"
+  },
+  {
+   "i": "0fb92lh",
+   "type": "repo",
+   "key": "oroboro-world-offline",
+   "val": "Offline-safe Oroboro World with Smart Drift switch. Loads without network. Speculative modeling only.",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "02icmqi",
+   "type": "repo",
+   "key": "caitlynrandels-del.github.io",
+   "val": "User GitHub Pages site for Caitlyn Connor Randels / Oroboro portfolio",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "j6h1u47",
+   "type": "repo",
+   "key": "caitlynrandels-del",
+   "val": "Caitlyn Connor Randels - Independent Researcher. Oroboro framework for state reduction, relational simulation, and consciousness mapping. Creator of Oroboro, Oroboro Relay, and related systems.",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "ptfge13",
+   "type": "repo",
+   "key": "Oroboro-Widgets-KISS-Style-...",
+   "val": "\"See Occam's Razor..\"",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "xaq0xlq",
+   "type": "repo",
+   "key": "DnD_Widget_ChatGPT",
+   "val": "Hi Wil",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "4z3q09z",
+   "type": "repo",
+   "key": "oroboro-prevention-paper",
+   "val": "Statistical post-processing tables and script for the prevention-lever analysis of a metastatic-cascade simulation sweep. Speculative modeling only; no clinical claims.",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "bziadou",
+   "type": "repo",
+   "key": "oroboro-twin",
+   "val": "Public door into Oroboro — guided map of every public repo, plus live twin, world and ‘thinks like Caitlyn’ apps. Speculative modeling only.",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "5oc3r0d",
+   "type": "repo",
+   "key": "oroboro-world",
+   "val": "Oroboro World — everything, live (speculative). Single-file HTML app.",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "zi9mls4",
+   "type": "repo",
+   "key": "oroboro-case-analysis",
+   "val": "Speculative Oroboro ecosystem (3D tank) modeling of two public case records, Ramsey and Peterson. Public data only; no conclusions about guilt or innocence.",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "j0urtgg",
+   "type": "repo",
+   "key": "oroboro-metastasis-ecosystem",
+   "val": "Concurrent 3D stochastic ecosystem model of metastatic dissemination (schematic + bio-grounded runs). Speculative modeling only; no clinical claims.",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "x1ncfv5",
+   "type": "repo",
+   "key": "oroboro-redstone-unified",
+   "val": "All Oroboro hub systems combined into one runnable circuit built only from Minecraft redstone gates, a fuzzy '?' gate and a fixSyntax channel. Speculative modeling only.",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "m9u50jw",
+   "type": "repo",
+   "key": "oroboro-dejavu-hivemind-epilepsy",
+   "val": "Oroboro relational 3D fish-tank testbed exploring déjà vu, hive-mind synchronization, and epilepsy, with vertigo/tooth/ENT layers and substances as knobs. Speculative modeling only; no clinical claims, no dosing advice.",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "6vmxc76",
+   "type": "repo",
+   "key": "oroboro-skeletal",
+   "val": "Small tested prototype: chunk-grid decomposition of a placeholder skeleton, plus rhythm/tempo analysis tools. Code only; example data. Speculative modeling only.",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "x8uzbzn",
+   "type": "repo",
+   "key": "oroboro-metastasis-wall",
+   "val": "Wide-variable ('wall') run of a concurrent 3D stochastic ecosystem model of metastatic dissemination: 15,000 paired tanks, 24 candidate inputs, code, results, charts. Speculative modeling only; no clinical claims.",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "xbf59rz",
+   "type": "repo",
+   "key": "oroboro-multidb-sim-v3",
+   "val": "Oroboro metastatic-cascade relational testbed v3: code, summaries, charts, and sweep results (plus archived earlier iterations). Speculative modeling only; no clinical claims.",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "n3qtk8q",
+   "type": "repo",
+   "key": "oroboro-multidb-sim-v4",
+   "val": "Oroboro metastatic-cascade relational testbed v4: calibrated multi-database run, sponge and layer toggles, code and results. Speculative modeling only; no clinical claims.",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "xaff38y",
+   "type": "repo",
+   "key": "oroboro-peterson-sandbox",
+   "val": "Speculative armchair Oroboro sandbox run on public Scott Peterson case material. Modeling only. No conclusions about guilt or innocence. A habeas denial is not a finding of guilt.",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "co6osqu",
+   "type": "repo",
+   "key": "colorado-water-rights-assistant",
+   "val": "Professional Colorado Water Rights Research Assistant - search decreed rights and active calls using official DWR/CDSS data",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "tdz4zg6",
+   "type": "repo",
+   "key": "VisionRxGuesstimate",
+   "val": "Apple Vision Pro (visionOS) app for rough prescription guesstimation using only device display and user responses. Includes Landolt C acuity, digital blur matching, and astigmatism fan tests.",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "dhcpn3t",
+   "type": "repo",
+   "key": "Wattson-Widget",
+   "val": "Mijinmap",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "8jfw89w",
+   "type": "repo",
+   "key": "dnd_ar_widget",
+   "val": "Dnd Campaign ",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "scn4np3",
+   "type": "repo",
+   "key": "O.W.L.S",
+   "val": "EE",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "zff3bkd",
+   "type": "repo",
+   "key": "wii",
+   "val": "Neat!",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "ha84a9t",
+   "type": "repo",
+   "key": "Meta-Thesis",
+   "val": "",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "jartz78",
+   "type": "repo",
+   "key": "Oroboro_Auto",
+   "val": "Single-file dealer Service Lane visualizer: MAP+COLLISION+OBJECT→RENDER. Live NHTSA vPIC + EPA FuelEconomy.gov (Credits: EPA/DOE/NHTSA) via /netlify/functions/epa-proxy.js fetch(/vehicle/${id}) with credit guard (0 credits on fail/cache). Bay View + MPG/CO2 charts + plain-English DTC.",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "9havavw",
+   "type": "repo",
+   "key": "Track-Generator",
+   "val": "Generates custom CatmullRom spline vectors within defined spatial boundaries",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "ndrmasf",
+   "type": "repo",
+   "key": "OpenSourceDATASim",
+   "val": "Interactive React artifact featuring complex UI components, custom styling, and state management embedded within a modular HTML environment.",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "fuatlhr",
+   "type": "repo",
+   "key": "Simulation-Platform-ORO-",
+   "val": "\"An open-source, from-scratch agent-based SIR/SEIR simulator built to make disease dynamics visually intuitive.\"",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "hwfo509",
+   "type": "repo",
+   "key": "BROADWAY-PROJECTION-MASTER",
+   "val": "Living void stage — wireframe collector converts firefly-like energy into stacked structures. Morphs between storage / nucleus-galaxy / ivy via cinematic transitions. Canvas-based projection master for large-screen Broadway background with QLab / MIDI / OSC show control.",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "6jnyeie",
+   "type": "repo",
+   "key": "The-Live-Rig-Power-Play",
+   "val": "It’s a production-ready web application—combining a high-performance React front-end framework with Tailwind styling—packaged down into a single, optimized build that runs with the speed and precision of a fast-break breakout pass or a tight click-track performance on stage",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "xh1lcmu",
+   "type": "repo",
+   "key": "State-Engine-Interface",
+   "val": "The OROBORO Stateful Particle Engine is a modular, framework-agnostic agent-based simulation template designed with zero hardcoded domain data, allowing enterprises to upload their own custom datasets, rulesets, and state machines via the backend API",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "8cu1ia9",
+   "type": "repo",
+   "key": "Orroboro-Wildfire-Sim-3D-Spatial-",
+   "val": "Real-Time 3D Wildfire Visualization",
+   "w": 0.5,
+   "n": 1,
+   "t": 1796423759475,
+   "src": "github"
+  },
+  {
+   "i": "18fvuyd",
+   "type": "topic",
+   "key": "launcher",
+   "val": "oroboro-sports-launcher/out/backtests/2026-12-01/calibration_jars.csv",
+   "w": 8.4,
+   "n": 44,
+   "t": 1796425842943,
+   "src": "roam"
+  },
+  {
+   "i": "fhn1ns6",
+   "type": "topic",
+   "key": "games",
+   "val": "oroboro-sports-launcher/out/backtests/2026-12-01/README.md",
+   "w": 1.9300000000000006,
+   "n": 15,
+   "t": 1796425854956,
+   "src": "roam"
+  },
+  {
+   "i": "qwn0iuj",
+   "type": "fact",
+   "key": "roam: MANIFEST.tsv",
+   "val": "62 rows · columns: out/goal_table.csv 635",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796424855088,
+   "src": "roam"
+  },
+  {
+   "i": "k073o5o",
+   "type": "topic",
+   "key": "minute",
+   "val": "quest-zip/out/sim_results.json",
+   "w": 1.21,
+   "n": 9,
+   "t": 1796425826926,
+   "src": "world"
+  },
+  {
+   "i": "n93inzd",
+   "type": "topic",
+   "key": "limit",
+   "val": "quest-zip/out/sim_results.json",
+   "w": 0.85,
+   "n": 6,
+   "t": 1796425802898,
+   "src": "world"
+  },
+  {
+   "i": "fzhram4",
+   "type": "topic",
+   "key": "oroboro",
+   "val": "oroboro-sports-launcher/README.md",
+   "w": 5.25,
+   "n": 21,
+   "t": 1796425273619,
+   "src": "world"
+  },
+  {
+   "i": "qdnpacc",
+   "type": "topic",
+   "key": "genesis",
+   "val": "quest-zip/launcher_registry/box_runs/relay_core_node.out.txt",
+   "w": 1,
+   "n": 4,
+   "t": 1796425286655,
+   "src": "world"
+  },
+  {
+   "i": "rwbuft4",
+   "type": "topic",
+   "key": "nexus",
+   "val": "oroboro-os/oroboro",
+   "w": 2.8300000000000005,
+   "n": 16,
+   "t": 1796425794894,
+   "src": "world"
+  },
+  {
+   "i": "veh62ju",
+   "type": "topic",
+   "key": "ncaam",
+   "val": "oroboro-sports-launcher/out/backtests/2026-12-01/by_period_jars.csv",
+   "w": 5.400000000000001,
+   "n": 32,
+   "t": 1796425850951,
+   "src": "roam"
+  },
+  {
+   "i": "epu9i5s",
+   "type": "fact",
+   "key": "roam: out/backtests/2026-12-01/jar_leak_test.json",
+   "val": "keys: nhl@20261201, nhl@20260115, nba@20261201, nba@20260115, ncaam@20261201, ncaam@20260115",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796424863488,
+   "src": "roam"
+  },
+  {
+   "i": "e24qbv4",
+   "type": "topic",
+   "key": "extraction",
+   "val": "Oroboro/research/metastasis-native/run_light_transport.py",
+   "w": 0.25,
+   "n": 1,
+   "t": 1796423768429,
+   "src": "world"
+  },
+  {
+   "i": "smuw4v0",
+   "type": "topic",
+   "key": "transcriber",
+   "val": "Oroboro/research/metastasis-native/data/integrated_levy_gain_0.05/tilt_probe_integrated.csv",
+   "w": 1.9700000000000002,
+   "n": 11,
+   "t": 1796425794894,
+   "src": "world"
+  },
+  {
+   "i": "bjb9psj",
+   "type": "topic",
+   "key": "earth",
+   "val": "Oroboro/research/magnetic-launch/scripts/run_guidance_kite_line_straw.py",
+   "w": 0.25,
+   "n": 1,
+   "t": 1796423768479,
+   "src": "world"
+  },
+  {
+   "i": "mzgstlt",
+   "type": "topic",
+   "key": "features",
+   "val": "quest-zip/out/backtests/2026-12-01/leak_test.json",
+   "w": 0.49,
+   "n": 3,
+   "t": 1796424867490,
+   "src": "roam"
+  },
+  {
+   "i": "oe14p0q",
+   "type": "topic",
+   "key": "equal",
+   "val": "quest-zip/out/backtests/2026-12-01/leak_test.json",
+   "w": 0.49,
+   "n": 3,
+   "t": 1796424867490,
+   "src": "roam"
+  },
+  {
+   "i": "wrdrw6a",
+   "type": "fact",
+   "key": "roam: out/backtests/2026-12-01/leak_test.json",
+   "val": "keys: nhl@20261201, nhl@20260115, nba@20261201, nba@20260115, ncaam@20261201, ncaam@20260115",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796424867490,
+   "src": "roam"
+  },
+  {
+   "i": "46ekyzj",
+   "type": "topic",
+   "key": "sponge",
+   "val": "Oroboro/consciousness-mapping/Sponge_Absorption_Mechanic.md",
+   "w": 0.73,
+   "n": 5,
+   "t": 1796425790886,
+   "src": "world"
+  },
+  {
+   "i": "b2jdeh3",
+   "type": "topic",
+   "key": "simulation",
+   "val": "Oroboro/consciousness-mapping/Sponge_Absorption_Mechanic.md",
+   "w": 0.25,
+   "n": 1,
+   "t": 1796423774213,
+   "src": "world"
+  },
+  {
+   "i": "omo62yv",
+   "type": "topic",
+   "key": "commit",
+   "val": "quest-zip/out/v2/soccer_games.json",
+   "w": 0.97,
+   "n": 7,
+   "t": 1796425850951,
+   "src": "roam"
+  },
+  {
+   "i": "z29cdjl",
+   "type": "topic",
+   "key": "buffer",
+   "val": "oroboro-sports-launcher/out/backtests/2026-12-01/sealed/sealed_predictions.part03.jsonl",
+   "w": 1.2200000000000002,
+   "n": 8,
+   "t": 1796425850951,
+   "src": "roam"
+  },
+  {
+   "i": "yz7ainv",
+   "type": "fact",
+   "key": "roam: out/goal_table.csv",
+   "val": "8 rows · columns: n,team,scorer,period,game_minute_est,unc_min,end,type,N,T,C,R,S,gate,score_after",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796424871494,
+   "src": "roam"
+  },
+  {
+   "i": "87t9izt",
+   "type": "fact",
+   "key": "quest: The Avalanche game sim",
+   "val": "COL 5–2 NJD, 28 Oct 2026, Ball Arena: 7 goals run through the Oasis salience gate (S=.30N+.25T+.25C+.20R; commit ≥.65, buffer ≥.325). Gates: 4 commit, 3 buffer, 0 recycle. Signal peaks at minute 52 in the 3rd period; seat 140 peaks 5.8× seat 342. Reconcile R0 (whole vs parts) residual is exactly 0.0; the Epcot-toggle what-if moves nothing (max Δ 0.0). What-if: removing MacKinnon’s 3rd-period goal moves the final total most (−0.39); Kadri’s go-ahead −0.28; the first-period goals barely register (−0.015). Data is thin: one full game, goal times are estimated windows, and the pose joints are labelled example/placeholder data.",
+   "w": 2,
+   "n": 1,
+   "t": 1796423777181,
+   "src": "quest"
+  },
+  {
+   "i": "qfge7of",
+   "type": "fact",
+   "key": "quest finding f1 (holds)",
+   "val": "The sim keeps its own books: whole versus parts reconciles to exactly 0.0, and the Oasis gate sorts the 7 goals into 4 commit and 3 buffer. That part is clean.",
+   "w": 2,
+   "n": 1,
+   "t": 1796423777181,
+   "src": "quest"
+  },
+  {
+   "i": "5pn5n8v",
+   "type": "fact",
+   "key": "quest finding f2 (caution)",
+   "val": "It rests on one game with estimated goal times and placeholder pose data, so I treat the sim as a worked example, not evidence.",
+   "w": 2,
+   "n": 1,
+   "t": 1796423777181,
+   "src": "quest"
+  },
+  {
+   "i": "sy464vy",
+   "type": "topic",
+   "key": "sport",
+   "val": "oroboro-sports-launcher/out/backtests/2026-12-01/sealed_jar/sealed_jar_predictions.part01.jsonl",
+   "w": 3.910000000000001,
+   "n": 25,
+   "t": 1796425858959,
+   "src": "roam"
+  },
+  {
+   "i": "fxmhgsz",
+   "type": "topic",
+   "key": "actual",
+   "val": "oroboro-sports-launcher/out/backtests/2026-12-01/calibration_jars.csv",
+   "w": 0.74,
+   "n": 4,
+   "t": 1796425777403,
+   "src": "roam"
+  },
+  {
+   "i": "61nmcas",
+   "type": "fact",
+   "key": "roam: out/backtests/2026-12-01/calibration.csv",
+   "val": "32 rows · columns: sport,bin,n,mean_pred_home,actual_home_rate",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796424875499,
+   "src": "roam"
+  },
+  {
+   "i": "f0ptvjo",
+   "type": "fact",
+   "key": "roam: out/backtests/2026-12-01/calibration_jars.csv",
+   "val": "63 rows · columns: sport,model,bin,n,mean_pred_home,actual_home_rate",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796424879508,
+   "src": "roam"
+  },
+  {
+   "i": "ppmfx5q",
+   "type": "topic",
+   "key": "found",
+   "val": "oroboro-sports-launcher/data/audit.json",
+   "w": 0.73,
+   "n": 5,
+   "t": 1796425810907,
+   "src": "roam"
+  },
+  {
+   "i": "ns146oj",
+   "type": "fact",
+   "key": "roam: data/audit.json",
+   "val": "keys: coverage, nhl, assets",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796424883511,
+   "src": "roam"
+  },
+  {
+   "i": "qqaolhz",
+   "type": "fact",
+   "key": "roam: sim/report.py",
+   "val": "\"\"\"Row counts + key exact results for every sport -> out/v2/report.json (feeds the Data Audit page and the written report).\"\"\"",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796424887516,
+   "src": "roam"
+  },
+  {
+   "i": "1vona4j",
+   "type": "topic",
+   "key": "matched",
+   "val": "quest-zip/launcher_registry/box_runs/skeletal.out.txt",
+   "w": 0.99,
+   "n": 5,
+   "t": 1796425790886,
+   "src": "world"
+  },
+  {
+   "i": "1g8b701",
+   "type": "fact",
+   "key": "roam: launcher_registry/audit.py",
+   "val": "\"\"\"Provenance + data audit of every caitlynrandels-del repo (local clones in /workspace/oroboro-repos).",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796424891519,
+   "src": "roam"
+  },
+  {
+   "i": "0hsi4m4",
+   "type": "fact",
+   "key": "roam: out/v2/report.json",
+   "val": "keys: sports, nhl_seasons, key_games",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796424895526,
+   "src": "roam"
+  },
+  {
+   "i": "rypk49w",
+   "type": "topic",
+   "key": "logloss",
+   "val": "oroboro-sports-launcher/out/backtests/hindsight-fit/metrics.json",
+   "w": 6.210000000000001,
+   "n": 29,
+   "t": 1796425862768,
+   "src": "roam"
+  },
+  {
+   "i": "a7819vc",
+   "type": "fact",
+   "key": "roam: out/backtests/2026-12-01/metrics.json",
+   "val": "keys: label_key, key_commit, metrics, score_mae, note",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796424899528,
+   "src": "roam"
+  },
+  {
+   "i": "9kgni0q",
+   "type": "fact",
+   "key": "roam: out/backtests/2026-12-01/metrics_jars.json",
+   "val": "keys: label_key, metrics, note",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796424903532,
+   "src": "roam"
+  },
+  {
+   "i": "igu9olb",
+   "type": "fact",
+   "key": "roam: out/sim_results.json",
+   "val": "keys: _label, game, params_her, params_mine, events, gate_counts, peaks, final_minute_60, reconcile, nexus_metrics, levy_total, chronicle_count",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425015044,
+   "src": "roam"
+  },
+  {
+   "i": "vs2hvtk",
+   "type": "topic",
+   "key": "whole",
+   "val": "oroboro-skeletal/run_report.json",
+   "w": 0.5,
+   "n": 2,
+   "t": 1796424451028,
+   "src": "world"
+  },
+  {
+   "i": "6qdj59j",
+   "type": "topic",
+   "key": "github",
+   "val": "Oroboro/SYSTEMS.md",
+   "w": 0.73,
+   "n": 5,
+   "t": 1796425734833,
+   "src": "roam"
+  },
+  {
+   "i": "i6x6hdw",
+   "type": "fact",
+   "key": "roam: launcher_registry/registry.json",
+   "val": "keys: generated, owner, note, counts, repos, systems, apps",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425031060,
+   "src": "roam"
+  },
+  {
+   "i": "siy6skf",
+   "type": "topic",
+   "key": "research",
+   "val": "Oroboro/SYSTEMS.md",
+   "w": 0.61,
+   "n": 4,
+   "t": 1796425039066,
+   "src": "roam"
+  },
+  {
+   "i": "t1e2gpx",
+   "type": "topic",
+   "key": "skeletal",
+   "val": "oroboro-skeletal/run_report.json",
+   "w": 1.5,
+   "n": 6,
+   "t": 1796424612906,
+   "src": "world"
+  },
+  {
+   "i": "0if3c9z",
+   "type": "topic",
+   "key": "salience",
+   "val": "sky-ari-ai/sky-ari-OASIS-ULTIMATE/OASIS_MAP_FROM_YOUR_FILES_1.md",
+   "w": 2.5,
+   "n": 10,
+   "t": 1796424634193,
+   "src": "world"
+  },
+  {
+   "i": "dyqt4uh",
+   "type": "fact",
+   "key": "quest: The multi-sport engine (v2)",
+   "val": "Same engine, five sports: NHL 121 games; NBA 19 games; NFL 30 games; MLB 162 games; Soccer 57 games. History equivalence: whole vs R0 residual = 0.0 for every sport. The reduced R1 copy drifts 0.4%–2.9% (MLB lowest, NBA highest). Gate mix is mostly buffer (NBA 2047 buffer / 252 commit), so most events are held, not committed. NFL: 29 of 30 games coherent; every other sport is fully coherent.",
+   "w": 2,
+   "n": 1,
+   "t": 1796424029806,
+   "src": "quest"
+  },
+  {
+   "i": "mibiywt",
+   "type": "fact",
+   "key": "quest finding f3 (holds)",
+   "val": "Isolate → reduce → recombine really does match the whole: R0 residual is 0.0 in all five sports, and the reduced copy only drifts about 0.4–2.9%.",
+   "w": 2,
+   "n": 1,
+   "t": 1796424029806,
+   "src": "quest"
+  },
+  {
+   "i": "olecttd",
+   "type": "fact",
+   "key": "quest finding f4 (caution)",
+   "val": "Equivalence is a bookkeeping result. It tells me the decomposition is faithful, not that the model predicts anything.",
+   "w": 2,
+   "n": 1,
+   "t": 1796424029806,
+   "src": "quest"
+  },
+  {
+   "i": "jgmrsvl",
+   "type": "topic",
+   "key": "recombine",
+   "val": "Oroboro/research/magnetic-launch/scripts/run_light_sail_push.py",
+   "w": 0.25,
+   "n": 1,
+   "t": 1796424030565,
+   "src": "world"
+  },
+  {
+   "i": "vkubk5t",
+   "type": "topic",
+   "key": "multidb",
+   "val": "Oroboro/research/cross-domain/README.md",
+   "w": 0.25,
+   "n": 1,
+   "t": 1796424050761,
+   "src": "world"
+  },
+  {
+   "i": "6wkor1v",
+   "type": "fact",
+   "key": "roam: launcher_registry/raw/audit_raw.json",
+   "val": "array of 42",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425284359,
+   "src": "roam"
+  },
+  {
+   "i": "60qdzst",
+   "type": "fact",
+   "key": "quest: The sealed Dec 1 backtest",
+   "val": "Predictions were sealed before the games, with a key commit hash (eb4d6ec4adbd…). Leak tests: 6/6 scenarios clean; jar leak tests 6/6 identical. Dec 1, 82 games: launcher 56/82 correct (68.3%), Brier 0.168; home-only 68.3% / 0.208; Elo 67.1% / 0.204; better-record 65.9%. By sport on Dec 1: NHL 6/9, NBA 2/8, NCAAM 48/65. The NBA day was a bad one (margin MAE 10.8 vs naive 7.8). The ‘plain’ launcher (no jars) scored 73.2% on Dec 1 vs 70.7% with jars.",
+   "w": 4,
+   "n": 2,
+   "t": 1796425797739,
+   "src": "quest"
+  },
+  {
+   "i": "gpg2ek3",
+   "type": "fact",
+   "key": "quest finding f5 (holds)",
+   "val": "The test itself is honest: predictions sealed before the games, a commit hash, and every leak test came back clean. On Dec 1 I got 56 of 82 (68%) — the same hit rate as always picking home — but with a better Brier, 0.168 against 0.208.",
+   "w": 4,
+   "n": 2,
+   "t": 1796425797739,
+   "src": "quest"
+  },
+  {
+   "i": "854dn0q",
+   "type": "fact",
+   "key": "quest finding f6 (caution)",
+   "val": "Eighty-two games is one day. NBA went 2 for 8, and the better-record pick matched me within a few points. I won’t call that a win.",
+   "w": 4,
+   "n": 2,
+   "t": 1796425797739,
+   "src": "quest"
+  },
+  {
+   "i": "vmq34zu",
+   "type": "fact",
+   "key": "roam: sim/common.py",
+   "val": "import json, os, sys, math",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425288363,
+   "src": "roam"
+  },
+  {
+   "i": "ry6ry25",
+   "type": "fact",
+   "key": "roam: sim/charts.py",
+   "val": "import matplotlib; matplotlib.use(\"Agg\")",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425292367,
+   "src": "roam"
+  },
+  {
+   "i": "dq41j9y",
+   "type": "fact",
+   "key": "roam: sim/adapt_nhl.py",
+   "val": "\"\"\"NHL adapter: every Avalanche game with PBP (api-web.nhle.com) -> Oroboro engine. SPECULATIVE.\"\"\"",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425296371,
+   "src": "roam"
+  },
+  {
+   "i": "rb5sax0",
+   "type": "fact",
+   "key": "roam: sim/oroboro_engine.py",
+   "val": "Generic Oroboro game engine (glue) — SPECULATIVE MODELING ONLY.",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425726823,
+   "src": "roam"
+  },
+  {
+   "i": "8o4tj7b",
+   "type": "fact",
+   "key": "roam: launcher_registry/build_registry.py",
+   "val": "\"\"\"Builds registry.json, PROVENANCE.md and widget_data.json from audit_raw.json + systems.py.",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425730827,
+   "src": "roam"
+  },
+  {
+   "i": "etes9kt",
+   "type": "fact",
+   "key": "roam: launcher_registry/make_provenance.py",
+   "val": "\"\"\"Writes PROVENANCE.md from registry.json. Glue by Grok Bot executor. Speculative modeling only.\"\"\"",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425734833,
+   "src": "roam"
+  },
+  {
+   "i": "0x9va8j",
+   "type": "fact",
+   "key": "roam: sim/history.py",
+   "val": "\"\"\"Historical aggregates for every sport + an Oroboro aggregate-equivalence test (SPECULATIVE / descriptive).",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425738834,
+   "src": "roam"
+  },
+  {
+   "i": "17ptz2j",
+   "type": "topic",
+   "key": "public",
+   "val": "sky-ari-ai/sky-ari-OASIS-ULTIMATE/OASIS_MAP_FROM_YOUR_FILES_1_1.md",
+   "w": 0.25,
+   "n": 1,
+   "t": 1796424095601,
+   "src": "world"
+  },
+  {
+   "i": "zn6di1v",
+   "type": "fact",
+   "key": "roam: sim/adapt_others.py",
+   "val": "\"\"\"Adapters for NBA / NFL / MLB / soccer public data -> the same Oroboro engine. SPECULATIVE.",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425742839,
+   "src": "roam"
+  },
+  {
+   "i": "o7cc14l",
+   "type": "topic",
+   "key": "package",
+   "val": "ORB/ORB/__init__.py",
+   "w": 0.5,
+   "n": 2,
+   "t": 1796424174865,
+   "src": "world"
+  },
+  {
+   "i": "1rv883n",
+   "type": "fact",
+   "key": "quest: Calibration & the longer run",
+   "val": "Longitudinal, 14743 games: launcher 69.7% / Brier 0.188 vs home-only 63.2% / 0.229, Elo 68.4% / 0.203, better-record 65.7%. NCAAM carries it (73.7% vs Elo 72.0%); NBA is modest (66.9% vs 65.6%); NHL is close to a coin flip (55.6% vs home-only 53.5%). NHL runs over-confident at the top: bin 0.8–1.0 predicted 0.8156, actual 0.7143. NBA/NCAAM calibration is close (e.g. NCAAM 0.8–1.0: 0.903 predicted vs 0.9093 actual). Jars (learned conditional adjustments) do not beat the plain model over the long run: 69.7% with vs 70.1% without.",
+   "w": 4,
+   "n": 2,
+   "t": 1796424662913,
+   "src": "quest"
+  },
+  {
+   "i": "vekc670",
+   "type": "fact",
+   "key": "quest finding f7 (holds)",
+   "val": "Over 14743 games it beats the baselines by a modest, real margin: 69.7% against 63.2% home-only and 68.4% Elo, with a lower Brier. NCAAM and NBA calibrate well.",
+   "w": 4,
+   "n": 2,
+   "t": 1796424662914,
+   "src": "quest"
+  },
+  {
+   "i": "8r11lqb",
+   "type": "fact",
+   "key": "quest finding f8 (caution)",
+   "val": "NHL is basically a coin flip (55.6%) and over-confident at the high end, and the jars don’t earn their keep yet — plain is 70.1% vs 69.7% with jars.",
+   "w": 4,
+   "n": 2,
+   "t": 1796424662914,
+   "src": "quest"
+  },
+  {
+   "i": "342aeit",
+   "type": "fact",
+   "key": "roam: sim/run_sim.py",
+   "val": "Oroboro Sports Launcher - first NHL run (SPECULATIVE MODELING ONLY).",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425746844,
+   "src": "roam"
+  },
+  {
+   "i": "vact8lq",
+   "type": "topic",
+   "key": "chain",
+   "val": "oroboro-sports-launcher/out/backtests/2026-12-01/code/score_jars.py",
+   "w": 1.1,
+   "n": 7,
+   "t": 1796425866967,
+   "src": "roam"
+  },
+  {
+   "i": "hrovq1d",
+   "type": "fact",
+   "key": "roam: launcher_registry/systems.py",
+   "val": "\"\"\"Curated system registry for the Oroboro Launcher widget (glue written by Grok Bot executor, 2 Dec 2026).",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425750849,
+   "src": "roam"
+  },
+  {
+   "i": "c2sn3fn",
+   "type": "topic",
+   "key": "record",
+   "val": "oroboro-sports-launcher/out/backtests/2026-12-01/metrics_jars.json",
+   "w": 0.73,
+   "n": 5,
+   "t": 1796425762859,
+   "src": "roam"
+  },
+  {
+   "i": "b7wbo7h",
+   "type": "fact",
+   "key": "roam: out/backtests/2026-12-01/scored_all_games_jars.csv (summary)",
+   "val": "[summary of a 1542 KB log] keys: rows, columns, numeric, categorical, head",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425754850,
+   "src": "roam"
+  },
+  {
+   "i": "49xrei7",
+   "type": "fact",
+   "key": "roam: out/backtests/2026-12-01/sealed_predictions.jsonl (summary)",
+   "val": "[summary of a 9231 KB log] keys: lines, keys, by_sport, head",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425758854,
+   "src": "roam"
+  },
+  {
+   "i": "fnnmyoy",
+   "type": "fact",
+   "key": "roam: out/backtests/2026-12-01/scored_all_games.csv (summary)",
+   "val": "[summary of a 1860 KB log] keys: rows, columns, numeric, categorical, head",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425762859,
+   "src": "roam"
+  },
+  {
+   "i": "48ovdtc",
+   "type": "topic",
+   "key": "logit",
+   "val": "oroboro-sports-launcher/out/backtests/2026-12-01/sealed_jar/sealed_jar_predictions.part01.jsonl",
+   "w": 2.49,
+   "n": 11,
+   "t": 1796425837413,
+   "src": "roam"
+  },
+  {
+   "i": "c42m943",
+   "type": "fact",
+   "key": "roam: out/backtests/2026-12-01/sealed_jar_predictions.jsonl (summary)",
+   "val": "[summary of a 2475 KB log] keys: lines, keys, by_sport, head",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425766862,
+   "src": "roam"
+  },
+  {
+   "i": "2cwemw8",
+   "type": "topic",
+   "key": "consistent",
+   "val": "oroboro-multidb-sim-v3/archive/oroboro-datagrounded-sim/prior_attempt_archive/audit.py",
+   "w": 0.25,
+   "n": 1,
+   "t": 1796424122239,
+   "src": "world"
+  },
+  {
+   "i": "2hv3ncm",
+   "type": "fact",
+   "key": "roam: launcher_registry/box_runs/nacl_consc.out.txt",
+   "val": "[Transcriber] [Nexus] 2 locked edges",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425770867,
+   "src": "roam"
+  },
+  {
+   "i": "no7kxbe",
+   "type": "topic",
+   "key": "workspace",
+   "val": "oroboro-metastasis-wall/launcher/logs/oro_console_run4.log",
+   "w": 0.75,
+   "n": 3,
+   "t": 1796424759696,
+   "src": "world"
+  },
+  {
+   "i": "in3qi4w",
+   "type": "topic",
+   "key": "ecosystem",
+   "val": "oroboro-metastasis-wall/data/protected_dirs_check.json",
+   "w": 0.75,
+   "n": 3,
+   "t": 1796424317824,
+   "src": "world"
+  },
+  {
+   "i": "f4h13s7",
+   "type": "fact",
+   "key": "roam: launcher_registry/box_runs/nacl_polarity_mesh.out.txt",
+   "val": "[Transcriber] [Nexus] 2 locked edges",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425774874,
+   "src": "roam"
+  },
+  {
+   "i": "2vi47l2",
+   "type": "topic",
+   "key": "review",
+   "val": "oroboro-metastasis-wall/launcher/logs/oro_console_run4.log",
+   "w": 0.5,
+   "n": 2,
+   "t": 1796424759696,
+   "src": "world"
+  },
+  {
+   "i": "2ibdgou",
+   "type": "fact",
+   "key": "roam: launcher_registry/box_runs/redstone_unified.out.txt",
+   "val": ":3obS0UQmFJK771O3!OPuSSEHAi78GNi~N^IXKxRW87L32WYZY?aJKMNPL90rCUX?VkXY0ZKgSUVX~=^76X9H;",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425778877,
+   "src": "roam"
+  },
+  {
+   "i": "bet8upt",
+   "type": "fact",
+   "key": "roam: launcher_registry/box_runs/skeletal_tests.out.txt",
+   "val": "",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425782878,
+   "src": "roam"
+  },
+  {
+   "i": "ys2hf23",
+   "type": "topic",
+   "key": "rockies",
+   "val": "oroboro-sports-launcher/launcher/build_launcher.py",
+   "w": 2.290000000000001,
+   "n": 18,
+   "t": 1796424722954,
+   "src": "world"
+  },
+  {
+   "i": "eafovg1",
+   "type": "fact",
+   "key": "roam: launcher_registry/box_runs/state_engine.out.txt",
+   "val": "(self, width=1000, height=1000) ['add_particle', 'get_state_snapshot', 'step']",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425786882,
+   "src": "roam"
+  },
+  {
+   "i": "beuklhc",
+   "type": "fact",
+   "key": "roam: launcher_registry/box_runs/metastatic_cascade.out.txt",
+   "val": "Running matched sponge on/off comparison (demo scale)...",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425790886,
+   "src": "roam"
+  },
+  {
+   "i": "opvxmzx",
+   "type": "fact",
+   "key": "quest: Registry, audit & box runs",
+   "val": "Registry of 42 public repos: 34 systems (5 live-verbatim, 4 live-port, 4 live-pyodide, 21 logic-chain), 23 apps, 2651 data files indexed. Box runs: skeletal tests 25/25 OK; relay core, state engine, sky bridge and nacl mesh ran; the Oroboro-OS runtime booted with ‘Genesis: I am the OG avatar’. The skeletal run says it plainly: example joints are invented placeholder data, not extracted from any video. The data audit in the bundle found NHL partial and NO data for basketball, football, baseball, soccer in the repos — the multi-sport numbers come from public datasets added later (nbaallelo, nflverse, NHL API, ESPN).",
+   "w": 2,
+   "n": 1,
+   "t": 1796424167480,
+   "src": "quest"
+  },
+  {
+   "i": "mhg1fdo",
+   "type": "fact",
+   "key": "quest finding f9 (holds)",
+   "val": "The launcher side is solid: 42 repos indexed, 34 systems with source links, and the box runs actually execute — skeletal passes 25 of 25 tests.",
+   "w": 2,
+   "n": 1,
+   "t": 1796424167480,
+   "src": "quest"
+  },
+  {
+   "i": "cyj0dnd",
+   "type": "fact",
+   "key": "quest finding f10 (open)",
+   "val": "The registry is honest about gaps (placeholder joints, thin game data), but the sports numbers lean on outside public datasets, not on my repos. That provenance has to stay in front.",
+   "w": 2,
+   "n": 1,
+   "t": 1796424167480,
+   "src": "quest"
+  },
+  {
+   "i": "xmaytcx",
+   "type": "fact",
+   "key": "quest: my answer",
+   "val": "Confirm. Quest complete — here’s my answer, plain and in order.\n\nShort version: the loop is sound, the test is honest, the predictive edge is real but small.\n\nWhat held up:\n• The sim keeps its own books: whole versus parts reconciles to exactly 0.0, and the Oasis gate sorts the 7 goals into 4 commit and 3 buffer. That part is clean.\n• Isolate → reduce → recombine really does match the whole: R0 residual is 0.0 in all five sports, and the reduced copy only drifts about 0.4–2.9%.\n• The test itself is honest: predictions sealed before the games, a commit hash, and every leak test came back clean. On Dec 1 I got 56 of 82 (68%) — the same hit rate as always picking home — but with a better Brier, 0.168 against 0.208.\n• Over 14743 games it beats the baselines by a modest, real margin: 69.7% against 63.2% home-only and 68.4% Elo, with a lower Brier. NCAAM and NBA calibrate well.\n• The launcher ",
+   "w": 3,
+   "n": 1,
+   "t": 1796424167481,
+   "src": "quest"
+  },
+  {
+   "i": "0koleuz",
+   "type": "topic",
+   "key": "installed",
+   "val": "quest-zip/launcher_registry/box_runs/oroboro_os_runtime.out.txt",
+   "w": 0.74,
+   "n": 4,
+   "t": 1796425794894,
+   "src": "roam"
+  },
+  {
+   "i": "rn49sbl",
+   "type": "fact",
+   "key": "roam: launcher_registry/box_runs/oroboro_os_runtime.out.txt",
+   "val": "Genesis: I am the OG avatar",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425794894,
+   "src": "roam"
+  },
+  {
+   "i": "ecgxqqo",
+   "type": "fact",
+   "key": "roam: launcher_registry/box_runs/sky_ari_bridge.out.txt",
+   "val": "Node: Node(identity='sky-core', state={'mode': 'observe', 'load': 0.34}, relationships=['sensor-net', 'planner'], dependencies=['memory-store', 'event-bus'], history=['booted', 'baseline-scan'])",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425798895,
+   "src": "roam"
+  },
+  {
+   "i": "9m8ksq7",
+   "type": "fact",
+   "key": "roam: launcher_registry/box_runs/relay_core_node.out.txt",
+   "val": "{\"tick\":1,\"pulse\":11,\"pressure\":0.034999999999999996,\"limit\":0.1895,\"coherent\":false,\"isolated\":\"ZDV\",\"observable\":{\"totalFlights\":30,\"coherent\":true,\"timestamp\":1796239927514},\"levyTotal\":11,\"genesis\":\"I am the OG avat…",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425802899,
+   "src": "roam"
+  },
+  {
+   "i": "ey63tim",
+   "type": "fact",
+   "key": "roam: launcher_registry/box_runs/skeletal.out.txt",
+   "val": "t=0.0: matched=True residual=0.000000 crossing=0 isolated=10 move=0.000",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425806902,
+   "src": "roam"
+  },
+  {
+   "i": "1w5gswq",
+   "type": "fact",
+   "key": "roam: out/oro_serve.log",
+   "val": "using existing /workspace/oroboro-sports/index.html",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425810907,
+   "src": "roam"
+  },
+  {
+   "i": "m4cbefv",
+   "type": "topic",
+   "key": "logic",
+   "val": "oroboro-sports-launcher/launcher/index.html",
+   "w": 0.25,
+   "n": 1,
+   "t": 1796424187617,
+   "src": "world"
+  },
+  {
+   "i": "agmfegl",
+   "type": "fact",
+   "key": "roam: out/backtests/2026-12-01/final_jars_after_Dec1.csv",
+   "val": "15 rows · columns: sport,jar,definition,born,games_at_promotion,games_since_promotion,effect_logit,effect_pp_at_50pct,merged_from",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425814915,
+   "src": "roam"
+  },
+  {
+   "i": "9g21adr",
+   "type": "topic",
+   "key": "delta",
+   "val": "oroboro-multidb-sim-v3/archive/oroboro-datagrounded-sim/audit.py",
+   "w": 0.25,
+   "n": 1,
+   "t": 1796424189550,
+   "src": "world"
+  },
+  {
+   "i": "6fdukhw",
+   "type": "fact",
+   "key": "roam: out/backtests/2026-12-01/jars_used_for_Dec1.csv",
+   "val": "15 rows · columns: sport,jar,definition,born,games_at_promotion,games_since_promotion,effect_logit,effect_pp_at_50pct,merged_from,state",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425818918,
+   "src": "roam"
+  },
+  {
+   "i": "3yh31sl",
+   "type": "topic",
+   "key": "login",
+   "val": "oroboro-sports-launcher/launcher_registry/raw/contributors.json",
+   "w": 0.49,
+   "n": 3,
+   "t": 1796425822922,
+   "src": "roam"
+  },
+  {
+   "i": "moywshw",
+   "type": "topic",
+   "key": "commits",
+   "val": "oroboro-sports-launcher/launcher_registry/raw/contributors.json",
+   "w": 0.99,
+   "n": 5,
+   "t": 1796425822922,
+   "src": "roam"
+  },
+  {
+   "i": "0ruziqt",
+   "type": "fact",
+   "key": "roam: launcher_registry/raw/contributors.json",
+   "val": "keys: AegisMesh, BROADWAY-PROJECTION-MASTER, caitlynrandels-del, colorado-water-rights-assistant, dnd_ar_widget, DnD_Widget_ChatGPT, epilepsy-sim, Full-Interactive-React-App-Firefly-Edition-, Meta-Thesis, metastatic-cascade-analysis, O.W.L.S, OpenSourceDATASim",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425822922,
+   "src": "roam"
+  },
+  {
+   "i": "cwewj5e",
+   "type": "fact",
+   "key": "roam: out/sim_timeseries.csv",
+   "val": "62 rows · columns: minute,S140,S342,TOTAL,R1_S140,R2_S140,pulse,pressure,coherence_limit",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425826926,
+   "src": "roam"
+  },
+  {
+   "i": "m8rougj",
+   "type": "fact",
+   "key": "roam: data/nhl_repo_extract.json",
+   "val": "keys: _readme, games, rink_geometry_placeholder, example_skeletons",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425830932,
+   "src": "roam"
+  },
+  {
+   "i": "d86exka",
+   "type": "topic",
+   "key": "final",
+   "val": "quest-zip/out/backtests/2026-12-01/dec1_2026_games_jars.csv",
+   "w": 0.49,
+   "n": 3,
+   "t": 1796425834934,
+   "src": "roam"
+  },
+  {
+   "i": "4mvlk7x",
+   "type": "fact",
+   "key": "roam: out/backtests/2026-12-01/dec1_2026_games_jars.csv",
+   "val": "83 rows · columns: sport,matchup,pick_jars,win_prob_jars,p_home_jars,jar_adj_logit,jars_used,pick_no_jars,p_home_no_jars,actual,winner,result_jars,result_no_jars",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425834935,
+   "src": "roam"
+  },
+  {
+   "i": "zpdb2t6",
+   "type": "topic",
+   "key": "month",
+   "val": "oroboro-sports-launcher/out/backtests/2026-12-01/by_period_jars.csv",
+   "w": 4.73,
+   "n": 21,
+   "t": 1796425845848,
+   "src": "roam"
+  },
+  {
+   "i": "71d2me3",
+   "type": "topic",
+   "key": "season",
+   "val": "oroboro-sports-launcher/out/backtests/2026-12-01/by_period_jars.csv",
+   "w": 2.4800000000000004,
+   "n": 12,
+   "t": 1796425842943,
+   "src": "roam"
+  },
+  {
+   "i": "smbdhik",
+   "type": "fact",
+   "key": "roam: out/backtests/2026-12-01/by_period.csv",
+   "val": "85 rows · columns: kind,n,period,sport,elo__acc,elo__brier,elo__logloss,home_baseline__acc,home_baseline__brier,home_baseline__logloss,launcher__acc,launcher__brier,launcher__logloss,launcher_plain__acc,launcher_plain_…",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425838938,
+   "src": "roam"
+  },
+  {
+   "i": "gerfexx",
+   "type": "fact",
+   "key": "roam: out/backtests/2026-12-01/by_period_jars.csv",
+   "val": "85 rows · columns: kind,n,period,sport,elo__acc,elo__brier,elo__logloss,home_baseline__acc,home_baseline__brier,home_baseline__logloss,launcher__acc,launcher__brier,launcher__logloss,launcher_jars__acc,launcher_jars__b…",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425842943,
+   "src": "roam"
+  },
+  {
+   "i": "c5a97ss",
+   "type": "topic",
+   "key": "example",
+   "val": "Oroboro/research/magnetic-launch/outputs/ondulatory_addendum.json",
+   "w": 0.25,
+   "n": 1,
+   "t": 1796424313641,
+   "src": "world"
+  },
+  {
+   "i": "zmudsug",
+   "type": "topic",
+   "key": "ondulatory",
+   "val": "Oroboro/research/magnetic-launch/outputs/ondulatory_addendum.json",
+   "w": 0.25,
+   "n": 1,
+   "t": 1796424313641,
+   "src": "world"
+  },
+  {
+   "i": "i4kplc5",
+   "type": "fact",
+   "key": "roam: out/backtests/2026-12-01/jar_events.jsonl",
+   "val": "{\"day\": 739194, \"sport\": \"ncaam\", \"event\": \"promoted\", \"date\": \"20241104\", \"jar\": 1, \"definition\": \"dow=0\", \"n\": 198, \"z\": 4.13, \"effect_logit\": 0.376, \"skipped_redundant\": 0}",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425846947,
+   "src": "roam"
+  },
+  {
+   "i": "xtht55w",
+   "type": "topic",
+   "key": "integrated",
+   "val": "quest-zip/launcher_registry/box_runs/relay_core_node.out.txt",
+   "w": 0.75,
+   "n": 3,
+   "t": 1796425286655,
+   "src": "world"
+  },
+  {
+   "i": "m11sx2y",
+   "type": "fact",
+   "key": "roam: out/backtests/2026-12-01/dec1_2026_games.csv",
+   "val": "83 rows · columns: sport,matchup,away,home,pick,win_prob,p_home,pred_score,actual,winner,result,p_elo_home,p_plain_home,record_pick,home_score_err,away_score_err,gate,known_teams",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425850951,
+   "src": "roam"
+  },
+  {
+   "i": "n9yh40f",
+   "type": "fact",
+   "key": "roam: out/backtests/2026-12-01/jar_milestone_snapshots.json",
+   "val": "array of 10",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425854956,
+   "src": "roam"
+  },
+  {
+   "i": "4bpcb2s",
+   "type": "fact",
+   "key": "roam: out/backtests/2026-12-01/dec1_2026_games.json",
+   "val": "array of 82",
+   "w": 0.8,
+   "n": 2,
+   "t": 1796425862963,
+   "src": "roam"
+  },
+  {
+   "i": "5t2jxt1",
+   "type": "fact",
+   "key": "roam: out/backtests/2026-12-01/commit_log.json",
+   "val": "keys: sealed_at_America_Chicago, chain_head, days, games, log, label_key_commit_sha256, label_key_committed_at_America_Chicago, label_key_revealed",
+   "w": 0.4,
+   "n": 1,
+   "t": 1796424343960,
+   "src": "roam"
+  },
+  {
+   "i": "sgb6zzb",
+   "type": "fact",
+   "key": "roam: out/backtests/2026-12-01/jar_commit_log.json",
+   "val": "keys: sealed_at_America_Chicago, base_chain_head, jar_chain_head, days, games, log, label_key_commit_sha256, label_key_committed_at_America_Chicago, label_key_revealed",
+   "w": 0.4,
+   "n": 1,
+   "t": 1796424355971,
+   "src": "roam"
+  },
+  {
+   "i": "s9uca1m",
+   "type": "fact",
+   "key": "roam: out/ui_data.json",
+   "val": "keys: grid, events, damper, fields, obs, summary_peaks, gate_counts, reconcile, whatif, sweep, params_her, params_mine",
+   "w": 0.4,
+   "n": 1,
+   "t": 1796424367989,
+   "src": "roam"
+  },
+  {
+   "i": "o1npkz8",
+   "type": "topic",
+   "key": "class",
+   "val": "quest-zip/data/audit.json",
+   "w": 0.25,
+   "n": 1,
+   "t": 1796424370033,
+   "src": "world"
+  },
+  {
+   "i": "6zis71u",
+   "type": "topic",
+   "key": "constructor",
+   "val": "oroboro-os/oroboro",
+   "w": 0.25,
+   "n": 1,
+   "t": 1796424386519,
+   "src": "world"
+  },
+  {
+   "i": "kcp9nse",
+   "type": "fact",
+   "key": "roam: out/v2/soccer_games.json",
+   "val": "keys: spec, games, bookkeeping, source, events_per_game, mean_value, note",
+   "w": 0.4,
+   "n": 1,
+   "t": 1796424392012,
+   "src": "roam"
+  },
+  {
+   "i": "47td12n",
+   "type": "topic",
+   "key": "zipper",
+   "val": "quest-zip/out/backtests/2026-12-01/calibration_jars.csv",
+   "w": 0.25,
+   "n": 1,
+   "t": 1796424393203,
+   "src": "world"
+  },
+  {
+   "i": "o902vv2",
+   "type": "topic",
+   "key": "unchanged",
+   "val": "oroboro-metastasis-wall/data/protected_dirs_check.json",
+   "w": 0.25,
+   "n": 1,
+   "t": 1796424450128,
+   "src": "world"
+  },
+  {
+   "i": "3m317lm",
+   "type": "fact",
+   "key": "roam: out/v2/nfl_games.json",
+   "val": "keys: spec, games, bookkeeping, source, events_per_game, mean_value",
+   "w": 0.4,
+   "n": 1,
+   "t": 1796424456484,
+   "src": "roam"
+  },
+  {
+   "i": "0mrvz4c",
+   "type": "topic",
+   "key": "player",
+   "val": "oroboro-sports-launcher/data/audit.json",
+   "w": 0.25,
+   "n": 1,
+   "t": 1796424470548,
+   "src": "world"
+  },
+  {
+   "i": "k0y956h",
+   "type": "topic",
+   "key": "sample",
+   "val": "oroboro-sports-launcher/out/backtests/2026-12-01/README.md",
+   "w": 0.25,
+   "n": 1,
+   "t": 1796424483767,
+   "src": "world"
+  },
+  {
+   "i": "uqblo6a",
+   "type": "fact",
+   "key": "roam: launcher_registry/data_index.json",
+   "val": "keys: AegisMesh, BROADWAY-PROJECTION-MASTER, caitlynrandels-del, colorado-water-rights-assistant, dnd_ar_widget, DnD_Widget_ChatGPT, epilepsy-sim, Full-Interactive-React-App-Firefly-Edition-, Meta-Thesis, metastatic-cascade-analysis, O.W.L.S, OpenSourceDATASim",
+   "w": 0.4,
+   "n": 1,
+   "t": 1796424488516,
+   "src": "roam"
+  },
+  {
+   "i": "s5enwgq",
+   "type": "topic",
+   "key": "imported",
+   "val": "oroboro-sports-launcher/data/audit.json",
+   "w": 0.25,
+   "n": 1,
+   "t": 1796424494936,
+   "src": "world"
+  },
+  {
+   "i": "d3i7tfh",
+   "type": "topic",
+   "key": "generator",
+   "val": "oroboro-sports-launcher/data/audit.json",
+   "w": 0.25,
+   "n": 1,
+   "t": 1796424578450,
+   "src": "world"
+  },
+  {
+   "i": "oqn6emx",
+   "type": "topic",
+   "key": "skater",
+   "val": "oroboro-sports-launcher/data/audit.json",
+   "w": 0.25,
+   "n": 1,
+   "t": 1796424578450,
+   "src": "world"
+  },
+  {
+   "i": "d5jv9yd",
+   "type": "fact",
+   "key": "roam: out/v2/nhl_games.json",
+   "val": "keys: spec, games, bookkeeping, source",
+   "w": 0.4,
+   "n": 1,
+   "t": 1796424598817,
+   "src": "roam"
+  },
+  {
+   "i": "59t2l3m",
+   "type": "topic",
+   "key": "spatial",
+   "val": "sky-ari-ai/sky-ari-OASIS-ULTIMATE/OASIS_MAP_FROM_YOUR_FILES_2_1.md",
+   "w": 0.25,
+   "n": 1,
+   "t": 1796424618623,
+   "src": "world"
+  },
+  {
+   "i": "bh6gbog",
+   "type": "fact",
+   "key": "roam: out/v2/history.json",
+   "val": "keys: NHL, NBA, NFL, MLB, Soccer",
+   "w": 0.4,
+   "n": 1,
+   "t": 1796424658888,
+   "src": "roam"
+  },
+  {
+   "i": "xgr1lg6",
+   "type": "topic",
+   "key": "byday",
+   "val": "oroboro-sports-launcher/out/backtests/2026-12-01/code/score_jars.py",
+   "w": 0.25,
+   "n": 1,
+   "t": 1796424698853,
+   "src": "world"
+  },
+  {
+   "i": "5m0ymd3",
+   "type": "fact",
+   "key": "roam: out/v2/mlb_games.json",
+   "val": "keys: spec, games, bookkeeping, source, events_per_game, mean_value, note",
+   "w": 0.4,
+   "n": 1,
+   "t": 1796424722956,
+   "src": "roam"
+  },
+  {
+   "i": "70qdolu",
+   "type": "fact",
+   "key": "nexus — Oroboro / SYSTEMS.md",
+   "val": "…ptOrDie → NaCl polarity mesh consensus → Dictator → Transcriber → Levy ledger → Nexus register / recombine → damped delta reconciliation → homeostasis → back to Genesis. The full write-up is in [research/PIPELINE.md](https://github.com/caitlynrandels-del/Oroboro/blob/main/research/PIPELINE.md). Short repo names used b",
+   "w": 0.8,
+   "n": 1,
+   "t": 1796424776905,
+   "src": "search"
+  },
+  {
+   "i": "475hlq8",
+   "type": "fact",
+   "key": "roam: out/v2/nba_games.json",
+   "val": "keys: spec, games, bookkeeping, source, events_per_game, mean_value",
+   "w": 0.4,
+   "n": 1,
+   "t": 1796424819054,
+   "src": "roam"
+  },
+  {
+   "i": "z4wfs2c",
+   "type": "topic",
+   "key": "nov2026",
+   "val": "oroboro-sports-launcher/out/backtests/hindsight-fit/metrics.json",
+   "w": 0.5,
+   "n": 2,
+   "t": 1796425273053,
+   "src": "world"
+  },
+  {
+   "i": "2my1xr7",
+   "type": "topic",
+   "key": "minutes",
+   "val": "sky-ari-ai/visionOS-Oasis-Complete/run-oasis.js",
+   "w": 0.25,
+   "n": 1,
+   "t": 1796424864115,
+   "src": "world"
+  },
+  {
+   "i": "qwkavmr",
+   "type": "topic",
+   "key": "weight",
+   "val": "sky-ari-ai/visionOS-Oasis-Complete/run-oasis.js",
+   "w": 0.25,
+   "n": 1,
+   "t": 1796424864115,
+   "src": "world"
+  },
+  {
+   "i": "lz2xlme",
+   "type": "topic",
+   "key": "assistant",
+   "val": "oroboro-sports-launcher/sim/common.py",
+   "w": 0.25,
+   "n": 1,
+   "t": 1796424886954,
+   "src": "world"
+  },
+  {
+   "i": "k43bu3j",
+   "type": "topic",
+   "key": "f72c03d",
+   "val": "oroboro-sports-launcher/out/backtests/2026-12-01/metrics.json",
+   "w": 0.25,
+   "n": 1,
+   "t": 1796425282271,
+   "src": "world"
+  },
+  {
+   "i": "l0z81i1",
+   "type": "topic",
+   "key": "heldout",
+   "val": "oroboro-sports-launcher/out/backtests/hindsight-fit/metrics.json",
+   "w": 0.25,
+   "n": 1,
+   "t": 1796425742213,
+   "src": "world"
+  },
+  {
+   "i": "a1z9y5h",
+   "type": "topic",
+   "key": "through",
+   "val": "oroboro-sports-launcher/out/backtests/hindsight-fit/metrics.json",
+   "w": 0.25,
+   "n": 1,
+   "t": 1796425862768,
+   "src": "world"
+  }
+ ]
+}

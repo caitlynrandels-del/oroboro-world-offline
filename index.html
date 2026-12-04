@@ -1219,6 +1219,7 @@ async function command(text) {
     case '/wake': sysSay('Waking: probes, repo scan + own-work index per boot hook…'); wake(true); return true;
     case '/teach': { const p = arg.split(/\s*=>\s*/); if (p.length < 2 || !p[0] || !p[1]) { sysSay('Usage: /teach <trigger phrase> => <what I should say>'); return true; } Ledger.add('taught', p[0], p.slice(1).join(' => '), 3, 'teach'); Ledger.save(); renderLedger(); sysSay('Learned. When you say something like “' + p[0].slice(0, 60) + '”, I’ll answer that. (Ledger: ' + Ledger.size + ')'); return true; }
     case '/forget': { if (!arg) { sysSay('Usage: /forget <text>'); return true; } const q = arg.toLowerCase(); const hit = Ledger.d.entries.filter((e) => e.key.toLowerCase().includes(q) || e.val.toLowerCase().includes(q)); hit.forEach((e) => Ledger.remove(e)); Ledger.save(true); renderLedger(); sysSay('Removed ' + hit.length + ' ledger entr' + (hit.length === 1 ? 'y' : 'ies') + '.'); return true; }
+    case '/import': { const f = $('#ledFile'); if (f) { f.click(); sysSay('Pick a Ledger export (.json) — it merges locally on this device only; nothing is uploaded. Or paste JSON in /ledger.'); } return true; }
     case '/export': exportLedger(); sysSay('Ledger exported (' + Ledger.size + ' entries). If nothing downloaded, use Copy JSON in /ledger.'); return true;
     case '/clear': chat = []; saveChat(); log.textContent = ''; GEM_HIST.length = 0; return true;
     default: return false;
@@ -2985,6 +2986,38 @@ $('#lsBtn').onclick = async () => { $('#jbNote').textContent = LS.on ? lsStop() 
 setInterval(clockTick, 1000); setInterval(cbTick, 5000); clockTick(); jbRender();
 try { Object.assign(window.Oroboro, { nos: () => ({ on: nosOn(), links: NOS.links, lastMs: NOS.lastMs, budget: NOS.budget }), jukebox: { play: jbPlay, pause: jbPause, next: jbNext, state: () => ({ playing: JB.playing, track: jbList()[JB.track].name, vol: JB.vol, session: navigator.audioSession ? navigator.audioSession.type : 'n/a' }) }, listening: () => Object.assign({ on: LS.on }, LS.state), nowPlaying }); } catch (e) { /* quiet */ }
 
+
+/* ---------- WORLD SEED: base world from Caitlyn's Ledger export (data/worldSeed.js; speculative) ----------
+   Adds only entries whose type|key the visitor doesn't already have; never overwrites local entries. */
+const SEED = { v: 'ws-2026-12-04', added: 0, total: 0, topics: [], err: '' };
+function seedTopics() { return Ledger.d.entries.filter((e) => e.seed && ['voice', 'quest', 'roam', 'world'].includes(e.src)); }
+async function worldSeedLoad() {
+  try {
+    const obj = JSON.parse(await oroShard('worldSeed')); if (!obj || !Array.isArray(obj.entries)) throw new Error('bad seed');
+    SEED.total = obj.entries.length; const done = store.get('oro.seed.v1', '') === SEED.v; let add = 0;
+    if (!done) {
+      obj.entries.forEach((x) => {
+        if (!x || !TYPES.includes(x.type) || x.type === 'phrase' || typeof x.key !== 'string') return;
+        const key = x.key.trim().slice(0, 240), id = x.type + '|' + key; if (!key || Ledger.idx.has(id)) return;
+        const e = { i: String(x.i || Math.random().toString(36).slice(2, 9)), type: x.type, key, val: String(x.val || '').slice(0, 1200), w: Math.min(10, Number(x.w) || 1), n: Number(x.n) || 1, t: Number(x.t) || now(), src: x.src || 'seed', seed: 1 };
+        if (x.speculative != null) e.speculative = x.speculative;
+        Ledger.d.entries.push(e); Ledger.idx.set(id, e); add++;
+      });
+      if (Ledger.d.entries.length > Ledger.cap) Ledger.prune();
+      Ledger.dirty = true; Ledger.save(true); store.set('oro.seed.v1', SEED.v);
+    }
+    SEED.added = add;
+    /* prime NOS links between her most frequent voice/quest/roam/world topics */
+    const tp = seedTopics().filter((e) => e.type === 'topic').sort((a, b) => b.n - a.n).slice(0, 24); SEED.topics = tp.map((e) => e.key);
+    if (tp.length && typeof nosLink === 'function') for (let i = 0; i < tp.length; i += 4) nosLink(tp.slice(i, i + 4).map((e) => e.key.toLowerCase()), { src: 'seed', w: 1.4 });
+    try { renderLedger(); } catch (e) { /* quiet */ }
+  } catch (e) { SEED.err = String(e && e.message || e); }
+}
+/* command block + jukebox draw on seeded quest/roam entries: an occasional recollection, mood leaning curious */
+CB_ALLOW['seed.recall'] = () => { const pool = seedTopics().filter((e) => e.val); const e = pool[(Math.random() * pool.length) | 0]; if (!e) return; const a = AG[(Math.random() * AG.length) | 0]; if (a) think(a, 'Remembering ' + e.key + ': ' + e.val.slice(0, 100), 'c'); S.curiosity = Math.min(1, S.curiosity + 0.04); };
+setInterval(() => { try { if (Math.random() < 0.5) cbRun('seed.recall', '', 'her world seed'); } catch (e) { /* quiet */ } }, 120000);
+worldSeedLoad();
+window.Oroboro = Object.assign(window.Oroboro || {}, { seed: () => ({ v: SEED.v, total: SEED.total, added: SEED.added, topics: SEED.topics.slice(), err: SEED.err, inLedger: Ledger.d.entries.filter((e) => e.seed).length }) });
 setInterval(cgTick, 250);
 setInterval(() => { try { hudRender(); if (archOpen) { tgRender(); boxesRender(); } if (BXL.resumed && Date.now() - BXL.resumeAt < 1500) resumeNote(); } catch (e) { /* quiet */ } }, 700);
 setInterval(() => { try { if (tgOn('meshmode') && !document.hidden) { const m = S.tension > 0.4 ? 'polarity' : S.energy > 0.45 ? 'orb' : 'mesh'; if (V.mode !== m) { V.mode = m; $$('#vizBtns button').forEach((b) => b.classList.toggle('hot', b.dataset.m === m)); } } } catch (e) { /* quiet */ } }, 4000);
