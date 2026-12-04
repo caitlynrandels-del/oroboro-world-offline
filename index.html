@@ -737,7 +737,7 @@ const Ledger = {
   remove(e) { this.d.entries = this.d.entries.filter((x) => x !== e); this.idx.delete(e.type + '|' + e.key); this.dirty = true; },
   prune() {
     const keepT = new Set(['correction', 'taught', 'repo']);
-    const score = (e) => (keepT.has(e.type) || e.src === 'hopper' ? 1e6 : 0) + e.w * Math.exp(-(now() - e.t) / (14 * 864e5));
+    const score = (e) => (keepT.has(e.type) || e.src === 'hopper' || e.src === 'caitlyn' ? 1e6 : 0) + e.w * Math.exp(-(now() - e.t) / (14 * 864e5));
     this.d.entries.sort((a, b) => score(b) - score(a)); this.d.entries.length = Math.floor(this.cap * 0.9);
     this.idx.clear(); this.d.entries.forEach((e) => this.idx.set(e.type + '|' + e.key, e));
   },
@@ -1558,6 +1558,7 @@ function renderAll() { renderQuest(); renderMini(); renderTele(); if ($('details
    ========================================================================== */
 const HOP = { kb: null, src: 'none', full: false, err: '', docs: [], tab: 'guide', q: '', seeded: 0, aseeded: false, tickN: 0, shown: 40 };
 const HOPK = 'oro.hopper.v1';
+const CAITLYN_NOTES = [{ id: 'n1', t: 'beep beep rye', d: '2026-12-04', to: 'the launcher' }]; /* notes from Caitlyn, verbatim */
 const HOPS = Object.assign({ read: 0, ver: '' }, store.get(HOPK, {}) || {});
 const HOP_AGENT = { principle: 'Genesis', pattern: 'Nexus', insight: 'Transcriber', source: 'Transcriber', param: 'Dictator', result: 'Levy', archaeology: 'Oasis', major: 'Sponge' };
 const HOP_TERMS = {
@@ -1569,11 +1570,12 @@ const HOP_TERMS = {
   Oasis: ['tolerance', 'convergence', 'detection', 'observer', 'capacity'],
   Sponge: ['reconcile', 'balance', 'buffer', 'feedback', 'homeostasis'],
 };
-const HOP_TABS = [['guide', 'Guide', ['principle', 'pattern']], ['insight', 'Insights', ['insight']], ['param', 'Parameters', ['param']], ['result', 'Results', ['result']], ['arch', 'Archaeology', ['archaeology']], ['source', 'Sources', ['source']], ['major', 'Majors', ['major']]];
+const HOP_TABS = [['guide', 'Guide', ['note', 'principle', 'pattern']], ['insight', 'Insights', ['insight']], ['param', 'Parameters', ['param']], ['result', 'Results', ['result']], ['arch', 'Archaeology', ['archaeology']], ['source', 'Sources', ['source']], ['major', 'Majors', ['major']]];
 const hopFmt = (x, d = 3) => (Number.isFinite(+x) ? (+x).toFixed(d) : '—');
 function hopDocs(kb) {
   const D = [];
   const add = (kind, id, title, text, o) => { title = clip(title, 220); text = String(text || ''); D.push(Object.assign({ kind, id, title, text, low: (title + ' ' + text + ' ' + ((o && o.extra) || '')).toLowerCase() }, o || {})); };
+  CAITLYN_NOTES.forEach((n) => add('note', 'caitlyn-' + n.id, 'Note from Caitlyn: “' + n.t + '”', 'Passed to ' + n.to + ' on ' + n.d + ', verbatim: ' + n.t, { tag: 'caitlyn' }));
   (kb.principles || []).forEach((p) => add('principle', p.id, p.t, p.x, { tag: p.src }));
   (kb.patterns || []).forEach((p) => add('pattern', p.id, p.id + ' · ' + p.t, (p.where ? 'Where it appeared: ' + p.where : '') + (p.orb ? ' → Oroboro reading (analogy): ' + p.orb : '')));
   (kb.insights || []).forEach((i) => add('insight', i.id, i.t, i.x, { tag: i.p, sec: i.s }));
@@ -1637,6 +1639,7 @@ function hopAgents() {
   AG.forEach((a) => { const t = HOP_TERMS[a.name]; if (t) remember(a, t, 2); });
   try { Object.values(HOP_TERMS).forEach((t) => cgIngest(t, { src: 'hopper', w: 1.1 })); } catch (e) { /* quiet */ }
   HOP.aseeded = true;
+  try { CAITLYN_NOTES.forEach((n) => think(AG[0], 'Note from Caitlyn: “' + n.t + '”', 'c')); } catch (e) { /* quiet */ }
   try { think(AG[0], 'Hopper library loaded — ' + HOP.docs.length + ' speculative notes (passes 1–3 + 143 majors). I will read them one at a time.', 'c'); } catch (e) { /* quiet */ }
 }
 function hopTick() {
@@ -1650,7 +1653,11 @@ function hopTick() {
   if (HOP.tickN % 3 === 1) { try { think(a, 'Hopper · ' + d.kind + ': ' + clip(d.title, 90) + ' (speculative)', 'c'); } catch (e) { /* quiet */ } }
   store.set(HOPK, HOPS);
 }
-function hopStart() { hopLoad().then(() => { try { renderMini(); } catch (e) { /* quiet */ } setInterval(hopTick, 7000); }); }
+function hopNotes() {
+  CAITLYN_NOTES.forEach((n) => { const key = 'note from Caitlyn: ' + n.t; if (!Ledger.idx.has('fact|' + key)) { Ledger.add('fact', key, n.t, 3, 'caitlyn'); Ledger.save(true); }
+    if (!(HOPS.notes || {})[n.id]) { HOPS.notes = Object.assign({}, HOPS.notes, { [n.id]: 1 }); store.set(HOPK, HOPS); try { addMsg('t', 'A note from Caitlyn for the launcher: “' + n.t + '”', { src: 'caitlyn' }, true); } catch (e) { /* quiet */ } } });
+}
+function hopStart() { try { hopNotes(); } catch (e) { /* quiet */ } hopLoad().then(() => { try { renderMini(); } catch (e) { /* quiet */ } setInterval(hopTick, 7000); }); }
 const HOP_STOP = new Set('what whats about tell know does did you your the and how why who explain library hopper read tell show please give list'.split(' '));
 function hopSearch(q, n = 5, kinds) {
   const toks = [...new Set(content(tokenize(q)).filter((w) => w.length >= 3 && !HOP_STOP.has(w)))]; if (!toks.length || !HOP.docs.length) return [];
