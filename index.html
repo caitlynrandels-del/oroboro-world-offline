@@ -157,6 +157,10 @@ canvas.spark{width:100%;height:46px;display:block;border:1px solid var(--line);b
 #libHud{position:fixed;z-index:8;top:calc(var(--sat) + 100px);left:calc(8px + var(--sal));display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px 4px 12px;border-radius:22px;border:1px solid rgba(0,201,167,.45);background:rgba(13,5,24,.86);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2);font-family:var(--mono);font-size:10.5px;color:var(--ink);cursor:pointer;box-shadow:0 0 14px rgba(0,201,167,.18)}
 #libHud .lab{color:var(--ok);letter-spacing:.14em;text-transform:uppercase;font-size:10px;line-height:1}
 body.archopen #libHud{visibility:hidden}
+#clockHud{position:fixed;z-index:8;left:calc(8px + var(--sal));bottom:calc(var(--sab) + 10px);display:flex;align-items:center;gap:8px;font:11px var(--mono);color:var(--dim);pointer-events:none;max-width:calc(100vw - 90px)}
+#clockHud #clockT{color:var(--ink)}#clockHud #hearT{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--teal)}
+#clockHud button{pointer-events:auto;min-width:34px;height:34px;border-radius:17px;border:1px solid var(--line);background:rgba(13,5,24,.8);color:var(--cyan);font:12px var(--mono)}
+body.archopen #clockHud{visibility:hidden}
 </style>
 
 <style>
@@ -286,6 +290,7 @@ body.archopen #driftHud,body.archopen #endlessHud,body.archopen #mic,body.archop
   <span id="driftHudMeta">Δ — · on</span>
 </div>
 <button type="button" id="libHud" aria-label="Open Library · Hopper" title="Library · Hopper — speculative notes from passes 1–3 and 143 majors"><span class="lab">Library</span><span id="libHudMeta">Hopper · speculative</span></button>
+<div id="clockHud"><span id="clockT"></span><span id="hearT"></span><button type="button" id="jbBtn" aria-label="Jukebox play or pause" title="Jukebox">♪</button></div>
 <div id="endlessHud" role="group" aria-label="Endless build">
   <span class="lab">Endless</span>
   <button type="button" class="drift-sw" id="endlessSwHud" role="switch" aria-checked="true" aria-label="Endless build" title="Endless build — nodes, links and agents keep growing; the weakest are merged"><i aria-hidden="true"></i></button>
@@ -372,6 +377,15 @@ body.archopen #driftHud,body.archopen #endlessHud,body.archopen #mic,body.archop
       <div class="hop-tabs" id="hopTabs" role="tablist" aria-label="Library sections"></div>
       <div id="hopBody" style="margin-top:6px"></div>
       <p class="muted" style="margin-top:8px" id="hopNote"></p>
+    </div></details>
+      <details data-sec="jukebox"><summary>Jukebox · listening</summary><div>
+      <p class="muted" id="jbNow"></p>
+      <div class="row"><button class="btn sm" id="jbPlay" type="button">Play / pause</button><button class="btn sm" id="jbNext" type="button">Next</button>
+        <label class="btn sm" style="display:inline-flex;align-items:center">Load your audio<input type="file" id="jbFile" accept="audio/*" multiple hidden></label>
+        <button class="btn sm" id="lsBtn" type="button">Listening sense</button></div>
+      <label class="f" for="jbVol">Volume</label><input type="range" id="jbVol" min="0" max="100" step="1">
+      <div class="row" id="jbList" style="margin-top:6px;flex-wrap:wrap"></div>
+      <p class="muted" style="margin-top:8px" id="jbNote">Original generative tracks made live with WebAudio (no recorded or copyrighted audio), plus your own files, which stay on this device. The world picks tracks by mood; it ducks while you speak and goes quiet when it hears your own music. Listening reads tempo, loudness, brightness and key as numbers only — nothing is recorded or sent.</p>
     </div></details>
       <details data-sec="mesh"><summary>Mesh controls</summary><div>
       <div class="row" id="vizBtns"></div>
@@ -617,7 +631,7 @@ const bootScan = () => !urlBootOff && (cfg.bScan ?? BOOT.scanRepos !== false);
    On = smart/adaptive; off = classic/plain, with no errors. Values live in box:toggles; cfg-backed ones are mirrored both ways. ---------- */
 BXS.hadSaved = !!(rawGet(BXK + 'chat') || rawGet(BXK + 'agents') || rawGet(BXK + 'mesh') || rawGet(BXK + 'ledger') || rawGet('oro.chat.v2') || rawGet('oro.world.v1'));
 const TGB = (() => { try { const b = boxRead('toggles'); return b && typeof b === 'object' ? b : null; } catch (e) { return null; } })();
-const TGX = Object.assign({ pulse: true, telemetry: true, meshmode: false, lock: true, learn: true, persist: true, hopper: true }, TGB ? ['pulse', 'telemetry', 'meshmode', 'lock', 'learn', 'persist', 'hopper'].reduce((o, k) => (typeof TGB[k] === 'boolean' ? (o[k] = TGB[k], o) : o), {}) : {});
+const TGX = Object.assign({ pulse: true, telemetry: true, meshmode: false, lock: true, learn: true, persist: true, hopper: true, nos: true, clock: true, jukebox: true, listen: true, cb: true }, TGB ? ['pulse', 'telemetry', 'meshmode', 'lock', 'learn', 'persist', 'hopper', 'nos', 'clock', 'jukebox', 'listen', 'cb'].reduce((o, k) => (typeof TGB[k] === 'boolean' ? (o[k] = TGB[k], o) : o), {}) : {});
 BXS.persist = TGX.persist !== false;
 if (TGB) { if (typeof TGB.drift === 'boolean') cfg.smartDrift = TGB.drift; if (typeof TGB.endless === 'boolean') cfg.endless = TGB.endless; if (typeof TGB.mesh === 'boolean') cfg.mesh = TGB.mesh; if (typeof TGB.speech === 'boolean') cfg.speech = TGB.speech; if (typeof TGB.live === 'boolean') cfg.bScan = TGB.live; if (typeof TGB.search === 'boolean') cfg.bSearch = TGB.search; }
 const TGAUTO = TGB && typeof TGB.autopilot === 'boolean' ? TGB.autopilot : null;
@@ -637,6 +651,10 @@ const TG = [
   { id: 'lock', n: 'Sources lock', d: 'Only ' + ME + ' (GitHub API, raw files, jsDelivr mirror of her repos, her Pages). Off: other public GitHub accounts via /gh.', get: () => TGX.lock, set: (v) => { TGX.lock = !!v; }, read: () => (TGX.lock ? ME + ' only' : 'any GitHub user') },
   { id: 'learn', n: 'Ledger learning', d: 'Learn topics and phrases from what is said. Off: only what you teach explicitly.', get: () => TGX.learn, set: (v) => { TGX.learn = !!v; }, read: () => { try { return Ledger.d.entries.length + ' entries'; } catch (e) { return '—'; } } },
   { id: 'hopper', n: 'Library reading', d: 'Agents read the Hopper library (speculative notes from passes 1–3 and 143 majors) one note at a time and fold it into their memory and the mesh. Off: the library stays browsable and in the ledger, but the agents stop reading it.', get: () => TGX.hopper !== false, set: (v) => { TGX.hopper = !!v; }, read: () => { try { return HOP.kb ? HOPS.read + ' read · ' + HOP.docs.length + ' notes' : 'loading…'; } catch (e) { return '—'; } } },
+  { id: 'nos', n: 'NOS (instant synapses)', d: 'Connections form the moment something is said, read or committed: same-tick linking against existing concepts, no stage delays. Capped per ingest so frames stay smooth. Off: the classic pace.', get: () => TGX.nos !== false, set: (v) => { TGX.nos = !!v; }, read: () => { try { return NOS.links + ' instant links · ' + NOS.lastMs.toFixed(1) + ' ms'; } catch (e) { return '—'; } } },
+  { id: 'clock', n: 'Clock', d: 'Local time (and what the world hears) in the bottom-left corner. Off: hidden.', get: () => TGX.clock !== false, set: (v) => { TGX.clock = !!v; try { clockTick(); } catch (e) { /* quiet */ } }, read: () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) },
+  { id: 'jukebox', n: 'Jukebox', d: 'Original generative music plus your own files; the world picks tracks by mood and ducks while you speak. Off: silent.', get: () => TGX.jukebox !== false, set: (v) => { TGX.jukebox = !!v; if (!v) try { jbPause(); } catch (e) { /* quiet */ } }, read: () => { try { return JB.playing ? 'playing' : 'paused'; } catch (e) { return '—'; } } },
+  { id: 'listen', n: 'Listening sense', d: 'With the mic on, hear the room’s music as numbers (tempo, loudness, brightness, key → mood) so the world can follow it. Nothing recorded or sent. Off: speech only.', get: () => TGX.listen !== false, set: (v) => { TGX.listen = !!v; if (!v) try { lsStop(); } catch (e) { /* quiet */ } }, read: () => { try { return LS.on ? (LS.state.music ? '~' + LS.state.bpm + ' BPM · ' + LS.state.mood : 'no music') : 'idle'; } catch (e) { return '—'; } } },
 ];
 const TGI = {}; TG.forEach((t) => { TGI[t.id] = t; });
 function tgOn(id) { try { const t = TGI[id]; return t ? !!t.get() : false; } catch (e) { return id !== 'speech'; } }
@@ -1133,11 +1151,12 @@ function addMsg(kind, text, o = {}, persist = true) {
 const sys = (t) => addMsg('s', t, {}, false);
 function typing(on) { let e = $('#typing'); if (on && !e) { e = h('div', { class: 'typing', id: 'typing', text: '◌ processing…' }); log.append(e); log.scrollTop = log.scrollHeight; } else if (!on && e) e.remove(); }
 
-const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/stage  state summary   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
+const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/stage  state summary   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
 async function handle(raw) {
   const text = raw.trim(); if (!text) return;
   addMsg('u', text); T.msgU++; T.lastMsg = now();
   let m = measure(text); const dec = m.decision; applyState(m); runPipeline(); pulse(); learnFrom(text, m, text.startsWith('/') ? 'recycle' : dec);
+  if (text[0] !== '/') { try { if (nosOn()) nosIngest(text); } catch (e) { /* quiet */ } }
   if (text[0] === '/') { const done = await command(text); if (done !== false) { lastUser = text; return; } }
   const fix = text.match(/^(?:correction|fix|no,? say|instead say|you should say)\s*[:\-]?\s*(.+)$/i);
   if (fix && lastUser && !lastUser.startsWith('/')) { Ledger.add('correction', lastUser, fix[1], 3, 'correction'); Ledger.save(); renderLedger(); reply('Corrected. Next time “' + lastUser.slice(0, 60) + '” gets: ' + fix[1].slice(0, 120), { src: 'learned' }, m); return; }
@@ -1186,6 +1205,7 @@ async function command(text) {
     case '/telemetry': openArch('tele'); return true; case '/ledger': openArch('ledger'); return true;
     case '/net': case '/search-panel': openArch('net'); return true; case '/config': case '/settings': openArch('cfg'); return true;
     case '/library': case '/hopper': hopCmd(arg); return true;
+    case '/nos': case '/clock': case '/jukebox': case '/listen': case '/cb': return extCmd2(c, arg);
     case '/quest': questCmd(arg); return true;
     case '/say': case '/mic': case '/endless': case '/toggle': case '/toggles': case '/boxes': case '/save': return extCommand(c, arg);
     case '/stage': sysSay('Stage: ' + ST() + ' · mood ' + moodWord() + ' · energy ' + fmt(S.energy) + ' · valence ' + fmt(S.valence) + ' · tension ' + fmt(S.tension) + ' · coherence ' + fmt(S.coherence) + ' · Δ ' + fmt(T.delta, 3) + ' · damper threshold ' + fmt(T.thr) + ' · ledger ' + Ledger.size); return true;
@@ -1649,7 +1669,7 @@ function hopTick() {
   const d = HOP.docs[HOPS.read % HOP.docs.length]; HOPS.read++; HOP.tickN++;
   a = AG.find((x) => x.name === HOP_AGENT[d.kind]) || AG[0];
   const terms = content(tokenize(d.title + ' ' + d.text.slice(0, 240))).filter((w) => w.length >= 4 && !/^\d/.test(w)).slice(0, 5);
-  try { remember(a, terms, 0.8); if (cgOn()) cgIngest(terms.slice(0, 4), { src: 'hopper', w: 0.9, file: a.file }); } catch (e) { /* quiet */ }
+  try { remember(a, terms, 0.8); if (nosOn()) nosLink(terms.slice(0, 4), { src: 'hopper', w: 0.9 }); else if (cgOn()) cgIngest(terms.slice(0, 4), { src: 'hopper', w: 0.9, file: a.file }); } catch (e) { /* quiet */ }
   if (HOP.tickN % 3 === 1) { try { think(a, 'Hopper · ' + d.kind + ': ' + clip(d.title, 90) + ' (speculative)', 'c'); } catch (e) { /* quiet */ } }
   store.set(HOPK, HOPS);
 }
@@ -1657,7 +1677,7 @@ function hopNotes() {
   CAITLYN_NOTES.forEach((n) => { const key = 'note from Caitlyn: ' + n.t; if (!Ledger.idx.has('fact|' + key)) { Ledger.add('fact', key, n.t, 3, 'caitlyn'); Ledger.save(true); }
     if (!(HOPS.notes || {})[n.id]) { HOPS.notes = Object.assign({}, HOPS.notes, { [n.id]: 1 }); store.set(HOPK, HOPS); try { addMsg('t', 'A note from Caitlyn for the launcher: “' + n.t + '”', { src: 'caitlyn' }, true); } catch (e) { /* quiet */ } } });
 }
-function hopStart() { try { hopNotes(); } catch (e) { /* quiet */ } hopLoad().then(() => { try { renderMini(); } catch (e) { /* quiet */ } setInterval(hopTick, 7000); }); }
+function hopStart() { try { hopNotes(); } catch (e) { /* quiet */ } hopLoad().then(() => { try { renderMini(); } catch (e) { /* quiet */ } setInterval(() => { if (Date.now() - (HOP.lastT || 0) >= (nosOn() ? 1500 : 7000)) { HOP.lastT = Date.now(); hopTick(); } }, 500); }); }
 const HOP_STOP = new Set('what whats about tell know does did you your the and how why who explain library hopper read tell show please give list'.split(' '));
 function hopSearch(q, n = 5, kinds) {
   const toks = [...new Set(content(tokenize(q)).filter((w) => w.length >= 3 && !HOP_STOP.has(w)))]; if (!toks.length || !HOP.docs.length) return [];
@@ -1999,7 +2019,7 @@ function gate(a) {
   const sal = 0.3 * novelty + 0.3 * resonance + 0.25 * coherence + 0.15 * tension; T.salience = sal; T.delta = Math.abs(novelty - coherence) / 2;
   terms.forEach((t) => globalSeen.set(t, (globalSeen.get(t) || 0) + 1));
   const thr = T.thr; a.sal = sal;
-  if (sal >= thr) return 'commit'; if (sal >= thr - 0.14) return 'buffer'; return 'recycle';
+  if (sal >= (nosOn() ? Math.min(thr, REST_THR) - 0.14 : thr)) return 'commit'; if (sal >= thr - 0.14) return 'buffer'; return 'recycle';
 }
 function commit(a, how) {
   try { cgAgent(a, 'commit'); } catch (e) { /* quiet */ }
@@ -2088,7 +2108,7 @@ function simAgent(a, dt) {
     return;
   }
   if (a.mode === 'read') { // walk the pipeline stages
-    a.st += dt * (0.9 + S.energy); if (a.st < 0.55) return; a.st = 0; a.stage++; T.stage = STG[Math.min(a.stage, 5)];
+    a.st += dt * (0.9 + S.energy); if (a.st < (nosOn() ? 0.12 : 0.55)) return; a.st = 0; a.stage++; T.stage = STG[Math.min(a.stage, 5)];
     if (a.stage === 3) { a.res = gate(a); }
     if (a.stage === 4) { a.reads++; WS.reads++; questTouch(a, a.file); if (a.res === 'commit') commit(a); else if (a.res === 'buffer') bufferIt(a); else recycle(a); }
     if (a.stage >= 6) { a.mode = WS.off[a.file] && Math.random() < 0.55 && W.fk[a.file] !== 2 ? 'reread' : 'pick'; a.stage = -1; a.beam = 0; if (a.mode === 'reread') { a.mode = 'loading'; readStep(a).then(() => { if (a.mode === 'loading') a.mode = 'pick'; }); } }
@@ -2404,6 +2424,7 @@ function cgIngest(terms, o) {
   return ns;
 }
 function cgAgent(a, how) { /* called by commit / buffer / recycle: what an agent reads becomes concepts */
+  if (nosOn() && how === 'commit' && (a.terms || []).length) { try { nosLink(a.terms.slice(0, 4), { src: 'agent', w: 1.4 }); } catch (e) { /* quiet */ } }
   if (!cgOn()) return; const terms = (a.terms || []).slice(0, how === 'commit' ? 5 : 3); if (!terms.length) return;
   const ns = cgIngest(terms, { w: how === 'commit' ? 1.4 : how === 'buffer' ? 0.7 : 0.3, src: 'agent', file: a.file }); if (how === 'commit' && ns.length) ns[0].w += 0.5;
 }
@@ -2464,7 +2485,7 @@ function cgTick() {
   }
   if (cgOn()) {
     const boost = Date.now() < CG.boostUntil ? 2 : 1, perSec = (fps < 24 ? 0.5 : fps < 40 ? 1.5 : 3.5) * boost; cgAccum += perSec * dt; const n = Math.floor(cgAccum); cgAccum -= n;
-    if (n > 0) cgDream(Math.min(n, 8));
+    if (n > 0) cgDream(Math.min(n * (nosOn() && fps >= 45 ? 3 : 1), 16));
     if (Date.now() - CG.lastThought > 7000 && CG.list.length > 3) { CG.lastThought = Date.now(); cgNarrate(); }
     cgQuestRoam();
   }
@@ -2556,9 +2577,9 @@ function spMake() {
     r.onstart = () => { SP.on = true; SP.lastStart = Date.now(); spRender(); };
     r.onresult = (e) => {
       let interim = ''; try { for (let i = e.resultIndex; i < e.results.length; i++) { const res = e.results[i], tx = (res[0] && res[0].transcript) || ''; if (res.isFinal) { SP.worked = true; SP.fails = 0; spNote(''); speechIngest(tx.trim(), 'voice'); } else interim += tx; } } catch (er) { /* quiet */ }
-      SP.interim = interim.trim(); SP.hearing = true; clearTimeout(SP.hT); SP.hT = setTimeout(() => { SP.hearing = false; SP.interim = ''; spRender(); }, 2600); spRender();
+      SP.interim = interim.trim(); SP.hearing = true; try { jbDuck(); } catch (e) { /* quiet */ } clearTimeout(SP.hT); SP.hT = setTimeout(() => { SP.hearing = false; SP.interim = ''; spRender(); }, 2600); spRender();
     };
-    r.onspeechstart = () => { SP.hearing = true; spRender(); };
+    r.onspeechstart = () => { SP.hearing = true; try { jbDuck(); } catch (e) { /* quiet */ } spRender(); };
     r.onerror = (e) => {
       const c = e && e.error;
       if (c === 'not-allowed' || c === 'service-not-allowed') { if (SP.worked && /iPhone|iPad|iPod/.test(navigator.userAgent)) { SP.paused = true; spNote('Mic paused by the browser — tap the mic to continue.'); } else { SP.want = false; SP.paused = false; spNote(spSecureNote() || 'Mic access is off — allow it in the browser’s site settings, or use /say.'); } }
@@ -2582,9 +2603,10 @@ function spStart() { /* runs synchronously inside the tap — required for permi
   if (!SRC_SR) { spRender(); return false; }
   SP.want = true; SP.paused = false; SP.fails = 0; SP.note = spSecureNote(); cfg.speech = true; saveCfg();
   try { if (!SP.rec) SP.rec = spMake(); if (SP.rec) SP.rec.start(); } catch (e) { /* already running */ }
+  try { if (tgOn('listen')) lsStart(); } catch (e) { /* quiet */ }
   spRender(); return true;
 }
-function spStop() { SP.want = false; SP.paused = false; SP.note = ''; clearTimeout(SP.timer); try { if (SP.rec) SP.rec.stop(); } catch (e) { /* quiet */ } SP.interim = ''; SP.hearing = false; cfg.speech = false; saveCfg(); spRender(); }
+function spStop() { try { lsStop(); } catch (e) { /* quiet */ } SP.want = false; SP.paused = false; SP.note = ''; clearTimeout(SP.timer); try { if (SP.rec) SP.rec.stop(); } catch (e) { /* quiet */ } SP.interim = ''; SP.hearing = false; cfg.speech = false; saveCfg(); spRender(); }
 function spToggle() { if (SP.want && !SP.paused) spStop(); else spStart(); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && SP.want && !SP.paused && !SP.on) { clearTimeout(SP.timer); SP.timer = setTimeout(spKick, 300); } });
 
@@ -2757,6 +2779,212 @@ Object.assign(window.Oroboro || (window.Oroboro = {}), {
   say: (t) => speechIngest(t, 'typed'), speech: SP, sourcesOK: srcOK,
 });
 bxResume();
+/* ==========================================================================
+   NOS · CLOCK · JUKEBOX · LISTENING SENSE · COMMAND BLOCK
+   NOS: connections form on ingest, in the same tick — typed notes, library reads and agent commits link
+   against existing concepts through an incremental token index (bounded per call so frames stay smooth).
+   ========================================================================== */
+const NOS = { idx: new Map(), n: 0, links: 0, lastMs: 0, budget: 60, calls: 0 };
+function nosOn() { try { return TGX.nos !== false; } catch (e) { return true; } }
+const nosToks = (t) => String(t).split(/[·\-\s_]+/).filter((x) => x.length >= 3);
+function nosIndex() {
+  if (NOS.n > CG.list.length) { NOS.idx.clear(); NOS.n = 0; }
+  const end = Math.min(CG.list.length, NOS.n + 4000);
+  for (; NOS.n < end; NOS.n++) { const nd = CG.list[NOS.n]; nosToks(nd.t).forEach((tok) => { let s = NOS.idx.get(tok); if (!s) NOS.idx.set(tok, (s = [])); s.push(nd); if (s.length > 12) s.shift(); }); }
+}
+function nosLink(terms, o) {
+  const t0 = performance.now(); o = o || {}; nosIndex();
+  const budget = (T.fps && T.fps < 30) ? Math.min(15, NOS.budget) : NOS.budget; let made = 0;
+  const ns = cgIngest(terms.slice(0, 10), { w: o.w || 1.6, src: o.src || 'nos' });
+  ns.forEach((n) => { n.last = now(); const seen = new Set([n]);
+    nosToks(n.t).forEach((tok) => (NOS.idx.get(tok) || []).forEach((m) => { if (made >= budget || seen.has(m) || CG.map.get(m.t) !== m) return; seen.add(m); cgLink(n, m, 1, false); made++; }));
+    try { const fl = W.ready && W.kwi.get(n.t); if (fl && fl.length) { const f = fl[0]; if (!n.f.includes(f)) { n.f.push(f); if (n.f.length > 3) n.f.shift(); } W.hot[f] = 1; for (let k = 1; k < Math.min(fl.length, 4) && made < budget; k++) { addLink(f, fl[k], n.t, 1.2); W.hot[fl[k]] = 1; made++; } } } catch (e) { /* world not ready */ } });
+  try { const hv = cgHeavy(); if (hv && ns[0] && hv !== ns[0]) { cgLink(ns[0], hv, 1, false); made++; } } catch (e) { /* quiet */ }
+  nosIndex(); NOS.links += made; NOS.calls++; NOS.lastMs = performance.now() - t0;
+  return { nodes: ns.length, links: made, ms: NOS.lastMs };
+}
+function nosIngest(text) { const terms = content(tokenize(text)).filter((w) => w.length >= 3 && !/^\d/.test(w)); return terms.length ? nosLink(terms, { src: 'chat', w: 2 }) : null; }
+
+/* ---------- clock + hearing hint ---------- */
+function clockTick() {
+  const el = $('#clockHud'); if (!el) return; el.hidden = !tgOn('clock'); if (el.hidden) return;
+  $('#clockT').textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const s = LS.state, np = LS.nowPlaying; let hint = '';
+  if (np && np.title) hint = '♫ ' + clip(np.title + (np.artist ? ' — ' + np.artist : ''), 40);
+  else if (LS.on) hint = s.music && Date.now() - s.t < 8000 ? 'hearing: ~' + s.bpm + ' BPM, ' + s.mood : 'hearing: no music'; /* key estimate is experimental: kept in state, not shown */
+  $('#hearT').textContent = hint; $('#jbBtn').textContent = JB.playing ? '❚❚' : '♪';
+}
+
+/* ---------- JUKEBOX: original generative WebAudio tracks + her own files ---------- */
+const JB = { ctx: null, bus: null, duck: null, master: null, verb: null, playing: false, track: 0, user: [], el: null, elSrc: null, timer: 0, step: 0, next: 0, vol: 0.5, dT: 0, lastMood: '' };
+const JB_TRACKS = [
+  { id: 'silk', name: 'Silken Threads — original generative strings, Silksong-inspired (no game audio)', mood: ['tense', 'curious', 'calm'], bpm: 72, root: 50, scale: [0, 2, 3, 5, 7, 9, 10], prog: [0, 5, 3, 4], kind: 'strings' },
+  { id: 'drift', name: 'Drift Mesh — generative pad', mood: ['calm', 'bright'], bpm: 60, root: 48, scale: [0, 2, 4, 7, 9, 11, 12], prog: [0, 3, 4, 0], kind: 'pad' },
+  { id: 'pulse', name: 'Pulse Lattice — generative arpeggio', mood: ['charged', 'energetic', 'bright'], bpm: 118, root: 45, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 4, 5, 3], kind: 'arp' },
+  { id: 'rain', name: 'Ledger Rain — generative bells', mood: ['low', 'melancholy', 'tense'], bpm: 84, root: 52, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 3, 5, 4], kind: 'bells' },
+];
+const jbList = () => JB_TRACKS.concat(JB.user);
+const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+function jbSession(type) { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) { /* not supported */ } }
+function jbCtx() {
+  if (JB.ctx) return JB.ctx; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+  if (!LS.on) jbSession('ambient'); /* mix with other apps' audio instead of interrupting it (Safari 16.4+) */
+  const c = new AC(); JB.ctx = c; JB.bus = c.createGain(); JB.duck = c.createGain(); JB.master = c.createGain(); JB.master.gain.value = JB.vol;
+  JB.verb = c.createConvolver(); const len = c.sampleRate * 2.6, ir = c.createBuffer(2, len, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.8); }
+  JB.verb.buffer = ir; const wet = c.createGain(); wet.gain.value = 0.35;
+  JB.bus.connect(JB.duck); JB.bus.connect(JB.verb); JB.verb.connect(wet); wet.connect(JB.duck); JB.duck.connect(JB.master); JB.master.connect(c.destination);
+  return c;
+}
+function jbVoice(type, f, t, dur, gain, o) {
+  const c = JB.ctx, osc = c.createOscillator(), g = c.createGain(), flt = c.createBiquadFilter(); o = o || {};
+  osc.type = type; osc.frequency.value = f; if (o.det) osc.detune.value = o.det; flt.type = 'lowpass'; flt.frequency.value = o.cut || 1800; flt.Q.value = 0.6;
+  const a = o.att || 0.01, r = o.rel || dur; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + r);
+  osc.connect(flt); flt.connect(g); g.connect(JB.bus); osc.start(t); osc.stop(t + a + r + 0.05);
+}
+function jbSchedule() {
+  const c = JB.ctx, tr = jbList()[JB.track]; if (!c || !JB.playing || !tr || tr.user) return;
+  const spb = 60 / tr.bpm / 2; /* eighth notes */
+  while (JB.next < c.currentTime + 0.35) {
+    const t = Math.max(JB.next, c.currentTime + 0.02), st = JB.step, bar = Math.floor(st / 8) % tr.prog.length, deg = tr.prog[bar], sc = tr.scale, chord = [0, 2, 4].map((k) => tr.root + sc[(deg + k) % sc.length] + 12 * Math.floor((deg + k) / sc.length));
+    if (tr.kind === 'strings') {
+      if (st % 8 === 0) chord.forEach((m, i) => { jbVoice('sawtooth', mtof(m), t, spb * 8, 0.035, { att: 1.4, rel: spb * 8, cut: 900, det: i * 4 - 4 }); jbVoice('sawtooth', mtof(m + 12), t, spb * 8, 0.012, { att: 1.8, rel: spb * 8, cut: 1400, det: 7 }); });
+      if (Math.random() < 0.62) { const m = chord[st % 3] + 24 + (Math.random() < 0.3 ? 12 : 0); jbVoice('triangle', mtof(m), t, 0.9, 0.06, { att: 0.004, rel: 1.1, cut: 5200 }); }
+    } else if (tr.kind === 'pad') {
+      if (st % 8 === 0) chord.forEach((m) => { jbVoice('sine', mtof(m), t, spb * 8, 0.06, { att: 2, rel: spb * 9, cut: 1200 }); jbVoice('triangle', mtof(m + 12), t, spb * 8, 0.02, { att: 2.5, rel: spb * 8, cut: 2000 }); });
+    } else if (tr.kind === 'arp') {
+      jbVoice('square', mtof(chord[st % 3] + 12 + (st % 8 >= 6 ? 12 : 0)), t, spb, 0.03, { att: 0.005, rel: spb * 0.9, cut: 2200 });
+      if (st % 4 === 0) jbVoice('sine', mtof(chord[0] - 12), t, spb * 3, 0.09, { att: 0.01, rel: spb * 3, cut: 400 });
+    } else if (tr.kind === 'bells') {
+      if (Math.random() < 0.35) { const m = chord[(Math.random() * 3) | 0] + 24; jbVoice('sine', mtof(m), t, 2.5, 0.05, { att: 0.003, rel: 2.6, cut: 6000 }); jbVoice('sine', mtof(m) * 2.76, t, 1, 0.012, { att: 0.003, rel: 1.2, cut: 8000 }); }
+      if (st % 16 === 0) jbVoice('triangle', mtof(chord[0] - 12), t, spb * 16, 0.04, { att: 1, rel: spb * 16, cut: 600 });
+    }
+    JB.step++; JB.next = t + spb;
+  }
+}
+function jbStopUser() { if (JB.el) { try { JB.el.pause(); } catch (e) { /* quiet */ } } }
+function jbPlay(i) {
+  if (!tgOn('jukebox')) return 'The jukebox is switched off (/toggle jukebox on).';
+  const c = jbCtx(); if (!c) return 'This browser has no WebAudio.'; try { c.resume(); } catch (e) { /* quiet */ }
+  if (i != null) JB.track = ((i % jbList().length) + jbList().length) % jbList().length;
+  const tr = jbList()[JB.track]; JB.playing = true; JB.step = 0; JB.next = c.currentTime + 0.05; clearInterval(JB.timer); jbStopUser();
+  if (tr.user) { if (!JB.el) { JB.el = new Audio(); JB.el.crossOrigin = 'anonymous'; JB.elSrc = c.createMediaElementSource(JB.el); JB.elSrc.connect(JB.duck); JB.el.onended = () => jbNext(); } JB.el.src = tr.url; JB.el.play().catch(() => { /* needs a tap */ }); }
+  else JB.timer = setInterval(jbSchedule, 100);
+  JB.lastMood = tr.mood ? tr.mood[0] : ''; jbRender(); return 'Playing: ' + tr.name;
+}
+function jbPause() { JB.playing = false; clearInterval(JB.timer); jbStopUser(); jbRender(); return 'Jukebox paused.'; }
+function jbNext() { return jbPlay(JB.track + 1); }
+function jbVol(v) { JB.vol = clamp(v, 0, 1); if (JB.master) JB.master.gain.setTargetAtTime(JB.vol, JB.ctx.currentTime, 0.05); jbRender(); return 'Volume ' + Math.round(JB.vol * 100) + '%'; }
+function jbMoodTrack(mood) { const L2 = jbList(); const i = L2.findIndex((t) => !t.user && t.mood.includes(mood)); return i >= 0 ? i : 0; }
+function jbMood(mood) { const i = jbMoodTrack(mood); if (JB.playing && i === JB.track) return 'Already on a ' + mood + ' track.'; return JB.playing ? jbPlay(i) : (JB.track = i, jbRender(), 'Queued for “' + mood + '”: ' + jbList()[i].name); }
+function jbDuck() { /* while she speaks: duck, never stop */ if (!JB.ctx || !JB.playing) return; const t = JB.ctx.currentTime; JB.duck.gain.cancelScheduledValues(t); JB.duck.gain.setTargetAtTime(0.25, t, 0.08); clearTimeout(JB.dT); JB.dT = setTimeout(() => { try { JB.duck.gain.setTargetAtTime(1, JB.ctx.currentTime, 0.4); } catch (e) { /* quiet */ } }, 1600); }
+function jbAddFiles(files) { [...files].filter((f) => /^audio\//.test(f.type) || /\.(mp3|m4a|aac|wav|ogg|flac|opus)$/i.test(f.name)).forEach((f) => JB.user.push({ id: 'u' + JB.user.length, name: f.name, url: URL.createObjectURL(f), user: true, mood: [] })); jbRender(); return JB.user.length + ' of your own file(s) loaded (they stay on this device).'; }
+function jbRender() {
+  try { const tr = jbList()[JB.track]; const n = $('#jbNow'); if (n) n.textContent = (JB.playing ? '▶ ' : '❚❚ ') + tr.name; const v = $('#jbVol'); if (v) v.value = Math.round(JB.vol * 100);
+    const l = $('#jbList'); if (l) { l.textContent = ''; jbList().forEach((t, i) => l.append(h('button', { type: 'button', class: 'btn sm' + (i === JB.track ? ' hot' : ''), text: (t.user ? '♫ ' : '') + t.name.split(' — ')[0], onclick: () => jbPlay(i) }))); }
+    clockTick(); } catch (e) { /* quiet */ }
+}
+function jbCmd(arg) {
+  const [a, ...r] = String(arg || '').trim().split(/\s+/); const x = r.join(' ');
+  if (!a) return JB.playing ? jbPause() : jbPlay();
+  if (a === 'play') return jbPlay(); if (a === 'pause' || a === 'stop') return jbPause(); if (a === 'next') return jbNext();
+  if (a === 'vol' || a === 'volume') return jbVol((+x || 0) / 100); if (a === 'mood') return jbMood(x || moodWord());
+  if (a === 'load') { $('#jbFile').click(); return 'Pick audio files from this device.'; }
+  if (a === 'list') return jbList().map((t, i) => (i === JB.track ? '▶ ' : '  ') + (i + 1) + '. ' + t.name).join('\n');
+  if (/^\d+$/.test(a)) return jbPlay(+a - 1);
+  return 'Usage: /jukebox [play|pause|next|vol 0-100|mood <calm|tense|bright|low|charged|curious>|load|list|<n>]';
+}
+
+/* ---------- LISTENING SENSE: what she is listening to, from features only (no audio stored, no speech content) ---------- */
+const LS = { stream: null, an: null, src: null, on: false, timer: 0, prev: null, flux: [], low: [], rms: 0, cen: 0, chroma: new Float32Array(12), state: { bpm: 0, energy: 0, bright: 0, key: '', mode: '', mood: '', music: false, conf: 0, t: 0 }, nowPlaying: null, fps: 1000 / 46, lastEval: 0 };
+const KEYN = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const KMAJ = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88], KMIN = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
+async function lsStart() {
+  if (LS.on) return 'Listening sense is already on.'; if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return 'This browser cannot open the microphone for listening.';
+  try {
+    jbSession('play-and-record');
+    LS.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+    const c = jbCtx(); try { c.resume(); } catch (e) { /* quiet */ }
+    LS.src = c.createMediaStreamSource(LS.stream); LS.an = c.createAnalyser(); LS.an.fftSize = 2048; LS.an.smoothingTimeConstant = 0; LS.src.connect(LS.an); /* analysed only; never played back or recorded */
+    LS.fd = new Float32Array(LS.an.frequencyBinCount); LS.td = new Float32Array(LS.an.fftSize); LS.flux = []; LS.low = []; LS.ts = []; LS.on = true; LS.timer = setInterval(lsFrame, 46);
+    return 'Listening sense on: tempo, loudness, brightness and key from the room’s music (numbers only, nothing recorded).';
+  } catch (e) { jbSession(JB.playing ? 'ambient' : 'auto'); return 'Listening needs microphone permission: ' + errNote(e); }
+}
+function lsStop() { clearInterval(LS.timer); LS.on = false; try { LS.stream && LS.stream.getTracks().forEach((t) => t.stop()); } catch (e) { /* quiet */ } LS.stream = null; LS.src = null; jbSession(JB.playing ? 'ambient' : 'auto'); clockTick(); return 'Listening sense off; the microphone stream is released.'; }
+function lsFrame() {
+  if (!LS.an) return; const c = JB.ctx, an = LS.an, fd = LS.fd; an.getFloatFrequencyData(fd); an.getFloatTimeDomainData(LS.td);
+  let s2 = 0; for (let i = 0; i < LS.td.length; i++) s2 += LS.td[i] * LS.td[i]; const rms = Math.sqrt(s2 / LS.td.length);
+  const binHz = c.sampleRate / an.fftSize; let sum = 0, cs = 0, flux = 0, low = 0; const prev = LS.prev || new Float32Array(fd.length);
+  const mags = new Float32Array(fd.length);
+  for (let i = 1; i < fd.length; i++) { const m = Math.pow(10, fd[i] / 20); mags[i] = m; const f = i * binHz; if (f > 8000) break; sum += m; cs += m * f; if (f < 250) low += m; const d = m - prev[i]; if (d > 0 && f < 4000) flux += d;
+    if (f >= 130 && f <= 2000) { const pc = ((Math.round(12 * Math.log2(f / 440)) + 69) % 12 + 12) % 12; LS.chroma[pc] += m * m; } }
+  LS.prev = mags; for (let k = 0; k < 12; k++) LS.chroma[k] *= 0.995;
+  LS.rms = LS.rms * 0.9 + rms * 0.1; LS.cen = sum ? cs / sum : 0; LS.flux.push(flux); LS.low.push(sum ? low / sum : 0); LS.ts.push(performance.now());
+  const maxN = Math.round(8 * LS.fps); if (LS.flux.length > maxN) { LS.flux.shift(); LS.low.shift(); LS.ts.shift(); }
+  if (performance.now() - LS.lastEval > 1000 && LS.flux.length > LS.fps * 4) { LS.lastEval = performance.now(); lsEval(); }
+}
+function lsEval() {
+  const x = LS.flux, n = x.length, mu = x.reduce((a, b) => a + b, 0) / n, y = x.map((v) => v - mu); let a0 = 0; for (let i = 0; i < n; i++) a0 += y[i] * y[i]; if (!a0) return;
+  let best = 0, bl = 0; const fps = LS.ts.length > 2 ? (LS.ts.length - 1) / ((LS.ts[LS.ts.length - 1] - LS.ts[0]) / 1000) : LS.fps; LS.fps = fps;
+  for (let bpm = 60; bpm <= 180; bpm += 1) { const lag = 60 / bpm * fps, l0 = Math.floor(lag), fr = lag - l0; let ac = 0; for (let i = l0 + 1; i < n; i++) ac += y[i] * (y[i - l0] * (1 - fr) + y[i - l0 - 1] * fr); ac /= a0; const w = bpm >= 80 && bpm <= 150 ? 1.08 : 1; if (ac * w > best) { best = ac * w; bl = bpm; } }
+  const bass = LS.low.reduce((a, b) => a + b, 0) / LS.low.length, energy = clamp(LS.rms * 6), bright = clamp(LS.cen / 4000);
+  const music = best > 0.22 && energy > 0.02 && (bass > 0.08 || best > 0.4); /* steady pulse = music; speech has no stable beat */
+  const st = LS.state; st.conf = +best.toFixed(2); st.energy = +energy.toFixed(2); st.bright = +bright.toFixed(2); st.music = music;
+  if (music) {
+    st.bpm = bl; st.t = Date.now(); let bk = -1, bs = -2, bm = '';
+    const ch = Array.from(LS.chroma), cm = ch.reduce((a, b) => a + b, 0) / 12;
+    [[KMAJ, 'major'], [KMIN, 'minor']].forEach(([P, md]) => { const pm = P.reduce((a, b) => a + b, 0) / 12; for (let k = 0; k < 12; k++) { let num = 0, da = 0, db = 0; for (let i = 0; i < 12; i++) { const a = ch[(i + k) % 12] - cm, b = P[i] - pm; num += a * b; da += a * a; db += b * b; } const r = num / Math.sqrt(da * db || 1); if (r > bs) { bs = r; bk = k; bm = md; } } });
+    st.key = bs > 0.5 ? KEYN[bk] : ''; st.mode = bs > 0.5 ? bm : '';
+    st.mood = bl >= 112 && energy > 0.25 ? 'energetic' : st.mode === 'minor' && bl < 100 ? 'melancholy' : bright > 0.45 && st.mode !== 'minor' ? 'bright' : bl >= 100 ? 'upbeat' : 'calm';
+    try { S.energy = clamp(lerp(S.energy, energy, 0.08)); if (st.mood === 'melancholy') S.valence = clamp(S.valence - 0.01, -1, 1); if (st.mood === 'bright' || st.mood === 'energetic') S.valence = clamp(S.valence + 0.01, -1, 1); } catch (e) { /* quiet */ }
+  }
+}
+const nowPlaying = { set(o) { LS.nowPlaying = o && typeof o === 'object' ? { title: String(o.title || '').slice(0, 120), artist: String(o.artist || '').slice(0, 80), source: String(o.source || 'manual').slice(0, 30), t: Date.now() } : null; clockTick(); return LS.nowPlaying; }, get() { return LS.nowPlaying; } };
+
+/* ---------- COMMAND BLOCK: hidden, sandboxed, rate-limited executor the world uses on its own ---------- */
+const CB = { log: [], last: {}, stamps: [], hour: new Date().getHours(), nextStory: Date.now() + 90000, moodSince: 0, mood: '', quietFor: 0 };
+const cbOn = () => { try { return TGX.cb !== false; } catch (e) { return true; } };
+function cbLog(what, why) { CB.log.push(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '  ' + what + (why ? '  — ' + why : '')); if (CB.log.length > 60) CB.log.shift(); }
+const CB_ALLOW = { /* the only things it may do: the app's own local commands; no network writes, no eval, no export */
+  'jukebox.mood': (m) => jbMood(m), 'jukebox.pause': () => jbPause(), 'jukebox.next': () => jbNext(),
+  'library.read': () => { HOP.lastT = 0; hopTick(); }, 'nos.budget': (n) => { NOS.budget = clamp(+n || 60, 10, 120); },
+  'think': (t) => { const a = AG[(Math.random() * AG.length) | 0]; if (a) think(a, String(t).slice(0, 140), 'c'); },
+};
+function cbRun(cmd, arg, why) {
+  if (!cbOn() || !Object.prototype.hasOwnProperty.call(CB_ALLOW, cmd)) return false;
+  const t = Date.now(), k = cmd + ' ' + (arg == null ? '' : arg); CB.stamps = CB.stamps.filter((x) => t - x < 60000);
+  if (CB.stamps.length >= 6) { cbLog('skipped (rate limit) ' + k); return false; }
+  if (t - (CB.last[k] || 0) < 30000) return false;
+  CB.last[k] = t; CB.stamps.push(t);
+  try { CB_ALLOW[cmd](arg); cbLog(k, why); } catch (e) { cbLog('error ' + k, errNote(e)); }
+  return true;
+}
+function cbTick() {
+  if (!cbOn() || document.hidden) return; const t = Date.now(), st = LS.state, hers = LS.on && st.music && t - st.t < 10000;
+  if (hers && JB.playing && !jbList()[JB.track].user) cbRun('jukebox.pause', '', 'she has her own music on (~' + st.bpm + ' BPM, ' + st.mood + ') — staying quiet');
+  const mood = hers ? ({ energetic: 'charged', melancholy: 'low', bright: 'bright', upbeat: 'charged', calm: 'calm' })[st.mood] || 'calm' : moodWord();
+  if (mood !== CB.mood) { CB.mood = mood; CB.moodSince = t; }
+  if (JB.playing && !jbList()[JB.track].user && t - CB.moodSince > 45000 && !jbList()[JB.track].mood.includes(mood)) cbRun('jukebox.mood', mood, 'mood has been ' + mood + ' for 45 s');
+  const hr = new Date().getHours(); if (hr !== CB.hour) { CB.hour = hr; cbRun('think', 'It’s ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '. ' + (hr >= 22 || hr < 6 ? 'Night shift — slower, quieter.' : 'New hour, new layer.'), 'clock'); if ((hr >= 22 || hr < 6) && JB.playing) cbRun('jukebox.mood', 'calm', 'night'); }
+  if (t > CB.nextStory) { CB.nextStory = t + 90000 + Math.random() * 90000; cbRun('library.read', '', 'storyteller beat'); if (hers) cbRun('think', 'Hearing ~' + st.bpm + ' BPM, ' + st.mood + '. Matching the room.', 'listening'); }
+  if (T.fps && T.fps < 24 && NOS.budget > 20) cbRun('nos.budget', 20, 'frame time high (' + Math.round(T.fps) + ' fps)'); else if (T.fps >= 50 && NOS.budget < 60) cbRun('nos.budget', 60, 'frames healthy');
+}
+function extCmd2(c, arg) {
+  const say = (t) => { T.msgT++; addMsg('t', t, { src: 'rule' }); return true; }; const a = String(arg || '').trim().toLowerCase();
+  if (c === '/nos') { if (a === 'on' || a === 'off') tgSet('nos', a === 'on'); return say('NOS ' + (nosOn() ? 'on — connections form the moment something is said or read' : 'off — the classic pace') + ' · ' + NOS.links + ' instant links so far · last ingest ' + NOS.lastMs.toFixed(1) + ' ms · cap ' + NOS.budget + ' links per ingest.'); }
+  if (c === '/clock') { if (a === 'on' || a === 'off') tgSet('clock', a === 'on'); clockTick(); return say('Clock ' + (tgOn('clock') ? 'on' : 'off') + ' · ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })); }
+  if (c === '/jukebox') { if (a === 'on' || a === 'off') { tgSet('jukebox', a === 'on'); if (a === 'off') jbPause(); return say('Jukebox ' + a + '.'); } return say(jbCmd(arg)); }
+  if (c === '/listen') { if (a === 'off') return say(lsStop()); if (a === 'on') { lsStart().then(say); return true; } const s = LS.state; return say(LS.on ? (s.music ? 'Hearing ~' + s.bpm + ' BPM · energy ' + s.energy + ' · brightness ' + s.bright + (s.key ? ' · ' + s.key + ' ' + s.mode : '') + ' · ' + s.mood : 'Listening, but no steady music right now.') : 'Listening sense is off. /listen on (asks for the microphone), or it starts with the mic.'); }
+  if (c === '/cb') { if (a === 'off' || a === 'on') { TGX.cb = a === 'on'; tgSync(); return say('ok'); } return say(CB.log.length ? CB.log.slice(-20).join('\n') : '(empty)'); }
+  return false;
+}
+$('#jbBtn').onclick = () => { JB.playing ? jbPause() : jbPlay(); };
+$('#jbPlay').onclick = () => { JB.playing ? jbPause() : jbPlay(); }; $('#jbNext').onclick = () => jbNext();
+$('#jbVol').oninput = (e) => jbVol(+e.target.value / 100); $('#jbFile').onchange = (e) => { $('#jbNote').textContent = jbAddFiles(e.target.files); e.target.value = ''; };
+$('#lsBtn').onclick = async () => { $('#jbNote').textContent = LS.on ? lsStop() : await lsStart(); };
+setInterval(clockTick, 1000); setInterval(cbTick, 5000); clockTick(); jbRender();
+try { Object.assign(window.Oroboro, { nos: () => ({ on: nosOn(), links: NOS.links, lastMs: NOS.lastMs, budget: NOS.budget }), jukebox: { play: jbPlay, pause: jbPause, next: jbNext, state: () => ({ playing: JB.playing, track: jbList()[JB.track].name, vol: JB.vol, session: navigator.audioSession ? navigator.audioSession.type : 'n/a' }) }, listening: () => Object.assign({ on: LS.on }, LS.state), nowPlaying }); } catch (e) { /* quiet */ }
+
 setInterval(cgTick, 250);
 setInterval(() => { try { hudRender(); if (archOpen) { tgRender(); boxesRender(); } if (BXL.resumed && Date.now() - BXL.resumeAt < 1500) resumeNote(); } catch (e) { /* quiet */ } }, 700);
 setInterval(() => { try { if (tgOn('meshmode') && !document.hidden) { const m = S.tension > 0.4 ? 'polarity' : S.energy > 0.45 ? 'orb' : 'mesh'; if (V.mode !== m) { V.mode = m; $$('#vizBtns button').forEach((b) => b.classList.toggle('hot', b.dataset.m === m)); } } } catch (e) { /* quiet */ } }, 4000);
