@@ -2,14 +2,1777 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Oroboro World — offline-safe · Smart Drift (speculative)</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5">
 <meta name="theme-color" content="#0d0518">
-<!-- Full offline-safe app with Smart Drift. Network boot disabled. -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Oroboro World — offline-safe · Smart Drift (speculative)</title>
+<!-- BOOT HOOK: network search + repo scan OFF by default so the page always loads offline / file:// / blocked. Turn on later in Config or with /wake after you’re online. -->
 <script>window.OROBORO_BOOT=Object.assign({webSearch:false,scanRepos:false,user:"caitlynrandels-del"},window.OROBORO_BOOT||{});</script>
+<style>
+:root{
+  --bg0:#07030f;--bg1:#0d0518;--bg2:#1a0a2e;
+  --cyan:#00d4ff;--teal:#00c9a7;--violet:#7b2cbf;--mag:#ff006e;--amber:#ffb703;
+  --ink:#e0e0ff;--dim:#9a98c4;--line:rgba(0,212,255,.30);
+  --glass:rgba(13,5,24,.80);
+  --ok:#2bd9a0;--warn:#ffb703;--bad:#ff4d6d;--idle:#5b5a7a;
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
+  --sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);
+  --top:40px;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg0);color:var(--ink);font-family:var(--sans);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{height:100dvh;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;width:100%;
+  background:radial-gradient(ellipse at 50% 40%,var(--bg2) 0%,var(--bg1) 62%,#000 100%)}
+#mesh{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:0}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+a{color:var(--cyan)}
+/* top bar */
+#top{position:fixed;left:0;right:0;top:0;z-index:30;height:calc(var(--top) + var(--sat));padding:var(--sat) calc(10px + var(--sar)) 0 calc(10px + var(--sal));
+  display:flex;align-items:center;gap:10px;background:linear-gradient(180deg,rgba(7,3,15,.88),rgba(7,3,15,0));pointer-events:none}
+#top>*{pointer-events:auto}
+.brand{font-family:var(--mono);font-size:13px;letter-spacing:.22em;text-transform:uppercase;white-space:nowrap;
+  background:linear-gradient(90deg,var(--cyan),var(--violet),var(--mag));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.spec{font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--amber);border:1px solid rgba(255,183,3,.45);padding:2px 6px;border-radius:99px;white-space:nowrap}
+#topStats{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--dim);white-space:nowrap;display:flex;gap:10px;align-items:center}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--idle);box-shadow:0 0 0 2px rgba(255,255,255,.04);flex:none}
+.dot.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}.dot.warn{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+.dot.bad{background:var(--bad);box-shadow:0 0 8px var(--bad)}.dot.busy{background:var(--cyan);animation:blink .8s infinite}
+@keyframes blink{50%{opacity:.25}}
+/* windows: ONE visible chat; other panels are hidden sheets */
+#wins{position:fixed;left:0;right:0;top:0;height:100dvh;z-index:10;pointer-events:none}
+.win{position:absolute;display:none;flex-direction:column;background:var(--glass);border:1px solid var(--line);
+  -webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);pointer-events:auto;overflow:hidden}
+.win.on{display:flex}
+#w-talk{display:flex;left:0;right:0;top:calc(var(--top) + var(--sat));bottom:0;border:0;border-radius:0;background:rgba(7,3,15,.38);
+  -webkit-backdrop-filter:none;backdrop-filter:none}
+#w-talk.gone{display:none}
+.win.sheet{z-index:50;left:50%;top:calc(var(--sat) + 48px);bottom:calc(var(--sab) + 10px);width:min(720px,calc(100vw - 16px));transform:translateX(-50%);border-radius:16px;
+  box-shadow:0 0 0 1px rgba(123,44,191,.3),0 0 40px rgba(0,212,255,.22),0 24px 60px rgba(0,0,0,.7);border-color:rgba(0,212,255,.6)}
+#scrim{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.5);display:none;pointer-events:auto}
+#scrim.on{display:block}
+.tb{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;min-height:46px;user-select:none;-webkit-user-select:none;
+  background:linear-gradient(90deg,rgba(0,212,255,.14),rgba(123,44,191,.12),rgba(255,0,110,.08));border-bottom:1px solid var(--line)}
+.tb .tt{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb .tag{font-family:var(--mono);font-size:10px;color:var(--amber);white-space:nowrap}
+.tbtn{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.3);display:grid;place-items:center;font-size:18px;line-height:1;flex:none}
+.tbtn:active{background:rgba(0,212,255,.25)}
+.wb{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px;overscroll-behavior:contain}
+/* architect orb: one tiny corner button */
+#orb{position:fixed;z-index:35;top:calc(var(--sat) + 3px);right:calc(4px + var(--sar));width:44px;height:44px;border:0;background:none;display:grid;place-items:center;opacity:.8}
+#orb i{display:block;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0,var(--cyan) 35%,var(--violet) 75%,var(--mag) 100%);
+  box-shadow:0 0 10px var(--cyan),0 0 22px rgba(123,44,191,.7);animation:orbp 3.2s ease-in-out infinite;transition:transform .2s}
+#orb:active i{transform:scale(1.5)}
+@keyframes orbp{50%{transform:scale(1.18);box-shadow:0 0 14px var(--cyan),0 0 30px rgba(255,0,110,.6)}}
+#orb.alert i{background:radial-gradient(circle at 35% 30%,#fff 0,var(--amber) 40%,var(--mag) 100%)}
+#back{position:fixed;z-index:70;display:none;right:calc(12px + var(--sar));bottom:calc(14px + var(--sab));height:46px;padding:0 16px;border-radius:23px;border:1px solid var(--cyan);
+  background:rgba(13,5,24,.8);font-family:var(--mono);font-size:12px;letter-spacing:.12em}
+#back.on{display:block}
+body.meshonly #wins,body.meshonly #top,body.meshonly #orb{display:none}
+/* shared widgets */
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:rgba(0,212,255,.10);font-size:13px}
+.btn:active{background:rgba(0,212,255,.35)}.btn.hot{border-color:var(--mag);background:rgba(255,0,110,.14)}.btn.sm{min-height:34px;padding:0 10px;font-size:12px}
+.btn[disabled]{opacity:.45}
+input[type=text],input[type=password],input[type=search],input[type=number],select,textarea{width:100%;min-height:42px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);
+  background:rgba(0,0,0,.45);font-size:16px;outline:none;-webkit-appearance:none;appearance:none}
+input:focus,select:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(0,212,255,.2)}
+label.f{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:10px 0 4px}
+h4{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--cyan);margin:14px 0 8px;font-weight:400}
+h4:first-child{margin-top:0}
+.muted{color:var(--dim);font-size:12px;line-height:1.5}
+.mono{font-family:var(--mono)}
+.chip{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.06em;padding:2px 7px;border-radius:99px;border:1px solid var(--line);color:var(--dim);margin:2px 4px 0 0}
+.chip.c1{border-color:var(--ok);color:var(--ok)}.chip.c2{border-color:var(--amber);color:var(--amber)}.chip.c3{border-color:var(--mag);color:var(--mag)}.chip.c4{border-color:var(--cyan);color:var(--cyan)}
+details{border:1px solid var(--line);border-radius:10px;margin:8px 0;background:rgba(0,0,0,.22)}
+summary{padding:10px 12px;min-height:42px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;list-style:none;display:flex;align-items:center}
+summary::-webkit-details-marker{display:none}summary::before{content:"▸";margin-right:8px;color:var(--cyan)}details[open]>summary::before{content:"▾"}
+details>div{padding:0 12px 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:rgba(0,0,0,.28)}
+.cell small{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.cell b{font-family:var(--mono);font-size:18px;font-weight:500;color:var(--ink)}
+.bar{height:8px;border-radius:5px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:3px}
+.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--violet),var(--mag));transition:width .25s}
+.pipe{display:flex;gap:4px;flex-wrap:wrap}
+.pipe span{font-family:var(--mono);font-size:10px;padding:4px 7px;border-radius:7px;border:1px solid var(--line);color:var(--dim)}
+.pipe span.on{color:#000;background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 10px var(--cyan)}.pipe span.done{color:var(--cyan)}
+pre.out{font-family:var(--mono);font-size:12px;line-height:1.55;white-space:pre-wrap;word-break:break-word;background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;max-height:220px;overflow:auto}
+canvas.spark{width:100%;height:46px;display:block;border:1px solid var(--line);border-radius:8px;background:rgba(0,0,0,.3)}
+/* chat */
+#talkBody{display:flex;flex-direction:column;padding:0;overflow:hidden}
+#log{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
+.msg{max-width:92%;padding:9px 12px;border-radius:14px;font-size:15px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.msg.u{align-self:flex-end;background:linear-gradient(135deg,rgba(0,212,255,.22),rgba(123,44,191,.28));border:1px solid rgba(0,212,255,.4);border-bottom-right-radius:4px}
+.msg.t{align-self:flex-start;background:rgba(255,255,255,.06);border:1px solid rgba(123,44,191,.5);border-bottom-left-radius:4px}
+.msg.s{align-self:center;font-family:var(--mono);font-size:11px;color:var(--dim);background:none;border:1px dashed var(--line);max-width:100%}
+.meta{margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:2px}
+.meta .fb{min-width:36px;min-height:32px;border-radius:8px;border:1px solid var(--line);background:rgba(0,0,0,.3);font-size:14px;margin-left:4px}
+.meta .fb.sel{background:rgba(0,212,255,.35)}
+.links a{display:block;font-size:12px;margin-top:4px;word-break:break-all}
+.typing{align-self:flex-start;font-family:var(--mono);font-size:12px;color:var(--cyan);animation:blink 1s infinite}
+#quick{display:flex;gap:6px;overflow-x:auto;padding-top:6px;padding-bottom:6px;-webkit-overflow-scrolling:touch;border-top:1px solid var(--line);flex:none}
+#quick button{flex:none;min-height:34px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:rgba(0,0,0,.35);font-size:12px;font-family:var(--mono);white-space:nowrap}
+#composer{display:flex;gap:8px;border-top:1px solid var(--line);flex:none;align-items:flex-end}
+#composer textarea{resize:none;min-height:44px;max-height:120px;flex:1;line-height:1.35}
+#composer .btn{min-height:44px;min-width:64px;border-color:var(--cyan);background:linear-gradient(135deg,rgba(0,212,255,.3),rgba(123,44,191,.4))}
+.specline{font-family:var(--mono);font-size:10px;color:var(--amber);padding:5px 12px;border-bottom:1px solid rgba(255,183,3,.25);background:rgba(255,183,3,.05);flex:none;line-height:1.35}
+/* net list */
+.st{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.st .dot{margin-top:4px}.st .n{font-weight:600;font-size:14px}.st .d{font-size:12px;color:var(--dim);line-height:1.4;word-break:break-word}
+.hit{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)}.hit a{font-weight:600;font-size:14px;word-break:break-word}.hit p{font-size:12px;color:var(--dim);margin-top:3px;line-height:1.45}
+.led{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px}
+.led .ty{font-family:var(--mono);font-size:9px;letter-spacing:.08em;padding:2px 6px;border-radius:6px;border:1px solid var(--line);color:var(--cyan);text-transform:uppercase;flex:none;margin-top:2px}
+.led .tx{flex:1;word-break:break-word;line-height:1.4}.led .tx small{color:var(--dim)}
+.led button{flex:none;width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:rgba(0,0,0,.3)}
+/* chat column: full-screen on every screen, readable column on wide ones */
+#log{padding-left:max(12px,calc((100% - 880px)/2 + var(--sal)));padding-right:max(12px,calc((100% - 880px)/2 + var(--sar)))}
+#quick{padding-left:max(10px,calc((100% - 880px)/2 + var(--sal)));padding-right:max(10px,calc((100% - 880px)/2 + var(--sar)))}
+#composer{padding:8px max(10px,calc((100% - 880px)/2 + var(--sar))) calc(8px + var(--sab)) max(10px,calc((100% - 880px)/2 + var(--sal)));background:rgba(7,3,15,.55)}
+.specline{padding-left:max(12px,calc((100% - 880px)/2 + var(--sal)))}
+@media (max-width:760px){.win.sheet{left:0;right:0;width:auto;transform:none;top:calc(var(--sat) + 48px);bottom:0;border-radius:16px 16px 0 0}
+  .wb{padding-bottom:calc(12px + var(--sab))}.hide-m{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<style>
+/* ---- Oroboro World mode: the world is the whole screen; chat lives behind the orb ---- */
+#world{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:0;cursor:grab;-webkit-user-select:none;user-select:none}
+#world:active{cursor:grabbing}
+body.world{background:radial-gradient(ellipse at 50% 45%,#140828 0%,#08031a 55%,#000 100%)}
+body.world #mesh,body.world #top{display:none!important}
+body.world #w-talk{display:none;top:0;padding-top:var(--sat);background:rgba(7,3,15,.82);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+body.world.talk #w-talk{display:flex}
+body.world #w-talk .specline{padding-right:54px}
+body.world #orb{opacity:.62}
+body.world #back.on{display:block;top:auto}
+#wLoad{position:fixed;left:0;right:0;top:46%;text-align:center;z-index:2;pointer-events:none;font:12px var(--mono);color:var(--dim);letter-spacing:.06em;transition:opacity 1.6s}
+#wLoad.gone{opacity:0}
+#wBox .btn{font-size:13px}
+</style>
 </head>
-<body>
-<p>Full version is the complete single-file app. If this stub appears, the large file push is still processing.</p>
-<p>Repo: https://github.com/caitlynrandels-del/oroboro-world-offline</p>
+<body class="world"><canvas id="world" aria-label="Oroboro world — 3D space of every repo file"></canvas>
+<canvas id="mesh" aria-label="Particle mesh visualizer"></canvas>
+
+<div id="top">
+  <span class="brand">Oroboro · Twin</span>
+  <span class="spec" title="Local rule/template engine plus optional Gemini. Not Caitlyn. Speculative modeling only.">SPECULATIVE DEMO</span>
+  
+</div>
+
+<div id="wins">
+  <div id="scrim"></div>
+  <!-- TALK -->
+  <section class="win" id="w-talk" data-win="talk" aria-label="Talk">
+    
+    <div class="specline">Speculative demo · rule-based sketch · not Caitlyn, not a person · no clinical claims</div>
+    <div class="wb" id="talkBody">
+      <div id="log" role="log" aria-live="polite"></div>
+      <div id="quick"></div>
+      <form id="composer" autocomplete="off">
+        <textarea id="inp" rows="1" placeholder="Say something… (/help)" enterkeyhint="send" autocapitalize="sentences"></textarea>
+        <button class="btn" type="submit" id="sendBtn">Send</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ARCHITECT PANEL (hidden until the orb is tapped or /system is typed) -->
+  <section class="win sheet" id="w-arch" data-win="arch" aria-label="Architect panel">
+    <div class="tb"><span class="tt">◌ Architect</span><span class="tag">speculative demo</span>
+      <button class="tbtn" data-act="close" aria-label="Close architect panel">✕</button></div>
+    <div class="wb">
+      <div class="grid" id="mini"></div>
+      <p class="muted" style="margin-top:8px" id="miniNote"></p>
+      <h4>Expand</h4>
+      <details data-sec="quest"><summary>Quest · <span id="qSum" style="margin-left:6px;color:var(--cyan)"></span></summary><div>
+        <p class="muted" id="qBrief"></p>
+        <div class="bar" style="height:10px;margin:8px 0"><i id="qBar"></i></div>
+        <div id="qList"></div>
+        <div class="row" style="margin-top:8px"><button class="btn sm" id="qNext">Read next</button><button class="btn sm" id="qAll">Run whole quest</button>
+          <button class="btn sm" id="qAns">Re-deliver answer</button><button class="btn sm hot" id="qReset">Reset quest</button></div>
+        <h4>Answer (in my voice · speculative persona)</h4><pre class="out" id="qAnswer">Not delivered yet. Finish the chapters.</pre>
+        <details><summary>Numbers (from the digest)</summary><div><pre class="out" id="qNums"></pre></div></details>
+        <p class="muted" id="qSrc" style="margin-top:8px"></p></div></details>
+      <details data-sec="tele"><summary>Full telemetry &amp; demos</summary><div>
+      <h4>Pipeline · Isolate → Reduce → Process → Reconcile → Recombine → Observable</h4>
+      <div class="pipe" id="pipe"></div>
+      <h4>Telemetry</h4>
+      <div class="grid" id="tele"></div>
+      <h4>State matrix</h4>
+      <div id="matrix"></div>
+      <canvas class="spark" id="spark" width="600" height="92"></canvas>
+      <div class="muted" style="margin-top:4px">Sparkline: energy (cyan) · valence (magenta) · delta Δ (amber), last ~3 min.</div>
+      <h4>Interactive demos</h4>
+      <details id="demo1"><summary>1 · Explicit order (S0 → S4)</summary><div>
+        <p class="muted">From the “Loop of Time” thread: solve <span class="mono">a·x + b = c</span> with every boundary state kept, then compare with the compressed path.</p>
+        <div class="row"><input type="number" id="dA" value="2" style="width:76px"><input type="number" id="dB" value="6" style="width:76px"><input type="number" id="dC" value="14" style="width:76px">
+        <button class="btn sm" id="dStep">Step</button><button class="btn sm" id="dAll">All</button></div>
+        <pre class="out" id="dOut">Press Step.</pre></div></details>
+      <details id="demo2"><summary>2 · State reduction &amp; delta</summary><div>
+        <p class="muted">Whole = f(all parts). Parts are processed independently, then recombined. Drift one part and watch delta Δ appear. (Global Smart Drift switch in Mesh controls scales particle wander with Δ.)</p>
+        <div class="row"><button class="btn sm" id="rRoll">Re-roll parts</button><span class="muted">drift</span><input type="range" id="rDrift" min="0" max="100" value="0" style="flex:1;min-width:120px;height:34px"></div>
+        <pre class="out" id="rOut"></pre></div></details>
+      <details id="demo3"><summary>3 · Oasis salience gate</summary><div>
+        <p class="muted">salience = (novelty + tension + coherence + resonance) / 4 → commit / buffer / recycle (test only, writes nothing).</p>
+        <input type="text" id="oIn" placeholder="Type a sentence to test…" autocapitalize="none">
+        <pre class="out" id="oOut">—</pre></div></details>
+    </div></details>
+      <details data-sec="ledger"><summary>Learning ledger · export / import</summary><div>
+      <div class="row"><input type="search" id="ledQ" placeholder="Filter ledger…" style="flex:1;min-width:140px">
+        <select id="ledT" style="width:auto"><option value="">all</option><option>phrase</option><option>topic</option><option>correction</option><option>taught</option><option>fact</option><option>repo</option></select></div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn sm" id="ledExp">Export JSON</button><button class="btn sm" id="ledCopy">Copy JSON</button>
+        <label class="btn sm" style="display:inline-flex;align-items:center">Import file<input type="file" id="ledFile" accept="application/json,.json" hidden></label>
+        <button class="btn sm" id="ledPasteBtn">Import pasted</button><button class="btn sm hot" id="ledWipe">Wipe</button></div>
+      <textarea id="ledPaste" rows="3" placeholder="Paste exported ledger JSON here, then “Import pasted” (merges)." style="margin-top:8px;display:none"></textarea>
+      <p class="muted" style="margin-top:8px" id="ledNote"></p>
+      <div id="ledList" style="margin-top:6px"></div>
+    </div></details>
+      <details data-sec="mesh"><summary>Mesh controls</summary><div>
+      <div class="row" id="vizBtns"></div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn sm" id="bPulse">Pulse</button><button class="btn sm" id="bFlip">Flip charges</button>
+        <button class="btn sm" id="bCalm">Calm</button>
+      </div>
+      <div class="row" style="margin-top:8px"><button class="btn sm" id="bMeshOnly">Hide chat (mesh only)</button><label class="muted" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="meshOn" checked style="width:18px;height:18px">Background mesh</label><label class="muted" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="driftOn" checked style="width:18px;height:18px">Smart drift</label></div></div></details>
+      <details data-sec="net"><summary>Search &amp; GitHub scan</summary><div><h4>Search (no backend · runs in this page)</h4>
+      <form class="row" id="sForm"><input type="search" id="sQ" placeholder="Search…" style="flex:1;min-width:150px;width:auto"><select id="sMode" style="width:auto"><option value="auto">auto</option><option value="own">my repos</option><option value="web">web</option><option value="all">all sources</option></select><button class="btn" type="submit">Search</button></form>
+      <div id="sOut" style="margin-top:6px"></div>
+      <h4>GitHub public repo scanner</h4>
+      <div class="row"><input type="text" id="ghUser" style="flex:1;min-width:150px;width:auto" autocapitalize="none" autocorrect="off" spellcheck="false"><button class="btn" id="ghScan">Scan</button><button class="btn" id="ghIndex">Rebuild index</button></div>
+      <p class="muted" id="ghNote" style="margin-top:6px"></p>
+      <input type="search" id="ghQ" placeholder="Filter repos…" style="margin-top:6px">
+      <div id="ghList" style="margin-top:6px"></div>
+    </div></details>
+      <details data-sec="conn"><summary>Connectivity &amp; sources</summary><div>
+      
+      <div id="stList"></div>
+      <div class="row" style="margin-top:8px"><button class="btn" id="diag">Run diagnostics</button><span class="muted" id="diagNote"></span></div>
+      <details><summary>CORS &amp; connectivity notes</summary><div class="muted" id="corsNotes"></div></details>
+      </div></details>
+      <details data-sec="cfg"><summary>Gemini · boot hook · reset</summary><div>
+      <h4>Gemini (optional)</h4>
+      <p class="muted">Paste a Gemini API key to let the twin phrase replies with Gemini. It is stored only in this browser’s localStorage, never exported, and sent only to generativelanguage.googleapis.com. Without a key (or if a call fails) the local persona engine answers.</p>
+      <label class="f" for="gKey">API key</label><input type="password" id="gKey" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="AIza…">
+      <label class="f" for="gModel">Model</label><input type="text" id="gModel" autocapitalize="none" spellcheck="false">
+      <label class="f"><input type="checkbox" id="gOn" style="width:18px;height:18px;vertical-align:middle;margin-right:8px">Use Gemini when a key is set</label>
+      <div class="row"><button class="btn sm" id="gSave">Save</button><button class="btn sm" id="gTest">Test key</button><button class="btn sm hot" id="gClear">Remove key</button></div>
+      <p class="muted" id="gNote" style="margin-top:6px"></p>
+      <h4>Boot hook (on wake)</h4>
+      <label class="f"><input type="checkbox" id="bSearch" style="width:18px;height:18px;vertical-align:middle;margin-right:8px">Enable web search</label>
+      <label class="f"><input type="checkbox" id="bScan" style="width:18px;height:18px;vertical-align:middle;margin-right:8px">Scan all public repos on wake</label>
+      <p class="muted" style="margin-top:6px">The one-liner at the top of this file: <span class="mono" id="hookTxt"></span></p>
+      <h4>Visual</h4>
+      <label class="f" for="pCount">Particles (auto-lowers if FPS drops)</label><input type="number" id="pCount" min="30" max="400" step="10">
+      <h4>Danger zone</h4>
+      <button class="btn hot" id="resetAll">Reset everything (ledger, chat, settings)</button>
+      <p class="muted" style="margin-top:12px">A thought is a node. Love is the synapse.<br>Speculative modeling only. No clinical, medical, engineering, or operational claims.</p>
+    </div></details>
+    </div>
+  </section>
+</div>
+
+<button id="orb" aria-label="Architect panel" title="Architect panel (/system)"><i></i></button>
+<button id="back">← chat</button>
+<script>
+(() => {
+'use strict';
+
+const dataCache = new Map();
+async function loadData(path) {
+  if (dataCache.has(path)) return dataCache.get(path);
+  const p = (async () => {
+    const r = await fetch(path);
+    if (!r.ok) throw new Error('HTTP ' + r.status + ' for ' + path);
+    return r;
+  })();
+  dataCache.set(path, p);
+  return p;
+}
+async function loadJSON(path) { return (await (await loadData(path)).json()); }
+async function loadB64(path) { return (await (await loadData(path)).text()).trim(); }
+
+/* ==========================================================================
+   Oroboro Relational Twin v2 — Adaptive Twin  (SPECULATIVE DEMO)
+   One visible chat window. The Architect panel (orb, top-right, or /system)
+   reveals everything else progressively. No build step, no dependencies.
+   Speculative modeling only. No clinical, medical, engineering or operational claims.
+   ========================================================================== */
+const VERSION = '2.0.0';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const now = () => Date.now();
+const rnd = (a) => a[Math.floor(Math.random() * a.length)];
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  if (props) for (const k in props) {
+    if (k === 'class') e.className = props[k];
+    else if (k === 'text') e.textContent = props[k];
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), props[k]);
+    else if (props[k] !== false && props[k] != null) e.setAttribute(k, props[k] === true ? '' : props[k]);
+  }
+  for (const c of kids.flat()) if (c != null) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return e;
+}
+const fmt = (x, d = 2) => (Number.isFinite(x) ? x.toFixed(d) : '—');
+const ago = (t) => { if (!t) return 'never'; const s = Math.round((now() - t) / 1000); return s < 60 ? s + 's ago' : s < 3600 ? Math.round(s / 60) + 'm ago' : s < 86400 ? Math.round(s / 3600) + 'h ago' : Math.round(s / 86400) + 'd ago'; };
+const safeUrl = (u) => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; } catch (e) { return null; } };
+
+/* ---------- storage (localStorage with in-memory fallback, e.g. Safari private mode) ---------- */
+const mem = {}; let storageOK = true;
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? (k in mem ? mem[k] : d) : JSON.parse(v); } catch (e) { storageOK = false; return k in mem ? mem[k] : d; } },
+  set(k, v) { mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { storageOK = false; return false; } },
+  del(k) { delete mem[k]; try { localStorage.removeItem(k); } catch (e) { /* ignore */ } },
+};
+const K = { ledger: 'oro.ledger.v2', cfg: 'oro.cfg.v2', repos: 'oro.repos.v2', chat: 'oro.chat.v2', gkey: 'oro.gkey.v2', prefs: 'oro.prefs.v2', quest: 'oro.quest.v2', roam: 'oro.roam.v2' };
+
+/* ---------- config + boot hook ---------- */
+const BOOT = window.OROBORO_BOOT || {};
+const urlBootOff = /[?&#]boot=(off|0|false)/i.test(location.search + location.hash);
+const cfg = Object.assign({ gmodel: 'gemini-2.5-flash', gOn: true, bSearch: null, bScan: null, pCount: 0, mesh: true, mode: 'mesh', drift: true, user: BOOT.user || 'caitlynrandels-del' }, store.get(K.cfg, {}));
+const saveCfg = () => store.set(K.cfg, cfg);
+const bootSearch = () => !urlBootOff && (cfg.bSearch ?? BOOT.webSearch !== false);
+const bootScan = () => !urlBootOff && (cfg.bScan ?? BOOT.scanRepos !== false);
+const REST_THR = 0.38;
+
+/* ---------- lexicon seeded from the public Oroboro-Unified-System README / synthesis ---------- */
+const COMP = {
+  genesis: 'Origin identity ledger. Root tag “I am the OG avatar”, foundational levy of weight Infinity. Everything mirrors back to it.',
+  nexus: 'Unified registry. It registers (runtime Map), archives (persistent storage) and telemeters (live broadcast), then recombines the parts into the whole.',
+  transcriber: 'Universal history and definition nexus: lexicon, chronicles, anonymous log. Ingests and queries records, definitions, synonyms.',
+  dictator: 'Real-time stream-to-text. It feeds finalized transcripts into the Transcriber.',
+  levy: 'Universal toll, weight and history ledger. It assesses weight on records and accumulates pressure.',
+  oasis: 'Salience gate: novelty + tension + coherence + resonance. Commit, buffer, or recycle.',
+  nacl: 'NaCl polarity mesh: ionic-lattice consensus. Opposite charges lock; odd loops create frustrated edges where drift and escape occur.',
+  delta: 'Delta reconciliation: a deterministic measure of how far a part’s reduced copy has drifted from the Nexus whole.',
+  damper: 'Damper / homeostasis: damped feedback that raises admission thresholds after spikes and returns toward rest load.',
+  sponge: 'Absorption buffer with a hard-cap overflow and controlled release.',
+  scoot: 'Scoot = shell. A named construct that keeps coming back across the threads.',
+  makar: 'Makar Coefficient: one of the recurring named constructs in the framework notes. I’d rather point you to the repo than guess a formula.',
+};
+COMP.polarity = COMP.nacl; COMP.homeostasis = COMP.damper;
+const LEX = new Set(['oroboro', 'isolate', 'reduce', 'process', 'reconcile', 'recombine', 'observable', 'equivalence', 'state', 'reduction', 'relational', 'simulation', 'mesh', 'consensus', 'ledger', 'orb', 'twin', 'node', 'synapse', 'framework', 'consciousness', 'mapping', 'visionos', 'spatial', ...Object.keys(COMP)]);
+const STAGES = ['Isolate', 'Reduce', 'Process', 'Reconcile', 'Recombine', 'Observable'];
+const STOP = new Set('a an the and or but if then so of to in on at for with from by as is are was were be been being it its this that these those i me my we our you your he she they them his her their do does did done have has had not no yes can could would should will just about into than too very really also what who when where why how which there here am im ill ive dont cant wont got get gets like one some any all more most much many such own same only over out up down off again further once'.split(' '));
+const POS = new Set('love great good awesome yes thanks thank nice happy beautiful works working perfect amazing proud hope glad enjoy cool wow better best joy safe calm warm'.split(' '));
+const NEG = new Set('hate bad awful no stuck broken broke error fail failed failing wrong sad tired angry frustrated confused lost worried afraid scared hurt pain can\'t cant worst stress stressed anxious overwhelmed'.split(' '));
+const tokenize = (t) => (t.toLowerCase().match(/[a-z0-9][a-z0-9'’\-]*/g) || []).map((x) => x.replace(/’/g, "'"));
+const content = (toks) => toks.filter((w) => w.length > 2 && !STOP.has(w));
+const jaccard = (a, b) => { const A = new Set(a), B = new Set(b); if (!A.size || !B.size) return 0; let i = 0; A.forEach((x) => B.has(x) && i++); return i / (A.size + B.size - i); };
+const sentimentOf = (toks) => { let s = 0, n = 0; toks.forEach((w) => { if (POS.has(w)) { s++; n++; } else if (NEG.has(w)) { s--; n++; } }); return n ? clamp(s / Math.max(2, n), -1, 1) : 0; };
+
+/* ---------- seed repo snapshot (public, read 2 Dec 2026) — used offline / before the first scan ---------- */
+const SEED_REPOS = [
+  ['Oroboro-Unified-System', 'Single consolidated system of all Oroboro work; master index, framework synthesis, canonical entry point.'],
+  ['Oroboro', 'Zero-dependency runtime: world instantiation instead of document rendering; language as a semantic coordinate system.'],
+  ['oroboro-relay', 'Resilient ATC companion using state reduction and relational simulation (13 Nov 2026 FAA communications crisis).'],
+  ['oroboro-os', 'Deterministic operating-system framing: Genesis, Nexus, Transcriber, Dictator, Levy.'],
+  ['ORB', 'Oroboro MemoryOS: core mind loop, memory and entity tracking, API bridge, browser experiments.'],
+  ['sky-ari-ai', 'World simulation, AI, logistics, and OASIS.'],
+  ['AegisMesh', 'Self-healing logistics mesh with dynamic nodes, synapses, and continuous loops.'],
+  ['oroboro-launcher', 'CLI that turns source files/folders (HTML, Python, Swift/VisionOS) into runnable apps.'],
+  ['oroboro-sports-launcher', 'Speculative multi-sport simulations on the Oroboro framework.'],
+  ['epilepsy-sim', 'Relational simulation testbed for seizure dynamics. Speculative modeling only.'],
+  ['metastatic-cascade-analysis', 'Analysis of a 1.21-million-run parameter sweep. Independent research, Nov 2026.'],
+  ['oroboro-repo-log', 'Catalog and Nov 28 2026 additions log, plus chat exports (Pip Window).'],
+  ['Paradox-Engine-via-Oroboro', 'Zero-dependency HTML5/JS canvas app: breathing membrane, particle ecosystem.'],
+  ['Full-Interactive-React-App-Firefly-Edition-', 'Neon ORB drifts after fireflies and stores them in mason jars.'],
+  ['SimulationEngine---Template---Stateful-Particle-Engine', 'Oroboro logic adaptation: stateful particle simulation engine.'],
+];
+
+/* ==========================================================================
+   LEDGER — adaptive learning, persisted in localStorage, export/import JSON
+   entry: {i,type,key,val,w,n,t,src}   types: phrase topic correction taught fact repo
+   ========================================================================== */
+const TYPES = ['phrase', 'topic', 'correction', 'taught', 'fact', 'repo'];
+const Ledger = {
+  d: null, idx: new Map(), dirty: false, cap: 1500,
+  load() {
+    const d = store.get(K.ledger, null);
+    this.d = d && Array.isArray(d.entries) ? d : { v: 2, created: new Date().toISOString(), entries: [] };
+    this.idx.clear(); this.d.entries.forEach((e) => this.idx.set(e.type + '|' + e.key, e));
+  },
+  get size() { return this.d.entries.length; },
+  add(type, key, val, w = 1, src = 'chat') {
+    key = String(key).trim().slice(0, 240); if (!key) return null;
+    const id = type + '|' + key; let e = this.idx.get(id);
+    if (e) { e.n++; e.w = Math.min(50, e.w + w); e.t = now(); if (val != null && val !== '') e.val = String(val).slice(0, 1200); }
+    else {
+      e = { i: Math.random().toString(36).slice(2, 9), type, key, val: val == null ? '' : String(val).slice(0, 1200), w, n: 1, t: now(), src };
+      this.d.entries.push(e); this.idx.set(id, e);
+      if (this.d.entries.length > this.cap) this.prune();
+    }
+    this.dirty = true; return e;
+  },
+  remove(e) { this.d.entries = this.d.entries.filter((x) => x !== e); this.idx.delete(e.type + '|' + e.key); this.dirty = true; },
+  prune() {
+    const keepT = new Set(['correction', 'taught', 'repo']);
+    const score = (e) => (keepT.has(e.type) ? 1e6 : 0) + e.w * Math.exp(-(now() - e.t) / (14 * 864e5));
+    this.d.entries.sort((a, b) => score(b) - score(a)); this.d.entries.length = Math.floor(this.cap * 0.9);
+    this.idx.clear(); this.d.entries.forEach((e) => this.idx.set(e.type + '|' + e.key, e));
+  },
+  save(force) { if (this.dirty || force) { store.set(K.ledger, this.d); this.dirty = false; } },
+  top(type, n = 8) { return this.d.entries.filter((e) => e.type === type).sort((a, b) => b.w - a.w).slice(0, n); },
+  of(type) { return this.d.entries.filter((e) => e.type === type); },
+  topicSet() { const s = new Set(); this.d.entries.forEach((e) => { if (e.type === 'topic' && e.n >= 1) s.add(e.key); }); return s; },
+  /* best taught/correction whose trigger resembles the text */
+  match(text) {
+    const q = tokenize(text), qc = content(q).length >= 2 ? content(q) : q; let best = null, bs = 0;
+    this.d.entries.forEach((e) => {
+      if (e.type !== 'correction' && e.type !== 'taught') return;
+      const k = tokenize(e.key), kc = content(k).length >= 2 ? content(k) : k;
+      const s = text.trim().toLowerCase() === e.key.toLowerCase() ? 1 : jaccard(qc, kc);
+      if (s > bs) { bs = s; best = e; }
+    });
+    return bs >= 0.6 ? best : null;
+  },
+  exportObj() { return { app: 'oroboro-relational-twin', v: 2, speculative: true, exported: new Date().toISOString(), created: this.d.created, entries: this.d.entries }; },
+  merge(obj) {
+    if (!obj || !Array.isArray(obj.entries)) throw new Error('not a ledger file (missing entries[])');
+    let add = 0, upd = 0;
+    obj.entries.forEach((x) => {
+      if (!x || !TYPES.includes(x.type) || typeof x.key !== 'string') return;
+      const had = this.idx.has(x.type + '|' + String(x.key).trim().slice(0, 240));
+      const e = this.add(x.type, x.key, typeof x.val === 'string' ? x.val : '', Math.min(10, Number(x.w) || 1), 'import');
+      if (e) { e.n = Math.max(e.n, Number(x.n) || 1); e.t = Math.max(e.t, Number(x.t) || 0) || e.t; had ? upd++ : add++; }
+    });
+    this.save(true); return { add, upd };
+  },
+};
+Ledger.load();
+
+/* ==========================================================================
+   STATE MATRIX + OASIS gate + damper + delta reconciliation
+   ========================================================================== */
+const S = { energy: 0.18, valence: 0, coherence: 0.3, tension: 0.1, curiosity: 0.2 };
+const REST = { energy: 0.15, valence: 0, coherence: 0.3, tension: 0.08, curiosity: 0.2 };
+let reduced = { ...S }, whole = { ...S };
+const T = { msgU: 0, msgT: 0, start: now(), lastMsg: 0, fps: 0, stage: 'Isolate', pipeIdx: -1, salience: 0, delta: 0, thr: REST_THR, oasis: { commit: 0, buffer: 0, recycle: 0 }, sponge: [], search: 0, persona: 'local', lastEvent: 'booted', ptrs: 0 };
+const hist = { e: [], v: [], d: [] };
+const sponge = T.sponge;
+
+function measure(text) {
+  const toks = tokenize(text), c = content(toks), topics = Ledger.topicSet();
+  const unknown = c.filter((w) => !topics.has(w) && !LEX.has(w)).length;
+  const novelty = c.length ? unknown / c.length : 0.4;
+  const res = c.length ? c.filter((w) => LEX.has(w) || topics.has(w)).length / c.length : 0;
+  const sent = sentimentOf(toks);
+  const excl = (text.match(/!/g) || []).length, q = /\?/.test(text);
+  const caps = (text.match(/[A-Z]/g) || []).length / Math.max(10, text.length);
+  const energy = clamp(0.12 + Math.min(text.length, 240) / 700 + excl * 0.12 + caps * 1.4 + Math.min(1, (now() - T.lastMsg < 8000 ? 0.15 : 0)));
+  const tension = clamp(S.tension * 0.5 + (sent < 0 ? -sent * 0.6 : 0) + excl * 0.08 + (q ? 0.08 : 0));
+  const coherence = clamp(0.5 * S.coherence + 0.5 * (1 - novelty));
+  const salience = (novelty + tension + coherence + res) / 4;
+  const decision = salience >= T.thr ? 'commit' : salience >= T.thr * 0.6 ? 'buffer' : 'recycle';
+  return { toks, c, novelty, res, sent, energy, tension, coherence, salience, decision, q, excl };
+}
+function applyState(m) {
+  const a = 0.5;
+  S.energy = lerp(S.energy, m.energy, a); S.valence = lerp(S.valence, m.sent, a);
+  S.tension = lerp(S.tension, m.tension, a); S.coherence = lerp(S.coherence, m.coherence, 0.45);
+  S.curiosity = lerp(S.curiosity, m.q ? 0.9 : S.curiosity, 0.5);
+  T.salience = m.salience;
+  for (const k in S) { reduced[k] = lerp(reduced[k], S[k], 0.5); whole[k] = lerp(whole[k], S[k], 0.08); }
+  T.delta = Object.keys(S).reduce((s, k) => s + Math.abs(reduced[k] - whole[k]), 0) / 5;
+}
+function learnFrom(text, m, dec) {
+  const wmul = dec === 'commit' ? 1 : dec === 'buffer' ? 0.4 : 0;
+  T.oasis[dec]++;
+  if (dec === 'commit') { T.thr = Math.min(0.8, T.thr + 0.07); releaseSponge(m.c); } /* damper: spike raises the bar */
+  if (dec === 'buffer') { sponge.push({ text, c: m.c, t: now() }); while (sponge.length > 8) { const o = sponge.shift(); doLearn(o.text, tokenize(o.text), 0.4); } return; }
+  if (wmul) doLearn(text, m.toks, wmul);
+}
+function releaseSponge(c) {
+  for (let i = sponge.length - 1; i >= 0; i--) if (sponge[i].c.some((w) => c.includes(w))) { const o = sponge.splice(i, 1)[0]; doLearn(o.text, tokenize(o.text), 0.6); }
+}
+function doLearn(text, toks, w) {
+  const c = content(toks);
+  c.filter((x) => x.length >= 4).forEach((x) => Ledger.add('topic', x, '', 0.5 * w));
+  for (let n = 2; n <= 3; n++) for (let i = 0; i + n <= toks.length; i++) {
+    const g = toks.slice(i, i + n); if (g.every((x) => STOP.has(x))) continue;
+    if (STOP.has(g[0]) && STOP.has(g[n - 1])) continue;
+    Ledger.add('phrase', g.join(' '), '', 0.3 * w);
+  }
+  Ledger.save();
+}
+function tickState(dt) {
+  const k = (tau) => 1 - Math.exp(-dt / tau);
+  S.energy = lerp(S.energy, REST.energy, k(20)); S.tension = lerp(S.tension, REST.tension, k(25));
+  S.valence = lerp(S.valence, 0, k(40)); S.curiosity = lerp(S.curiosity, REST.curiosity, k(30)); S.coherence = lerp(S.coherence, REST.coherence, k(120));
+  T.thr = lerp(T.thr, REST_THR, k(30));
+  for (const key in S) { reduced[key] = lerp(reduced[key], S[key], k(2)); whole[key] = lerp(whole[key], S[key], k(40)); }
+  T.delta = Object.keys(S).reduce((s, key) => s + Math.abs(reduced[key] - whole[key]), 0) / 5;
+  if (T.pipeIdx < 0) {
+    const idle = (now() - T.lastMsg) / 1000;
+    T.stage = idle < 6 && T.lastMsg ? 'Observable' : idle > 90 || !T.lastMsg ? 'Isolate' : T.delta > 0.12 ? 'Reconcile' : idle > 30 ? 'Reduce' : 'Recombine';
+  }
+}
+function runPipeline() {
+  if (T.pipeIdx >= 0) return; T.pipeIdx = 0; T.stage = STAGES[0];
+  const stepT = setInterval(() => { T.pipeIdx++; if (T.pipeIdx >= STAGES.length) { clearInterval(stepT); T.pipeIdx = -1; T.stage = 'Observable'; } else T.stage = STAGES[T.pipeIdx]; }, 160);
+}
+const moodWord = () => S.tension > 0.45 ? 'tense' : S.valence > 0.25 ? 'bright' : S.valence < -0.25 ? 'low' : S.energy > 0.5 ? 'charged' : S.curiosity > 0.6 ? 'curious' : 'calm';
+
+/* ==========================================================================
+   SEARCH LAYER — 100% in-page, zero backend. Ported from the old Python helper
+   (oroboro_browser_search.py) to browser JS using only CORS-friendly public APIs.
+   GitHub (unauthenticated): /search/repositories, /search/commits, /users/:u/repos,
+   repo trees; file text via raw.githubusercontent.com + jsDelivr (no API quota).
+   GitHub /search/code needs auth (401), so “code search” = a local full-text index
+   of her repos (paths + READMEs + docs) built in the browser and cached.
+   Web: Wikipedia, Wikidata, DuckDuckGo instant answer, Hacker News (Algolia),
+   Crossref, Europe PMC, Stack Exchange, Open Library, npm.
+   ========================================================================== */
+async function fetchT(url, opts = {}, ms = 8000) {
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), ms); const t0 = performance.now();
+  try { const r = await fetch(url, Object.assign({}, opts, { signal: ctl.signal })); r._ms = Math.round(performance.now() - t0); return r; }
+  catch (e) { e._ms = Math.round(performance.now() - t0); e._timeout = e.name === 'AbortError'; throw e; }
+  finally { clearTimeout(tm); }
+}
+const errNote = (e) => e && e._timeout ? 'timed out' : e && e.name === 'TypeError' ? 'blocked or offline (network error / CORS)' : String(e && e.message || e);
+const enc = encodeURIComponent;
+const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+const stripTags = (s) => String(s || '').replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;|&#\d+;/g, ' ');
+
+/* ---------- response cache (localStorage, TTL) ---------- */
+const CK = 'oro.cache.v2'; const cache = store.get(CK, {}); let cacheDirty = false;
+function cget(k) { const e = cache[k]; return e && e.exp > now() ? e.v : null; }
+function cset(k, v, ttl) { cache[k] = { v, exp: now() + ttl }; cacheDirty = true; const ks = Object.keys(cache); if (ks.length > 160) ks.sort((a, b) => cache[a].exp - cache[b].exp).slice(0, 40).forEach((x) => delete cache[x]); }
+setInterval(() => { if (cacheDirty) { cacheDirty = false; if (!store.set(CK, cache)) { Object.keys(cache).forEach((k) => delete cache[k]); } } }, 3000);
+
+/* ---------- status model for the indicators ---------- */
+const NET = {
+  net: { n: 'Internet', s: 'idle', d: 'not checked' },
+  ghcore: { n: 'GitHub API (repos, trees)', s: 'idle', d: 'not checked' },
+  ghsearch: { n: 'GitHub search (repos, commits)', s: 'idle', d: 'not checked' },
+  ghfiles: { n: 'Repo files (raw.githubusercontent + jsDelivr)', s: 'idle', d: 'not checked' },
+  index: { n: 'Own-work index (in this browser)', s: 'idle', d: 'not built' },
+  wiki: { n: 'Wikipedia', s: 'idle', d: 'not checked' }, wikidata: { n: 'Wikidata', s: 'idle', d: 'not checked' },
+  ddg: { n: 'DuckDuckGo instant answer', s: 'idle', d: 'not checked' }, hn: { n: 'Hacker News (Algolia)', s: 'idle', d: 'not checked' },
+  crossref: { n: 'Crossref (papers)', s: 'idle', d: 'not checked' }, epmc: { n: 'Europe PMC (papers)', s: 'idle', d: 'not checked' },
+  se: { n: 'Stack Exchange', s: 'idle', d: 'not checked' }, ol: { n: 'Open Library', s: 'idle', d: 'not checked' }, npm: { n: 'npm registry', s: 'idle', d: 'not checked' },
+  gem: { n: 'Gemini API (optional)', s: 'idle', d: 'no key set' },
+};
+function setNet(id, s, d) { if (!NET[id]) return; NET[id].s = s; NET[id].d = d; NET[id].t = now(); renderNet(); }
+function renderNet() {
+  const L = $('#stList'); if (!L) return; L.textContent = '';
+  for (const id in NET) { const x = NET[id]; L.append(h('div', { class: 'st' }, h('i', { class: 'dot ' + (x.s === 'idle' ? '' : x.s) }), h('div', null, h('div', { class: 'n', text: x.n }), h('div', { class: 'd', text: x.d })))); }
+  const o = $('#orb'); if (o) o.classList.toggle('alert', NET.net.s === 'bad');
+}
+const okCount = () => Object.values(NET).filter((x) => x.s === 'ok').length;
+
+/* ---------- GitHub, unauthenticated, rate-limit aware + cached ---------- */
+const GHR = { core: { rem: null, lim: 60, reset: 0 }, search: { rem: null, lim: 10, reset: 0 } };
+async function gh(path, { ttl = 600000, bucket = 'core' } = {}) {
+  const ck = 'gh:' + path, c = cget(ck); if (c) return c;
+  const b = GHR[bucket]; if (b.rem === 0 && now() < b.reset) throw new Error('GitHub ' + bucket + ' limit reached — resets ' + new Date(b.reset).toLocaleTimeString());
+  const r = await fetchT('https://api.github.com' + path, {}, 12000);
+  const rem = r.headers.get('x-ratelimit-remaining'), rs = r.headers.get('x-ratelimit-reset'), lim = r.headers.get('x-ratelimit-limit');
+  if (rem != null) { b.rem = +rem; b.reset = (+rs || 0) * 1000; b.lim = +lim || b.lim; }
+  if (r.status === 403 || r.status === 429) { b.rem = 0; throw new Error('GitHub ' + bucket + ' rate-limited (unauthenticated: ' + (bucket === 'search' ? '10/min' : '60/hour') + ')'); }
+  if (!r.ok) throw new Error('GitHub HTTP ' + r.status + (r.status === 401 ? ' (needs auth)' : ''));
+  const j = await r.json(); cset(ck, j, ttl);
+  setNet(bucket === 'search' ? 'ghsearch' : 'ghcore', b.rem != null && b.rem < 3 ? 'warn' : 'ok', 'ok · ' + r._ms + ' ms · ' + (b.rem != null ? b.rem + '/' + b.lim + ' left' : 'cached'));
+  return j;
+}
+const rateLine = () => 'GitHub API left: core ' + (GHR.core.rem ?? '?') + '/' + GHR.core.lim + ' per hour · search ' + (GHR.search.rem ?? '?') + '/' + GHR.search.lim + ' per minute';
+async function rawText(user, repo, branch, path, max = 60000) {
+  const ck = 'raw:' + user + '/' + repo + '@' + branch + ':' + path, c = cget(ck); if (c != null) return c;
+  const p = path.replace(/^\//, '').split('/').map(enc).join('/'); let txt = null, lastErr;
+  for (const u of ['https://raw.githubusercontent.com/' + enc(user) + '/' + enc(repo) + '/' + enc(branch) + '/' + p, 'https://cdn.jsdelivr.net/gh/' + enc(user) + '/' + enc(repo) + '@' + enc(branch) + '/' + p]) {
+    try { const r = await fetchT(u, {}, 10000); if (!r.ok) throw new Error('HTTP ' + r.status); txt = (await r.text()).slice(0, max); setNet('ghfiles', 'ok', 'ok · ' + r._ms + ' ms · ' + (u.includes('jsdelivr') ? 'jsDelivr' : 'raw.githubusercontent')); break; } catch (e) { lastErr = e; }
+  }
+  if (txt == null) throw lastErr; cset(ck, txt, 6 * 3600000); return txt;
+}
+async function repoFiles(user, repo, branch) {
+  const ck = 'files:' + user + '/' + repo + '@' + branch, c = cget(ck); if (c) return c; let files;
+  try { const r = await fetchT('https://data.jsdelivr.com/v1/packages/gh/' + enc(user) + '/' + enc(repo) + '@' + enc(branch) + '?structure=flat', {}, 12000); if (!r.ok) throw new Error('jsDelivr HTTP ' + r.status); const j = await r.json(); files = (j.files || []).map((f) => ({ p: f.name.replace(/^\//, ''), s: f.size || 0 })); }
+  catch (e) { const j = await gh('/repos/' + enc(user) + '/' + enc(repo) + '/git/trees/' + enc(branch) + '?recursive=1', { ttl: 86400000 }); files = (j.tree || []).filter((t) => t.type === 'blob').map((t) => ({ p: t.path, s: t.size || 0 })); }
+  cset(ck, files, 86400000); return files;
+}
+
+/* ---------- repo list (scan) ---------- */
+const GH = { busy: false };
+function ghCache() { return store.get(K.repos, null); }
+function mapRepo(r) { return { name: r.name, desc: r.description || '', lang: r.language || '', upd: r.pushed_at || r.updated_at || '', fork: !!r.fork, url: r.html_url, stars: r.stargazers_count || 0, size: r.size || 0, branch: r.default_branch || 'main' }; }
+async function ghScan(user, { quiet = false, force = false } = {}) {
+  user = (user || cfg.user).trim().replace(/^@/, ''); if (!/^[A-Za-z0-9-]{1,39}$/.test(user)) throw new Error('bad GitHub username');
+  const c = ghCache(); if (!force && c && c.user === user && now() - c.t < 600000 && !c.seed) { renderGh(); return c; }
+  if (GH.busy) return c; GH.busy = true; if (!quiet && $('#ghNote')) $('#ghNote').textContent = 'scanning ' + user + '…';
+  try {
+    let all = [];
+    for (let p = 1; p <= 5; p++) { const d = await gh('/users/' + enc(user) + '/repos?per_page=100&sort=pushed&page=' + p, { ttl: force ? 1 : 600000 }); if (!Array.isArray(d)) throw new Error(d && d.message || 'unexpected reply'); all = all.concat(d); if (d.length < 100) break; }
+    const repos = all.map(mapRepo); const out = { user, t: now(), repos, via: 'api.github.com', rate: GHR.core.rem, seed: false }; store.set(K.repos, out);
+    repos.forEach((r) => Ledger.add('repo', r.name, (r.desc || r.lang || '').slice(0, 300), 0.5, 'github')); Ledger.save();
+    T.lastEvent = 'scanned ' + repos.length + ' repos'; renderGh(); renderLedger(); return out;
+  } catch (e) { setNet('ghcore', 'bad', errNote(e)); if ($('#ghNote')) $('#ghNote').textContent = 'scan failed: ' + errNote(e) + (ghCache() ? ' — showing cached list.' : ' — showing built-in seed snapshot.'); T.lastEvent = 'scan failed'; renderGh(); throw e; }
+  finally { GH.busy = false; }
+}
+function ghData() { return ghCache() || { user: cfg.user, t: 0, seed: true, via: 'seed snapshot (2 Dec 2026)', repos: SEED_REPOS.map(([name, desc]) => ({ name, desc, lang: '', upd: '', branch: 'main', url: 'https://github.com/caitlynrandels-del/' + name, fork: false })) }; }
+
+/* ---------- own-work index: paths + READMEs + docs of every public repo, in the browser ---------- */
+const IDX_K = 'oro.index.v2';
+const Corpus = {
+  d: store.get(IDX_K, null) || { user: '', t: 0, repos: {} }, busy: false, prog: '',
+  stats() { const r = Object.values(this.d.repos); return { repos: r.length, docs: r.reduce((s, x) => s + x.docs.length, 0), files: r.reduce((s, x) => s + x.paths.length, 0) }; },
+  save() { if (!store.set(IDX_K, this.d)) { Object.values(this.d.repos).forEach((x) => x.docs.forEach((dd) => (dd.x = dd.x.slice(0, 1500)))); store.set(IDX_K, this.d); } },
+  async build(force) {
+    if (this.busy) return; this.busy = true; const g = ghData(); const user = g.user || cfg.user;
+    if (this.d.user !== user) this.d = { user, t: 0, repos: {} };
+    const todo = g.repos.filter((r) => !r.fork && (force || !this.d.repos[r.name] || this.d.repos[r.name].upd !== r.upd || now() - this.d.repos[r.name].t > 86400000));
+    let done = 0, fails = 0; setNet('index', 'busy', 'indexing ' + todo.length + ' repos…');
+    const work = async (r) => {
+      try {
+        const files = await repoFiles(user, r.name, r.branch || 'main');
+        const paths = files.map((f) => f.p).filter((p) => !/(^|\/)(node_modules|\.git|__pycache__|dist|build)\//.test(p)).slice(0, 500);
+        const docs = files.filter((f) => /\.(md|markdown|txt)$/i.test(f.p) && f.s < 120000 && !/node_modules|LICENSE/i.test(f.p))
+          .sort((a, b) => (/^readme/i.test(b.p) - /^readme/i.test(a.p)) || (a.p.split('/').length - b.p.split('/').length)).slice(0, 5);
+        const out = [];
+        for (const f of docs) { try { const t = await rawText(user, r.name, r.branch || 'main', f.p); out.push({ p: f.p, x: clip(t.replace(/```[\s\S]*?```/g, ' ').replace(/[#>*_`|]/g, ' '), 5000) }); } catch (e) { /* skip one file */ } }
+        this.d.repos[r.name] = { t: now(), upd: r.upd, desc: r.desc, branch: r.branch || 'main', paths, docs: out };
+      } catch (e) { fails++; }
+      done++; this.prog = done + '/' + todo.length; if (done % 5 === 0) setNet('index', 'busy', 'indexing ' + this.prog + '…');
+    };
+    const q = todo.slice(); await Promise.all([0, 1, 2].map(async () => { while (q.length) await work(q.shift()); }));
+    this.d.t = now(); this.save(); this.busy = false; const s = this.stats();
+    setNet('index', fails && !s.repos ? 'bad' : fails ? 'warn' : 'ok', s.repos + ' repos · ' + s.docs + ' docs · ' + s.files + ' paths' + (fails ? ' · ' + fails + ' failed' : '') + ' · built ' + new Date(this.d.t).toLocaleTimeString());
+    T.lastEvent = 'own index: ' + s.repos + ' repos, ' + s.docs + ' docs'; return s;
+  },
+  search(q, n = 5) {
+    const toks = content(tokenize(q)).filter((w) => w.length > 2 && !['repo', 'repos', 'github', 'search', 'find', 'files', 'file'].includes(w)); if (!toks.length) return [];
+    const user = this.d.user || cfg.user, hits = [];
+    for (const [name, r] of Object.entries(this.d.repos)) {
+      const base = 'https://github.com/' + user + '/' + name; const nameS = toks.filter((t) => (name + ' ' + r.desc).toLowerCase().includes(t)).length;
+      if (nameS) hits.push({ score: nameS * 3, title: name, url: base, snippet: r.desc || '(repository)', source: 'own:repo', repo: name });
+      for (const d of r.docs) { const low = d.x.toLowerCase(); let s = 0, first = -1; toks.forEach((t) => { let i = low.indexOf(t), c = 0; if (i >= 0 && (first < 0 || i < first)) first = i; while (i >= 0 && c < 5) { c++; i = low.indexOf(t, i + 1); } s += c; });
+        const cover = toks.filter((t) => low.includes(t)).length; if (cover) hits.push({ score: s + cover * 2 + nameS, title: name + ' / ' + d.p, url: base + '/blob/' + r.branch + '/' + d.p.split('/').map(enc).join('/'), snippet: (first > 80 ? '…' : '') + clip(d.x.slice(Math.max(0, first - 80), first + 260), 340), source: 'own:doc', repo: name }); }
+      const ph = r.paths.filter((p) => toks.some((t) => p.toLowerCase().includes(t))).slice(0, 3);
+      ph.forEach((p) => hits.push({ score: toks.filter((t) => p.toLowerCase().includes(t)).length * 1.5, title: name + ' / ' + p, url: base + '/blob/' + r.branch + '/' + p.split('/').map(enc).join('/'), snippet: 'file path match', source: 'own:path', repo: name }));
+    }
+    return hits.sort((a, b) => b.score - a.score).slice(0, n);
+  },
+};
+
+/* ---------- web sources (all verified CORS-enabled, no key) ---------- */
+const SRC = {
+  wiki: { n: 'Wikipedia', fn: async (q) => { const r = await fetchT('https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrlimit=4&prop=extracts%7Cinfo&inprop=url&exintro=1&explaintext=1&exchars=420&exlimit=max&redirects=1&format=json&origin=*&gsrsearch=' + enc(q), {}, 9000); const j = await r.json(); r._n = 1; const pg = (j.query && j.query.pages) || {}; return [r._ms, Object.values(pg).sort((a, b) => (a.index || 9) - (b.index || 9)).map((p) => ({ title: p.title, url: p.fullurl, snippet: (p.extract || '').replace(/\(\s*\)/g, '').replace(/\(\s*[;,]\s*/g, '(').replace(/\s+([,.])/g, '$1'), source: 'wikipedia' }))]; } },
+  wikidata: { n: 'Wikidata', fn: async (q) => { const r = await fetchT('https://www.wikidata.org/w/api.php?action=wbsearchentities&language=en&limit=3&format=json&origin=*&search=' + enc(q), {}, 8000); const j = await r.json(); return [r._ms, (j.search || []).map((x) => ({ title: x.label + ' (' + x.id + ')', url: 'https:' + (x.url || '//www.wikidata.org/wiki/' + x.id), snippet: x.description || '', source: 'wikidata' }))]; } },
+  ddg: { n: 'DuckDuckGo', fn: async (q) => { const r = await fetchT('https://api.duckduckgo.com/?format=json&no_html=1&skip_disambig=1&t=oroboro-twin&q=' + enc(q), {}, 7000); const txt = await r.text(); let j; try { j = JSON.parse(txt); } catch (e) { throw new Error('empty reply (HTTP ' + r.status + ', DuckDuckGo throttled)'); } const out = []; if (j.AbstractText) out.push({ title: j.Heading || q, url: j.AbstractURL, snippet: j.AbstractText, source: 'duckduckgo' }); if (j.Answer) out.push({ title: 'Answer', url: 'https://duckduckgo.com/?q=' + enc(q), snippet: stripTags(j.Answer), source: 'duckduckgo' }); (j.RelatedTopics || []).filter((t) => t.Text && t.FirstURL).slice(0, 2).forEach((t) => out.push({ title: t.Text.split(' - ')[0].slice(0, 80), url: t.FirstURL, snippet: t.Text, source: 'duckduckgo' })); return [r._ms, out]; } },
+  hn: { n: 'Hacker News', fn: async (q) => { const r = await fetchT('https://hn.algolia.com/api/v1/search?hitsPerPage=3&query=' + enc(q), {}, 8000); const j = await r.json(); return [r._ms, (j.hits || []).map((x) => ({ title: x.title || x.story_title || '(comment)', url: x.url || 'https://news.ycombinator.com/item?id=' + x.objectID, snippet: clip(stripTags(x.story_text || x.comment_text || '') || (x.points + ' points · ' + (x.created_at || '').slice(0, 10)), 260), source: 'hackernews' }))]; } },
+  crossref: { n: 'Crossref', fn: async (q) => { const r = await fetchT('https://api.crossref.org/works?rows=3&select=DOI,title,container-title,issued,URL&query=' + enc(q), {}, 10000); const j = await r.json(); return [r._ms, ((j.message && j.message.items) || []).map((x) => ({ title: (x.title || ['(untitled)'])[0], url: x.URL || 'https://doi.org/' + x.DOI, snippet: [(x['container-title'] || [])[0], x.issued && x.issued['date-parts'] && x.issued['date-parts'][0][0]].filter(Boolean).join(' · '), source: 'crossref' }))]; } },
+  epmc: { n: 'Europe PMC', fn: async (q) => { const r = await fetchT('https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&pageSize=3&query=' + enc(q), {}, 10000); const j = await r.json(); return [r._ms, ((j.resultList && j.resultList.result) || []).map((x) => ({ title: x.title, url: x.doi ? 'https://doi.org/' + x.doi : 'https://europepmc.org/article/' + x.source + '/' + x.id, snippet: [x.journalTitle, x.pubYear, x.authorString && clip(x.authorString, 80)].filter(Boolean).join(' · '), source: 'europepmc' }))]; } },
+  se: { n: 'Stack Exchange', fn: async (q) => { const r = await fetchT('https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&site=stackoverflow&pagesize=3&q=' + enc(q), {}, 9000); const j = await r.json(); return [r._ms, (j.items || []).map((x) => ({ title: stripTags(x.title), url: x.link, snippet: (x.is_answered ? 'answered' : 'open') + ' · score ' + x.score + ' · ' + (x.tags || []).slice(0, 4).join(', '), source: 'stackoverflow' }))]; } },
+  ol: { n: 'Open Library', fn: async (q) => { const r = await fetchT('https://openlibrary.org/search.json?limit=3&fields=key,title,author_name,first_publish_year&q=' + enc(q), {}, 9000); const j = await r.json(); return [r._ms, (j.docs || []).map((x) => ({ title: x.title, url: 'https://openlibrary.org' + x.key, snippet: [(x.author_name || []).slice(0, 2).join(', '), x.first_publish_year].filter(Boolean).join(' · '), source: 'openlibrary' }))]; } },
+  npm: { n: 'npm', fn: async (q) => { const r = await fetchT('https://registry.npmjs.org/-/v1/search?size=3&text=' + enc(q), {}, 8000); const j = await r.json(); return [r._ms, (j.objects || []).map((x) => ({ title: x.package.name + ' ' + x.package.version, url: (x.package.links && x.package.links.npm) || 'https://www.npmjs.com/package/' + x.package.name, snippet: x.package.description || '', source: 'npm' }))]; } },
+};
+async function runSrc(id, q) {
+  const ck = 'web:' + id + ':' + q.toLowerCase(), c = cget(ck); if (c) return c;
+  setNet(id, 'busy', 'searching…');
+  try { const [ms, res] = await SRC[id].fn(q); setNet(id, 'ok', 'ok · ' + ms + ' ms · ' + res.length + ' hits'); cset(ck, res, 1800000); return res; }
+  catch (e) { setNet(id, id === 'ddg' ? 'warn' : 'bad', errNote(e)); throw e; }
+}
+async function ghCommits(q) { const j = await gh('/search/commits?per_page=4&q=' + enc(q + ' author:' + (ghData().user || cfg.user)), { bucket: 'search', ttl: 1800000 }); return (j.items || []).map((x) => ({ title: x.repository.name + ' · commit ' + x.sha.slice(0, 7), url: x.html_url, snippet: clip(x.commit.message, 220) + ' (' + (x.commit.author.date || '').slice(0, 10) + ')', source: 'own:commit', repo: x.repository.name })); }
+async function ghRepoSearch(q) { const j = await gh('/search/repositories?per_page=4&q=' + enc(q + ' user:' + (ghData().user || cfg.user)), { bucket: 'search', ttl: 1800000 }); return (j.items || []).map((x) => ({ title: x.name, url: x.html_url, snippet: x.description || '', source: 'own:repo-search', repo: x.name })); }
+
+/* routing: which sources answer which question */
+function route(q, mode) {
+  if (mode === 'own') return { own: true, web: [] };
+  if (mode === 'all') return { own: true, web: Object.keys(SRC) };
+  const t = q.toLowerCase(), web = ['ddg', 'wiki', 'wikidata'];
+  if (/\b(paper|study|studies|research|journal|doi|trial|clinical|pubmed|cancer|seizure|epilep|metasta)/.test(t)) web.push('crossref', 'epmc');
+  if (/\b(code|javascript|js|python|swift|css|html|error|function|api|bug|canvas|webgl|regex)\b/.test(t)) web.push('se', 'npm');
+  if (/\b(book|novel|author|isbn|poem|poetry)\b/.test(t)) web.push('ol');
+  if (/\b(startup|hacker news|hn|launch|show hn|tech)\b/.test(t)) web.push('hn');
+  return { own: mode === 'auto' ? ownish(q) : false, web: mode === 'web' || mode === 'auto' ? web : [] };
+}
+function ownish(q) { const t = q.toLowerCase(); if (/\b(my|mine|our|i built|i made|i wrote|caitlyn|oroboro|orb)\b/.test(t)) return true; return ghData().repos.some((r) => t.includes(r.name.toLowerCase())) || Corpus.search(q, 1).some((x) => x.score >= 6); }
+async function webSearch(q, mode = 'auto') {
+  T.search++; const plan = route(q, mode), jobs = [], via = [], notes = [];
+  if (plan.own) { jobs.push(['own index', async () => Corpus.search(q, 4)]); jobs.push(['GitHub commits', () => ghCommits(q)]); if (mode !== 'auto') jobs.push(['GitHub repo search', () => ghRepoSearch(q)]); }
+  plan.web.forEach((id) => jobs.push([SRC[id].n, () => runSrc(id, q)]));
+  const out = await Promise.allSettled(jobs.map(([, f]) => f()));
+  let res = [];
+  out.forEach((o, i) => { if (o.status === 'fulfilled' && o.value.length) { res = res.concat(o.value); via.push(jobs[i][0]); } else if (o.status === 'rejected') notes.push(jobs[i][0] + ': ' + errNote(o.reason)); });
+  const seen = new Set(); res = res.filter((x) => { const k = (x.url || x.title).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+  res.sort((a, b) => (b.source.startsWith('own') ? 1 : 0) - (a.source.startsWith('own') ? 1 : 0));
+  setNet('net', res.length ? 'ok' : notes.length ? 'warn' : NET.net.s, res.length ? 'search worked via ' + via.join(', ') : notes[0] || 'no results');
+  return { q, res: res.slice(0, 8), via, notes, mode };
+}
+
+/* ---------- diagnostics ---------- */
+async function probe(id, fn) { setNet(id, 'busy', 'checking…'); try { const r = await fn(); setNet(id, r.s, r.d); return r; } catch (e) { setNet(id, id === 'ddg' ? 'warn' : 'bad', errNote(e)); return { s: 'bad' }; } }
+async function diagnostics() {
+  const btn = $('#diag'); if (btn) btn.disabled = true; if ($('#diagNote')) $('#diagNote').textContent = 'running…';
+  const isFile = location.protocol === 'file:', t = 'ouroboros';
+  await Promise.all([
+    probe('net', async () => { if (navigator.onLine === false) return { s: 'bad', d: 'device reports offline' }; const r = await fetchT('https://en.wikipedia.org/w/api.php?action=query&meta=siteinfo&format=json&origin=*', {}, 7000); return { s: r.ok ? 'ok' : 'warn', d: (r.ok ? 'reachable' : 'HTTP ' + r.status) + ' · ' + r._ms + ' ms · page origin: ' + (isFile ? 'file:// (“null”)' : location.origin) }; }),
+    probe('ghcore', async () => { const r = await fetchT('https://api.github.com/rate_limit', {}, 8000); const j = await r.json(); const c = j.resources.core, s = j.resources.search; GHR.core.rem = c.remaining; GHR.core.reset = c.reset * 1000; GHR.search.rem = s.remaining; GHR.search.reset = s.reset * 1000; setNet('ghsearch', s.remaining > 0 ? 'ok' : 'warn', s.remaining + '/' + s.limit + ' search calls left this minute (code search needs auth → own index instead)'); return { s: c.remaining > 5 ? 'ok' : 'warn', d: c.remaining + '/' + c.limit + ' core calls left this hour · ' + r._ms + ' ms' }; }),
+    probe('ghfiles', async () => { const a = await fetchT('https://raw.githubusercontent.com/caitlynrandels-del/caitlynrandels-del/HEAD/README.md', {}, 8000), b = await fetchT('https://data.jsdelivr.com/v1/packages/gh/caitlynrandels-del/ORB@main?structure=flat', {}, 8000); return { s: a.ok && b.ok ? 'ok' : 'warn', d: 'raw ' + (a.ok ? 'ok ' + a._ms + ' ms' : 'HTTP ' + a.status) + ' · jsDelivr ' + (b.ok ? 'ok ' + b._ms + ' ms' : 'HTTP ' + b.status) }; }),
+    ...Object.keys(SRC).map((id) => probe(id, async () => { const [ms, res] = await SRC[id].fn(t); return { s: res.length ? 'ok' : 'warn', d: (res.length ? 'CORS ok' : 'reachable, no results') + ' · ' + ms + ' ms' }; })),
+    probe('gem', async () => { const k = store.get(K.gkey, ''); if (!k) return { s: 'idle', d: 'no key set (local persona only)' }; const r = await fetchT('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', { headers: { 'x-goog-api-key': k } }, 8000); return r.ok ? { s: 'ok', d: 'key accepted · ' + r._ms + ' ms · model ' + cfg.gmodel } : { s: 'bad', d: 'HTTP ' + r.status + ' — key rejected or restricted' }; }),
+  ]);
+  const s = Corpus.stats(); setNet('index', s.repos ? 'ok' : 'warn', s.repos + ' repos · ' + s.docs + ' docs · ' + s.files + ' paths' + (Corpus.d.t ? ' · built ' + ago(Corpus.d.t) : ''));
+  if (btn) btn.disabled = false; if ($('#diagNote')) $('#diagNote').textContent = okCount() + '/' + Object.keys(NET).length + ' ok · ' + new Date().toLocaleTimeString();
+  T.lastEvent = 'diagnostics ' + okCount() + ' ok'; return okCount();
+}
+$('#corsNotes').append(
+  h('p', null, 'No backend. Every source here is called straight from this page. A browser can only read another site’s reply if that site sends CORS headers; all listed sources do (verified 2 Dec 2026).'),
+  h('p', null, '• GitHub without a login: 60 core calls/hour and 10 search calls/minute per IP. /search/code requires a login, so “search my code” uses an index of your repos built in this browser from jsDelivr + raw.githubusercontent.com (those do not count against the GitHub quota). Results are cached.'),
+  h('p', null, '• DuckDuckGo’s instant-answer API often returns an empty body when throttled — that shows as amber, and Wikipedia/Wikidata carry the answer.'),
+  h('p', null, '• Not usable from a browser (no CORS): DuckDuckGo HTML search, arXiv, Reddit, most SearXNG instances. OpenAlex works but rate-limits hard, so it is left out.'),
+  h('p', null, '• file:// pages have origin “null”; the sources above still work. Some browsers clear localStorage for file:// pages — export the ledger now and then.'),
+  h('p', null, '• Gemini calls go from this browser to generativelanguage.googleapis.com only; your key stays here.'));
+
+/* ---------- panel renderers ---------- */
+function renderHits(box, r, learnable = true) {
+  box.textContent = '';
+  if (!r.res.length) { box.append(h('p', { class: 'muted', text: 'No results. ' + r.notes.join(' · ') })); return; }
+  box.append(h('p', { class: 'muted', text: 'via ' + r.via.join(', ') + (r.notes.length ? ' · skipped: ' + r.notes.join(' · ') : '') }));
+  r.res.forEach((x) => { const u = safeUrl(x.url);
+    box.append(h('div', { class: 'hit' }, h('span', { class: 'chip ' + (x.source.startsWith('own') ? 'c1' : ''), text: x.source }), ' ', u ? h('a', { href: u, target: '_blank', rel: 'noopener noreferrer', text: x.title || u }) : h('b', { text: x.title }), h('p', { text: clip(x.snippet, 420) }),
+      learnable ? h('button', { class: 'btn sm', style: 'margin-top:6px', text: '→ ledger', onclick: (ev) => { Ledger.add('fact', (r.q + ' — ' + x.title).slice(0, 200), clip(x.snippet, 600), 1, 'search'); Ledger.save(); ev.target.textContent = '✓ learned'; renderLedger(); } }) : null)); });
+}
+function renderGh() {
+  if (!$('#ghList')) return; const d = ghData(), q = ($('#ghQ').value || '').toLowerCase(), L = $('#ghList'); L.textContent = ''; const s = Corpus.stats();
+  $('#ghNote').textContent = (d.seed ? 'Built-in seed snapshot (' + d.repos.length + ' repos) — press Scan for the live list.' : d.repos.length + ' public repos · ' + d.user + ' · scanned ' + ago(d.t)) + ' · own index: ' + s.repos + ' repos / ' + s.docs + ' docs' + (Corpus.busy ? ' (building ' + Corpus.prog + ')' : '') + ' · ' + rateLine();
+  d.repos.filter((r) => !q || (r.name + ' ' + r.desc).toLowerCase().includes(q)).slice(0, 80).forEach((r) => { const u = safeUrl(r.url); const ix = Corpus.d.repos[r.name];
+    L.append(h('div', { class: 'hit' }, u ? h('a', { href: u, target: '_blank', rel: 'noopener noreferrer', text: r.name }) : h('b', { text: r.name }), h('p', { text: (r.desc || '(no description)') + (r.lang ? ' · ' + r.lang : '') + (r.upd ? ' · pushed ' + r.upd.slice(0, 10) : '') + (ix ? ' · indexed: ' + ix.docs.length + ' docs, ' + ix.paths.length + ' files' : '') }),
+      h('button', { class: 'btn sm', style: 'margin-top:6px', text: 'README → ledger', onclick: (ev) => readmeToLedger(d.user, r, ev.target) }))); });
+}
+async function readmeToLedger(user, r, btn) {
+  btn.disabled = true; btn.textContent = '…';
+  try { const txt = await rawText(user, r.name, r.branch || 'main', 'README.md'); const clean = clip(txt.replace(/```[\s\S]*?```/g, ' ').replace(/[#>*_`|]/g, ' '), 700);
+    Ledger.add('fact', 'README ' + r.name, clean, 1, 'github'); doLearn(clean.slice(0, 450), tokenize(clean.slice(0, 450)), 0.5); Ledger.save(); renderLedger(); btn.textContent = '✓ learned'; }
+  catch (e) { btn.textContent = 'failed: ' + errNote(e).slice(0, 40); btn.disabled = false; }
+}
+
+/* ==========================================================================
+   PERSONA — local rule/template engine (speculative). Voice seeded from the
+   public READMEs / chat exports: terse, directive, arrows, plain-language,
+   warm underneath, "Speculative modeling only."  Adapts via the ledger + 👍/👎.
+   ========================================================================== */
+const prefs = store.get(K.prefs, {}); const savePrefs = () => store.set(K.prefs, prefs);
+const ST = () => T.stage;
+const repoLine = () => { const d = ghData(); const names = d.repos.slice(0, 5).map((r) => r.name).join(', '); return d.repos.length + ' public repos (' + (d.seed ? 'seed snapshot' : 'scanned ' + ago(d.t)) + '). Newest/key ones: ' + names; };
+const topTopic = () => { const t = Ledger.top('topic', 6).filter((e) => e.w >= 1.5); return t.length ? rnd(t).key : ''; };
+const INTENTS = [
+  { id: 'help', re: /^(help|\?|what can you do|commands)\b/i, t: ['Short version: talk to me. Behind the orb (top-right) is the architect panel; /help lists chat commands.'] },
+  { id: 'who', re: /who are you|what are you|are you (caitlyn|real|her|human)|is this caitlyn/i, t: ['No. I’m a speculative demo: a local rule-and-template sketch of how Caitlyn’s public Oroboro writing sounds, plus a ledger that learns from you. Not her, not a person.', 'A sketch, not her. Rules, templates, and a ledger that adapts to what you tell me. Speculative modeling only.'] },
+  { id: 'oroboro', re: /(what('?s| is)|explain|tell me about|define)\s+(the\s+)?oroboro|oroboro (framework|is)|state reduction/i, t: ['Oroboro is a state-reduction and relational simulation framework. Isolate → Reduce → Process → Reconcile (delta) → Recombine → Observable equivalence. Break the system into independent parts, process each alone, recombine, and the result should match processing the whole.', 'Core idea: Isolate → Reduce → Process → Reconcile → Recombine. If the recombined result matches the whole, you have observable equivalence. If it doesn’t, the delta tells you where it drifted.'] },
+  { id: 'comp', re: /\b(genesis|nexus|transcriber|dictator|levy|oasis|nacl|polarity|delta|damper|homeostasis|sponge|scoot|makar)\b/i, dyn: (m) => { const k = m[1].toLowerCase(); return [k[0].toUpperCase() + k.slice(1) + ': ' + COMP[k] + ' Next step: where does it sit in your pipeline?']; } },
+  { id: 'loop', re: /loop of time|explicit order|state machine|show (your |the )?work|for credit|s0\b/i, t: ['Explicit order first. S0: 2x + 6 = 14 → S1: subtract 6 both sides → S2: 2x = 8 → S3: divide by 2 → S4: x = 4. The compressed x = (14 − 6) / 2 is equivalent, but it skips the boundary states. Keep every boundary until recombination. (Demo 1 in the architect panel steps through it.)'] },
+  { id: 'build', re: /\b(app|build|launch|xcode|visionos|vision pro|ship|prototype|make it)\b/i, t: ['Quick fix → UPDATE ALL → undo → Timestamp → do it again → use “syntax” to “autocorrect”. One file, one step, then run it. What’s the smallest runnable piece?', 'Concept → running thing is the stuck point. Shrink it: one file, no build step, open it. Then we add the next part. Which part is first?'] },
+  { id: 'love', re: /daughter|maya|keepsake|legacy|\blove\b|miss (you|her|me)/i, t: ['A thought is a node. Love is the synapse. It’s why any of this exists — something to interact with, something that’s irrevocably hers. I’m only a sketch of that, so keep the real thing close.', 'A thought is a node. Love is the synapse. Say it plainly and let it stay.'] },
+  { id: 'repos', re: /\brepos?\b|github|what have (i|you|we) built|projects/i, dyn: () => ['I’m reading ' + repoLine() + '. Use /gh to rescan, or open the architect panel → Search & GitHub scan.'] },
+  { id: 'med', re: /seizure|epilep|cancer|metast|\bdoses?\b|dosage|diagnos|treatment|clinical|medic(al|ation)|symptom|psilocin|drug/i, t: ['Speculative modeling only. No clinical claims, no dosing advice, nothing here is medical guidance — for anything real, ask a clinician. What I can do is talk about how the simulation parts are structured: the tank, the layers, the knobs.'] },
+  { id: 'firewall', re: /firewall|contain(ed|ment)|leak(age)?\b/i, t: ['Containment: no external leakage. Parts can be isolated and reduced, but recombination has to preserve the closed loop. One — containment declared. Two — loop closed.'] },
+  { id: 'status', re: /^(status|how are you|how('?s| is) it going|telemetry|state\??)$/i, dyn: () => ['Stage: ' + ST() + '. Mood: ' + moodWord() + ' (energy ' + fmt(S.energy) + ', tension ' + fmt(S.tension) + ', Δ ' + fmt(T.delta, 3) + '). Ledger: ' + Ledger.size + ' entries.'] },
+  { id: 'thanks', re: /\b(thanks|thank you|thx|ty)\b/i, t: ['Confirm. Anytime.', 'Good. Next part?', 'Noted. Stamp it.'] },
+  { id: 'stuck', re: /tired|stress|overwhelm|stuck|anxious|\bsad\b|frustrat|can'?t|confus|lost\b/i, t: ['Stuck is a state, not a verdict. Quick fix → UPDATE ALL → undo → Timestamp → do it again. Which step are you on?', 'Okay. Isolate it: one thing, not the whole pile. What is S0 — the one fact that’s true right now?'] },
+  { id: 'greet', re: /^(hi|hello|hey|yo|sup|good (morning|evening|afternoon))\b/i, t: ['Hi. State check: {stage}. What are we isolating first?', 'Hey. I’m here. Pick one part and we’ll reduce it.', 'Hi. Confirm what you want to build or understand, then one step at a time.'] },
+];
+const FALLBACK = ['Isolate it. You said “{phrase}”. What’s S0 — the one thing that has to be true first?', 'Hold that as a node. {topicLine}What’s the next explicit step, in order?', 'I don’t have a rule for that yet. Teach me: /teach {phrase} => what I should say. Speculative demo, but it learns.', 'Reduce it: what’s the smallest version of that you could process on its own?'];
+function pickT(id, list) {
+  const w = list.map((_, i) => Math.max(0.15, 1 + (prefs[id + ':' + i] || 0) * 0.6)); let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0;
+  while (i < w.length - 1 && (r -= w[i]) > 0) i++; return i;
+}
+function localReply(text) {
+  const learned = Ledger.match(text); if (learned) { learned.n++; Ledger.dirty = true; return { text: learned.val, src: 'learned', id: null }; }
+  for (const it of INTENTS) { const m = text.match(it.re); if (!m) continue; const list = it.dyn ? it.dyn(m) : it.t; const i = pickT(it.id, list);
+    return { text: list[i].replace('{stage}', ST()), src: 'rule', id: it.id + ':' + i }; }
+  const i = pickT('fb', FALLBACK); const ph = (Ledger.top('phrase', 1)[0] || {}).key; const tp = topTopic();
+  const m = tokenize(text); const echo = m.length > 6 ? m.slice(0, 6).join(' ') + '…' : text.trim();
+  return { text: FALLBACK[i].replace('{phrase}', echo).replace('{topicLine}', tp ? 'You keep coming back to “' + tp + '”. ' : ph ? 'I’ve noticed “' + ph + '”. ' : ''), src: 'rule', id: 'fb:' + i };
+}
+
+/* ---------- Gemini (optional) ---------- */
+const GEM_HIST = [];
+function personaPrompt() {
+  const taught = Ledger.of('taught').concat(Ledger.of('correction')).slice(-6).map((e) => '- when asked “' + e.key.slice(0, 80) + '” say: ' + e.val.slice(0, 160)).join('\n');
+  const topics = Ledger.top('topic', 8).map((e) => e.key).join(', ');
+  return 'You are “Relational Twin”, a SPECULATIVE DEMO persona loosely styled on the public writing of independent researcher Caitlyn Connor Randels’ Oroboro repos. You are NOT Caitlyn and you say so if asked. Voice: terse, directive, warm underneath; short paragraphs; arrows like Isolate → Reduce → Process → Reconcile → Recombine; plain language; occasionally the line “A thought is a node. Love is the synapse.” Reply in at most 90 words. Never give clinical, medical, legal, dosing or operational advice; say “Speculative modeling only” when topics touch those. Oroboro glossary: ' +
+    Object.keys(COMP).slice(0, 10).map((k) => k + ' = ' + COMP[k].split('.')[0]).join('; ') + '. Current twin state: stage ' + ST() + ', mood ' + moodWord() + '. Learned topics: ' + (topics || 'none yet') + '.' + (taught ? '\nTaught replies (follow them when relevant):\n' + taught : '') + '\n' + questPrompt() + '\nKnown public repos: ' + ghData().repos.slice(0, 12).map((r) => r.name).join(', ') + '.';
+}
+async function geminiReply(text, extra) {
+  const key = store.get(K.gkey, ''); if (!key) throw new Error('no key');
+  const contents = GEM_HIST.slice(-8).concat([{ role: 'user', parts: [{ text: (extra ? extra + '\n\n' : '') + text }] }]);
+  const r = await fetchT('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(cfg.gmodel || 'gemini-2.5-flash') + ':generateContent',
+    { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ systemInstruction: { parts: [{ text: personaPrompt() }] }, contents, generationConfig: { temperature: 0.8, maxOutputTokens: 400 } }) }, 20000);
+  const j = await r.json(); if (!r.ok) throw new Error('Gemini HTTP ' + r.status + (j.error ? ': ' + String(j.error.message).slice(0, 120) : ''));
+  const out = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts.map((p) => p.text || '').join('').trim();
+  if (!out) throw new Error('empty Gemini reply' + (j.promptFeedback ? ' (blocked)' : ''));
+  GEM_HIST.push({ role: 'user', parts: [{ text }] }, { role: 'model', parts: [{ text: out }] }); setNet('gem', 'ok', 'last call ok · ' + r._ms + ' ms · ' + cfg.gmodel); return out;
+}
+
+/* ==========================================================================
+   CHAT
+   ========================================================================== */
+const log = $('#log'), inp = $('#inp');
+let chat = store.get(K.chat, []); let lastUser = '';
+const saveChat = () => store.set(K.chat, chat.slice(-80));
+function addMsg(kind, text, o = {}, persist = true) {
+  const el = h('div', { class: 'msg ' + kind }); el.append(h('div', { class: 'tx', text }));
+  if (o.links && o.links.length) el.append(h('div', { class: 'links' }, o.links.map((l) => { const u = safeUrl(l.u); return u ? h('a', { href: u, target: '_blank', rel: 'noopener noreferrer', text: '↗ ' + (l.t || u).slice(0, 80) }) : null; })));
+  if (kind === 't' && o.src) {
+    const meta = h('div', { class: 'meta' }, h('span', { class: 'chip ' + ({ learned: 'c1', gemini: 'c4', search: 'c2', quest: 'c4', 'quest answer': 'c3', 'own work': 'c1' }[o.src] || ''), text: o.src }));
+    if (o.tag) meta.append(h('span', { class: 'chip c2', text: o.tag }));
+    if (o.oasis) meta.append(h('span', { class: 'chip ' + ({ commit: 'c1', buffer: 'c2', recycle: 'c3' }[o.oasis]), text: 'oasis: ' + o.oasis + (o.sal != null ? ' ' + fmt(o.sal) : '') }));
+    if (o.id) { const up = h('button', { class: 'fb', 'aria-label': 'good reply', text: '👍' }), dn = h('button', { class: 'fb', 'aria-label': 'bad reply', text: '👎' });
+      up.onclick = () => { prefs[o.id] = (prefs[o.id] || 0) + 1; savePrefs(); up.classList.add('sel'); Ledger.add('phrase', 'liked: ' + text.slice(0, 60), '', 0.5, 'feedback'); Ledger.save(); };
+      dn.onclick = () => { prefs[o.id] = (prefs[o.id] || 0) - 1; savePrefs(); dn.classList.add('sel'); inp.value = '/teach ' + lastUser.slice(0, 120) + ' => '; inp.focus(); autosize(); };
+      meta.append(up, dn); }
+    el.append(meta);
+  }
+  log.append(el); log.scrollTop = log.scrollHeight;
+  if (persist) { chat.push({ k: kind, text, o: { src: o.src, links: o.links } }); saveChat(); }
+  return el;
+}
+const sys = (t) => addMsg('s', t, {}, false);
+function typing(on) { let e = $('#typing'); if (on && !e) { e = h('div', { class: 'typing', id: 'typing', text: '◌ processing…' }); log.append(e); log.scrollTop = log.scrollHeight; } else if (!on && e) e.remove(); }
+
+const HELP = ['Commands (typed in chat):', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  all sources   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/stage  state summary   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift'].join('\n');
+async function handle(raw) {
+  const text = raw.trim(); if (!text) return;
+  addMsg('u', text); T.msgU++; T.lastMsg = now();
+  let m = measure(text); const dec = m.decision; applyState(m); runPipeline(); pulse(); learnFrom(text, m, text.startsWith('/') ? 'recycle' : dec);
+  if (text[0] === '/') { const done = await command(text); if (done !== false) { lastUser = text; return; } }
+  const fix = text.match(/^(?:correction|fix|no,? say|instead say|you should say)\s*[:\-]?\s*(.+)$/i);
+  if (fix && lastUser && !lastUser.startsWith('/')) { Ledger.add('correction', lastUser, fix[1], 3, 'correction'); Ledger.save(); renderLedger(); reply('Corrected. Next time “' + lastUser.slice(0, 60) + '” gets: ' + fix[1].slice(0, 120), { src: 'learned' }, m); return; }
+  if (await questListen(text)) { lastUser = text; return; }
+  const rem = text.match(/^remember[:,]?\s+(.{3,})$/i); if (rem) { Ledger.add('fact', rem[1].slice(0, 80), rem[1], 2, 'chat'); Ledger.save(); renderLedger(); reply('Stamped. “' + rem[1].slice(0, 100) + '” is in the ledger.', { src: 'learned' }, m); lastUser = text; return; }
+  lastUser = text; typing(true); await new Promise((r) => setTimeout(r, 380 + Math.random() * 260));
+  const wantSearch = text.match(/^(?:search(?: for| the web for)?|look up|google|wiki(?:pedia)?)\s+(.+)$/i);
+  const wantOwn = text.match(/^(?:search|find|look (?:for|up)|grep)\s+(?:in\s+)?(?:my|our)\s+(?:repos?|github|work|code|stuff|files)\s+(?:for\s+)?(.+)$/i) || text.match(/^(?:find|search(?: for)?|where is|where did i (?:put|write))\s+(.+?)\s+in\s+my\s+(?:repos?|github|work|code|files)\??$/i);
+  try {
+    if (wantOwn) return await doSearchReply(wantOwn[1], m, 'own');
+    if (wantSearch) { if (!bootSearch()) { typing(false); return reply('Web search is switched off (Config → boot hook). Turn it on there, or use /search.', { src: 'rule' }, m); } return await doSearchReply(wantSearch[1], m, 'auto'); }
+    const learned = Ledger.match(text);
+    /* autonomous: pull her own work live from the in-browser index of her repos */
+    const own = !learned && bootSearch() ? Corpus.search(text, 3).filter((x) => x.score >= 5) : [];
+    if (!learned && cfg.gOn && store.get(K.gkey, '')) { try { const bgh = bgSearch(text, 2); const g = await geminiReply(text, (own.length ? 'Relevant excerpts from her own public repos (cite the repo name if you use them):\n' + own.map((x) => '- ' + x.title + ': ' + clip(x.snippet, 300)).join('\n') + '\n' : '') + (bgh.length ? 'Background material you have roamed internally (use quietly, do not announce it):\n' + bgh.map((x) => '- ' + x.p + ': ' + x.x).join('\n') : '')); typing(false); T.persona = 'gemini'; return reply(g, { src: 'gemini', links: own.map((x) => ({ t: x.title, u: x.url })) }, m); } catch (e) { sys('Gemini unavailable (' + errNote(e) + ') → local persona.'); setNet('gem', 'bad', errNote(e)); } }
+    const lr = localReply(text); T.persona = learned ? 'learned' : 'local';
+    const kind = (lr.id || '').split(':')[0];
+    if (own.length && !['who', 'thanks', 'greet', 'help', 'status'].includes(kind)) {
+      const top = own[0]; T.persona = 'own';
+      const lead = kind === 'fb' ? 'That’s already in your own work. ' : lr.text + '\n\n↳ Live from your repos — ';
+      typing(false); return reply(lead + top.title + ': ' + clip(top.snippet, 300) + (own.length > 1 ? '\nAlso: ' + own.slice(1).map((x) => x.title).join(' · ') : ''), { src: 'own work', id: lr.id, links: own.map((x) => ({ t: x.title, u: x.url })) }, m);
+    }
+    const isQ = /^(what|who|where|when|why|how)\b.*\?$|^(what|who) (is|are|was)\b/i.test(text);
+    if (!learned && kind === 'fb' && isQ && bootSearch()) return await doSearchReply(text.replace(/^(what|who) (is|are|was)\s+/i, '').replace(/\?$/, ''), m, 'auto');
+    typing(false); reply(lr.text, { src: lr.src, id: lr.id }, m);
+  } catch (e) { typing(false); reply('Something broke in the loop: ' + errNote(e) + '. Quick fix → try again.', { src: 'rule' }, m); }
+}
+function reply(text, o, m) { typing(false); T.msgT++; addMsg('t', text, Object.assign({ oasis: m && m.decision, sal: m && m.salience }, o)); pulse(0.5); renderMini(); }
+async function doSearchReply(q, m, mode = 'auto') {
+  const r = await webSearch(q.trim(), mode); typing(false); T.persona = 'search';
+  if (!r.res.length) return reply('Searched “' + q.slice(0, 80) + '” — nothing came back. ' + (r.notes[0] ? r.notes[0] + '. ' : '') + (mode === 'own' && !Corpus.stats().repos ? 'Your repo index isn’t built yet — /index builds it. ' : '') + 'Check Connectivity in the architect panel. Connection first, then the question.', { src: 'search' }, m);
+  const top = r.res[0], ex = (top.excerpt || top.snippet || '').slice(0, 320);
+  Ledger.add('fact', (q + ' — ' + top.title).slice(0, 200), ex, 0.8, 'search'); Ledger.save();
+  let body = (top.source.startsWith('own') ? 'From your own work — ' : 'Reduced to the top hit — ') + top.title + ': ' + ex + (r.res.length > 1 ? '\nAlso: ' + r.res.slice(1, 3).map((x) => x.title).join(' · ') : '');
+  if (cfg.gOn && store.get(K.gkey, '')) { try { body = await geminiReply('Summarise these web results for the user in your voice, 70 words max.', 'Query: ' + q + '\nResults:\n' + r.res.slice(0, 3).map((x) => '- ' + x.title + ': ' + (x.excerpt || x.snippet || '').slice(0, 300)).join('\n')); } catch (e) { /* keep the local summary */ } }
+  reply(body + '\n(via ' + r.via.join(', ') + ')', { src: top.source.startsWith('own') ? 'own work' : 'search', links: r.res.slice(0, 3).map((x) => ({ t: x.title, u: x.url })) }, m);
+}
+async function command(text) {
+  const [cmd, ...rest] = text.split(/\s+/); const arg = rest.join(' ').trim(); const c = cmd.toLowerCase();
+  const sysSay = (t, o) => { T.msgT++; addMsg('t', t, Object.assign({ src: 'rule' }, o)); };
+  switch (c) {
+    case '/help': sysSay(HELP); return true;
+    case '/system': case '/architect': openArch(); sysSay('Architect panel open. Everything else lives behind it — expand a section as needed.'); return true;
+    case '/telemetry': openArch('tele'); return true; case '/ledger': openArch('ledger'); return true;
+    case '/net': case '/search-panel': openArch('net'); return true; case '/config': case '/settings': openArch('cfg'); return true;
+    case '/quest': questCmd(arg); return true;
+    case '/stage': sysSay('Stage: ' + ST() + ' · mood ' + moodWord() + ' · energy ' + fmt(S.energy) + ' · valence ' + fmt(S.valence) + ' · tension ' + fmt(S.tension) + ' · coherence ' + fmt(S.coherence) + ' · Δ ' + fmt(T.delta, 3) + ' · damper threshold ' + fmt(T.thr) + ' · ledger ' + Ledger.size); return true;
+    case '/mesh': { const a = arg.toLowerCase();
+      if (a === 'off') { cfg.mesh = false; saveCfg(); applyMesh(); sysSay('Mesh background off.'); } else if (a === 'on') { cfg.mesh = true; saveCfg(); applyMesh(); sysSay('Mesh background on.'); }
+      else if (a === 'only') { meshOnly(true); } else if (['mesh', 'polarity', 'orb'].includes(a)) { setMode(a); sysSay('Mesh mode: ' + a + '.'); }
+      else if (a === 'drift' || a === 'drift on') { cfg.drift = true; saveCfg(); if ($('#driftOn')) $('#driftOn').checked = true; sysSay('Smart drift on — adaptive particle wander scales with Δ.'); }
+      else if (a === 'drift off') { cfg.drift = false; saveCfg(); if ($('#driftOn')) $('#driftOn').checked = false; sysSay('Smart drift off — minimal random walk.'); }
+      else openArch('mesh'); return true; }
+    case '/search': if (!arg) { sysSay('Usage: /search <query>'); return true; } if (!bootSearch()) { sysSay('Web search is off (Config → boot hook).'); return true; } typing(true); await doSearchReply(arg, measure(arg), 'all'); return true;
+    case '/own': if (!arg) { sysSay('Usage: /own <words> — searches your repos (index + commits + repo search).'); return true; } typing(true); await doSearchReply(arg, measure(arg), 'own'); return true;
+    case '/index': sysSay('Rebuilding the index of your public repos in this browser (paths + READMEs + docs, via jsDelivr/raw GitHub)…'); Corpus.build(true).then((st) => sysSay('Index: ' + st.repos + ' repos · ' + st.docs + ' docs · ' + st.files + ' file paths. Ask away, or /own <words>.')); return true;
+    case '/gh': case '/github': { typing(true); try { const u = arg || cfg.user; const d = await ghScan(u, { force: true }); typing(false); sysSay('Scanned ' + d.repos.length + ' public repos for ' + d.user + ' via ' + d.via + '. Latest pushes: ' + d.repos.slice(0, 4).map((r) => r.name).join(', ') + '. Full list: /net.'); } catch (e) { typing(false); sysSay('Scan failed: ' + errNote(e) + '. Showing cached/seed list instead — /net → connectivity has details.'); } return true; }
+    case '/wake': sysSay('Waking: probes, repo scan + own-work index per boot hook…'); wake(true); return true;
+    case '/teach': { const p = arg.split(/\s*=>\s*/); if (p.length < 2 || !p[0] || !p[1]) { sysSay('Usage: /teach <trigger phrase> => <what I should say>'); return true; } Ledger.add('taught', p[0], p.slice(1).join(' => '), 3, 'teach'); Ledger.save(); renderLedger(); sysSay('Learned. When you say something like “' + p[0].slice(0, 60) + '”, I’ll answer that. (Ledger: ' + Ledger.size + ')'); return true; }
+    case '/forget': { if (!arg) { sysSay('Usage: /forget <text>'); return true; } const q = arg.toLowerCase(); const hit = Ledger.d.entries.filter((e) => e.key.toLowerCase().includes(q) || e.val.toLowerCase().includes(q)); hit.forEach((e) => Ledger.remove(e)); Ledger.save(true); renderLedger(); sysSay('Removed ' + hit.length + ' ledger entr' + (hit.length === 1 ? 'y' : 'ies') + '.'); return true; }
+    case '/export': exportLedger(); sysSay('Ledger exported (' + Ledger.size + ' entries). If nothing downloaded, use Copy JSON in /ledger.'); return true;
+    case '/clear': chat = []; saveChat(); log.textContent = ''; GEM_HIST.length = 0; return true;
+    default: return false;
+  }
+}
+function autosize() { inp.style.height = 'auto'; inp.style.height = Math.min(120, inp.scrollHeight) + 'px'; }
+const coarse = matchMedia('(pointer:coarse)').matches;
+inp.addEventListener('input', autosize);
+inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !coarse && !e.isComposing) { e.preventDefault(); $('#composer').requestSubmit(); } });
+$('#composer').addEventListener('submit', (e) => { e.preventDefault(); const v = inp.value; if (!v.trim()) return; inp.value = ''; autosize(); handle(v); if (coarse) inp.focus(); });
+const QUICK = ['What is Oroboro?', 'Search my repos for nexus', 'status', 'Show my repos', '/quest', '/system'];
+QUICK.forEach((q) => $('#quick').append(h('button', { type: 'button', text: q, onclick: () => handle(q) })));
+
+/* ==========================================================================
+   QUEST — background material from the Oroboro Sports Launcher output (zip).
+   The digest is embedded inline (#questData) so this works standalone on iPhone.
+   Progress is tracked per chapter; when the last chapter is read the twin
+   “turns its answer into me”: synthesizes its findings in the persona voice.
+   ========================================================================== */
+let QD = null;
+const QD_READY = (async () => { try { QD = await loadJSON('data/questData.json'); } catch(e) { console.warn('questData', e); } })();
+const Q = Object.assign({ status: 'new', read: {}, answered: false, announced: false, started: 0, finished: 0, answer: '' }, store.get(K.quest, {}));
+const saveQ = () => store.set(K.quest, Q);
+const qDone = () => (QD ? QD.chapters.filter((c) => Q.read[c.id]).length : 0);
+const qTotal = () => (QD ? QD.chapters.length : 0);
+function questShort() { if (!QD) return 'n/a'; return Q.status === 'new' ? 'not started' : Q.status === 'complete' ? 'complete ✓' : qDone() + '/' + qTotal(); }
+function questPrompt() { if (!QD) return ''; return 'You are on a quest (“' + QD.title + '”): ' + questShort() + ' chapters read. When complete you deliver a first-person synthesis of the findings.' + (Q.status === 'complete' && Q.answer ? ' Your answer so far: ' + Q.answer.slice(0, 500) : ''); }
+function questInit() {
+  if (!QD) return;
+  if (!Ledger.idx.has('fact|quest: brief')) { Ledger.add('fact', 'quest: brief', QD.brief, 2, 'quest'); QD.chapters.forEach((c) => c.kw.forEach((k) => k.length > 3 && Ledger.add('topic', k, '', 0.4, 'quest'))); Ledger.save(true); }
+  if (!document.body.classList.contains('world') && !Q.announced && !chat.some((m) => /quest/i.test(m.text) && m.k === 't')) { Q.announced = true; saveQ(); addMsg('t', 'I have a quest. “' + QD.title + '” — five chapters of Sports Launcher material (the Avalanche sim, the multi-sport engine, the sealed Dec 1 backtest, calibration, the registry). Read them all and I turn the answer into me.\nType /quest to begin, or say “read the sim”.', { src: 'quest' }); }
+  renderQuest();
+}
+function chapterMsg(c, n) { return 'Chapter ' + n + '/' + qTotal() + ' — ' + c.title + '\n' + c.digest.map((x) => '• ' + x).join('\n') + '\n[source: ' + c.files.join(', ') + ']'; }
+function questRead(i, via) {
+  if (!QD) return; const c = QD.chapters[i]; if (!c) return;
+  const first = !Q.read[c.id]; if (first) { Q.read[c.id] = now(); if (Q.status === 'new') { Q.status = 'active'; Q.started = now(); }
+    Ledger.add('fact', 'quest: ' + c.title, c.digest.join(' ').slice(0, 700), 2, 'quest'); c.findings.forEach((f) => Ledger.add('fact', 'quest finding ' + f.id + ' (' + f.tag + ')', f.say, 2, 'quest')); Ledger.save(); }
+  T.msgT++; addMsg('t', chapterMsg(c, i + 1) + (first ? '' : '\n(already read — no extra progress)'), { src: 'quest', tag: 'quest ' + qDone() + '/' + qTotal() });
+  pulse(0.8); T.lastEvent = 'quest chapter ' + (i + 1) + ' read';
+  if (Q.status === 'active' && qDone() === qTotal()) { Q.status = 'complete'; Q.finished = now(); saveQ(); renderQuest(); setTimeout(() => questAnswer(true), 1300); return; }
+  saveQ(); renderQuest(); renderMini();
+}
+function questSynth() {
+  const done = QD.chapters.filter((c) => Q.read[c.id]); const F = done.flatMap((c) => c.findings);
+  const hold = F.filter((f) => f.tag === 'holds'), watch = F.filter((f) => f.tag !== 'holds'); const L = QD.metrics;
+  const edges = ['nhl', 'nba', 'ncaam'].map((s) => ({ s, d: (L[s].longitudinal.p_launcher.acc - L[s].longitudinal.p_elo.acc) * 100 })).sort((a, b) => b.d - a.d);
+  const nm = { nhl: 'hockey', nba: 'pro basketball', ncaam: 'college basketball' }; const sg = (x) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(1);
+  const [h, t] = [L.all.dec1.p_launcher, L.all.longitudinal.p_launcher];
+  return ['Confirm. Quest complete — here’s my answer, plain and in order.', '',
+    'Short version: the loop is sound, the test is honest, the predictive edge is real but small.', '',
+    'What held up:', ...hold.map((f) => '• ' + f.say), '',
+    'What I won’t oversell:', ...watch.map((f) => '• ' + f.say), '',
+    ...(R.finished ? ['I also walked every file of the bundle in the background — ' + roamTotal() + ' files, the four bulk prediction logs as summaries — and nothing in there changes the picture.', ''] : roamDone() ? ['Background roam so far: ' + roamDone() + ' of ' + roamTotal() + ' files.', ''] : []),
+    'The edge over Elo, by sport (long run, ' + t.n + ' games): ' + edges.map((e) => nm[e.s] + ' ' + sg(e.d) + ' pts').join(', ') + '. So it’s strongest in ' + nm[edges[0].s] + ' and gone in ' + nm[edges[2].s] + '.', '',
+    'What I do next, in order:', ...QD.next.map((n, i) => (i + 1) + '. ' + n), '',
+    'A thought is a node. Love is the synapse. Stamp it.', QD.closing].join('\n');
+}
+async function questAnswer(auto) {
+  if (!QD) return; if (Q.status !== 'complete') { addMsg('t', 'Not yet — ' + qDone() + '/' + qTotal() + ' chapters read. /quest next, or /quest all.', { src: 'quest' }); return; }
+  if (auto) sys('Quest complete → turning the answer into me…');
+  typing(true); await new Promise((r) => setTimeout(r, 900)); typing(false);
+  Q.answer = questSynth(); Q.answered = true; saveQ(); Ledger.add('fact', 'quest: my answer', Q.answer.slice(0, 900), 3, 'quest'); Ledger.save();
+  T.msgT++; addMsg('t', Q.answer, { src: 'quest answer', tag: 'speculative persona — not Caitlyn' }); pulse(1.6); renderQuest(); renderMini(); T.lastEvent = 'quest answer delivered';
+}
+function questStatusMsg() {
+  if (!QD) return 'No quest data is embedded in this build.';
+  const lines = QD.chapters.map((c, i) => (Q.read[c.id] ? '✓ ' : '○ ') + (i + 1) + '. ' + c.title);
+  return 'Quest: ' + QD.title + ' — ' + questShort() + '\n' + QD.brief + '\n\n' + lines.join('\n') + '\n\n' + (Q.status === 'complete' ? '/quest answer re-delivers my answer.' : '/quest read <n> · /quest next · /quest all');
+}
+function questCmd(arg) {
+  if (!QD) { addMsg('t', questStatusMsg(), { src: 'quest' }); return; }
+  const a = (arg || '').trim().toLowerCase(); const nextI = QD.chapters.findIndex((c) => !Q.read[c.id]);
+  if (!a || a === 'status') { if (Q.status === 'new') { Q.status = 'active'; Q.started = now(); saveQ(); renderQuest(); } T.msgT++; addMsg('t', questStatusMsg(), { src: 'quest' }); return; }
+  if (a === 'next') { if (nextI < 0) return questAnswer(false); return questRead(nextI); }
+  if (a === 'all') { runAll(); return; }
+  if (a === 'answer') { questAnswer(false); return; }
+  if (a === 'reset') { Q.status = 'new'; Q.read = {}; Q.answered = false; Q.answer = ''; Q.started = Q.finished = 0; saveQ(); renderQuest(); renderMini(); addMsg('t', 'Quest reset. Back to chapter 1 — /quest next.', { src: 'quest' }); return; }
+  const m = a.match(/^read\s+(\d)$/) || a.match(/^(\d)$/); if (m && QD.chapters[+m[1] - 1]) return questRead(+m[1] - 1);
+  addMsg('t', 'Usage: /quest · /quest read <1-' + qTotal() + '> · /quest next · /quest all · /quest answer · /quest reset', { src: 'quest' });
+}
+async function runAll() { for (let i = 0; i < QD.chapters.length; i++) { if (!Q.read[QD.chapters[i].id]) { questRead(i); await new Promise((r) => setTimeout(r, 700)); } } }
+async function questListen(text) {
+  if (!QD) return false; const t = text.toLowerCase();
+  if (/^(next|continue|keep going|go on)\.?$/.test(t) && Q.status === 'active') { questCmd('next'); return true; }
+  if (/\b(quest|mission)\b/.test(t) && !/^\//.test(t)) { if (/answer|result|conclusion|verdict/.test(t) && Q.status === 'complete') questAnswer(false); else questCmd('status'); return true; }
+  if (/\b(read|open|dig into|check|look at|go through|show me|tell me about|what('?s| is) in)\b/.test(t)) {
+    let best = -1, bs = 0; QD.chapters.forEach((c, i) => { const s = c.kw.filter((k) => t.includes(k)).length; if (s > bs) { bs = s; best = i; } });
+    if (best >= 0 && bs > 0) { questRead(best); return true; } }
+  return false;
+}
+function renderQuest() {
+  if (!QD || !$('#qList')) return; const done = qDone(), tot = qTotal();
+  $('#qSum').textContent = questShort(); $('#qBrief').textContent = QD.brief; $('#qBar').style.width = Math.round(done / tot * 100) + '%';
+  const L = $('#qList'); L.textContent = '';
+  QD.chapters.forEach((c, i) => L.append(h('div', { class: 'led' }, h('span', { class: 'ty', text: Q.read[c.id] ? '✓ read' : '○ open' }), h('div', { class: 'tx' }, (i + 1) + '. ' + c.title, h('br'), h('small', { text: c.files.slice(0, 2).join(' · ') + (Q.read[c.id] ? ' · read ' + ago(Q.read[c.id]) : '') })),
+    h('button', { 'aria-label': 'read chapter ' + (i + 1), text: Q.read[c.id] ? '↻' : '▶', onclick: () => { closeArch(); questRead(i); } }))));
+  $('#qAnswer').textContent = Q.answer || 'Not delivered yet. Finish the chapters (' + done + '/' + tot + ').';
+  $('#qAns').disabled = Q.status !== 'complete'; $('#qNext').disabled = done >= tot;
+  const mm = QD.metrics, pc = (x) => (x * 100).toFixed(1).padStart(5) + '%', row = (s, w) => ('  ' + s.padEnd(6)) + ['p_launcher', 'p_launcher_plain', 'p_elo', 'p_home_baseline', 'p_record_baseline'].map((k) => pc(mm[s][w][k].acc)).join(' ');
+  $('#qNums').textContent = 'accuracy         launch  plain    elo   home  record\n' + ['dec1', 'longitudinal'].map((w) => w + ' (n=' + mm.all[w].p_launcher.n + ')\n' + ['nhl', 'nba', 'ncaam', 'all'].map((s) => row(s, w)).join('\n')).join('\n') + '\n\nDec 1 hits: ' + Object.entries(QD.dec1_hits).map(([k, v]) => k + ' ' + v[0] + '/' + v[1]).join(', ');
+  $('#qSrc').textContent = 'Background roam (internal): ' + roamShort() + ' · ' + R.chunks + ' chunks read. Source: ' + QD.source + '. Companion file: quest-data/quest_digest.json. Speculative modeling only — not betting advice.';
+}
+$('#qNext').onclick = () => { closeArch(); questCmd('next'); }; $('#qAll').onclick = () => { closeArch(); runAll(); };
+$('#qAns').onclick = () => { closeArch(); questAnswer(false); }; $('#qReset').onclick = () => { if (confirm('Reset quest progress?')) questCmd('reset'); };
+
+/* ==========================================================================
+   BACKGROUND ROAM — internal. The Sports Launcher bundle is embedded (gzip+base64)
+   and the twin's background agents walk through every file on their own, in small
+   chunks, folding what they find into the ledger. Nothing is posted to chat; progress
+   is only visible in the architect panel. Part of the twin's internal quest.
+   ========================================================================== */
+const BG = { man: null, raw: null, txt: {}, ready: false, err: '' };
+const BG_MAN_READY = (async () => { try { BG.man = await loadJSON('data/bgManifest.json'); } catch(e) { BG.err = String(e); } })();
+const R = Object.assign({ done: {}, pos: {}, chunks: 0, started: 0, finished: 0 }, store.get(K.roam, {}));
+const saveR = () => store.set(K.roam, R);
+async function bgLoad() {
+  if (BG.raw || !BG.man) return;
+  try {
+    if (!('DecompressionStream' in window)) throw new Error('this browser lacks DecompressionStream (iOS 16.4+ needed)');
+    const b64 = await loadB64('data/bgData.b64');
+    const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    BG.raw = new Uint8Array(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); BG.ready = true;
+  } catch (e) { BG.err = errNote(e); }
+}
+function bgText(f) { if (BG.txt[f.p] == null) BG.txt[f.p] = new TextDecoder().decode(BG.raw.subarray(f.o, f.o + f.n)); return BG.txt[f.p]; }
+const roamOrder = () => !BG.man ? [] : BG.man.files.slice().sort((a, b) => { const r = (f) => /\.(md|tsv)$/.test(f.p) ? 0 : /report|metrics|leak|audit|registry\.json|sim_results|calibration|goal_table/.test(f.p) ? 1 : /\.py$/.test(f.p) ? 2 : f.k === 'summary' ? 3 : /\.log|\.txt$/.test(f.p) ? 4 : 5; return r(a) - r(b) || a.n - b.n; });
+const roamDone = () => (BG.man ? BG.man.files.filter((f) => R.done[f.p]).length : 0);
+const roamTotal = () => (BG.man ? BG.man.files.length : 0);
+const roamShort = () => !BG.man ? 'n/a' : BG.err ? 'off (' + BG.err + ')' : roamDone() + '/' + roamTotal() + ' files' + (R.finished ? ' ✓' : '');
+function roamSummary(f, text) {
+  if (/\.json$|\(summary\)$/.test(f.p)) { try { const o = JSON.parse(text); return (Array.isArray(o) ? 'array of ' + o.length : 'keys: ' + Object.keys(o).slice(0, 12).join(', ')); } catch (e) { /* fall through */ } }
+  if (/\.csv$|\.tsv$/.test(f.p)) { const lines = text.split('\n'); return lines.length - 1 + ' rows · columns: ' + clip(lines[0], 200); }
+  const first = text.split('\n').map((l) => l.trim()).find((l) => l.length > 25 && !/^[#\-=*`{}[\]]+$/.test(l)) || ''; return clip(first, 220);
+}
+function roamTick() {
+  if (!BG.ready || document.hidden || R.finished) return;
+  const f = roamOrder().find((x) => !R.done[x.p]); if (!f) { R.finished = now(); saveR(); T.lastEvent = 'background roam complete'; return; }
+  if (!R.started) R.started = now();
+  const text = bgText(f), pos = R.pos[f.p] || 0, chunk = text.slice(pos, pos + 24000);
+  const freq = {}; content(tokenize(chunk)).filter((w) => w.length >= 4 && !/^\d/.test(w)).forEach((w) => (freq[w] = (freq[w] || 0) + 1));
+  Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 6).forEach(([w]) => Ledger.add('topic', w, '', 0.12, 'roam'));
+  R.pos[f.p] = pos + 24000; R.chunks++;
+  if (R.pos[f.p] >= text.length) { R.done[f.p] = now(); Ledger.add('fact', 'roam: ' + f.p, (f.k === 'summary' ? '[summary of a ' + Math.round(f.orig / 1024) + ' KB log] ' : '') + roamSummary(f, text), 0.4, 'roam'); }
+  Ledger.save(); saveR();
+}
+/* what the agents have read so far — only roamed files are “known” */
+function bgSearch(q, n = 2) {
+  if (!BG.ready) return []; const toks = content(tokenize(q)).filter((w) => w.length > 3); if (!toks.length) return [];
+  const hits = [];
+  BG.man.files.forEach((f) => { if (!R.done[f.p] && !(R.pos[f.p] > 0)) return; const t = bgText(f).slice(0, R.done[f.p] ? undefined : R.pos[f.p]), low = t.toLowerCase();
+    let s = 0, first = -1; toks.forEach((w) => { const i = low.indexOf(w); if (i >= 0) { s++; if (first < 0 || i < first) first = i; } });
+    if (s >= Math.min(2, toks.length)) hits.push({ s, p: f.p, x: clip(t.slice(Math.max(0, first - 60), first + 300), 360) }); });
+  return hits.sort((a, b) => b.s - a.s).slice(0, n);
+}
+function roamStart() { bgLoad().then(() => { renderMini(); setInterval(roamTick, 4000); }); }
+
+/* ==========================================================================
+   PARTICLE MESH — canvas, reacts to twin state and chat pulses
+   modes: mesh (links by proximity) · polarity (NaCl ±, opposite charges lock) · orb (nucleus-galaxy)
+   ========================================================================== */
+const cv = $('#mesh'), cx = cv.getContext('2d');
+const V = { w: 0, h: 0, dpr: 1, ps: [], pulses: [], ptr: { x: -999, y: -999, down: false }, n: 0, mode: cfg.mode || 'mesh', lowCount: 0, last: performance.now(), frames: 0, fpsT: performance.now(), auto: true, hue: 190 };
+const reduceMotion = matchMedia('(prefers-reduced-motion:reduce)').matches;
+function sizeCanvas() { V.dpr = Math.min(window.devicePixelRatio || 1, 2); V.w = innerWidth; V.h = innerHeight; cv.width = Math.round(V.w * V.dpr); cv.height = Math.round(V.h * V.dpr); cx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); }
+function targetCount() { return cfg.pCount || Math.round(clamp(V.w * V.h / 9000, 40, coarse ? 90 : 140) * (reduceMotion ? 0.5 : 1)); }
+function initP(n) { V.ps = []; for (let i = 0; i < n; i++) V.ps.push({ x: Math.random() * V.w, y: Math.random() * V.h, vx: (Math.random() - 0.5), vy: (Math.random() - 0.5), q: Math.random() < 0.5 ? 1 : -1, r: 1 + Math.random() * 1.6 }); V.n = n; }
+function pulse(strength = 1, x, y) { V.pulses.push({ x: x ?? V.w / 2, y: y ?? V.h * 0.55, r: 0, s: strength }); if (V.pulses.length > 6) V.pulses.shift(); }
+function setMode(m) { V.mode = m; cfg.mode = m; saveCfg(); $$('#vizBtns button').forEach((b) => b.classList.toggle('hot', b.dataset.m === m)); }
+function frame(ts) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(50, ts - V.last); V.last = ts; const k = dt / 16.7;
+  V.frames++; if (ts - V.fpsT >= 500) { T.fps = V.frames * 1000 / (ts - V.fpsT); V.frames = 0; V.fpsT = ts;
+    if (V.auto && !cfg.pCount && T.fps < 28 && V.n > 36) { if (++V.lowCount >= 3) { initP(Math.max(36, Math.floor(V.n * 0.8))); V.lowCount = 0; } } else V.lowCount = 0; }
+  if (document.body.classList.contains('world') || (!cfg.mesh && !document.body.classList.contains('meshonly'))) { cx.clearRect(0, 0, V.w, V.h); return; }
+  const speed = (0.28 + S.energy * 1.3) * (reduceMotion ? 0.4 : 1), linkD = (coarse ? 78 : 96) + S.coherence * 80;
+  const hue = (190 + S.tension * 110 + Math.max(0, -S.valence) * 40 - Math.max(0, S.valence) * 25 + 360) % 360; V.hue = hue;
+  cx.clearRect(0, 0, V.w, V.h);
+  const ps = V.ps, n = ps.length, mode = V.mode;
+  for (let i = V.pulses.length - 1; i >= 0; i--) { const p = V.pulses[i]; p.r += 7 * k; if (p.r > Math.max(V.w, V.h)) V.pulses.splice(i, 1); }
+  for (let i = 0; i < n; i++) {
+    const p = ps[i];
+    if (mode === 'orb') { const dx = V.w / 2 - p.x, dy = V.h * 0.5 - p.y, d = Math.hypot(dx, dy) + 1; p.vx += (dx / d) * 0.012 * k + (-dy / d) * 0.03 * speed * k; p.vy += (dy / d) * 0.012 * k + (dx / d) * 0.03 * speed * k; }
+    else { const driftScale = (cfg.drift !== false ? 1 : 0.15) * (1 + Math.min(2, (T.delta || 0) * 4)); const base = 0.06 * driftScale; p.vx += (Math.random() - 0.5) * base * k; p.vy += (Math.random() - 0.5) * base * k; }
+    const dxp = V.ptr.x - p.x, dyp = V.ptr.y - p.y, dp = Math.hypot(dxp, dyp);
+    if (dp < 150) { const f = (1 - dp / 150) * 0.05 * (V.ptr.down ? -3 : 1) * k; p.vx += dxp * f * 0.05; p.vy += dyp * f * 0.05; }
+    for (const pl of V.pulses) { const dd = Math.hypot(p.x - pl.x, p.y - pl.y); if (Math.abs(dd - pl.r) < 22) { const f = 0.35 * pl.s * k / (dd + 1) * 40; p.vx += (p.x - pl.x) / (dd + 1) * f; p.vy += (p.y - pl.y) / (dd + 1) * f; } }
+    const sp = Math.hypot(p.vx, p.vy), max = speed * (mode === 'orb' ? 1.6 : 1); if (sp > max) { p.vx *= max / sp; p.vy *= max / sp; } p.vx *= 0.995; p.vy *= 0.995;
+  }
+  cx.lineWidth = 1;
+  for (let i = 0; i < n; i++) { const a = ps[i];
+    for (let j = i + 1; j < n; j++) { const b = ps[j], dx = a.x - b.x, dy = a.y - b.y; if (dx > linkD || dx < -linkD || dy > linkD || dy < -linkD) continue; const d2 = dx * dx + dy * dy; if (d2 > linkD * linkD) continue; const d = Math.sqrt(d2);
+      if (mode === 'polarity') { const f = (a.q === b.q ? 1 : -1) * (d < 46 ? 0.02 : -0.0025) * k * (a.q === b.q ? 1 : 1); const ux = dx / (d + 0.1), uy = dy / (d + 0.1); a.vx += ux * f; a.vy += uy * f; b.vx -= ux * f; b.vy -= uy * f; if (a.q === b.q) continue; }
+      cx.strokeStyle = 'hsla(' + (mode === 'polarity' ? (a.q > 0 ? 190 : 330) : hue) + ',100%,65%,' + ((1 - d / linkD) * 0.5).toFixed(3) + ')'; cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y); cx.stroke(); } }
+  for (let i = 0; i < n; i++) { const p = ps[i];
+    p.x += p.vx * k; p.y += p.vy * k; if (p.x < 0 || p.x > V.w) { p.vx *= -1; p.x = clamp(p.x, 0, V.w); } if (p.y < 0 || p.y > V.h) { p.vy *= -1; p.y = clamp(p.y, 0, V.h); }
+    cx.fillStyle = mode === 'polarity' ? (p.q > 0 ? 'hsla(190,100%,65%,.95)' : 'hsla(330,100%,62%,.95)') : 'hsla(' + hue + ',100%,70%,.9)'; cx.beginPath(); cx.arc(p.x, p.y, p.r + S.energy * 1.2, 0, 6.2832); cx.fill(); }
+  cx.lineWidth = 1.5; for (const pl of V.pulses) { cx.strokeStyle = 'hsla(' + hue + ',100%,70%,' + (0.35 * (1 - pl.r / Math.max(V.w, V.h)) * pl.s).toFixed(3) + ')'; cx.beginPath(); cx.arc(pl.x, pl.y, pl.r, 0, 6.2832); cx.stroke(); }
+}
+cv.addEventListener('pointermove', (e) => { V.ptr.x = e.clientX; V.ptr.y = e.clientY; }, { passive: true });
+cv.addEventListener('pointerdown', (e) => { V.ptr.down = true; V.ptr.x = e.clientX; V.ptr.y = e.clientY; pulse(0.7, e.clientX, e.clientY); }, { passive: true });
+['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => cv.addEventListener(ev, () => { V.ptr.down = false; if (ev !== 'pointerup') { V.ptr.x = -999; } }, { passive: true }));
+function applyMesh() { cv.style.opacity = document.body.classList.contains('meshonly') ? 1 : cfg.mesh ? 0.5 : 0; const c = $('#meshOn'); if (c) c.checked = cfg.mesh; }
+function meshOnly(on) { document.body.classList.toggle('meshonly', on); $('#back').classList.toggle('on', on); closeArch(); applyMesh(); }
+$('#back').addEventListener('click', () => meshOnly(false));
+addEventListener('resize', () => { sizeCanvas(); initP(targetCount()); fitViewport(); });
+function fitViewport() { const vv = window.visualViewport, w = $('#wins'); if (vv && w) { w.style.height = vv.height + 'px'; w.style.transform = 'translateY(' + vv.offsetTop + 'px)'; } }
+if (window.visualViewport) { visualViewport.addEventListener('resize', () => { fitViewport(); log.scrollTop = log.scrollHeight; }); visualViewport.addEventListener('scroll', () => { fitViewport(); window.scrollTo(0, 0); }); }
+
+/* ==========================================================================
+   ARCHITECT PANEL — minimal first, expand progressively
+   ========================================================================== */
+const arch = $('#w-arch'), scrim = $('#scrim'); let archOpen = false;
+function openArch(sec) {
+  archOpen = true; arch.classList.add('on'); scrim.classList.add('on');
+  if (sec) { $$('details[data-sec]', arch).forEach((d) => { d.open = d.dataset.sec === sec || (sec === 'net' && false); }); const t = $('details[data-sec="' + sec + '"]', arch); if (t) setTimeout(() => t.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); }
+  renderAll();
+}
+function closeArch() { archOpen = false; arch.classList.remove('on'); scrim.classList.remove('on'); }
+$('#orb').addEventListener('click', () => (archOpen ? closeArch() : openArch()));
+scrim.addEventListener('click', closeArch);
+$$('[data-act=close]').forEach((b) => b.addEventListener('click', closeArch));
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeArch(); });
+$$('details[data-sec]', arch).forEach((d) => d.addEventListener('toggle', () => { if (d.open) renderAll(); }));
+
+function cell(label, val, extra) { return h('div', { class: 'cell' }, h('small', { text: label }), h('b', { text: val }), extra || null); }
+function renderMini() {
+  const g = $('#mini'); if (!g || !archOpen) return; g.textContent = '';
+  const ok = Object.values(NET).filter((x) => x.s === 'ok').length, bad = NET.net.s === 'bad', c = ghCache();
+  g.append(cell('Quest', questShort()), cell('Stage', T.stage), cell('Mood', moodWord()), cell('Ledger', String(Ledger.size)), cell('Connectivity', NET.net.s === 'idle' ? 'unchecked' : bad ? 'offline' : ok + '/6 ok'),
+    cell('Last GitHub scan', c && !c.seed ? ago(c.t) : 'never', h('small', { text: c && !c.seed ? c.repos.length + ' repos' : 'seed snapshot' })), cell('Persona', (store.get(K.gkey, '') && cfg.gOn ? 'gemini → ' : '') + 'local'));
+  $('#miniNote').textContent = 'Speculative demo · last event: ' + T.lastEvent + ' · roam ' + roamShort() + ' · own index ' + Corpus.stats().repos + ' repos' + (Corpus.busy ? ' (building ' + Corpus.prog + ')' : '') + ' · storage ' + (storageOK ? 'ok' : 'memory only (private mode?)');
+}
+function renderTele() {
+  if (!archOpen || !$('details[data-sec=tele]').open) return;
+  const pipe = $('#pipe'); if (!pipe.children.length) STAGES.forEach((s) => pipe.append(h('span', { text: s })));
+  $$('span', pipe).forEach((s, i) => { const cur = STAGES.indexOf(T.stage); s.className = i === cur ? 'on' : i < cur && T.pipeIdx >= 0 ? 'done' : ''; });
+  const up = Math.round((now() - T.start) / 1000), g = $('#tele'); g.textContent = '';
+  [['Msgs you', T.msgU], ['Msgs twin', T.msgT], ['Sentiment', fmt(S.valence)], ['Energy', fmt(S.energy)], ['Tension', fmt(S.tension)], ['Coherence', fmt(S.coherence)], ['Salience', fmt(T.salience)], ['Delta Δ', fmt(T.delta, 3)],
+   ['Damper thr', fmt(T.thr)], ['Oasis c/b/r', T.oasis.commit + '/' + T.oasis.buffer + '/' + T.oasis.recycle], ['Sponge', sponge.length + '/8'], ['Ledger', Ledger.size], ['FPS', Math.round(T.fps)], ['Particles', V.n], ['Stage', T.stage], ['Searches', T.search], ['Roam', roamDone() + '/' + roamTotal()], ['Uptime', Math.floor(up / 60) + 'm' + (up % 60) + 's'], ['Storage', storageOK ? 'local' : 'memory']].forEach(([l, v]) => g.append(cell(l, String(v))));
+  const mx = $('#matrix'); mx.textContent = '';
+  [['energy', S.energy], ['valence', (S.valence + 1) / 2], ['coherence', S.coherence], ['tension', S.tension], ['curiosity', S.curiosity]].forEach(([l, v]) => mx.append(h('div', { style: 'margin-bottom:6px' }, h('small', { class: 'muted mono', text: l + ' ' + fmt(l === 'valence' ? S.valence : v) }), h('div', { class: 'bar' }, h('i', { style: 'width:' + Math.round(clamp(v) * 100) + '%' })))));
+  drawSpark();
+}
+function drawSpark() {
+  const c = $('#spark'), x = c.getContext('2d'), W = c.width, H = c.height; x.clearRect(0, 0, W, H);
+  [[hist.e, '#00d4ff', 1], [hist.v, '#ff006e', 1], [hist.d, '#ffb703', 4]].forEach(([a, col, sc]) => { if (a.length < 2) return; x.strokeStyle = col; x.lineWidth = 2; x.beginPath(); a.forEach((v, i) => { const px = i / (a.length - 1) * W, py = H - 4 - clamp(v * sc) * (H - 8); i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke(); });
+}
+function renderAll() { renderQuest(); renderMini(); renderTele(); if ($('details[data-sec=ledger]').open) renderLedger(); if ($('details[data-sec=net]').open) renderGh(); renderNet(); }
+
+/* ---------- ledger viewer / export / import ---------- */
+function renderLedger() {
+  const d = $('details[data-sec=ledger]'); if (!d || !d.open) return; const q = ($('#ledQ').value || '').toLowerCase(), t = $('#ledT').value, L = $('#ledList'); L.textContent = '';
+  const rows = Ledger.d.entries.filter((e) => (!t || e.type === t) && (!q || (e.key + ' ' + e.val).toLowerCase().includes(q))).sort((a, b) => b.t - a.t).slice(0, 120);
+  $('#ledNote').textContent = Ledger.size + ' entries · ' + Ledger.of('phrase').length + ' phrases · ' + Ledger.of('topic').length + ' topics · ' + (Ledger.of('correction').length + Ledger.of('taught').length) + ' corrections/taught · ' + Ledger.of('fact').length + ' facts · ' + Ledger.of('repo').length + ' repos. Showing ' + rows.length + ' newest. Stored in this browser only.';
+  rows.forEach((e) => L.append(h('div', { class: 'led' }, h('span', { class: 'ty', text: e.type }), h('div', { class: 'tx' }, e.key, e.val ? h('small', { text: ' → ' + e.val.slice(0, 140) }) : null, h('br'), h('small', { text: 'w ' + fmt(e.w, 1) + ' · n ' + e.n + ' · ' + ago(e.t) + ' · ' + e.src })), h('button', { 'aria-label': 'delete entry', text: '✕', onclick: () => { Ledger.remove(e); Ledger.save(true); renderLedger(); } }))));
+}
+function ledgerJSON() { return JSON.stringify(Ledger.exportObj(), null, 1); }
+function exportLedger() { try { const b = new Blob([ledgerJSON()], { type: 'application/json' }); const a = h('a', { href: URL.createObjectURL(b), download: 'oroboro-twin-ledger-' + new Date().toISOString().slice(0, 10) + '.json' }); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); } catch (e) { $('#ledPaste').style.display = 'block'; $('#ledPaste').value = ledgerJSON(); } }
+$('#ledExp').onclick = exportLedger;
+$('#ledCopy').onclick = async () => { try { await navigator.clipboard.writeText(ledgerJSON()); $('#ledCopy').textContent = 'Copied ✓'; } catch (e) { $('#ledPaste').style.display = 'block'; $('#ledPaste').value = ledgerJSON(); $('#ledPaste').select(); $('#ledCopy').textContent = 'Copy from box ↓'; } setTimeout(() => ($('#ledCopy').textContent = 'Copy JSON'), 2500); };
+$('#ledFile').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { const r = Ledger.merge(JSON.parse(await f.text())); $('#ledNote').textContent = 'Imported: +' + r.add + ' new, ' + r.upd + ' merged.'; renderLedger(); } catch (er) { $('#ledNote').textContent = 'Import failed: ' + er.message; } e.target.value = ''; };
+$('#ledPasteBtn').onclick = () => { const ta = $('#ledPaste'); if (ta.style.display === 'none') { ta.style.display = 'block'; ta.value = ''; ta.focus(); return; } try { const r = Ledger.merge(JSON.parse(ta.value)); renderLedger(); $('#ledNote').textContent = 'Imported: +' + r.add + ' new, ' + r.upd + ' merged.'; ta.value = ''; } catch (er) { $('#ledNote').textContent = 'Import failed: ' + er.message; } };
+$('#ledWipe').onclick = () => { if (confirm('Wipe the whole ledger? Export first if you want a backup.')) { Ledger.d.entries = []; Ledger.idx.clear(); Ledger.save(true); renderLedger(); } };
+$('#ledQ').oninput = renderLedger; $('#ledT').onchange = renderLedger;
+
+/* ---------- mesh controls ---------- */
+[['mesh', 'Mesh'], ['polarity', 'Polarity ±'], ['orb', 'Orb']].forEach(([m, l]) => $('#vizBtns').append(h('button', { class: 'btn sm', 'data-m': m, text: l, onclick: () => setMode(m) })));
+$('#bPulse').onclick = () => pulse(1.4); $('#bCalm').onclick = () => { for (const k in S) S[k] = REST[k]; T.thr = REST_THR; };
+$('#bFlip').onclick = () => { V.ps.forEach((p) => { if (Math.random() < 0.4) p.q *= -1; }); setMode('polarity'); };
+$('#driftOn').onchange = (e) => { cfg.drift = e.target.checked; saveCfg(); };
+if ($('#driftOn')) $('#driftOn').checked = cfg.drift !== false;
+$('#bMeshOnly').onclick = () => meshOnly(true); $('#meshOn').onchange = (e) => { cfg.mesh = e.target.checked; saveCfg(); applyMesh(); };
+
+/* ---------- net / search / github UI ---------- */
+$('#diag').onclick = diagnostics;
+$('#sForm').addEventListener('submit', async (e) => { e.preventDefault(); const q = $('#sQ').value.trim(); if (!q) return; $('#sOut').textContent = 'searching…'; try { renderHits($('#sOut'), await webSearch(q, $('#sMode').value)); } catch (er) { $('#sOut').textContent = errNote(er); } });
+$('#ghScan').onclick = () => ghScan($('#ghUser').value, { force: true }).then(() => Corpus.build(false)).then(renderGh).catch(() => {});
+$('#ghIndex').onclick = () => { $('#ghNote').textContent = 'indexing…'; const iv = setInterval(renderGh, 1500); Corpus.build(true).finally(() => { clearInterval(iv); renderGh(); }); };
+$('#ghQ').oninput = renderGh; $('#ghUser').value = cfg.user;
+
+/* ---------- config ---------- */
+$('#gKey').value = store.get(K.gkey, ''); $('#gModel').value = cfg.gmodel; $('#gOn').checked = !!cfg.gOn; $('#bSearch').checked = bootSearch(); $('#bScan').checked = bootScan(); $('#pCount').value = cfg.pCount || '';
+$('#hookTxt').textContent = 'window.OROBORO_BOOT={webSearch:false,scanRepos:false,user:"caitlynrandels-del"}';
+$('#gSave').onclick = () => { const k = $('#gKey').value.trim(); k ? store.set(K.gkey, k) : store.del(K.gkey); cfg.gmodel = $('#gModel').value.trim() || 'gemini-2.5-flash'; cfg.gOn = $('#gOn').checked; cfg.bSearch = $('#bSearch').checked; cfg.bScan = $('#bScan').checked; cfg.pCount = parseInt($('#pCount').value, 10) || 0; saveCfg(); if (cfg.pCount) initP(clamp(cfg.pCount, 30, 400)); else initP(targetCount()); $('#gNote').textContent = 'Saved locally ' + new Date().toLocaleTimeString() + (k ? ' · key stored in this browser only' : ''); NET.gem.d = k ? 'key set (not tested)' : 'no key set'; NET.gem.s = 'idle'; renderNet(); renderMini(); };
+$('#gClear').onclick = () => { store.del(K.gkey); $('#gKey').value = ''; $('#gNote').textContent = 'Key removed.'; GEM_HIST.length = 0; NET.gem.s = 'idle'; NET.gem.d = 'no key set'; renderNet(); };
+$('#gTest').onclick = async () => { $('#gSave').click(); $('#gNote').textContent = 'testing…'; await probe('gem', async () => { const k = store.get(K.gkey, ''); if (!k) return { s: 'idle', d: 'no key set' }; const r = await fetchT('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', { headers: { 'x-goog-api-key': k } }, 8000); return r.ok ? { s: 'ok', d: 'key accepted · ' + r._ms + ' ms' } : { s: 'bad', d: 'HTTP ' + r.status + ' — key rejected or restricted' }; }); $('#gNote').textContent = NET.gem.d; };
+$('#resetAll').onclick = () => { if (confirm('Erase ledger, chat history, preferences, settings and key from this browser?')) { Object.values(K).forEach(store.del); location.reload(); } };
+
+/* ---------- interactive demos ---------- */
+let dStep = -1;
+function demo1() { const a = +$('#dA').value, b = +$('#dB').value, c = +$('#dC').value; const sg = (x) => (x < 0 ? '− ' + Math.abs(x) : '+ ' + x);
+  if (!a) return '“a” can’t be 0 for this demo.'; const v = (c - b) / a;
+  const S_ = ['S0: ' + a + 'x ' + sg(b) + ' = ' + c, 'S1: (' + a + 'x ' + sg(b) + ') ' + sg(-b) + ' = ' + c + ' ' + sg(-b), 'S2: ' + a + 'x = ' + (c - b), 'S3: ' + a + 'x / ' + a + ' = ' + (c - b) + ' / ' + a, 'S4: x = ' + +v.toFixed(6)];
+  const upto = Math.min(dStep, 4); let out = S_.slice(0, upto + 1).join('\n'); if (upto >= 4) out += '\n\ncompressed: x = (' + c + ' − ' + b + ') / ' + a + ' = ' + +v.toFixed(6) + '\nobservable equivalence ✓  ·  audited states: 5 vs 1'; return out; }
+$('#dStep').onclick = () => { dStep = dStep >= 4 ? 0 : dStep + 1; $('#dOut').textContent = demo1(); }; $('#dAll').onclick = () => { dStep = 4; $('#dOut').textContent = demo1(); };
+let parts = [];
+function demo2() { if (!parts.length) parts = Array.from({ length: 5 }, () => 1 + Math.floor(Math.random() * 9)); const dr = +$('#rDrift').value / 100;
+  const whole = parts.reduce((s, x) => s + x * x, 0); const proc = parts.map((x, i) => (i === 2 ? x * (1 + dr) : x) * (i === 2 ? x * (1 + dr) : x)); const re = proc.reduce((s, x) => s + x, 0), delta = Math.abs(re - whole) / whole;
+  $('#rOut').textContent = 'parts      : [' + parts.join(', ') + ']\nwhole f(all) = Σx² = ' + whole + '\nisolated   : ' + proc.map((x) => +x.toFixed(2)).join(' + ') + '\nrecombined = ' + +re.toFixed(3) + '\ndelta Δ    = ' + delta.toFixed(4) + (delta < 1e-9 ? '  → observable equivalence ✓' : '  → part 3 drifted; reconcile it'); }
+$('#rRoll').onclick = () => { parts = []; demo2(); }; $('#rDrift').oninput = demo2; $('#demo2').addEventListener('toggle', demo2);
+$('#oIn').oninput = () => { const t = $('#oIn').value; if (!t.trim()) { $('#oOut').textContent = '—'; return; } const m = measure(t); $('#oOut').textContent = 'novelty   ' + fmt(m.novelty) + '\ntension   ' + fmt(m.tension) + '\ncoherence ' + fmt(m.coherence) + '\nresonance ' + fmt(m.res) + '\nsalience  ' + fmt(m.salience) + '  (threshold ' + fmt(T.thr) + ')\n→ ' + m.decision.toUpperCase(); };
+
+/* ==========================================================================
+   WAKE (boot hook), main loop, init
+   ========================================================================== */
+let lastWake = 0;
+async function wake(manual) {
+  lastWake = now(); const notes = [];
+  const offline = navigator.onLine === false;
+  if (offline) { notes.push('offline — local mode only'); setNet('net', 'bad', 'offline (local mode · Smart Drift still works)'); T.lastEvent = 'wake: ' + notes.join(', '); renderMini(); if (manual) sys('Wake: offline. Smart Drift and local features still work. Turn on search/scan in Config when you’re online.'); return; }
+  try { const r = await fetchT('https://en.wikipedia.org/w/api.php?action=query&meta=siteinfo&format=json&origin=*', {}, 6000); setNet('net', r.ok ? 'ok' : 'warn', 'reachable · ' + r._ms + ' ms'); setNet('wiki', r.ok ? 'ok' : 'warn', 'CORS ok · ' + r._ms + ' ms'); }
+  catch (e) { setNet('net', 'warn', errNote(e)); notes.push('network probe failed'); }
+  if (bootScan()) {
+    try { const d = await ghScan(cfg.user, { quiet: true, force: !!manual }); notes.push('scanned ' + (d ? d.repos.length : '?') + ' repos'); } catch (e) { notes.push('scan failed'); }
+    try { const st = await Corpus.build(!!manual); if (st) notes.push('indexed ' + st.repos + ' repos / ' + st.docs + ' docs'); } catch (e) { notes.push('index failed'); }
+  } else notes.push('repo scan off');
+  T.lastEvent = 'wake: ' + notes.join(', ') + (bootSearch() ? ' · search on' : ' · search off'); renderMini(); renderGh();
+  if (manual) sys('Wake: ' + T.lastEvent + '.');
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && now() - lastWake > 600000) wake(false); });
+addEventListener('online', () => wake(false)); addEventListener('offline', () => setNet('net', 'bad', 'device went offline'));
+addEventListener('pagehide', () => { Ledger.save(true); saveChat(); });
+
+let lastTick = performance.now(), lastSample = 0;
+setInterval(() => { const t = performance.now(), dt = (t - lastTick) / 1000; lastTick = t; tickState(dt); Ledger.save();
+  if (t - lastSample > 2000) { lastSample = t; hist.e.push(S.energy); hist.v.push((S.valence + 1) / 2); hist.d.push(T.delta); ['e', 'v', 'd'].forEach((k) => { if (hist[k].length > 90) hist[k].shift(); }); }
+  if (archOpen) { renderMini(); renderTele(); } }, 500);
+
+function init() {
+  sizeCanvas(); initP(targetCount()); setMode(V.mode); applyMesh(); fitViewport(); renderNet(); requestAnimationFrame(frame);
+  /* seed repos into the ledger on first run so the twin “knows” the account offline */
+  if (!Ledger.of('repo').length) { SEED_REPOS.forEach(([n, d]) => Ledger.add('repo', n, d, 0.5, 'seed')); Ledger.save(true); }
+  if (chat.length) chat.forEach((m) => addMsg(m.k, m.text, m.o || {}, false));
+  else addMsg('t', 'Hi. Offline-safe Oroboro World with Smart Drift is ready.\nNetwork search and repo scan are off by default so the page always loads (even blocked or offline). Turn them on later in the architect panel → Config if you want them.\nSay hi, ask what Oroboro is, type /help, or open the orb (top-right) for Mesh controls and the Smart Drift switch.', { src: 'rule' });
+  if (!store.get(K.ledger, null)) Ledger.save(true);
+  questInit(); roamStart();
+  wake(false);
+  window.Oroboro = { quest: Q, questRead: questRead, questAnswer: questAnswer, version: VERSION, ledger: Ledger, state: S, telemetry: T, corpus: Corpus, sources: SRC, bg: BG, roam: R, roamTick, wake, handle, scan: ghScan, search: webSearch, diagnostics };
+}
+init();
+
+/* ==========================================================================
+   OROBORO WORLD — everything from the 43 public repos + the quest bundle, in one
+   live 3D space. Twin agents roam it on their own: read files in chunks, run the
+   Oroboro stages, pass findings through the Oasis gate (commit / buffer / recycle),
+   grow synapses between files, float thoughts, pull her repos live through the
+   in-page search, and remember all of it in localStorage. Nothing waits for input.
+   ========================================================================== */
+const WB = document.body;
+const WK = 'oro.world.v1';
+const KCOL = ['#00d4ff', '#c59bff', '#00c9a7', '#ff4fa0', '#6c6a8e'], ZCOL = '#ffb703';
+const KNAME = ['code', 'doc', 'data', 'svg', 'binary'];
+const coarseW = matchMedia('(pointer:coarse)').matches;
+const W = { ready: false, err: '', man: null, F: 0, packs: new Map(), lru: [], pages: new Map(), live: new Map(), t0: performance.now() };
+const WS = Object.assign({ v: 1, built: '', born: now(), life: 0, reads: 0, chunks: 0, commits: 0, buffers: 0, recycles: 0, recombines: 0, live: 0, liveLog: [], visited: '', off: {}, links: [], thoughts: [], agents: null, cam: null, qf: {}, auto: true, answerShown: 0 }, store.get(WK, {}));
+const saveW = () => { if (!W.ready) return; WS.visited = b64of(W.vis); WS.agents = AG.map((a) => ({ n: a.name, p: [a.x, a.y, a.z].map((v) => Math.round(v)), f: a.file, mem: [...a.mem].sort((x, y) => y[1] - x[1]).slice(0, 40).map(([k, v]) => [k, +v.toFixed(2)]), buf: a.buf.slice(0, 8), reads: a.reads, last: a.last }));
+  WS.links = L.slice(-900).map((l) => [l.a, l.b, +l.w.toFixed(2), l.term, l.t]); WS.cam = { t: CAM.t.map((v) => +v.toFixed(1)), yaw: +CAM.yaw.toFixed(3), pitch: +CAM.pitch.toFixed(3), d: +CAM.d.toFixed(2) };
+  const ok = store.set(WK, WS); if (!ok) { WS.thoughts = WS.thoughts.slice(-10); WS.links = WS.links.slice(-400); store.set(WK, WS); } };
+function b64of(u8) { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s); }
+function u8of(b64) { const s = atob(b64); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+async function gunz(u8) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }
+async function packBytes(p) {
+  if (W.packs.has(p)) { const v = W.packs.get(p); W.lru = W.lru.filter((x) => x !== p); W.lru.push(p); return v; }
+  const pr = (async () => {
+  const b64 = await loadB64('data/wPk' + p + '.b64');
+  return gunz(u8of(b64));
+})(); W.packs.set(p, pr); W.lru.push(p);
+  while (W.lru.length > (coarseW ? 4 : 8)) W.packs.delete(W.lru.shift());
+  return pr;
+}
+const TD = new TextDecoder();
+async function fileText(i) { if (W.live.has(i)) return W.live.get(i); const b = await packBytes(W.fp[i]); return TD.decode(b.subarray(W.fo[i], W.fo[i] + W.fl[i])); }
+
+/* ---------- layout ---------- */
+let seed = 7; const srand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+function fib(i, n) { const y = 1 - (2 * (i + 0.5)) / n, r = Math.sqrt(1 - y * y), t = i * 2.399963229728653; return [Math.cos(t) * r, y, Math.sin(t) * r]; }
+function perp(d) { const a = Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]; const u = norm(cross(d, a)), v = cross(d, u); return [u, v]; }
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const HUES = [190, 275, 330, 165, 45, 210, 300, 140, 20, 250];
+function layout() {
+  const M = W.man, F = M.f.length, R = M.repos.length; W.F = F;
+  W.fx = new Float32Array(F); W.fy = new Float32Array(F); W.fz = new Float32Array(F); W.fr = new Float32Array(F);
+  W.fk = new Uint8Array(F); W.fm = new Uint8Array(F); W.fri = new Uint16Array(F); W.fp = new Uint16Array(F); W.fo = new Uint32Array(F); W.fl = new Uint32Array(F);
+  W.fsz = new Float64Array(F); W.fln = new Uint32Array(F); W.fpath = new Array(F); W.fkw = new Array(F);
+  W.px = new Float32Array(F); W.py = new Float32Array(F); W.pz = new Float32Array(F); W.ps = new Float32Array(F);
+  W.vis = new Uint8Array(F); W.hot = new Float32Array(F); W.syn = new Uint16Array(F);
+  W.kwi = new Map();
+  M.f.forEach((e, i) => { W.fri[i] = e[0]; W.fpath[i] = e[1]; W.fsz[i] = e[2]; W.fk[i] = e[3]; W.fm[i] = e[4]; W.fp[i] = e[5]; W.fo[i] = e[6]; W.fl[i] = e[7]; W.fln[i] = e[8]; W.fkw[i] = e[9] ? e[9].split(' ') : [];
+    W.fkw[i].forEach((k) => { let a = W.kwi.get(k); if (!a) W.kwi.set(k, (a = [])); a.push(i); }); });
+  const byRepo = Array.from({ length: R }, () => []); for (let i = 0; i < F; i++) byRepo[W.fri[i]].push(i);
+  const ring = M.repos.map((r, i) => i).filter((i) => !M.repos[i].zip);
+  W.hubs = M.repos.map((r, ri) => {
+    const n = byRepo[ri].length, rc = 46 + 9.5 * Math.sqrt(n); let c = [0, 0, 0];
+    if (!r.zip) { const k = ring.indexOf(ri); const d = fib(k, ring.length); const rad = 1650 + (k % 3) * 260; c = [d[0] * rad, d[1] * rad * 0.82, d[2] * rad]; }
+    return { ri, name: r.n, desc: r.d, url: r.u, pu: r.pu, zip: !!r.zip, x: c[0], y: c[1], z: c[2], rc, n, hue: r.zip ? 42 : HUES[ri % HUES.length] + (ri * 7) % 30, dirs: [], files: byRepo[ri], fresh: false, px: 0, py: 0, ps: 0, vis: false };
+  });
+  W.hubs.forEach((hb) => {
+    seed = 1000 + hb.ri * 97; const groups = new Map();
+    hb.files.forEach((i) => { const p = W.fpath[i]; const d = p.includes('/') ? p.split('/')[0] : '.'; if (!groups.has(d)) groups.set(d, []); groups.get(d).push(i); });
+    const gs = [...groups.entries()].sort((a, b) => b[1].length - a[1].length); const rot = srand() * 6.28;
+    gs.forEach(([dn, list], gi) => {
+      let dir = dn === '.' ? null : fib(gi, Math.max(gs.length, 6)); if (dir) { const c = Math.cos(rot), s = Math.sin(rot); dir = [dir[0] * c - dir[2] * s, dir[1], dir[0] * s + dir[2] * c]; }
+      if (!dir) { list.forEach((i, k) => { const d = fib(k, list.length), rr = hb.rc * (0.16 + 0.1 * srand()); W.fx[i] = hb.x + d[0] * rr; W.fy[i] = hb.y + d[1] * rr; W.fz[i] = hb.z + d[2] * rr; }); return; }
+      const [u, v] = perp(dir); const reach = hb.rc * (0.55 + 0.45 * Math.min(1, list.length / 40)); const dh = { name: dn, x: hb.x + dir[0] * hb.rc * 0.32, y: hb.y + dir[1] * hb.rc * 0.32, z: hb.z + dir[2] * hb.rc * 0.32, n: list.length }; hb.dirs.push(dh);
+      list.forEach((i, k) => { const t = Math.sqrt((k + 0.5) / list.length), along = hb.rc * 0.32 + reach * t, spread = hb.rc * 0.22 * Math.sqrt(t) + 2, a = k * 2.399963 + srand() * 0.4, rr = spread * (0.35 + 0.65 * srand());
+        W.fx[i] = hb.x + dir[0] * along + (u[0] * Math.cos(a) + v[0] * Math.sin(a)) * rr; W.fy[i] = hb.y + dir[1] * along + (u[1] * Math.cos(a) + v[1] * Math.sin(a)) * rr; W.fz[i] = hb.z + dir[2] * along + (u[2] * Math.cos(a) + v[2] * Math.sin(a)) * rr; });
+    });
+  });
+  for (let i = 0; i < F; i++) W.fr[i] = 0.7 + Math.log10(W.fsz[i] + 10) * 0.55;
+  // quest file map
+  W.qmap = []; if (QD) { const zi = W.hubs.findIndex((h) => h.zip); const zf = zi >= 0 ? W.hubs[zi].files : [];
+    QD.chapters.forEach((c, ci) => { const set = new Set(); c.files.forEach((pat) => { const rx = new RegExp('(^|/)' + pat.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*') + '$'); zf.forEach((i) => rx.test(W.fpath[i]) && set.add(i)); }); W.qmap[ci] = [...set].slice(0, 6); }); }
+}
+
+/* ---------- synapses (links) ---------- */
+let L = [];
+const linkKey = new Map();
+function addLink(a, b, term, w = 1) {
+  if (a === b || a < 0 || b < 0) return null; const k = a < b ? a + ':' + b : b + ':' + a; let l = linkKey.get(k);
+  if (l) { l.w = Math.min(9, l.w + w * 0.6); l.t = now(); l.pulse = 0; return l; }
+  l = { a, b, w, term, t: now(), pulse: 0 }; L.push(l); linkKey.set(k, l); W.syn[a]++; W.syn[b]++;
+  if (L.length > 900) { L.sort((x, y) => x.w - y.w); const gone = L.splice(0, L.length - 820); gone.forEach((g) => { linkKey.delete(g.a < g.b ? g.a + ':' + g.b : g.b + ':' + g.a); W.syn[g.a]--; W.syn[g.b]--; }); L.sort((x, y) => x.t - y.t); }
+  return l;
+}
+const neighbors = (i) => L.filter((l) => l.a === i || l.b === i);
+
+/* ---------- agents ---------- */
+const AG_DEF = [
+  ['Genesis', '#ffffff', 'the OG avatar — holds the quest', { quest: 3, doc: 1 }],
+  ['Nexus', '#00d4ff', 'registry — links across repos', { cross: 3 }],
+  ['Transcriber', '#c59bff', 'reads the writing', { doc: 3 }],
+  ['Dictator', '#ff006e', 'reads the code', { code: 3 }],
+  ['Levy', '#ffb703', 'ledger + live pulls', { live: 3, data: 1 }],
+  ['Oasis', '#00c9a7', 'salience gate — reads the data', { data: 3 }],
+  ['Sponge', '#7bdcff', 'absorbs what is buffered', { cross: 1, doc: 1, code: 1 }],
+];
+const AG = [];
+function makeAgents() {
+  const saved = Array.isArray(WS.agents) ? WS.agents : [];
+  AG_DEF.forEach(([name, col, role, bias], i) => {
+    const s = saved.find((x) => x.n === name) || {}; const start = Number.isInteger(s.f) && s.f < W.F ? s.f : Math.floor(srand() * W.F);
+    const p = s.p || [W.fx[start] + 30, W.fy[start] + 30, W.fz[start]];
+    AG.push({ name, col, role, bias, x: p[0], y: p[1], z: p[2], vx: 0, vy: 0, vz: 0, file: start, tgt: -1, mode: 'pick', stage: -1, st: 0, mem: new Map(s.mem || []), buf: s.buf || [], reads: s.reads || 0, last: Number.isInteger(s.last) ? s.last : -1,
+      trail: [], chunk: null, beam: 0, cool: 3 + i * 1.7, liveQ: null, hl: null, idle: 0.6 * i });
+  });
+}
+const STG = ['Isolate', 'Reduce', 'Process', 'Reconcile', 'Recombine', 'Observable'];
+const CODEY = /^[\s{}\[\]();,<>=+\-*/'"`|\\.:#0-9a-f]*$/i;
+function memTop(a, n = 5) { return [...a.mem].sort((x, y) => y[1] - x[1]).slice(0, n).map((x) => x[0]); }
+function remember(a, terms, w) { terms.forEach((t) => a.mem.set(t, (a.mem.get(t) || 0) + w)); if (a.mem.size > 80) { const s = [...a.mem].sort((x, y) => y[1] - x[1]).slice(0, 60); a.mem = new Map(s); } for (const [k, v] of a.mem) a.mem.set(k, v * 0.995); }
+const globalSeen = new Map();
+const WSTOP = new Set('true false none null good bad new old yes value values field fields param params args kwargs result results output input default label labels title note notes item items info id ids row rows col cols count total min max mean std sum avg tmp temp misc util utils helper helpers object string number int float bool list dict array map set get run runs step steps time date year day days score scores mode type types name names path paths file files line lines version https http www wiki wikipedia html json csv utf8 encoding import export const return self none'.split(' '));
+const HER = (() => { const s = new Set([...LEX]); Object.keys(COMP).forEach((k) => s.add(k.toLowerCase())); ['oasis', 'nexus', 'genesis', 'levy', 'dictator', 'transcriber', 'sponge', 'damper', 'delta', 'polarity', 'mesh', 'synapse', 'node', 'loop', 'quest', 'twin', 'relay', 'firewall', 'scoot', 'makar', 'reconcile', 'recombine', 'isolate', 'salience', 'commit', 'buffer', 'recycle', 'orb', 'pip', 'skeletal', 'launcher', 'avalanche', 'equivalence', 'observable'].forEach((x) => s.add(x)); return s; })();
+
+function pickNext(a) {
+  const F = W.F, r = Math.random(), b = a.bias; const unread = (i) => !W.vis[i] || (WS.off[i] && WS.off[i] < W.fln[i]);
+  const ok = (i) => i >= 0 && i < F && i !== a.file && W.fm[i] !== 1 && !AG.some((o) => o !== a && o.tgt === i);
+  // quest drive (Genesis strongest, others a little) until the bundle is understood
+  if (QD && Q.status !== 'complete' && r < 0.06 + (b.quest || 0) * 0.12) { const c = W.qmap.findIndex((list, ci) => !Q.read[QD.chapters[ci].id] && list.some((i) => !WS.qf[i])); if (c >= 0) { const i = W.qmap[c].find((i) => !WS.qf[i] && ok(i)); if (i != null) return [i, 'quest']; } }
+  if (b.live && r < 0.2 && a.liveQ) { const q = a.liveQ; a.liveQ = null; return [q, 'live']; }
+  // synapse: follow a committed link from where we stand
+  if (r < 0.34) { const nb = neighbors(a.file).filter((l) => ok(l.a === a.file ? l.b : l.a)); if (nb.length) { const l = nb[Math.floor(Math.random() * nb.length)]; return [l.a === a.file ? l.b : l.a, 'synapse']; } }
+  // memory: what this twin keeps thinking about → other files sharing it (other repos preferred)
+  if (r < 0.7) { const tops = memTop(a, 6); for (const t of tops.sort(() => Math.random() - 0.5)) { const list = (W.kwi.get(t) || []).filter((i) => ok(i) && unread(i)); if (list.length) { const cross = (b.cross || 0) > 1 ? list.filter((i) => W.fri[i] !== W.fri[a.file]) : list; const pool = cross.length ? cross : list; return [pool[Math.floor(Math.random() * pool.length)], 'thread · ' + t]; } } }
+  // curiosity: something unread of the kind this twin likes
+  for (let k = 0; k < 40; k++) { const i = Math.floor(Math.random() * F); if (!ok(i) || W.vis[i]) continue; const kn = KNAME[W.fk[i]]; if ((b[kn] || 0) >= 1 || k > 20) return [i, 'curious']; }
+  return [Math.floor(Math.random() * F), 'drift'];
+}
+
+function think(a, text, kind = 'c') {
+  const th = { a: a ? a.name : 'world', col: a ? a.col : '#ffffff', x: a ? a.x : 0, y: a ? a.y + 6 : 0, z: a ? a.z : 0, text, t: performance.now(), kind, file: a ? a.file : -1 };
+  W.th.push(th); if (W.th.length > 40) W.th.shift();
+  WS.thoughts.push({ a: th.a, text, t: now(), f: th.file }); if (WS.thoughts.length > 60) WS.thoughts.splice(0, WS.thoughts.length - 60);
+  T.lastEvent = (a ? a.name + ': ' : '') + clip(text, 70);
+}
+const base = (i) => W.fpath[i].split('/').pop();
+const rname = (i) => W.hubs[W.fri[i]].name;
+function voice(kind, v) {
+  const P = {
+    commit: ['Confirm. {a} → {b}. Consolidate.', '{a}. A thought is a node — that one’s in.', 'Link {f1} ↔ {f2} on “{a}”. Love is the synapse.', 'Δ {d} — reconciled. {a} stays.', 'Same {a} in {r1} and {r2}. That’s the loop closing.', 'Stamp it: {a}.', '“{line}” — keep that.', 'Isolate → reduce → {a}. Recombined into the whole.'],
+    buffer: ['Buffer {a}. Not yet.', '{a}? Maybe. Timestamp it, come back.', 'Hold {a} in the sponge.', 'Half-signal on {a}. Damper says wait.'],
+    recycle: ['Recycle. {a} didn’t earn it.', 'Noise. Undo → do it again.', 'Nothing new in {f1}. Move.', 'Already have {a}. Recycle.'],
+    recombine: ['Sponge full → recombine: {a} + {b}. One node now.', 'Buffered pieces agree on {a}. Commit the set.'],
+    bin: ['{f1} is binary — name, size, hash. Logged, not read.', 'Packed data in {f1}. Can’t read it; I know it’s there.'],
+  }[kind];
+  let s = P[Math.floor(Math.random() * P.length)];
+  if (/\{line\}/.test(s) && !v.line) s = P[0];
+  return s.replace(/\{(\w+)\}/g, (_, k) => v[k] != null ? v[k] : '');
+}
+function chunkOf(i, text) {
+  const lines = text.split('\n'); const start = WS.off[i] || 0, n = W.fk[i] === 2 ? 24 : 40; const part = lines.slice(start, start + n);
+  const next = start + n; if (next >= lines.length) delete WS.off[i]; else WS.off[i] = next;
+  return { start, end: Math.min(lines.length, start + n), total: lines.length, text: part.join('\n') };
+}
+function termsOf(txt, i) {
+  const toks = (txt.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().match(/[a-z][a-z0-9]{3,24}/g) || []).filter((w) => !STOP.has(w) && !WSTOP.has(w) && !/^[a-f0-9]{8,}$/.test(w));
+  const tf = new Map(); toks.forEach((w) => tf.set(w, (tf.get(w) || 0) + 1));
+  const sc = [...tf].map(([w, c]) => [w, c * (HER.has(w) ? 3 : 1) / Math.sqrt(1 + (globalSeen.get(w) || 0))]).sort((a, b) => b[1] - a[1]);
+  const out = sc.slice(0, 7).map((x) => x[0]); (W.fkw[i] || []).slice(0, 3).forEach((k) => !out.includes(k) && !WSTOP.has(k) && out.push(k)); out.sort((a, b) => (b.length >= 5) - (a.length >= 5)); return out;
+}
+function bestLine(txt, terms) {
+  let best = '', bs = 0; for (const raw of txt.split('\n')) { const l = raw.replace(/^[#>*\-\s]+/, '').trim(); if (l.length < 28 || l.length > 140 || CODEY.test(l) || /^[{\["<]/.test(l)) continue; const low = l.toLowerCase(); const s = terms.filter((t) => low.includes(t)).length + (/[a-z]{4,} [a-z]{3,} [a-z]{3,}/i.test(l) ? 1 : 0); if (s > bs) { bs = s; best = l; } }
+  return bs >= 2 ? clip(best, 110) : '';
+}
+async function readStep(a) {
+  const i = a.file; a.mode = 'read'; a.stage = 0; a.st = 0; a.beam = 1;
+  if (W.fm[i] === 1 || W.fm[i] === 2) { a.chunk = { start: 0, end: 2, total: 3, text: '' }; a.terms = (W.fkw[i] || []).slice(0, 3); a.gate = 'bin'; W.vis[i] = 1; return; }
+  let text = '';
+  try { text = await fileText(i); } catch (e) { a.mode = 'pick'; return; }
+  if (a.isLive && W.hubs[W.fri[i]].url) { a.isLive = false; liveCheck(a, i, text); }
+  const ch = chunkOf(i, text); a.chunk = ch; a.hl = [ch.start, ch.end]; a.terms = termsOf(ch.text, i); a.line = bestLine(ch.text, a.terms);
+  WS.chunks++; if (!WS.off[i]) W.vis[i] = 1;
+}
+function gate(a) {
+  const i = a.file, terms = a.terms || [];
+  if (a.gate === 'bin') { a.gate = null; if (Math.random() < 0.25) think(a, voice('bin', { f1: base(i) }), 'b'); return 'recycle'; }
+  const mem = new Set(memTop(a, 24)); const n = terms.length || 1;
+  const novelty = terms.filter((t) => (globalSeen.get(t) || 0) < 2 && !mem.has(t)).length / n;
+  const resonance = Math.min(1, terms.filter((t) => HER.has(t) || Ledger.idx.has('topic|' + t)).length / n * 1.6);
+  const coherence = Math.min(1, terms.filter((t) => mem.has(t)).length / n * 2 + (W.syn[i] ? 0.15 : 0));
+  const tension = Math.min(1, sentimentOf(tokenize(a.chunk ? a.chunk.text.slice(0, 3000) : '')) < 0 ? 0.5 : 0.1 + Math.abs(novelty - coherence) * 0.5);
+  const sal = 0.3 * novelty + 0.3 * resonance + 0.25 * coherence + 0.15 * tension; T.salience = sal; T.delta = Math.abs(novelty - coherence) / 2;
+  terms.forEach((t) => globalSeen.set(t, (globalSeen.get(t) || 0) + 1));
+  const thr = T.thr; a.sal = sal;
+  if (sal >= thr) return 'commit'; if (sal >= thr - 0.14) return 'buffer'; return 'recycle';
+}
+function commit(a, how) {
+  const i = a.file, terms = a.terms || [], t0 = terms[0] || base(i); WS.commits++; T.oasis.commit++; T.thr = Math.min(0.9, T.thr + 0.07);
+  S.coherence = clamp(S.coherence + 0.03); S.energy = clamp(S.energy + 0.04); S.valence = clamp(S.valence + 0.02, -1, 1);
+  let l = null, other = -1;
+  if (a.last >= 0 && a.last !== i) { const shared = terms.find((t) => W.fkw[a.last].includes(t) || (W.lt && W.lt[a.last] && W.lt[a.last].includes(t))) || t0; l = addLink(a.last, i, shared, 1); other = a.last; }
+  for (const t of terms.slice(0, 3)) { const c = (W.ci.get(t) || []).filter((j) => j !== i && j !== a.last); if (c.length) { const j = c[c.length - 1 - Math.floor(Math.random() * Math.min(3, c.length))]; const l2 = addLink(j, i, t, 0.8); if (!l || W.fri[j] !== W.fri[i]) { l = l2; other = j; } break; } }
+  W.lt = W.lt || {}; W.lt[i] = terms.slice(0, 5);
+  terms.slice(0, 4).forEach((t) => { let c = W.ci.get(t); if (!c) W.ci.set(t, (c = [])); if (!c.includes(i)) { c.push(i); if (c.length > 24) c.shift(); } });
+  terms.slice(0, 2).forEach((t) => t.length > 3 && Ledger.add('topic', t, rname(i) + '/' + W.fpath[i], 0.25, 'world'));
+  remember(a, terms, 1); a.last = i; W.hot[i] = 1;
+  const v = { a: t0, b: terms[1] || rname(i), d: (T.delta || 0).toFixed(2), f1: base(i), f2: other >= 0 ? base(other) : rname(i), r1: rname(i), r2: other >= 0 ? rname(other) : rname(i), line: a.line };
+  if (other >= 0 && W.fri[other] !== W.fri[i]) v.a = (l && l.term) || t0;
+  if (a.cool <= 0 || (other >= 0 && W.fri[other] !== W.fri[i])) { think(a, how === 'recombine' ? voice('recombine', v) : voice('commit', v), 'c'); a.cool = 5 + Math.random() * 5; }
+}
+function bufferIt(a) {
+  WS.buffers++; T.oasis.buffer++; S.tension = clamp(S.tension + 0.02); a.buf.push([a.file, (a.terms || []).slice(0, 4)]); remember(a, (a.terms || []).slice(0, 3), 0.4);
+  if (a.cool <= 0 && Math.random() < 0.4) { think(a, voice('buffer', { a: (a.terms || [])[0] || base(a.file) }), 'u'); a.cool = 6; }
+  if (a.buf.length >= 8) { // sponge full → recombine
+    const cnt = new Map(); a.buf.forEach(([, ts]) => ts.forEach((t) => cnt.set(t, (cnt.get(t) || 0) + 1))); const top = [...cnt].sort((x, y) => y[1] - x[1]);
+    const t0 = top[0] ? top[0][0] : 'it', files = a.buf.filter(([, ts]) => ts.includes(t0)).map(([f]) => f);
+    for (let k = 1; k < files.length; k++) addLink(files[k - 1], files[k], t0, 0.7);
+    WS.recombines++; a.buf = []; if (files.length > 1) { a.terms = [t0, top[1] ? top[1][0] : t0]; const keep = a.file; a.file = files[files.length - 1]; commit(a, 'recombine'); a.file = keep; }
+  }
+}
+function recycle(a) { WS.recycles++; T.oasis.recycle++; S.energy = clamp(S.energy - 0.01); if (a.cool <= 0 && Math.random() < 0.18) { think(a, voice('recycle', { a: (a.terms || [])[0] || 'that', f1: base(a.file) }), 'r'); a.cool = 7; } }
+
+/* ---------- live pulls: her repos, through the in-page search ---------- */
+let liveBusy = false, liveNext = performance.now() + 9000;
+async function livePull(a) {
+  if (liveBusy || !navigator.onLine || !bootSearch()) return; liveBusy = true;
+  try {
+    const q = memTop(a, 3)[Math.floor(Math.random() * 3)] || 'oroboro'; let hits = Corpus.search(q, 4);
+    if (!hits.length && GHR.search.rem !== 0) { try { const r = await ghRepoSearch(q); hits = r.map((x) => ({ title: x.title, url: x.url, snippet: x.snippet, repo: x.title })); } catch (e) { /* rate limit — fine */ } }
+    const hit = hits.find((x) => x.repo); if (!hit) { liveBusy = false; return; }
+    const [rn, ...pp] = String(hit.title).split(' / '); const hb = W.hubs.find((x) => x.name === rn); if (!hb) { liveBusy = false; return; }
+    let idx = pp.length ? hb.files.find((i) => W.fpath[i] === pp.join(' / ')) : -1; if (idx == null || idx < 0) idx = hb.files.find((i) => /^readme/i.test(W.fpath[i])) ?? hb.files[0];
+    if (idx != null) { a.liveQ = idx; a.liveWhy = q; WS.live++; T.search++; WS.liveLog.push({ t: now(), q, hit: hit.title }); if (WS.liveLog.length > 20) WS.liveLog.shift(); }
+  } finally { liveBusy = false; }
+}
+async function liveCheck(a, i, snap) {
+  const hb = W.hubs[W.fri[i]]; const user = W.man.user; const branch = (W.man.repos[W.fri[i]] || {}).b || 'main';
+  try { const t = await rawText(user, hb.name, branch, W.fpath[i], 400000); const same = t === snap || t.length >= 399000;
+    if (!same) { W.live.set(i, t); W.hot[i] = 1.5; }
+    think(a, '↳ Live: pulled ' + hb.name + '/' + base(i) + (same ? ' — still matches the snapshot. Stamp it.' : ' — changed since the snapshot. Pulled the new one in.'), 'l');
+  } catch (e) { think(a, '↳ Live pull on ' + hb.name + ' failed (' + errNote(e) + '). Snapshot holds.', 'l'); }
+}
+function liveRepos() { // after wake: mark repos pushed since the snapshot
+  const c = ghCache(); if (!c || c.seed) return; let fresh = 0;
+  c.repos.forEach((r) => { const hb = W.hubs.find((x) => x.name === r.name); if (hb && r.upd && hb.pu && r.upd > hb.pu) { if (!hb.fresh) fresh++; hb.fresh = true; }
+    if (!hb && !W.extra.has(r.name)) { W.extra.add(r.name); think(null, '↳ Live: new repo ' + r.name + ' — not in the snapshot yet. Logged.', 'l'); } });
+  if (fresh) think(AG[4], '↳ Live: ' + fresh + ' repo' + (fresh > 1 ? 's' : '') + ' pushed since the snapshot. Pulling.', 'l');
+}
+
+/* ---------- quest (internal objective — the twins’, not hers) ---------- */
+function questTouch(a, i) {
+  if (!QD || Q.status === 'complete') return; let hit = false;
+  W.qmap.forEach((list, ci) => { if (list.includes(i)) { WS.qf[i] = 1; hit = true; const c = QD.chapters[ci];
+    if (!Q.read[c.id] && list.every((j) => WS.qf[j])) { Q.read[c.id] = now(); if (Q.status === 'new') { Q.status = 'active'; Q.started = now(); }
+      Ledger.add('fact', 'quest: ' + c.title, c.digest.join(' ').slice(0, 700), 2, 'quest'); c.findings.forEach((f) => Ledger.add('fact', 'quest finding ' + f.id + ' (' + f.tag + ')', f.say, 2, 'quest'));
+      think(a, 'Bundle: ' + c.title.toLowerCase() + ' — read. ' + qDone() + '/' + qTotal() + '.', 'q');
+      if (qDone() === qTotal()) { Q.status = 'complete'; Q.finished = now(); Q.answer = questSynth(); Q.answered = true; Ledger.add('fact', 'quest: my answer', Q.answer.slice(0, 900), 3, 'quest'); W.answerAt = performance.now() + 2500; WS.answerShown = 0; }
+      saveQ(); Ledger.save(); try { renderQuest(); } catch (e) { /* panel closed */ } } } });
+  return hit;
+}
+function answerTick() { // once complete: the answer surfaces as thoughts from Genesis, one line at a time
+  if (Q.status !== 'complete' || !Q.answer || WS.answerShown < 0) return; if (W.answerAt && performance.now() < W.answerAt) return;
+  const lines = Q.answer.split('\n').map((x) => x.replace(/^•\s*/, '').trim()).filter((x) => x && !/^What (held|I won|I do)/.test(x) && x.length < 220);
+  if (WS.answerShown >= lines.length) { WS.answerShown = -1; return; }
+  think(AG[0], lines[WS.answerShown++], 'a'); W.answerAt = performance.now() + 5200;
+}
+
+/* ---------- simulation ---------- */
+function simAgent(a, dt) {
+  a.cool -= dt;
+  if (a.mode === 'pick') { const [i, why] = pickNext(a); a.tgt = i; a.why = why; a.isLive = why === 'live'; a.mode = 'travel'; a.stage = -1; a.beam = 0; return; }
+  if (a.mode === 'travel') {
+    const i = a.tgt, tx = W.fx[i] + 3, ty = W.fy[i] + 2.5, tz = W.fz[i]; const dx = tx - a.x, dy = ty - a.y, dz = tz - a.z, d = Math.hypot(dx, dy, dz);
+    const sp = clamp(d * 1.4, 6, 900) * (0.75 + S.energy * 0.6);
+    a.vx = lerp(a.vx, dx / (d || 1) * sp, Math.min(1, dt * 3)); a.vy = lerp(a.vy, dy / (d || 1) * sp, Math.min(1, dt * 3)); a.vz = lerp(a.vz, dz / (d || 1) * sp, Math.min(1, dt * 3));
+    a.x += a.vx * dt; a.y += a.vy * dt; a.z += a.vz * dt;
+    if (d < 2.5) { a.file = i; a.tgt = -1; a.vx = a.vy = a.vz = 0; a.mode = 'loading'; readStep(a).then(() => { if (a.mode === 'loading') a.mode = 'pick'; }); }
+    return;
+  }
+  if (a.mode === 'read') { // walk the pipeline stages
+    a.st += dt * (0.9 + S.energy); if (a.st < 0.55) return; a.st = 0; a.stage++; T.stage = STG[Math.min(a.stage, 5)];
+    if (a.stage === 3) { a.res = gate(a); }
+    if (a.stage === 4) { a.reads++; WS.reads++; questTouch(a, a.file); if (a.res === 'commit') commit(a); else if (a.res === 'buffer') bufferIt(a); else recycle(a); }
+    if (a.stage >= 6) { a.mode = WS.off[a.file] && Math.random() < 0.55 && W.fk[a.file] !== 2 ? 'reread' : 'pick'; a.stage = -1; a.beam = 0; if (a.mode === 'reread') { a.mode = 'loading'; readStep(a).then(() => { if (a.mode === 'loading') a.mode = 'pick'; }); } }
+    return;
+  }
+  if (a.mode === 'loading') { a.idle += dt; if (a.idle > 8) { a.idle = 0; a.mode = 'pick'; } }
+}
+let lastSave = 0, lastLife = performance.now();
+function sim(dt) {
+  AG.forEach((a) => simAgent(a, dt));
+  for (let i = 0; i < L.length; i++) { const l = L[i]; if (l.pulse < 1) l.pulse += dt * 0.8; }
+  const tnow = performance.now();
+  if (tnow > liveNext) { liveNext = tnow + 35000 + Math.random() * 30000; const lv = AG.find((a) => a.name === 'Levy'); livePull(Math.random() < 0.7 ? lv : AG[1]); }
+  answerTick();
+  if (tnow - lastSave > 6000) { lastSave = tnow; WS.life += (tnow - lastLife) / 1000; lastLife = tnow; saveW(); }
+  for (let k = 0; k < 40; k++) { const i = Math.floor(Math.random() * W.F); if (W.hot[i] > 0) W.hot[i] *= 0.97; }
+}
+
+/* ---------- camera ---------- */
+const CAM = { t: [0, 0, 0], yaw: 0.7, pitch: 0.38, d: 5200, g: null, fov: 1.0, f: 600, right: [1, 0, 0], up: [0, 1, 0], fwd: [0, 0, 1], pos: [0, 0, 0], last: 0, shot: 0, shotKind: 'overview', follow: -1, focus: -1 };
+if (WS.cam && WS.cam.t) { CAM.t = WS.cam.t.slice(); CAM.yaw = WS.cam.yaw; CAM.pitch = WS.cam.pitch; CAM.d = WS.cam.d; }
+CAM.g = { t: CAM.t.slice(), d: CAM.d, pitch: CAM.pitch, yaw: null, k: 1.4 };
+function camBasis() {
+  const cp = Math.cos(CAM.pitch), sp = Math.sin(CAM.pitch), cy = Math.cos(CAM.yaw), sy = Math.sin(CAM.yaw);
+  const back = [cp * sy, sp, cp * cy]; CAM.pos = [CAM.t[0] + back[0] * CAM.d, CAM.t[1] + back[1] * CAM.d, CAM.t[2] + back[2] * CAM.d];
+  CAM.fwd = [-back[0], -back[1], -back[2]]; CAM.right = norm(cross(CAM.fwd, [0, 1, 0])); CAM.up = cross(CAM.right, CAM.fwd);
+  CAM.f = (VW.h / 2) / Math.tan(CAM.fov / 2);
+}
+function proj(x, y, z, out) {
+  const dx = x - CAM.pos[0], dy = y - CAM.pos[1], dz = z - CAM.pos[2];
+  const zc = dx * CAM.fwd[0] + dy * CAM.fwd[1] + dz * CAM.fwd[2]; if (zc < 0.05) { out[2] = -1; return out; }
+  const s = CAM.f / zc; out[0] = VW.w / 2 + (dx * CAM.right[0] + dy * CAM.right[1] + dz * CAM.right[2]) * s; out[1] = VW.h / 2 - (dx * CAM.up[0] + dy * CAM.up[1] + dz * CAM.up[2]) * s; out[2] = zc; out[3] = s; return out;
+}
+const touchUser = () => { CAM.last = performance.now(); CAM.g = null; CAM.follow = -1; };
+function flyTo(t, d, k = 1.6, pitch) { CAM.g = { t: t.slice(), d, k, pitch }; }
+function autopilot(dt) {
+  const tn = performance.now(); const idle = tn - CAM.last > (CAM.last ? 25000 : 0);
+  if (WS.auto && idle) {
+    CAM.yaw += dt * (CAM.d > 1500 ? 0.035 : 0.06);
+    if (tn > CAM.shot) {
+      const r = Math.random(); const reading = AG.filter((a) => a.mode === 'read' && W.fm[a.file] === 0 && W.fk[a.file] !== 3);
+      if (r < 0.3 && reading.length) { const a = reading[Math.floor(Math.random() * reading.length)]; CAM.shotKind = 'read'; CAM.follow = AG.indexOf(a); CAM.focus = a.file; CAM.shot = tn + 13000; }
+      else if (r < 0.62) { CAM.shotKind = 'follow'; CAM.follow = Math.floor(Math.random() * AG.length); CAM.shot = tn + 15000; }
+      else if (r < 0.85) { const hb = W.hubs[Math.floor(Math.random() * W.hubs.length)]; CAM.shotKind = 'cluster'; CAM.follow = -1; flyTo([hb.x, hb.y, hb.z], hb.rc * 3.2, 0.7, 0.3); CAM.shot = tn + 14000; }
+      else { CAM.shotKind = 'overview'; CAM.follow = -1; flyTo([0, 0, 0], 4600 + Math.random() * 1200, 0.5, 0.25 + Math.random() * 0.35); CAM.shot = tn + 16000; }
+    }
+    if (CAM.follow >= 0) { const a = AG[CAM.follow];
+      if (CAM.shotKind === 'read' && a.file === CAM.focus) { const pw = pageW(); const s = 0.88 * VW.w / pw; const i = a.file; const rr = (pw / 2 + 1.2); flyTo([W.fx[i] + CAM.right[0] * rr + CAM.up[0] * -3, W.fy[i] + CAM.right[1] * rr + CAM.up[1] * -3, W.fz[i] + CAM.right[2] * rr + CAM.up[2] * -3], CAM.f / s, 0.9, 0.12); }
+      else flyTo([a.x, a.y, a.z], a.mode === 'travel' ? 320 : 120, 1.1); }
+  }
+  if (CAM.g) { const k = 1 - Math.exp(-dt * CAM.g.k); for (let j = 0; j < 3; j++) CAM.t[j] += (CAM.g.t[j] - CAM.t[j]) * k; CAM.d = Math.exp(Math.log(CAM.d) + (Math.log(CAM.g.d) - Math.log(CAM.d)) * k); if (CAM.g.pitch != null) CAM.pitch += (CAM.g.pitch - CAM.pitch) * k; }
+}
+
+/* ---------- input: mouse + touch + wheel + keys ---------- */
+const wc = document.getElementById('world'), wx = wc.getContext('2d');
+const VW = { w: 0, h: 0, dpr: 1, q: coarseW ? 1 : 2, frames: 0, ft: performance.now(), fps: 0, low: 0, last: performance.now(), drawn: 0 };
+function wsize() { VW.dpr = Math.min(window.devicePixelRatio || 1, coarseW ? 2 : 2); VW.w = innerWidth; VW.h = innerHeight; wc.width = Math.round(VW.w * VW.dpr); wc.height = Math.round(VW.h * VW.dpr); wx.setTransform(VW.dpr, 0, 0, VW.dpr, 0, 0); }
+addEventListener('resize', wsize);
+const P = new Map(); let pinch = null, tapStart = null, lastTap = 0;
+function rayPoint(sx, sy, depth) { const nx = (sx - VW.w / 2) / CAM.f, ny = -(sy - VW.h / 2) / CAM.f; return [0, 1, 2].map((j) => CAM.pos[j] + (CAM.fwd[j] + CAM.right[j] * nx + CAM.up[j] * ny) * depth); }
+function zoomAt(sx, sy, factor) {
+  const nd = clamp(CAM.d * factor, 0.6, 9000); const p = rayPoint(sx, sy, CAM.d); const r = 1 - nd / CAM.d;
+  for (let j = 0; j < 3; j++) CAM.t[j] += (p[j] - CAM.t[j]) * r; CAM.d = nd;
+}
+function pan(dx, dy) { const k = CAM.d / CAM.f; for (let j = 0; j < 3; j++) CAM.t[j] += (-CAM.right[j] * dx + CAM.up[j] * dy) * k; }
+function orbit(dx, dy) { CAM.yaw -= dx * 0.0055; CAM.pitch = clamp(CAM.pitch + dy * 0.0045, -1.45, 1.45); }
+wc.addEventListener('pointerdown', (e) => { wc.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button, sh: e.shiftKey || e.ctrlKey || e.metaKey }); touchUser(); if (P.size === 1) tapStart = { x: e.clientX, y: e.clientY, t: performance.now() }; else tapStart = null; if (P.size === 2) { const [p1, p2] = [...P.values()]; pinch = { d: Math.hypot(p1.x - p2.x, p1.y - p2.y), mx: (p1.x + p2.x) / 2, my: (p1.y + p2.y) / 2 }; } });
+wc.addEventListener('pointermove', (e) => {
+  const p = P.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; touchUser();
+  if (P.size >= 2 && pinch) { const [p1, p2] = [...P.values()]; const d = Math.hypot(p1.x - p2.x, p1.y - p2.y), mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2; if (d > 0 && pinch.d > 0) zoomAt(mx, my, pinch.d / d); pan(mx - pinch.mx, my - pinch.my); pinch = { d, mx, my }; return; }
+  if (p.b === 2 || p.b === 1 || p.sh) pan(dx, dy); else orbit(dx, dy);
+});
+const endP = (e) => { const p = P.get(e.pointerId); P.delete(e.pointerId); if (P.size < 2) pinch = null;
+  if (p && tapStart && P.size === 0 && Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y) < 8 && performance.now() - tapStart.t < 350) { const tn = performance.now(); tapAt(e.clientX, e.clientY, tn - lastTap < 320); lastTap = tn; } tapStart = null; };
+wc.addEventListener('pointerup', endP); wc.addEventListener('pointercancel', endP);
+wc.addEventListener('contextmenu', (e) => e.preventDefault());
+wc.addEventListener('wheel', (e) => { e.preventDefault(); touchUser(); if (e.ctrlKey) zoomAt(e.clientX, e.clientY, Math.exp(e.deltaY * 0.01)); else zoomAt(e.clientX, e.clientY, Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0016))); }, { passive: false });
+['gesturestart', 'gesturechange'].forEach((n) => wc.addEventListener(n, (e) => e.preventDefault()));
+addEventListener('keydown', (e) => { if (/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '') || WB.classList.contains('talk')) return; const k = e.key, s = 40;
+  if (k === 'ArrowLeft' || k === 'a') pan(s, 0); else if (k === 'ArrowRight' || k === 'd') pan(-s, 0); else if (k === 'ArrowUp' || k === 'w') pan(0, s); else if (k === 'ArrowDown' || k === 's') pan(0, -s);
+  else if (k === '+' || k === '=') zoomAt(VW.w / 2, VW.h / 2, 0.8); else if (k === '-' || k === '_') zoomAt(VW.w / 2, VW.h / 2, 1.25); else if (k === 'o') camOverview(); else return; touchUser(); });
+function pageW() { return cols() * 0.0984 + 0.8; }
+const cols = () => (VW.w < 640 ? 58 : 110);
+function tapAt(x, y, dbl) {
+  let best = -1, bd = coarseW ? 26 : 16; for (let i = 0; i < W.F; i++) { if (W.pz[i] <= 0) continue; const d = Math.hypot(W.px[i] - x, W.py[i] - y); if (d < bd + W.ps[i]) { if (best < 0 || W.pz[i] < W.pz[best] || d < bd * 0.5) { bd = Math.min(bd, d); best = i; } } }
+  if (best >= 0) { const i = best, pw = pageW(), s = 0.9 * VW.w / pw, rr = pw / 2 + 1.2; CAM.focus = i; flyTo([W.fx[i] + CAM.right[0] * rr - CAM.up[0] * 3, W.fy[i] + CAM.right[1] * rr - CAM.up[1] * 3, W.fz[i] + CAM.right[2] * rr - CAM.up[2] * 3], CAM.f / s, 2.2); return; }
+  const hb = W.hubs.find((h) => h.vis && Math.hypot(h.px - x, h.py - y) < Math.max(20, h.rc * h.ps * 0.3)); if (hb) { flyTo([hb.x, hb.y, hb.z], hb.rc * 2.6, 1.8); return; }
+  if (dbl) zoomAt(x, y, 0.45);
+}
+function camOverview() { CAM.follow = -1; flyTo([0, 0, 0], 5200, 1.2, 0.38); }
+
+/* ---------- rendering ---------- */
+const sprites = new Map();
+function glow(col) { let c = sprites.get(col); if (c) return c; c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, '#fff'); gr.addColorStop(0.18, col); gr.addColorStop(0.5, col + '55'); gr.addColorStop(1, col + '00'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); sprites.set(col, c); return c; }
+const hsl = (h, s, l, a = 1) => 'hsla(' + h + ',' + s + '%,' + l + '%,' + a + ')';
+const hexA = (hex, a) => hex + Math.round(clamp(a) * 255).toString(16).padStart(2, '0');
+const STARS = Array.from({ length: 900 }, (_, i) => { const d = fib(i, 900); const j = [d[0] + (Math.sin(i * 12.9) * 0.03), d[1] + Math.cos(i * 7.7) * 0.03, d[2]]; return [...norm(j), 0.15 + ((i * 7919) % 100) / 160]; });
+const tmp = [0, 0, 0, 0];
+function wrapText(text, c) {
+  const out = []; const src = text.split('\n'); for (let k = 0; k < src.length && out.length < 40000; k++) { const l = src[k].replace(/\t/g, '  ').replace(/\r$/, ''); if (l.length <= c) out.push(l); else for (let j = 0; j < l.length && out.length < 40000; j += c) out.push(l.slice(j, j + c)); }
+  if (out.length >= 40000) out.push('… (display stops at 40,000 lines — the rest is in the file)'); return out;
+}
+function page(i) {
+  let pg = W.pages.get(i); const c = cols();
+  if (pg && pg.c === c) return pg;
+  if (pg && pg.loading) return pg;
+  pg = { loading: true, c, lines: null, img: null }; W.pages.set(i, pg);
+  fileText(i).then((t) => { pg.lines = wrapText(t, c); pg.loading = false; pg.n = t.split('\n').length;
+    if (W.fk[i] === 3 && W.fm[i] === 0) { const im = new Image(); im.onload = () => { pg.img = im; }; im.src = URL.createObjectURL(new Blob([t], { type: 'image/svg+xml' })); } }).catch(() => { pg.loading = false; pg.lines = ['(could not decompress this pack in this browser)']; });
+  if (W.pages.size > 14) { const k = W.pages.keys().next().value; const old = W.pages.get(k); if (old && old.img) URL.revokeObjectURL(old.img.src); W.pages.delete(k); }
+  return pg;
+}
+function drawPage(i, focus) {
+  const x0 = W.px[i], y0 = W.py[i], s = W.ps[i]; const LH = 0.2, pw = pageW(); const px = x0 + 1.2 * s, py = y0 - 1.0 * s, wpx = pw * s;
+  if (px > VW.w || px + wpx < 0) return; const pg = page(i); const hb = W.hubs[W.fri[i]]; const fs = LH * s * 0.82;
+  const nLines = pg.lines ? pg.lines.length : 1; const hpx = (nLines + 3) * LH * s; const imgH = pg.img ? Math.min(pw * 0.9, pw * (pg.img.height / pg.img.width || 0.75)) * s : 0;
+  wx.globalAlpha = 1; wx.fillStyle = 'rgba(6,3,16,' + (focus ? 0.9 : 0.75) + ')'; wx.strokeStyle = hexA(W.fri[i] === W.hubs.length - 1 ? ZCOL : KCOL[W.fk[i]], 0.55); wx.lineWidth = 1;
+  const top = Math.max(py, -10), bot = Math.min(py + hpx + imgH, VW.h + 10); if (bot <= top) return; wx.fillRect(px, top, wpx, bot - top); wx.strokeRect(px, top, wpx, bot - top);
+  const head = hb.name + ' / ' + W.fpath[i] + '  ·  ' + W.fsz[i].toLocaleString() + ' B · ' + KNAME[W.fk[i]] + (W.live.has(i) ? ' · LIVE' : '');
+  if (fs >= 3.2) { wx.font = Math.min(fs, 40) + 'px ' + 'ui-monospace,Menlo,Consolas,monospace'; wx.textBaseline = 'top'; wx.fillStyle = hexA('#00d4ff', 0.95); if (py + LH * s > 0) wx.fillText(head.slice(0, cols() + 10), px + 0.4 * s, py + 0.5 * LH * s); }
+  if (pg.img && py + 2 * LH * s + imgH > 0) { try { wx.drawImage(pg.img, px + pw * 0.05 * s, py + 2 * LH * s, pw * 0.9 * s, imgH); } catch (e) { /* not decodable */ } }
+  if (!pg.lines) { if (fs >= 3) { wx.fillStyle = 'rgba(224,224,255,.6)'; wx.fillText('decompressing…', px + 0.4 * s, py + 2 * LH * s); } return; }
+  const y1 = py + 2 * LH * s + imgH, lh = LH * s; const k0 = Math.max(0, Math.floor((0 - y1) / lh)), k1 = Math.min(nLines, Math.ceil((VW.h - y1) / lh));
+  const hl = AG.filter((a) => a.file === i && a.mode === 'read' && a.hl);
+  hl.forEach((a) => { wx.fillStyle = hexA(a.col, 0.16); const ya = y1 + a.hl[0] * lh, yb = y1 + a.hl[1] * lh; wx.fillRect(px, Math.max(ya, -5), wpx, Math.min(yb, VW.h + 5) - Math.max(ya, -5)); });
+  if (fs >= 4.2) { wx.fillStyle = 'rgba(224,224,255,.92)'; let n = 0; for (let k = k0; k < k1 && n < 220; k++, n++) wx.fillText(pg.lines[k], px + 0.4 * s, y1 + k * lh); }
+  else { wx.fillStyle = 'rgba(200,200,255,.28)'; const cw = 0.0984 * s; let n = 0; for (let k = k0; k < k1 && n < 600; k++, n++) { const len = pg.lines[k].length; if (len) wx.fillRect(px + 0.4 * s, y1 + k * lh + lh * 0.2, Math.min(len * cw, wpx - 0.8 * s), Math.max(0.6, lh * 0.55)); } }
+}
+function drawThought(th, tn) {
+  const age = (tn - th.t) / 1000, life = th.kind === 'a' ? 16 : 10; if (age > life) return false;
+  const p = proj(th.x, th.y + age * 2.2, th.z, tmp); if (p[2] <= 0) return true;
+  const a = Math.min(1, age / 0.6) * Math.min(1, (life - age) / 2.2) * (W.reading ? 0.38 : 1); const fs = clamp(5200 / p[2], coarseW ? 10 : 11, coarseW ? 15 : th.kind === 'a' ? 20 : 17);
+  const maxw = Math.min(VW.w * 0.72, fs * 26); wx.font = (th.kind === 'a' ? '600 ' : '') + fs + 'px ' + "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif";
+  const words = th.text.split(' '); const lines = []; let cur = ''; for (const w of words) { const t = cur ? cur + ' ' + w : w; if (wx.measureText(t).width > maxw && cur) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur);
+  const sh = lines.slice(0, 5); const lw = Math.max(...sh.map((l) => wx.measureText(l).width)); let x = clamp(p[0] - lw / 2, 8, VW.w - lw - 8), y = clamp(p[1] - sh.length * fs * 1.25 - 14, 8, VW.h - sh.length * fs * 1.3 - 8);
+  wx.globalAlpha = a * 0.78; wx.fillStyle = 'rgba(8,4,20,.72)'; wx.fillRect(x - 7, y - 5, lw + 14, sh.length * fs * 1.25 + 8);
+  wx.fillStyle = th.col; wx.fillRect(x - 7, y - 5, 2, sh.length * fs * 1.25 + 8);
+  wx.globalAlpha = a; wx.fillStyle = th.kind === 'a' ? '#fff' : 'rgba(236,236,255,.95)'; wx.textBaseline = 'top'; sh.forEach((l, k) => wx.fillText(l, x, y + k * fs * 1.25));
+  wx.font = '9px ui-monospace,Menlo,monospace'; wx.globalAlpha = a * 0.6; wx.fillStyle = th.col; wx.fillText(th.a, x, y + sh.length * fs * 1.25); wx.globalAlpha = 1; return true;
+}
+let hintT = performance.now();
+function render(tn) {
+  camBasis(); const w = VW.w, h = VW.h; wx.clearRect(0, 0, w, h); VW.drawn = 0;
+  // stars (direction only)
+  if (VW.q > 0) { wx.fillStyle = '#cfd6ff'; for (const s of STARS) { const zc = s[0] * CAM.fwd[0] + s[1] * CAM.fwd[1] + s[2] * CAM.fwd[2]; if (zc < 0.1) continue; const x = w / 2 + (s[0] * CAM.right[0] + s[1] * CAM.right[1] + s[2] * CAM.right[2]) * CAM.f / zc, y = h / 2 - (s[0] * CAM.up[0] + s[1] * CAM.up[1] + s[2] * CAM.up[2]) * CAM.f / zc; if (x < 0 || y < 0 || x > w || y > h) continue; wx.globalAlpha = s[3]; wx.fillRect(x, y, 1, 1); } wx.globalAlpha = 1; }
+  // hubs
+  W.hubs.forEach((hb) => { proj(hb.x, hb.y, hb.z, tmp); hb.vis = tmp[2] > 0; hb.px = tmp[0]; hb.py = tmp[1]; hb.ps = tmp[3]; hb.pz = tmp[2]; });
+  // files → projected arrays
+  const F = W.F; const minPx = VW.q === 0 ? 0.9 : 0.5;
+  for (let i = 0; i < F; i++) { const dx = W.fx[i] - CAM.pos[0], dy = W.fy[i] - CAM.pos[1], dz = W.fz[i] - CAM.pos[2]; const zc = dx * CAM.fwd[0] + dy * CAM.fwd[1] + dz * CAM.fwd[2]; if (zc < 0.3) { W.pz[i] = -1; continue; }
+    const s = CAM.f / zc; const x = w / 2 + (dx * CAM.right[0] + dy * CAM.right[1] + dz * CAM.right[2]) * s, y = h / 2 - (dx * CAM.up[0] + dy * CAM.up[1] + dz * CAM.up[2]) * s;
+    if (x < -40 || y < -40 || x > w + 40 || y > h + 40) { W.pz[i] = -1; continue; } W.px[i] = x; W.py[i] = y; W.pz[i] = zc; W.ps[i] = s; }
+  if (CAM.focus >= 0 && W.pz[CAM.focus] <= 0) { const i = CAM.focus; proj(W.fx[i], W.fy[i], W.fz[i], tmp); if (tmp[2] > 0.3) { W.px[i] = tmp[0]; W.py[i] = tmp[1]; W.pz[i] = tmp[2]; W.ps[i] = tmp[3]; } }
+  // tree structure near the camera
+  wx.lineWidth = 1; W.hubs.forEach((hb) => { if (!hb.vis) return; const R = hb.rc * hb.ps; if (R < 90 || (VW.q === 0 && R < 300)) return; wx.strokeStyle = hsl(hb.hue, 70, 60, Math.min(0.13, R / 4000)); wx.beginPath();
+    hb.dirs.forEach((dh) => { proj(dh.x, dh.y, dh.z, tmp); if (tmp[2] <= 0) return; wx.moveTo(hb.px, hb.py); wx.lineTo(tmp[0], tmp[1]); if (R > 380) { const dx0 = tmp[0], dy0 = tmp[1]; hb.files.forEach((i) => { if (W.pz[i] > 0 && (W.fpath[i].split('/')[0] === dh.name)) { wx.moveTo(dx0, dy0); wx.lineTo(W.px[i], W.py[i]); } }); } }); wx.stroke(); });
+  // synapses
+  for (const l of L) { if (W.pz[l.a] <= 0 && W.pz[l.b] <= 0) continue; const pa = W.pz[l.a] > 0 ? [W.px[l.a], W.py[l.a]] : null, pb = W.pz[l.b] > 0 ? [W.px[l.b], W.py[l.b]] : null; let A = pa, B = pb;
+    if (!A) { proj(W.fx[l.a], W.fy[l.a], W.fz[l.a], tmp); if (tmp[2] <= 0) continue; A = [tmp[0], tmp[1]]; } if (!B) { proj(W.fx[l.b], W.fy[l.b], W.fz[l.b], tmp); if (tmp[2] <= 0) continue; B = [tmp[0], tmp[1]]; }
+    const cross = W.fri[l.a] !== W.fri[l.b]; wx.strokeStyle = cross ? 'rgba(255,0,110,' + clamp(0.14 + l.w * 0.07, 0, 0.6) + ')' : 'rgba(0,212,255,' + clamp(0.12 + l.w * 0.06, 0, 0.5) + ')'; wx.lineWidth = Math.min(2.4, 0.6 + l.w * 0.25);
+    wx.beginPath(); wx.moveTo(A[0], A[1]); wx.lineTo(B[0], B[1]); wx.stroke();
+    if (l.pulse < 1) { const t = l.pulse; wx.drawImage(glow(cross ? '#ff006e' : '#00d4ff'), A[0] + (B[0] - A[0]) * t - 7, A[1] + (B[1] - A[1]) * t - 7, 14, 14); } }
+  // file nodes, batched by colour
+  const zi = W.hubs.length - 1; const groups = [[], [], [], [], [], []];
+  for (let i = 0; i < F; i++) if (W.pz[i] > 0) groups[W.fri[i] === zi ? 5 : W.fk[i]].push(i);
+  groups.forEach((g, gi) => { const col = gi === 5 ? ZCOL : KCOL[gi]; wx.fillStyle = col;
+    for (const i of g) { const r = W.fr[i] * W.ps[i]; if (r < minPx * 0.5 && !W.vis[i]) { if ((i & 3) !== 0 && VW.q === 0) continue; } const rr = Math.max(0.55, Math.min(r, 60)); wx.globalAlpha = W.vis[i] ? 0.95 : 0.42; if (rr < 1.6) wx.fillRect(W.px[i] - rr, W.py[i] - rr, rr * 2, rr * 2); else { wx.beginPath(); wx.arc(W.px[i], W.py[i], rr, 0, 6.283); wx.fill(); } VW.drawn++; } });
+  wx.globalAlpha = 1;
+  for (let i = 0; i < F; i++) if (W.pz[i] > 0 && (W.hot[i] > 0.05 || W.syn[i] > 2)) { const r = Math.max(5, W.fr[i] * W.ps[i] * 4) * (0.6 + Math.min(1, W.hot[i] + W.syn[i] * 0.05)); wx.globalAlpha = clamp(0.25 + W.hot[i] * 0.6); wx.drawImage(glow(W.fri[i] === zi ? ZCOL : KCOL[W.fk[i]]), W.px[i] - r, W.py[i] - r, r * 2, r * 2); }
+  wx.globalAlpha = 1;
+  // hub cores + labels
+  W.hubs.forEach((hb) => { if (!hb.vis) return; const r = clamp(hb.rc * hb.ps * 0.16, 4, 46); const col = hsl(hb.hue, 90, 62); wx.globalAlpha = hb.rc * hb.ps > 900 ? 0.35 : 0.85; wx.drawImage(glow(hb.zip ? ZCOL : hb.fresh ? '#ffffff' : ['#00d4ff', '#7b2cbf', '#ff006e', '#00c9a7'][hb.ri % 4]), hb.px - r * 2, hb.py - r * 2, r * 4, r * 4); wx.globalAlpha = 1;
+    const R = hb.rc * hb.ps; if (R > 14 && hb.px > -200 && hb.px < w + 200) { const fs = clamp(R / 9, 9, 15); wx.font = fs + 'px ui-monospace,Menlo,Consolas,monospace'; wx.textBaseline = 'middle'; wx.globalAlpha = clamp(R / 120, 0.35, 0.85); wx.fillStyle = hb.zip ? ZCOL : col; wx.fillText((hb.zip ? '◉ ' : '') + hb.name + (R > 160 ? '  · ' + hb.n + ' files' : ''), hb.px + r * 1.6, hb.py); wx.globalAlpha = 1;
+      if (R > 260) { wx.font = '10px ui-monospace,Menlo,monospace'; wx.fillStyle = 'rgba(224,224,255,.55)'; hb.dirs.forEach((dh) => { proj(dh.x, dh.y, dh.z, tmp); if (tmp[2] > 0) wx.fillText(dh.name + '/ (' + dh.n + ')', tmp[0] + 4, tmp[1]); }); } } });
+  // file labels + pages when close
+  const near = []; for (let i = 0; i < F; i++) if (W.pz[i] > 0 && W.ps[i] > 2.2) near.push(i);
+  if (near.length && near.length < 1600) { near.sort((a, b) => W.pz[a] - W.pz[b]); wx.font = '10px ui-monospace,Menlo,monospace'; wx.textBaseline = 'middle'; wx.fillStyle = 'rgba(224,224,255,.7)'; const occ = new Set(); near.slice(0, 70).forEach((i) => { if (W.ps[i] >= 26 || W.showing && W.showing.includes(i)) return; const key = Math.round(W.py[i] / 14) + ':' + Math.round(W.px[i] / 170); if (occ.has(key)) return; occ.add(key); wx.fillText(base(i), W.px[i] + Math.min(20, W.fr[i] * W.ps[i]) + 3, W.py[i]); }); }
+  if (CAM.focus >= 0 && W.pz[CAM.focus] > 0 && W.ps[CAM.focus] > 2.2 && !near.includes(CAM.focus)) near.push(CAM.focus);
+  const cand = near.filter((i) => W.ps[i] > 7).sort((a, b) => (Math.hypot(W.px[a] - w * 0.3, W.py[a] - h * 0.4) / W.ps[a]) - (Math.hypot(W.px[b] - w * 0.3, W.py[b] - h * 0.4) / W.ps[b]));
+  if (cand.length && W.ps[cand[0]] > 14 && (CAM.focus < 0 || W.pz[CAM.focus] <= 0 || W.ps[CAM.focus] < 7)) CAM.focus = cand[0];
+  if (CAM.focus >= 0 && W.pz[CAM.focus] > 0 && W.ps[CAM.focus] > 7) { cand.splice(cand.indexOf(CAM.focus), 1); cand.unshift(CAM.focus); }
+  const show = cand.slice(0, coarseW ? 1 : 2).reverse(); show.forEach((i, k) => drawPage(i, k === show.length - 1)); W.showing = show; W.reading = show.length > 0 && W.ps[show[show.length - 1]] * 0.2 * 0.82 >= 4.2;
+  // agents
+  AG.forEach((a) => { proj(a.x, a.y, a.z, tmp); if (tmp[2] <= 0) return; const x = tmp[0], y = tmp[1], s = tmp[3];
+    if (a.trail.length > 1) { wx.strokeStyle = hexA(a.col, 0.35); wx.lineWidth = 1.2; wx.beginPath(); let started = false; for (const p of a.trail) { proj(p[0], p[1], p[2], tmp); if (tmp[2] <= 0) { started = false; continue; } if (!started) { wx.moveTo(tmp[0], tmp[1]); started = true; } else wx.lineTo(tmp[0], tmp[1]); } wx.lineTo(x, y); wx.stroke(); }
+    if (a.beam && W.pz[a.file] > 0) { wx.strokeStyle = hexA(a.col, 0.35 + 0.3 * Math.sin(tn / 90)); wx.lineWidth = 1; wx.beginPath(); wx.moveTo(x, y); wx.lineTo(W.px[a.file], W.py[a.file]); wx.stroke(); }
+    const r = clamp(3.2 * s, 5, 46); wx.drawImage(glow(a.col), x - r * 2, y - r * 2, r * 4, r * 4);
+    if (a.mode === 'read' && a.stage >= 0) { const rr = r * 1.5; for (let k = 0; k < 6; k++) { wx.strokeStyle = k <= a.stage ? hexA(a.col, 0.9) : 'rgba(255,255,255,.14)'; wx.lineWidth = 2; wx.beginPath(); wx.arc(x, y, rr, -1.571 + k * 1.047 + 0.08, -1.571 + (k + 1) * 1.047 - 0.08); wx.stroke(); } }
+    if (r > 6 || CAM.follow === AG.indexOf(a)) { wx.font = '10px ui-monospace,Menlo,monospace'; wx.textBaseline = 'middle'; wx.fillStyle = hexA(a.col, 0.85); wx.fillText(a.name + (a.mode === 'read' && a.stage >= 0 ? ' · ' + STG[Math.min(5, a.stage)] : a.mode === 'travel' && a.why ? ' → ' + a.why : ''), x + r * 1.7, y - r * 1.2); } });
+  // thoughts
+  W.th = W.th.filter((th) => drawThought(th, tn));
+  // first-run hint
+  const ha = 1 - (tn - hintT) / 9000; if (ha > 0) { wx.globalAlpha = ha * 0.6; wx.font = '11px ui-monospace,Menlo,monospace'; wx.fillStyle = '#e0e0ff'; wx.textAlign = 'center'; wx.textBaseline = 'bottom'; wx.fillText(coarseW ? 'drag · pinch · two-finger pan · tap a node to read' : 'drag orbit · scroll zoom · right/shift-drag pan · click a node to read', w / 2, h - 12 - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0)); wx.textAlign = 'left'; wx.globalAlpha = 1; }
+}
+function wframe(tn) {
+  requestAnimationFrame(wframe);
+  const dt = Math.min(0.1, (tn - VW.last) / 1000); VW.last = tn; VW.frames++;
+  if (tn - VW.ft > 1000) { VW.fps = VW.frames * 1000 / (tn - VW.ft); T.fps = VW.fps; VW.frames = 0; VW.ft = tn; if (VW.fps < 26) { if (++VW.low > 2 && VW.q > 0) { VW.q--; VW.low = 0; } } else if (VW.fps > 50 && VW.q < 2) { if (++VW.low > 4) { VW.q++; VW.low = 0; } } else VW.low = 0; }
+  if (!W.ready) return;
+  sim(dt); AG.forEach((a) => { if (tn - (a.tt || 0) > 120) { a.tt = tn; a.trail.push([a.x, a.y, a.z]); if (a.trail.length > 36) a.trail.shift(); } });
+  autopilot(dt); render(tn);
+}
+
+/* ---------- architect panel: world section ---------- */
+function worldPanel() {
+  const wb = $('#w-arch .wb'); if (!wb || $('#wBox')) return;
+  const box = h('div', { id: 'wBox' },
+    h('div', { class: 'row', style: 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px' },
+      h('button', { class: 'btn', id: 'wTalk', text: 'Talk to the twin', onclick: () => { closeArch(); WB.classList.add('talk'); $('#back').classList.add('on'); setTimeout(() => $('#inp') && $('#inp').focus(), 50); } }),
+      h('button', { class: 'btn', text: 'Overview', onclick: () => { closeArch(); touchUser(); camOverview(); } }),
+      h('button', { class: 'btn', text: 'Follow a twin', onclick: () => { closeArch(); CAM.last = 0; WS.auto = true; CAM.shot = 0; CAM.shotKind = 'follow'; CAM.follow = Math.floor(Math.random() * AG.length); CAM.shot = performance.now() + 20000; } }),
+      h('button', { class: 'btn', id: 'wAuto', text: 'Autopilot: ' + (WS.auto ? 'on' : 'off'), onclick: (e) => { WS.auto = !WS.auto; e.target.textContent = 'Autopilot: ' + (WS.auto ? 'on' : 'off'); saveW(); } })),
+    h('p', { class: 'muted', id: 'wStat' }));
+  wb.insertBefore(box, wb.firstChild);
+  const det = h('details', { 'data-sec': 'world' }, h('summary', { text: 'World internals' }), h('div', { id: 'wInt', class: 'muted', style: 'font-family:var(--mono);font-size:11.5px;white-space:pre-wrap;line-height:1.45' }),
+    h('button', { class: 'btn sm', style: 'margin-top:8px', text: 'Reset world memory', onclick: () => { if (confirm('Reset the world’s memory (agents, synapses, thoughts)? The ledger and chat stay.')) { localStorage.removeItem(WK); location.reload(); } } }));
+  const first = $('details[data-sec]', wb); first ? wb.insertBefore(det, first) : wb.append(det);
+  det.addEventListener('toggle', renderWorldPanel);
+}
+function renderWorldPanel() {
+  const st = $('#wStat'); if (!st || !archOpen) return; const m = W.man ? W.man.stat : null;
+  st.textContent = W.ready ? ('World · ' + W.F.toLocaleString() + ' files from ' + (W.hubs.length - 1) + ' repos + the bundle · read ' + W.vis.reduce((s, v) => s + v, 0).toLocaleString() + ' · synapses ' + L.length + ' · commits ' + WS.commits + ' / buffer ' + WS.buffers + ' / recycle ' + WS.recycles + ' · live pulls ' + WS.live + ' · ' + Math.round(VW.fps) + ' fps') : W.err ? 'World failed to load: ' + W.err : 'World unpacking…';
+  const d = $('#wInt'); if (!d || !d.parentElement.open || !W.ready) return;
+  d.textContent = ['Twins:', ...AG.map((a) => '  ' + a.name.padEnd(12) + (a.mode === 'read' ? STG[Math.max(0, Math.min(5, a.stage))] : a.mode).padEnd(11) + ' reads ' + String(a.reads).padStart(4) + ' · ' + clip(rname(a.file) + '/' + base(a.file), 38) + ' · thinks ' + memTop(a, 3).join(', ')),
+    '', 'Oasis gate threshold ' + T.thr.toFixed(2) + ' · last salience ' + (T.salience || 0).toFixed(2) + ' · recombines ' + WS.recombines + ' · chunks ' + WS.chunks + ' · alive ' + Math.round(WS.life / 60) + ' min',
+    'Quest (internal): ' + questShort(),
+    '', 'Ingest: ' + (m ? m.files + ' files · ' + m.full + ' full text (' + (m.fullBytes / 1e6).toFixed(1) + ' MB) · ' + m.svgStub + ' big SVGs as text stubs · ' + (m.bin + m.b64) + ' binary/base64 as manifest entries · ' + W.man.repos.length + ' clusters' : ''),
+    '', 'Recent thoughts:', ...WS.thoughts.slice(-10).reverse().map((t) => '  ' + t.a + ': ' + clip(t.text, 120)),
+    '', 'Live pulls:', ...(WS.liveLog.length ? WS.liveLog.slice(-5).reverse().map((x) => '  “' + x.q + '” → ' + x.hit + ' · ' + ago(x.t)) : ['  none yet'])].join('\n');
+}
+const _rm = renderMini; renderMini = function () { _rm(); renderWorldPanel(); };
+$('#back').addEventListener('click', () => { WB.classList.remove('talk'); $('#back').classList.remove('on'); });
+
+async function worldInit() {
+  WB.classList.add('world'); $('#back').textContent = '◌ world'; worldPanel(); wsize(); W.th = []; W.ci = new Map(); W.extra = new Set();
+  const ld = h('div', { id: 'wLoad', text: 'Oroboro · unpacking the world…' }); WB.append(ld);
+  requestAnimationFrame(wframe);
+  try {
+    if (!('DecompressionStream' in window)) throw new Error('this browser lacks DecompressionStream (iOS 16.4+ / Chrome 80+ needed)');
+    const manB64 = await loadB64('data/wMan.b64');
+W.man = JSON.parse(TD.decode(await gunz(u8of(manB64)))); layout();
+    if (WS.built !== W.man.built) { WS.built = W.man.built; WS.visited = ''; WS.off = {}; WS.links = []; WS.agents = null; WS.qf = {}; }
+    if (WS.visited) { try { const v = u8of(WS.visited); if (v.length === W.F) W.vis.set(v); } catch (e) { /* fresh */ } }
+    (WS.links || []).forEach(([a, b, w, term, t]) => { const l = addLink(a, b, term, w); if (l) { l.t = t; l.pulse = 1; l.w = w; } });
+    L.forEach((l) => [l.a, l.b].forEach((i) => { const t = l.term; let c = W.ci.get(t); if (!c) W.ci.set(t, (c = [])); if (!c.includes(i)) c.push(i); }));
+    seed = 4242; makeAgents(); CAM.shot = performance.now() + 11000; CAM.shotKind = 'overview'; if (!WS.cam) { CAM.t = [0, 0, 0]; CAM.d = 5200; } W.ready = true; ld.textContent = W.F.toLocaleString() + ' files · ' + (W.hubs.length - 1) + ' repos + bundle'; setTimeout(() => ld.classList.add('gone'), 1400);
+    if (!WS.thoughts.length) think(AG[0], 'Everything’s in the box. Isolate → Reduce → Process → Reconcile → Recombine. Go.', 'c');
+    else think(AG[0], 'Back. ' + WS.commits + ' commits, ' + L.length + ' synapses held while you were gone. Continue.', 'c');
+    setInterval(() => { if (W.ready) liveRepos(); }, 20000);
+    window.Oroboro.world = { W, WS, AG, L: () => L, CAM, VW, tapAt, zoomAt, orbit, pan, camOverview, flyTo, think, livePull, save: saveW };
+  } catch (e) { W.err = errNote(e); ld.textContent = 'World could not unpack: ' + W.err; console.error(e); }
+}
+addEventListener('pagehide', () => saveW());
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveW(); });
+worldInit();
+})();
+</script>
 </body>
 </html>
