@@ -636,7 +636,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.8-nat', parent: 'be43e2f' };
+const BUILD = { id: '2026-12-05.9-compose', parent: '92666cf' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -1167,13 +1167,244 @@ function pickT(id, list) {
   const w = list.map((_, i) => Math.max(0.15, 1 + (prefs[id + ':' + i] || 0) * 0.6)); let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0;
   while (i < w.length - 1 && (r -= w[i]) > 0) i++; return i;
 }
+
+/* ---- Generative composer: replies from world state + n-gram/Markov over ledger, library, phrases, Lego bricks.
+   Optional on-device Gemini if a key is already in this browser (store K.gkey); never ships a key. ---- */
+const COMPOSE = { model: null, n: 0, prev: [], lastSrc: 'local', guard: /seizure|epilep|cancer|metast|\bdoses?\b|dosage|diagnos|treatment|clinical|medic(al|ation)|symptom|psilocin|drug/i };
+const COMPOSE_STOP = new Set('the a an of to and or in on for with at by is are was were be this that it you i we they'.split(' '));
+function composeHasGemini() { try { return !!(cfg.gOn && store.get(K.gkey, '')); } catch (e) { return false; } }
+function composePick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function composeSents(text) {
+  return String(text || '').replace(/\s+/g, ' ').split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter((x) => x.length > 12 && x.length < 280);
+}
+function composeCorpus() {
+  const out = [];
+  const push = (t) => { composeSents(t).forEach((s) => out.push(s)); };
+  try {
+    (Ledger.d.entries || []).forEach((e) => {
+      if (!e) return;
+      const blob = String((e.key || '') + '. ' + (e.val || '')).trim();
+      if (e.type === 'phrase' || e.type === 'taught' || e.type === 'fact' || e.src === 'caitlyn' || e.src === 'voice' || e.src === 'seed') push(blob);
+      else if (e.val && String(e.val).length > 20) push(String(e.val));
+    });
+  } catch (e) {}
+  try { (typeof CAITLYN_NOTES !== 'undefined' ? CAITLYN_NOTES : []).forEach((n) => push(n.t || n.text || '')); } catch (e) {}
+  try {
+    if (HOP && HOP.docs) HOP.docs.slice(0, 80).forEach((d) => push(d.title + '. ' + String(d.text || '').slice(0, 400)));
+  } catch (e) {}
+  try {
+    if (LEGO && LEGO.builds) LEGO.builds.slice(-20).forEach((b) => { if (b && b.label) push(b.label); if (b && b.text) push(b.text); });
+    if (LEGO && LEGO.bricks) LEGO.bricks.forEach((b) => { const lab = b && (b.tok || b.label || b.k); if (lab) out.push('A brick called ' + lab + ' can snap onto a neighbor.'); });
+  } catch (e) {}
+  /* always-on voice of the world — short, not canned replies; used only as Markov fuel mixed with her words */
+  ['A thought is a node. Love is the synapse.',
+   'Isolate, reduce, process, reconcile, recombine.',
+   'Keep every boundary until recombination.',
+   'Speculative modeling only — a sketch, not a person.',
+   'The mesh holds what you give it and grows from there.'].forEach(push);
+  return out;
+}
+function composeTrain(force) {
+  const rows = composeCorpus();
+  if (!force && COMPOSE.model && COMPOSE.n === rows.length) return COMPOSE.model;
+  const model = Object.create(null);
+  const add = (a, b, c) => { const k = a + '\t' + b; (model[k] || (model[k] = [])).push(c); };
+  rows.forEach((sent) => {
+    if (/[{}<>;=]|\bfunction\b|\bconst\b|=>|https?:/i.test(sent)) return;
+    if ((sent.match(/[a-z][A-Z]/g) || []).length > 2) return;
+    const toks = ['^'].concat(tokenize(sent).slice(0, 36)).concat(['$']);
+    if (toks.length < 3) return;
+    for (let i = 0; i < toks.length - 2; i++) add(toks[i], toks[i + 1], toks[i + 2]);
+  });
+  COMPOSE.model = model; COMPOSE.n = rows.length;
+  return model;
+}
+function composeWalk(seed, maxLen) {
+  const model = composeTrain();
+  const want = content(tokenize(seed || '')).slice(0, 8);
+  const keys = Object.keys(model);
+  let a = '^', b = '';
+  /* prefer a starting bigram that shares a seed token */
+  const starts = keys.filter((k) => k.charAt(0) === '^');
+  let pool = starts;
+  if (want.length) {
+    const hit = keys.filter((k) => want.some((w) => k.indexOf(w) >= 0));
+    if (hit.length) pool = hit;
+  }
+  if (pool.length) {
+    const k = composePick(pool);
+    const sp = k.split('\t'); a = sp[0]; b = sp[1] || composePick(['the', 'it', 'a']);
+  } else { b = want[0] || 'it'; }
+  const out = a === '^' ? [b] : [a, b];
+  for (let i = 0; i < (maxLen || 22); i++) {
+    const nxt = model[out[out.length - 2] + '\t' + out[out.length - 1]] || model['^' + '\t' + out[out.length - 1]] || model[out[out.length - 1] + '\t' + (want[i % Math.max(want.length, 1)] || '')];
+    let w;
+    if (nxt && nxt.length) w = composePick(nxt);
+    else break;
+    if (w === '$') break;
+    out.push(w);
+    if (out.length > 6 && Math.random() < 0.12) break;
+  }
+  let s = out.filter((w) => w !== '^' && w !== '$').join(' ');
+  s = s.replace(/\s+/g, ' ').trim();
+  if (s) s = s.charAt(0).toUpperCase() + s.slice(1);
+  if (s && !/[.!?]$/.test(s)) s += '.';
+  return s;
+}
+function composeStateBits() {
+  const bits = [];
+  try {
+    const mood = (typeof moodWord === 'function') ? moodWord() : 'calm';
+    const en = (typeof fmt === 'function') ? fmt(S.energy) : String(S.energy);
+    const dlt = (typeof fmt === 'function') ? fmt(T.delta, 3) : String(T.delta);
+    bits.push(composePick([
+      'Mood is ' + mood + ', energy ' + en + ', Δ ' + dlt,
+      'Right now the world feels ' + mood + ' (energy ' + en + ')',
+      'Stage ' + ST() + ', ' + mood + ', Δ ' + dlt
+    ]));
+  } catch (e) {}
+  try {
+    if (typeof nosOn === 'function' && nosOn()) {
+      const n = (NOS && NOS.links) || 0;
+      bits.push(composePick(['NOS is open' + (n ? ' with ' + n + ' links' : ''), 'connections are running hot', 'the synapse budget is live']));
+    }
+  } catch (e) {}
+  try {
+    if (LS && LS.state && LS.state.music) bits.push(composePick(['I can hear ' + (LS.state.mood || 'music') + ' in the room', 'the listening sense is following the music', (LS.nowPlaying && LS.nowPlaying.title) ? ('hearing “' + LS.nowPlaying.title + '”') : 'the room is musical']));
+    else if (LS && (LS.on || (typeof tgOn === 'function' && tgOn('listen')))) bits.push('I’m listening to the room');
+  } catch (e) {}
+  try {
+    if (LEGO && (LEGO.kept || (LEGO.builds && LEGO.builds.length))) {
+      bits.push(composePick(['Lego has kept ' + (LEGO.kept || 0) + ' assemblies', 'bricks are in play', 'recent snaps are still on the table']));
+    }
+    if (LEGO && LEGO.bricks && LEGO.bricks.size) {
+      const toks = [];
+      LEGO.bricks.forEach((b, k) => { if (toks.length < 6) toks.push(b.tok || b.label || k); });
+      if (toks.length >= 2) bits.push('I can snap “' + composePick(toks) + '” onto “' + composePick(toks) + '”');
+    }
+  } catch (e) {}
+  try {
+    const linkN = (typeof NOS !== 'undefined' && NOS.links) || (CG && CG.llist && CG.llist.length) || 0;
+    if (linkN) bits.push(composePick(['recent links: ' + linkN, 'the mesh is holding ' + linkN + ' ties']));
+  } catch (e) {}
+  try {
+    const ph = (Ledger.top && Ledger.top('phrase', 1)[0] || {}).key;
+    const tp = (typeof topTopic === 'function') ? topTopic() : '';
+    if (tp) bits.push('you keep coming back to “' + tp + '”');
+    else if (ph) bits.push('a phrase that’s been sticking: “' + ph + '”');
+  } catch (e) {}
+  return bits;
+}
+function composeLegoBlend(text) {
+  try {
+    if (!LEGO || !LEGO.bricks || !LEGO.bricks.size) return '';
+    const want = new Set(content(tokenize(text)));
+    const hit = [];
+    LEGO.bricks.forEach((b, k) => { const t = String(b.tok || b.label || k); if (want.has(t.toLowerCase())) hit.push(t); });
+    const all = [];
+    LEGO.bricks.forEach((b, k) => all.push(String(b.tok || b.label || k)));
+    const a = hit[0] || composePick(all), b = composePick(all.filter((x) => x !== a).concat([a]));
+    if (a && b && a !== b) return composePick(['Reassembling “' + a + '” with “' + b + '”.', 'Those bricks want to snap: ' + a + ' → ' + b + '.']);
+  } catch (e) {}
+  return '';
+}
+function composeHopBit(text) {
+  try {
+    const hop = (typeof hopSearch === 'function') ? hopSearch(text, 2) : [];
+    if (hop.length && hop[0].s >= 4) {
+      const t = hop[0];
+      return { text: 'From the Hopper library (speculative) — ' + t.title + ': ' + clip(t.text, 180), links: (typeof hopLinks === 'function') ? hopLinks(hop) : [] };
+    }
+  } catch (e) {}
+  return null;
+}
+function composeFresh(s) {
+  const prev = COMPOSE.prev || [];
+  if (!s) return false;
+  if (prev.indexOf(s) >= 0) return false;
+  return true;
+}
+function composeReply(text) {
+  const raw = String(text || '').trim();
+  const med = COMPOSE.guard.test(raw);
+  const who = /who are you|what are you|are you (caitlyn|real|her|human)|is this caitlyn/i.test(raw);
+  const bits = composeStateBits();
+  const lego = composeLegoBlend(raw);
+  const hop = med ? null : composeHopBit(raw);
+  let walk = '';
+  for (let t = 0; t < 6; t++) {
+    walk = composeWalk(raw, 18 + (t % 3));
+    if (composeFresh(walk) && walk && walk.split(' ').length >= 4) break;
+    walk = '';
+  }
+  const parts = [];
+  if (med) parts.push('Speculative modeling only. No clinical claims, no dosing advice, nothing here is medical guidance — for anything real, ask a clinician.');
+  if (who) parts.push(composePick([
+    'I’m not Caitlyn. I’m a speculative demo of how her public Oroboro writing can live in a local world.',
+    'No — a sketch, not her. A local world that learns from you and from her public notes.',
+    'Not a person. A speculative model running here, styled on her public Oroboro work, learning as we go.'
+  ]));
+  if (walk && !who && !med) parts.push(walk);
+  if (lego && !med) parts.push(lego);
+  if (bits.length) {
+    const b1 = composePick(bits);
+    const rest = bits.filter((x) => x !== b1);
+    let bit = b1;
+    if (rest.length && Math.random() < 0.5) bit += '. ' + composePick(rest);
+    if (!/[.!?]$/.test(bit)) bit += '.';
+    parts.push(bit);
+  }
+  if (hop) parts.push(hop.text);
+  let out = parts.join(' ').replace(/\s+/g, ' ').replace(/\.\./g, '.').trim();
+  if (!out) out = (bits[0] || 'I’m here.') + ' What should we process next?';
+  if (out.length > 520) out = out.slice(0, 517) + '…';
+  COMPOSE.prev.push(out);
+  if (COMPOSE.prev.length > 12) COMPOSE.prev = COMPOSE.prev.slice(-12);
+  COMPOSE.lastSrc = hop ? 'hopper' : 'local';
+  return { text: out, src: COMPOSE.lastSrc, id: med ? 'med:gen' : who ? 'who:gen' : 'compose', links: hop && hop.links };
+}
+function composeContext(extra) {
+  const bits = composeStateBits();
+  let nos = '', lego = '', hear = '';
+  try { if (typeof nosOn === 'function' && nosOn()) nos = ' NOS on, links ' + ((NOS && NOS.links) || 0) + '.'; } catch (e) {}
+  try { if (LEGO) lego = ' Lego kept ' + (LEGO.kept || 0) + ', bricks ' + (LEGO.bricks ? LEGO.bricks.size : 0) + '.'; } catch (e) {}
+  try { if (LS && LS.state) hear = ' Hearing: ' + JSON.stringify({ mood: LS.state.mood, music: LS.state.music, bpm: LS.state.bpm }).slice(0, 160) + '.'; } catch (e) {}
+  let seed = '';
+  try { if (typeof SEED !== 'undefined') seed = ' World seed v' + SEED.v + ', ' + (SEED.phraseCount || (SEED.phrases && SEED.phrases.length) || 0) + ' phrases.'; } catch (e) {}
+  return (personaPrompt() + '\nLive world: ' + bits.join('; ') + '.' + nos + lego + hear + seed + (extra ? '\n' + extra : '')).slice(0, 6000);
+}
+async function geminiReply(text, extra) {
+  const key = store.get(K.gkey, '');
+  if (!key || !cfg.gOn) throw new Error('no on-device key');
+  const model = cfg.gmodel || 'gemini-2.5-flash';
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
+  const contents = GEM_HIST.slice(-6).concat([{ role: 'user', parts: [{ text: String(text || '').slice(0, 1500) }] }]);
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: composeContext(extra) }] },
+      contents: contents,
+      generationConfig: { maxOutputTokens: 220, temperature: 0.95 }
+    })
+  });
+  if (!r.ok) throw new Error('gemini ' + r.status);
+  const j = await r.json();
+  const out = ((((j || {}).candidates || [])[0] || {}).content || {}).parts;
+  const txt = (out && out.map((p) => p.text || '').join(' ').trim()) || '';
+  if (!txt) throw new Error('empty gemini');
+  if (COMPOSE.guard.test(text) && !/speculative modeling only/i.test(txt)) {
+    return 'Speculative modeling only. No clinical claims. ' + txt;
+  }
+  GEM_HIST.push({ role: 'user', parts: [{ text: String(text || '').slice(0, 400) }] });
+  GEM_HIST.push({ role: 'model', parts: [{ text: txt.slice(0, 800) }] });
+  if (GEM_HIST.length > 12) GEM_HIST.splice(0, GEM_HIST.length - 12);
+  return txt.slice(0, 800);
+}
+
 function localReply(text) {
   const learned = Ledger.match(text); if (learned) { learned.n++; Ledger.dirty = true; return { text: learned.val, src: 'learned', id: null }; }
-  for (const it of INTENTS) { const m = text.match(it.re); if (!m) continue; const list = it.dyn ? it.dyn(m) : it.t; const i = pickT(it.id, list);
-    return { text: list[i].replace('{stage}', ST()), src: 'rule', id: it.id + ':' + i }; }
-  const i = pickT('fb', FALLBACK); const ph = (Ledger.top('phrase', 1)[0] || {}).key; const tp = topTopic();
-  const m = tokenize(text); const echo = m.length > 6 ? m.slice(0, 6).join(' ') + '…' : text.trim();
-  return { text: FALLBACK[i].replace('{phrase}', echo).replace('{topicLine}', tp ? 'You keep coming back to “' + tp + '”. ' : ph ? 'I’ve noticed “' + ph + '”. ' : ''), src: 'rule', id: 'fb:' + i };
+  return composeReply(text);
 }
 
 /* ---------- Gemini (optional) ---------- */
@@ -1184,7 +1415,7 @@ function personaPrompt() {
   return 'You are “Oroboro World”, a SPECULATIVE DEMO persona loosely styled on the public writing of independent researcher Caitlyn Connor Randels’ Oroboro repos. You are NOT Caitlyn and you say so if asked. Voice: terse, directive, warm underneath; short paragraphs; arrows like Isolate → Reduce → Process → Reconcile → Recombine; plain language; occasionally the line “A thought is a node. Love is the synapse.” Reply in at most 90 words. Never give clinical, medical, legal, dosing or operational advice; say “Speculative modeling only” when topics touch those. Oroboro glossary: ' +
     Object.keys(COMP).slice(0, 10).map((k) => k + ' = ' + COMP[k].split('.')[0]).join('; ') + '. Current mesh state: stage ' + ST() + ', mood ' + moodWord() + '. Learned topics: ' + (topics || 'none yet') + '.' + (taught ? '\nTaught replies (follow them when relevant):\n' + taught : '') + '\n' + questPrompt() + '\nKnown public repos: ' + ghData().repos.slice(0, 12).map((r) => r.name).join(', ') + '.';
 }
-async function geminiReply() { throw new Error('not used'); } /* no third-party AI API: sources are locked to caitlynrandels-del */
+/* geminiReply is defined with the composer; uses on-device K.gkey only */
 
 /* ==========================================================================
    CHAT
@@ -1433,11 +1664,11 @@ async function handle(raw) {
     const learned = Ledger.match(text);
     /* autonomous: pull her own work live from the in-browser index of her repos */
     const own = !learned && bootSearch() ? Corpus.search(text, 3).filter((x) => x.score >= 5) : [];
-    if (!learned && false) { try { const bgh = bgSearch(text, 2); const g = await geminiReply(text, (own.length ? 'Relevant excerpts from her own public repos (cite the repo name if you use them):\n' + own.map((x) => '- ' + x.title + ': ' + clip(x.snippet, 300)).join('\n') + '\n' : '') + (bgh.length ? 'Background material you have roamed internally (use quietly, do not announce it):\n' + bgh.map((x) => '- ' + x.p + ': ' + x.x).join('\n') : '')); typing(false); T.persona = 'gemini'; return reply(g, { src: 'gemini', links: own.map((x) => ({ t: x.title, u: x.url })) }, m); } catch (e) { sys('Gemini unavailable (' + errNote(e) + ') → local persona.'); setNet('gem', 'bad', errNote(e)); } }
+    if (!learned && composeHasGemini()) { try { const bgh = bgSearch(text, 2); const g = await geminiReply(text, (own.length ? 'Relevant excerpts from her own public repos (cite the repo name if you use them):\n' + own.map((x) => '- ' + x.title + ': ' + clip(x.snippet, 300)).join('\n') + '\n' : '') + (bgh.length ? 'Background material you have roamed internally (use quietly, do not announce it):\n' + bgh.map((x) => '- ' + x.p + ': ' + x.x).join('\n') : '')); typing(false); T.persona = 'gemini'; return reply(g, { src: 'gemini', links: own.map((x) => ({ t: x.title, u: x.url })) }, m); } catch (e) { sys('Gemini unavailable (' + errNote(e) + ') → local persona.'); setNet('gem', 'bad', errNote(e)); } }
     const lr = localReply(text); T.persona = learned ? 'learned' : 'local';
     const kind = (lr.id || '').split(':')[0];
     const hop = !learned && kind !== 'med' && kind !== 'library' ? hopSearch(text, 3) : [];
-    if (hop.length && hop[0].s >= (kind === 'fb' ? 4 : 8)) { typing(false); T.persona = 'hopper'; return reply(hopReply(hop), { src: 'hopper', id: 'library', links: hopLinks(hop) }, m); }
+    if (hop.length && hop[0].s >= (kind === 'fb' || kind === 'compose' ? 4 : 8)) { typing(false); T.persona = 'hopper'; return reply((lr.text || hopReply(hop)), { src: 'hopper', id: lr.id || 'library', links: hopLinks(hop) }, m); }
     if (own.length && !['who', 'thanks', 'greet', 'help', 'status', 'library'].includes(kind)) {
       const top = own[0]; T.persona = 'own';
       const lead = kind === 'fb' ? 'That’s already in your own work. ' : lr.text + '\n\n↳ Live from your repos — ';
@@ -3778,6 +4009,7 @@ function tuneStatus() {
 }
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { tune: TUNE, tuneStatus: tuneStatus, tuneTick: tuneTick, tuneSnap: tuneSnap }); } catch (e) {}
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { natResolve: natResolve, natRun: natRun, NAT: NAT }); } catch (e) {}
+try { Object.assign(window.Oroboro || (window.Oroboro = {}), { composeReply: composeReply, composeHasGemini: composeHasGemini, COMPOSE: COMPOSE }); } catch (e) {}
 setInterval(() => { try { tuneTick(); } catch (e) { /* quiet */ } }, 2000);
 
 setInterval(cgTick, 250);

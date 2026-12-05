@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.8-nat",
-  "parent": "be43e2f",
-  "note": "Natural command recognition for typed and spoken language."
+  "id": "2026-12-05.9-compose",
+  "parent": "92666cf",
+  "note": "Generative replies from world state; optional on-device Gemini."
 }
