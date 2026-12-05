@@ -757,7 +757,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.45-ingest', parent: '8acf152' };
+const BUILD = { id: '2026-12-05.46-layers', parent: 'b2ea025' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -7786,7 +7786,7 @@ try { const o0 = window.Oroboro && window.Oroboro.layers; Object.assign(window.O
      string-to-string links) and traces the graph node by node, a little each tick, to find closed cycles of 3 to 12
      nodes. Each cycle is drawn as a faint bracelet: a smooth ring with a clasp at every link that snaps shut in turn.
      Loops are its own items (box loops); underlying data is never changed.
-   - Cross-layer reading: every layer reads the others (the active one often, sealed ones at a low rate). Hidden layers
+   - Cross-layer reading: every layer reads the others at the same full rate (build 46: sealed or not). Hidden layers
      are still read. What is read seeds new cross-layer links; new links always go on the active layer.
    - On at load: every switch is set on at each page load (a few exceptions, listed in /allon).
    Speculative modeling only.
@@ -7959,9 +7959,9 @@ const lxP = (u, k) => { const p = LX.pool[u]; return (p && p[k]) || []; };
 const lxPick = (a) => (a.length ? a[(Math.random() * a.length) | 0] : null);
 function lxCent(u) { const x = lyGet(u), a = lxP(u, 'n'); if (!x || !a.length) return null; let sx = 0, sy = 0, sz = 0, n = 0; for (const nd of a) { if (n >= 16) break; if (CG.map.get(nd.t) !== nd) continue; sx += nd.x; sy += nd.y; sz += nd.z; n++; } return n ? [sx / n + (+x.tx || 0), sy / n + (+x.ty || 0), sz / n + (+x.tz || 0)] : null; }
 function lxRead() {
-  if (!LXS.on || !LYS.on || document.hidden || SCR.act || !lyGet('base')) return; const t0 = performance.now(); const ls = LY.ls.filter((x) => x && x.u); if (ls.length < 2) return;
+  if (!LXS.on || document.hidden || SCR.act || !lyGet('base')) return; const t0 = performance.now(); const ls = LY.ls.filter((x) => x && x.u); if (ls.length < 2) return;
   const act = lyGet(LY.act), k = LX.k++; let R;
-  if (act && act.u !== 'loops' && k % 4 !== 3) R = act; else { const sealed = ls.filter((x) => x !== act && x.u !== 'loops'); R = sealed.length ? sealed[LX.ri++ % sealed.length] : act; }
+  if (LX.pick) R = LX.pick; else if (act && act.u !== 'loops' && k % 4 !== 3) R = act; else { const sealed = ls.filter((x) => x !== act && x.u !== 'loops'); R = sealed.length ? sealed[LX.ri++ % sealed.length] : act; }
   if (!R || R.u === 'loops') return; const srcs = ls.filter((x) => x !== R); if (!srcs.length) return;
   let S = null, bs = Infinity; srcs.forEach((x) => { const v = lxGet(R.u, x.u) + Math.random() * 6; if (v < bs) { bs = v; S = x; } }); if (!S) return;
   const terms = [], addT = (t) => { t = trTerm(String(t || '').split('·')[0]); if (t && terms.indexOf(t) < 0 && terms.length < 8) terms.push(t); }; let amt = 0;
@@ -8047,7 +8047,7 @@ function aoArm() { /* the microphone and audio need a tap: start them on the fir
 function aoText() { return 'Everything on at load: ' + (AOS.on ? 'on' : 'off') + '. ' + (AO.at ? 'This load switched on: ' + (AO.forced.join(', ') || 'nothing (all were already on)') + '. ' : '') + 'Left alone: ' + [...AO.skip].filter((x) => x !== 'allon').map((x) => x + ' (' + AOWHY[x] + ')').join('; ') + '. The jukebox starts and the microphone is requested on your first tap. A switch you turn off stays off until the next reload. /allon on|off.'; }
 try { TG.push({ id: 'loops', n: 'Loops layer', d: 'A special layer at the top that reads every layer beneath it and traces the links node by node to find closed loops, drawn faintly as bracelets: a smooth ring with a clasp at each link that snaps shut in turn. Repeated loop patterns are counted and pulse together. Display and analysis only; no data changes. Off: no scanning or drawing.', get: () => LPS.on, set: (v) => { LPS.on = !!v; if (!v) LP.show = []; }, read: () => (LPS.on ? LP.map.size + ' loops · ' + LP.pat.length + ' patterns' : 'off') });
   TGI.loops = TG[TG.length - 1];
-  TG.push({ id: 'layerread', n: 'Layers read each other', d: 'Every layer reads what is on the other layers, hidden ones too: the active layer often, sealed layers at a low rate. What is read seeds new cross-layer links and strings (always placed on the active layer) and rides the train. Off: layers do not read each other.', get: () => LXS.on, set: (v) => { LXS.on = !!v; }, read: () => (LXS.on ? LX.reads + ' reads' : 'off') });
+  TG.push({ id: 'layerread', n: 'Layers read each other', d: 'Every layer reads what is on the other layers, hidden ones too: every layer at the same full rate, sealed or not. What is read seeds new cross-layer links and strings (always placed on the active layer) and rides the train. Off: layers do not read each other.', get: () => LXS.on, set: (v) => { LXS.on = !!v; }, read: () => (LXS.on ? LX.reads + ' reads' : 'off') });
   TGI.layerread = TG[TG.length - 1];
   TG.push({ id: 'allon', n: 'Everything on at load', d: 'Every time the page loads, all switches are set on (except those that would put text on the world screen). Off: your saved switches are kept as they are.', get: () => AOS.on, set: (v) => { AOS.on = !!v; }, read: () => (AOS.on ? 'on at every load' : 'off') });
   TGI.allon = TG[TG.length - 1]; Object.assign(TGALIAS, { loops: 'loops', bracelet: 'loops', bracelets: 'loops', layerread: 'layerread', crossread: 'layerread', allon: 'allon' }); tgRender(); } catch (e) { /* quiet */ }
@@ -8240,6 +8240,27 @@ function ltReadMem(last) { /* membranes are an extra source for layer reading: w
   last.terms = (last.terms || []).concat(terms).slice(0, 12); last.mem = terms.length; LT.reads++;
 }
 try { const x0 = lxRead; lxRead = function () { const p = LX.last; const r = x0.apply(this, arguments); try { if (LTS.on && LX.last && LX.last !== p) ltReadMem(LX.last); } catch (e) { /* quiet */ } return r; }; } catch (e) { /* quiet */ }
+/* ---- build 46: all layers always simulate. The eye / opacity / stack order / move / scale only change what is drawn. ----
+   Before, physics (cgPhys3) and composite movement (cmpMove) ran inside each filtered draw pass, so a hidden layer's nodes and
+   composites did not move, attract or repel, and with several layers visible only the first drawn pass was stepped.
+   Now, whenever the layer view is filtering, one step runs on the real full arrays before the draw and the in-draw steps are skipped.
+   Layer reading runs for every layer each tick, whatever the Layers switch says (that switch only turns the overlay off). */
+try { const p1 = cgPhys3; cgPhys3 = function () { if (LY.simAll) return; return p1.apply(this, arguments); }; } catch (e) { /* quiet */ }
+try { const m1 = cmpMove; cmpMove = function () { if (LY.simAll) return; return m1.apply(this, arguments); }; } catch (e) { /* quiet */ }
+try { const s9 = scrubRun; scrubRun = function (fn, a, b, c) {
+    if (typeof fn !== 'function' || LY.simAll || SCR.act || !LYS.on || (fn !== drawCG3D && fn !== cmpDraw)) return s9.apply(this, arguments);
+    let filt = false; try { filt = !!(lyFx() || lyXfAny() || lyStackOn()); } catch (e) { filt = false; }
+    if (!filt) return s9.apply(this, arguments);
+    try { const tn = c; if (fn === drawCG3D) { const list = CG.list; if (list && list.length) { const dt = Math.min(0.1, (tn - (CG.t3 || tn)) / 1000) || 0.016; CG.t3 = tn; cgPhys3(dt, list); } } else if (CMPS.on && CMP.list.length) { const dt = Math.min(0.1, (tn - (CMP.t3 || tn)) / 1000) || 0.016; CMP.t3 = tn; cmpMove(dt); } } catch (e) { /* quiet */ }
+    LY.simAll = true; try { return s9.apply(this, arguments); } finally { LY.simAll = false; }
+  }; } catch (e) { /* quiet */ }
+try { const r9 = lxRead; lxRead = function () {
+    if (LX.pick || !LXS.on) return r9.apply(this, arguments);
+    const rs = LY.ls.filter((x) => x && x.u && x.u !== 'loops'); if (rs.length < 2) return r9.apply(this, arguments);
+    const t0 = performance.now(), m = Math.min(rs.length, coarseW ? 3 : 6), bud = coarseW ? 4 : 8; LX.ri2 = LX.ri2 || 0;
+    for (let i = 0; i < m && (i === 0 || performance.now() - t0 < bud); i++) { LX.pick = rs[LX.ri2++ % rs.length]; try { r9.apply(this, arguments); } catch (e) { /* quiet */ } finally { LX.pick = null; } }
+  }; } catch (e) { /* quiet */ }
+try { const l9 = Oroboro.layers; if (typeof l9 === 'function') Oroboro.layers = function () { const r = l9.apply(this, arguments); try { r.simulatesAll = true; r.visible = r.layers.filter((x) => x.vis).length; } catch (e) { /* quiet */ } return r; }; } catch (e) { /* quiet */ }
 try { const tc = trCollect; trCollect = function () { const nx = tc.apply(this, arguments); try { if (LTS.on) LT.cargo.slice(-2).forEach((t) => trPush(nx.terms, t, 8)); } catch (e) { /* quiet */ } return nx; }; } catch (e) { /* quiet */ }
 try { const k1 = knStatus; knStatus = function (q) { const r = k1.apply(this, arguments); try { if (LTS.on && LT.nodes.size && (!q || /lattice|clasp|membrane|synapse|alias/i.test(String(q)))) return r + '\n' + ltText(false); } catch (e) { /* quiet */ } return r; }; } catch (e) { /* quiet */ }
 try { const b0 = bxSaveAll; bxSaveAll = function () { b0.apply(this, arguments); try { ltSave(true); } catch (e) { /* quiet */ } }; } catch (e) { /* quiet */ }
@@ -8434,7 +8455,9 @@ try {
     const d = awDir(x, y, z);
     return awProj(awOrient([d[0] * radius, d[1] * radius, d[2] * radius], now), cx, cy, sc);
   }
-  function awLayerK(u) {
+  /* build 46: the eye and opacity only change what is drawn. The consensus (and the stamping built from it) always weighs every layer in full. */
+  function awLayerK(u) { return 1; }
+  function awLayerVis(u) {
     try {
       if (typeof LYS === 'undefined' || !LYS.on) return 1;
       if (LY.hid && LY.hid.has(u)) return 0;
@@ -8522,7 +8545,7 @@ try {
         if (!n || n.hid) { if (n && n.hid) C.hidden++; return; }
         const uk = awU(typeof lyNode === 'function' ? lyNode : null, n);
         const k = awLayerK(uk); if (k <= 0) { C.hidden++; return; }
-        C.nodes.push({ id: n.id, t: n.t, hue: n.hue, w: n.w, x: n.x, y: n.y, z: n.z, src: n.src, born: n.born, k: k, act: awIsAct(uk) });
+        C.nodes.push({ id: n.id, t: n.t, hue: n.hue, w: n.w, x: n.x, y: n.y, z: n.z, src: n.src, born: n.born, k: k, vk: awLayerVis(uk), act: awIsAct(uk) });
       });
     } catch (e) { /* quiet */ }
     try {
@@ -8621,6 +8644,11 @@ try {
       if (!C.scrub && typeof AG !== 'undefined' && AG && AG.length) {
         AG.forEach((a) => { C.agents.push({ name: a.name, col: a.col, x: a.x, y: a.y, z: a.z, mode: a.mode, stage: a.stage }); });
       }
+    } catch (e) { /* quiet */ }
+    try { /* build 46: every layer is in; which ones are drawn is reported, not applied */
+      const lo = (typeof lyOrd === 'function') ? lyOrd() : [];
+      C.layers = lo.map((x) => { const vk = awLayerVis(x.u); return { u: x.u, vis: vk > 0, vk: vk, act: awIsAct(x.u) }; });
+      C.layersVisible = C.layers.filter((l) => l.vis).length; C.layersAll = true;
     } catch (e) { /* quiet */ }
     return C;
   }
