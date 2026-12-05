@@ -760,7 +760,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.36-layer-transform', parent: '9e56b7a' };
+const BUILD = { id: '2026-12-05.37-loops-allon', parent: '585a778' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -7822,6 +7822,284 @@ try { wc.addEventListener('pointerdown', (e) => { try { if (!LY.mv || !LYS.on) r
 try { lyFix(); } catch (e) { /* quiet */ }
 try { HELP.push('/layer merge <a> <b>  combine into the lower-numbered layer (add force to merge into Layer 1) · /layer unmerge · /layer move <n> <dx> <dy> [dz] · /layer scale <n> <factor> · /layer reset <n> · /layer up|down <n>'); } catch (e) { /* quiet */ }
 try { const o0 = window.Oroboro && window.Oroboro.layers; Object.assign(window.Oroboro || (window.Oroboro = {}), { layers: () => { const d = o0 ? o0() : {}; d.stack = lyStk().map((x) => ({ n: lyNo(x.u), u: x.u, nm: x.nm, ord: x.ord, tx: +x.tx || 0, ty: +x.ty || 0, tz: +x.tz || 0, sc: Number.isFinite(+x.sc) ? +x.sc : 1, mh: (x.mh || []).length })); d.undo = (LY.undo || []).length; d.mv = !!LY.mv; return d; } }); } catch (e) { /* quiet */ }
+/* ==========================================================================
+   LOOPS LAYER + CROSS-LAYER READING + EVERYTHING-ON-AT-LOAD (build 37)
+   - Loops: a special analysis layer at the top of the stack. It reads every layer beneath it (concept links, file links,
+     string-to-string links) and traces the graph node by node, a little each tick, to find closed cycles of 3 to 12
+     nodes. Each cycle is drawn as a faint bracelet: a smooth ring with a clasp at every link that snaps shut in turn.
+     Loops are its own items (box loops); underlying data is never changed.
+   - Cross-layer reading: every layer reads the others (the active one often, sealed ones at a low rate). Hidden layers
+     are still read. What is read seeds new cross-layer links; new links always go on the active layer.
+   - On at load: every switch is set on at each page load (a few exceptions, listed in /allon).
+   Speculative modeling only.
+   ========================================================================== */
+var LPS = { on: !(TGB && TGB.loops === false) }, LXS = { on: !(TGB && TGB.layerread === false) }, AOS = { on: !(TGB && TGB.allon === false) };
+const LPMAXN = 12, LPCAP = coarseW ? 150 : 400, LPSH = coarseW ? 3 : 6, LPSTEP = coarseW ? 200 : 260, LPB0 = coarseW ? 200 : 500, LPB1 = coarseW ? 1.2 : 2.5;
+const LP = { map: new Map(), pat: [], patM: new Map(), show: [], showAt: 0, patAt: 0, sp: 0, ci: 0, fadj: null, fb: null, fi: 0, fseeds: [], fsi: 0, fat: 0, sadj: new Map(), sseeds: [], ssi: 0, sat: 0, vi: 0, vlist: null, found: 0, cross: 0, ms: 0, boot: Date.now(), pi: null, piN: -1, saved: 0, dirty: false, tmp: [0, 0, 0] };
+const pkC = (a, b) => (a.id < b.id ? a.id + ':' + b.id : b.id + ':' + a.id), pkF = (a, b) => (a < b ? a + ':' + b : b + ':' + a), pkS = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
+function lpPI() { if (!W.ready || !W.fpath) return null; if (LP.piN !== W.F || !LP.pi) { const m = new Map(); for (let i = 0; i < W.F; i++) m.set(W.fpath[i], i); LP.pi = m; LP.piN = W.F; } return LP.pi; }
+const LPSP = {
+  c: { key: (n) => String(n.t), lbl: (n) => String(n.lab || n.t), live: (l) => CG.lk.get(l.k) === l, adj: (a, b) => CG.lk.has(pkC(a, b)), ct: (l) => scTs(l.c || l.t), lay: (l) => lyCL(l),
+    nb(n) { const o = []; if (!n.ls) return o; for (const l of n.ls) { if (CG.lk.get(l.k) !== l) continue; o.push([l.a === n ? l.b : l.a, l]); if (o.length >= 16) break; } return o; },
+    get: (k) => CG.map.get(k), link: (a, b) => { const l = CG.lk.get(pkC(a, b)); return l || null; }, tok: (n) => (ixTok(n)[0] || String(n.t).slice(0, 6).toLowerCase()), pos(n, o) { o[0] = n.x; o[1] = n.y; o[2] = n.z; return o; }, hid: (n) => !!n.hid },
+  f: { key: (i) => W.fpath[i], lbl: (i) => base(i), live: (l) => linkKey.get(pkF(l.a, l.b)) === l, adj: (a, b) => linkKey.has(pkF(a, b)), ct: (l) => scTs(l.c || l.t), lay: (l) => lyFL(l),
+    nb(i) { const a = LP.fadj && LP.fadj.get(i); return a ? (a.length > 16 ? a.slice(0, 16) : a) : []; },
+    get: (k) => { const m = lpPI(); const i = m ? m.get(k) : undefined; return i; }, link: (a, b) => linkKey.get(pkF(a, b)) || null, tok: (i) => { const p = String(W.fpath[i] || ''); return 'r' + W.fri[i] + '.' + p.split('.').pop().slice(0, 5); },
+    pos(i, o) { o[0] = W.fx[i] + W.ox[i]; o[1] = W.fy[i] + W.oy[i]; o[2] = W.fz[i] + W.oz[i]; return o; }, hid: () => false },
+  s: { key: (s) => s.k, lbl: (s) => clip(strLabel(s), 24), live: (x) => STR.sl.get(pkS(x.a, x.b)) === x, adj: (a, b) => STR.sl.has(pkS(a.k, b.k)), ct: (x) => scTs(x.born), lay: (x) => lySl(x),
+    nb(s) { const a = LP.sadj.get(s.k); return a ? (a.length > 16 ? a.slice(0, 16) : a) : []; },
+    get: (k) => { const s = STR.map.get(k); return s && strLive(s) ? s : undefined; }, link: (a, b) => STR.sl.get(pkS(a.k, b.k)) || null, tok: (s) => (s.terms && s.terms[0]) || s.kind,
+    pos(s, o) { strMid(s, o); return o; }, hid: () => false },
+};
+function lpBuildF() {
+  if (!W.ready) return; const N = L.length;
+  if (!LP.fb) { if (Date.now() - LP.fat < 5000) return; LP.fb = new Map(); LP.fi = 0; }
+  const m = LP.fb, end = Math.min(N, LP.fi + 3000);
+  for (let j = LP.fi; j < end; j++) { const l = L[j]; if (!l) continue; let A = m.get(l.a); if (!A) m.set(l.a, A = []); A.push([l.b, l]); let B = m.get(l.b); if (!B) m.set(l.b, B = []); B.push([l.a, l]); }
+  LP.fi = end; if (end >= N) { LP.fadj = m; LP.fb = null; LP.fat = Date.now(); LP.fseeds = []; m.forEach((v, k) => { if (v.length >= 2) LP.fseeds.push(k); }); }
+}
+function lpBuildS() {
+  const m = new Map(); for (const x of STR.sl.values()) { const a = STR.map.get(x.a), b = STR.map.get(x.b); if (!a || !b || a === b || !strLive(a) || !strLive(b)) continue; let A = m.get(a.k); if (!A) m.set(a.k, A = []); A.push([b, x]); let B = m.get(b.k); if (!B) m.set(b.k, B = []); B.push([a, x]); }
+  LP.sadj = m; LP.sseeds = []; m.forEach((v, k) => { if (v.length >= 2) LP.sseeds.push(k); });
+}
+function lpDfs(sp, seed, budget) { /* depth-first from a seed that must be the smallest key in the cycle, so each cycle is found once per direction */
+  const S = LPSP[sp], sk = S.key(seed); let steps = 0, abort = false; const path = [seed], keys = [sk], links = [];
+  const rec = (n) => {
+    if (abort) return; const nb = S.nb(n), off = nb.length > 1 ? (Math.random() * nb.length) | 0 : 0;
+    for (let q = 0; q < nb.length; q++) {
+      if (++steps > budget) { abort = true; return; } const e = nb[(q + off) % nb.length], o = e[0], l = e[1];
+      if (o === seed) { if (path.length >= 3 && keys[1] < keys[keys.length - 1]) { links.push(l); lpFound(sp, S, path, links, keys); links.pop(); } continue; }
+      const ok = S.key(o); if (!(ok > sk) || path.length >= LPMAXN || keys.indexOf(ok) >= 0) continue;
+      path.push(o); keys.push(ok); links.push(l); rec(o); path.pop(); keys.pop(); links.pop();
+    }
+  };
+  try { rec(seed); } catch (e) { /* quiet */ }
+  return steps;
+}
+function lpFound(sp, S, path, links, keys) {
+  const n = path.length; if (n > 3) { for (let i = 0; i < n - 2; i++) for (let j = i + 2; j < n; j++) { if (i === 0 && j === n - 1) continue; if (S.adj(path[i], path[j])) return; } }
+  for (const l of links) if (!S.live(l)) return;
+  const k = sp + ':' + keys.join('>'), t = Date.now(); let w = 0; for (const l of links) w += +l.w || 1; w /= n;
+  const us = links.map((l) => { try { return S.lay(l); } catch (e) { return 'base'; } }); us.forEach((u) => lxAdd('loops', u, 1));
+  let lp = LP.map.get(k); if (lp) { if (t - lp.ts > 10000) { lp.seen++; lp.ts = t; } lp.last = t; lp.w = lp.w * 0.7 + w * 0.3; lp.lays = [...new Set(us)]; return; }
+  let ct = 0; links.forEach((l) => { try { ct = Math.max(ct, S.ct(l)); } catch (e) { /* quiet */ } });
+  const sig = sp + n + ':' + [...new Set(path.map(S.tok))].sort().slice(0, 6).join('+');
+  lp = { k, sp, keys: keys.slice(), seen: 1, w, born: t, last: t, ts: t, ct: ct || t, lays: [...new Set(us)], sig, bad: 0, shownAt: 0 };
+  LP.map.set(k, lp); LP.found++; if (lp.lays.length > 1) LP.cross++; LP.dirty = true; if (LP.map.size > LPCAP * 1.1) lpEvict();
+}
+function lpEvict() { const t = Date.now(), a = [...LP.map.values()].map((lp) => [lp, lp.seen * Math.min(3, lp.w + 0.1) * Math.exp(-(t - lp.last) / 1800000)]).sort((x, y) => x[1] - y[1]); const drop = a.length - Math.floor(LPCAP * 0.9); for (let i = 0; i < drop; i++) LP.map.delete(a[i][0].k); LP.show = LP.show.filter((s) => LP.map.has(s.lp.k)); }
+function lpScan() {
+  const sp = ['c', 'f', 's'][LP.sp++ % 3], t0 = performance.now(); let steps = 0, tries = 0;
+  while (steps < LPB0 && performance.now() - t0 < LPB1 && tries++ < 40) {
+    let seed; if (sp === 'c') { const N = CG.list.length; if (N < 3) break; LP.ci = (LP.ci + 1) % N; seed = CG.list[LP.ci]; if (!seed || !seed.ls || seed.ls.size < 2) continue; }
+    else if (sp === 'f') { if (!LP.fseeds.length || !W.ready) break; LP.fsi = (LP.fsi + 1) % LP.fseeds.length; seed = LP.fseeds[LP.fsi]; }
+    else { if (!LP.sseeds.length) break; LP.ssi = (LP.ssi + 1) % LP.sseeds.length; seed = STR.map.get(LP.sseeds[LP.ssi]); if (!seed || !strLive(seed)) continue; }
+    steps += lpDfs(sp, seed, Math.min(120, LPB0 - steps));
+  }
+}
+function lpResolve(lp) {
+  const S = LPSP[lp.sp], n = lp.keys.length, nodes = new Array(n), links = new Array(n);
+  for (let i = 0; i < n; i++) { const o = S.get(lp.keys[i]); if (o === undefined || o === null) return null; nodes[i] = o; }
+  for (let i = 0; i < n; i++) { const l = S.link(nodes[i], nodes[(i + 1) % n]); if (!l) return null; links[i] = l; }
+  return { nodes, links, S };
+}
+function lpNames(lp) { try { const S = LPSP[lp.sp]; if (lp.sp === 'c') return lp.keys.map((k) => clip(k, 18)); if (lp.sp === 'f') return lp.keys.map((p) => clip(String(p).split('/').pop(), 18)); return lp.keys.map((k) => { const s = STR.map.get(k); return s ? S.lbl(s) : clip(k, 18); }); } catch (e) { return lp.keys.slice(); } }
+function lpPatterns() {
+  const m = new Map(); for (const lp of LP.map.values()) { let g = m.get(lp.sig); if (!g) m.set(lp.sig, g = { sig: lp.sig, n: 0, seen: 0, rep: lp, lays: new Set() }); g.n++; g.seen += lp.seen; (lp.lays || []).forEach((u) => g.lays.add(u)); if (lp.seen * lp.w > g.rep.seen * g.rep.w) g.rep = lp; }
+  LP.patM = m; LP.pat = [...m.values()].sort((a, b) => b.seen - a.seen || b.n - a.n);
+}
+function lpRotate() {
+  const t = performance.now(); LP.show = LP.show.filter((s) => t - s.t0 < s.per && LP.map.has(s.lp.k)); if (LP.show.length >= LPSH) return; const arr = [...LP.map.values()]; if (!arr.length) return; const now = Date.now(); let tries = 0;
+  while (LP.show.length < LPSH && tries++ < 16) {
+    let best = null, bs = -1; for (let q = 0; q < 12; q++) { const lp = arr[(Math.random() * arr.length) | 0]; if (!lp || LP.show.some((s) => s.lp === lp)) continue; const sc = (1 + Math.min(20, lp.seen)) * Math.min(3, lp.w + 0.2) * (lp.lays.length > 1 ? 1.5 : 1) * Math.random() / (now - (lp.shownAt || 0) < 20000 ? 4 : 1); if (sc > bs) { bs = sc; best = lp; } }
+    if (!best) break; if (!lpResolve(best)) { best.bad++; continue; }
+    const mate = LP.show.find((s) => s.lp.sig === best.sig && t - s.t0 < s.per * 0.5), t0 = mate ? mate.t0 : t + Math.random() * 500; LP.show.push({ lp: best, t0, per: best.keys.length * LPSTEP + 3000 }); best.shownAt = now;
+    let add = 0; for (let q = 0; q < arr.length && add < 2 && LP.show.length < LPSH; q++) { const o = arr[(Math.random() * arr.length) | 0]; if (o && o !== best && o.sig === best.sig && !LP.show.some((s) => s.lp === o) && lpResolve(o)) { LP.show.push({ lp: o, t0, per: o.keys.length * LPSTEP + 3000 }); o.shownAt = now; add++; } }
+  }
+}
+function lpValidate() {
+  if (Date.now() - LP.boot < 60000 || !W.ready || !CG.list.length) return; const arr = LP.vlist || (LP.vlist = [...LP.map.keys()]);
+  for (let q = 0; q < 12; q++) { const k = arr[LP.vi++]; if (k === undefined) { LP.vi = 0; LP.vlist = null; return; } const lp = LP.map.get(k); if (!lp) continue; const r = lpResolve(lp);
+    if (!r) { if (++lp.bad >= 6) { LP.map.delete(k); LP.dirty = true; } } else { lp.bad = 0; if (!lp.lays || !lp.lays.length) { try { lp.lays = [...new Set(r.links.map(r.S.lay))]; } catch (e) { lp.lays = ['base']; } } } }
+}
+function lpEnsure() {
+  const b = lyGet('base'); if (!b || lyGet('loops')) return; LY.ls.push({ u: 'loops', kind: 'loops', nm: 'Loops', auto: false, named: true, s: (b.s || LY.t0 || Date.now()) + 1, e: 0, iso: '', mt: '', vis: true, op: 1, t: Date.now(), top: [], g: [], c: {}, grp: 0, ord: 1e6, tx: 0, ty: 0, tz: 0, sc: 1, mh: [] });
+  LY.ver++; try { lyFxBuild(); } catch (e) { /* quiet */ } LY.dirty = true; lySave(true);
+}
+function lpTick() {
+  if (!LPS.on || document.hidden || SCR.act || !lyGet('base')) return; const t0 = performance.now(), t = Date.now(); lpEnsure(); try { lpBuildF(); } catch (e) { /* quiet */ }
+  if (t - LP.sat > 3000) { LP.sat = t; try { lpBuildS(); } catch (e) { /* quiet */ } }
+  lpScan(); if (t - LP.showAt > 600) { LP.showAt = t; lpRotate(); } if (t - LP.patAt > 2500) { LP.patAt = t; lpPatterns(); } lpValidate(); lpSave(false); LP.ms = LP.ms * 0.9 + (performance.now() - t0) * 0.1;
+}
+/* ---- bracelet drawing: smooth ring, a clasp at every link, snapping shut in turn ---- */
+function lpDraw() {
+  if (!LPS.on || !LYS.on || !W.ready || !LP.show.length) return; const lx = lyGet('loops'); if (!lx || lx.vis === false) return; const op = Number.isFinite(+lx.op) ? clamp(+lx.op, 0, 1) : 1; if (op <= 0.02) return;
+  const tn = performance.now(), scr = SCR.act, sc = Number.isFinite(+lx.sc) ? clamp(+lx.sc, 0.2, 5) : 1, tx = +lx.tx || 0, ty = +lx.ty || 0, tz = +lx.tz || 0, hasX = tx || ty || tz || Math.abs(sc - 1) > 0.001;
+  const o3 = LP.tmp, pt = [0, 0, 0, 0]; lyXfApply();
+  try { wx.save(); wx.lineJoin = 'round'; wx.lineCap = 'round';
+    for (const sh of LP.show) {
+      const age = tn - sh.t0; if (age < 0 || age > sh.per) continue; const lp = sh.lp; if (scr && lp.ct > SCR.t) continue; const r = lpResolve(lp); if (!r) continue; const S = r.S, n = r.nodes.length, P = []; let bad = false, minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
+      for (let i = 0; i < n && !bad; i++) { const nd = r.nodes[i]; if (S.hid(nd)) { bad = true; break; } S.pos(nd, o3); let x = o3[0], y = o3[1], z = o3[2];
+        if (hasX) { const cx = Number.isFinite(+lx.cx) ? +lx.cx : x, cy = Number.isFinite(+lx.cy) ? +lx.cy : y, cz = Number.isFinite(+lx.cz) ? +lx.cz : z; x = cx + (x - cx) * sc + tx; y = cy + (y - cy) * sc + ty; z = cz + (z - cz) * sc + tz; }
+        proj(x, y, z, pt); if (pt[2] <= 0) { bad = true; break; } P.push([pt[0], pt[1]]); if (pt[0] < minx) minx = pt[0]; if (pt[0] > maxx) maxx = pt[0]; if (pt[1] < miny) miny = pt[1]; if (pt[1] > maxy) maxy = pt[1]; }
+      if (bad || maxx < -60 || minx > VW.w + 60 || maxy < -60 || miny > VW.h + 60) continue;
+      const cross = lp.lays.length > 1, hue = cross ? 20 + 25 * Math.min(3, lp.lays.length - 2) : 190 + (n - 3) * 18, fade = Math.min(1, age / 250, (sh.per - age) / 700), step = LPSTEP, tail = n * step + 220, glowK = age > tail ? Math.max(0, 1 - (age - tail) / 1800) : 0;
+      let closed = 0; for (let i = 0; i < n; i++) if (age >= i * step + 220) closed++; const A = fade * op;
+      const C1 = [], C2 = []; for (let i = 0; i < n; i++) { const p0 = P[(i + n - 1) % n], p1 = P[i], p2 = P[(i + 1) % n], p3 = P[(i + 2) % n]; C1.push([p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6]); C2.push([p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6]); }
+      const ring = () => { wx.beginPath(); wx.moveTo(P[0][0], P[0][1]); for (let i = 0; i < n; i++) { const p2 = P[(i + 1) % n]; wx.bezierCurveTo(C1[i][0], C1[i][1], C2[i][0], C2[i][1], p2[0], p2[1]); } wx.closePath(); };
+      wx.lineWidth = 1; wx.strokeStyle = hsl(hue, 85, 64, (0.05 + 0.08 * closed / n) * A); ring(); wx.stroke();
+      if (glowK > 0) { wx.lineWidth = 3.2; wx.strokeStyle = hsl(hue, 90, 70, 0.1 * glowK * A); ring(); wx.stroke(); wx.lineWidth = 1.2; wx.strokeStyle = hsl(hue, 90, 76, 0.2 * glowK * A); ring(); wx.stroke(); }
+      for (let i = 0; i < n; i++) {
+        const prog = clamp((age - i * step) / 220, 0, 1); const p1 = P[i], p2 = P[(i + 1) % n], c1 = C1[i], c2 = C2[i];
+        const bx = (p1[0] + 3 * c1[0] + 3 * c2[0] + p2[0]) / 8, by = (p1[1] + 3 * c1[1] + 3 * c2[1] + p2[1]) / 8; let ux = (p2[0] - p1[0]) + (c2[0] - c1[0]), uy = (p2[1] - p1[1]) + (c2[1] - c1[1]); const ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul; const nx = -uy, ny = ux;
+        const gap = (1 - prog) * 6, flash = prog >= 1 ? 1 - clamp((age - i * step - 220) / 320, 0, 1) : 0, a = (0.16 + 0.55 * flash + 0.2 * glowK) * A * (0.35 + 0.65 * prog);
+        wx.lineWidth = 1.2; wx.strokeStyle = hsl(hue, 90, 72, a);
+        wx.beginPath(); wx.moveTo(bx + ux * gap - nx * 2.6, by + uy * gap - ny * 2.6); wx.lineTo(bx + ux * gap + nx * 2.6, by + uy * gap + ny * 2.6); if (gap > 0.2) { wx.moveTo(bx - ux * gap - nx * 2.6, by - uy * gap - ny * 2.6); wx.lineTo(bx - ux * gap + nx * 2.6, by - uy * gap + ny * 2.6); } wx.stroke();
+        if (flash > 0) { wx.fillStyle = hsl(hue, 95, 78, 0.22 * flash * A); wx.beginPath(); wx.arc(bx, by, 3 + 3 * flash, 0, 6.283); wx.fill(); }
+      }
+    }
+  } catch (e) { /* quiet */ } finally { try { wx.restore(); } catch (e) { /* quiet */ } lyXfRestore(); }
+}
+/* ---- loops: text, box, export ---- */
+function lpText(full) {
+  const c = { c: 0, f: 0, s: 0 }; LP.map.forEach((lp) => { c[lp.sp]++; }); const top = LP.pat.slice(0, full ? 8 : 5);
+  return ['Loops: ' + (LPS.on ? 'on' : 'off') + ' · ' + LP.map.size + ' loops (concept ' + c.c + ', file ' + c.f + ', string ' + c.s + ') · ' + LP.cross + ' cross-layer · ' + LP.pat.length + ' patterns · ' + LP.found + ' found · ' + LP.ms.toFixed(2) + ' ms']
+    .concat(top.map((g) => { const nm = lpNames(g.rep); return 'loop: ' + nm.join(' → ') + ' → ' + (nm[0] || '') + ', seen ' + g.seen + ' times' + (g.n > 1 ? ' · pattern shared by ' + g.n + ' loops' : '') + (g.lays.size > 1 ? ' · spans ' + g.lays.size + ' layers' : ''); })).join('\n');
+}
+function lpSave(force) {
+  try { const t = Date.now(); if (SCR.act || (!LP.dirty && !force) || (!force && t - LP.saved < 30000) || !LP.map.size) return; LP.saved = t; LP.dirty = false;
+    const rows = [...LP.map.values()].sort((a, b) => b.seen * b.w - a.seen * a.w).slice(0, coarseW ? 60 : 120).map((lp) => [lp.sp, lp.keys, lp.seen, +lp.w.toFixed(2), lp.born, lp.last, lp.ct, lp.lays, lp.sig]); boxWrite('loops', { v: 1, rows, found: LP.found, cross: LP.cross, t }); } catch (e) { /* quiet */ }
+}
+try { BOXINFO.loops = ['Loops (bracelets found)', 1]; BXPRUNE.loops = (d, t) => Object.assign({}, d, { rows: (d.rows || []).slice(0, t === 0 ? 50 : 15) }); } catch (e) { /* quiet */ }
+try { const b = boxRead('loops'); if (b && Array.isArray(b.rows)) { b.rows.forEach((r) => { if (!Array.isArray(r) || !LPSP[r[0]] || !Array.isArray(r[1]) || r[1].length < 3 || r[1].length > LPMAXN) return; const k = r[0] + ':' + r[1].join('>'); LP.map.set(k, { k, sp: r[0], keys: r[1].map(String), seen: Math.max(1, r[2] | 0), w: +r[3] || 1, born: +r[4] || Date.now(), last: +r[5] || Date.now(), ts: 0, ct: +r[6] || Date.now(), lays: Array.isArray(r[7]) ? r[7] : [], sig: String(r[8] || r[0] + r[1].length), bad: 0, shownAt: 0 }); }); LP.found = Math.max(0, b.found | 0); LP.cross = Math.max(0, b.cross | 0); } } catch (e) { /* quiet */ }
+function lpExport(n) {
+  const t = Date.now(); const rows = [...LP.map.values()].map((lp) => ({ space: lp.sp === 'c' ? 'concept' : lp.sp === 'f' ? 'file' : 'string', nodes: lpNames(lp), seen: lp.seen, weight: +lp.w.toFixed(2), layers: lp.lays, born: new Date(lp.born).toISOString(), last: new Date(lp.last).toISOString() }));
+  const data = { kind: 'oroboro-loops', copyright: 'Copyright (c) 2026 Caitlyn Connor Randels. All rights reserved.', note: 'Speculative modeling. Closed cycles found in the link graph.', build: BUILD.id, exported: new Date(t).toISOString(), exportedMT: lyMT(t), loops: rows, patterns: LP.pat.slice(0, 40).map((g) => ({ shape: lpNames(g.rep), seen: g.seen, loops: g.n, layers: g.lays.size })) };
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' })); a.download = 'oroboro-loops-' + new Date(t).toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.json'; document.body.appendChild(a); a.click(); setTimeout(() => { try { URL.revokeObjectURL(a.href); a.remove(); } catch (e) { /* quiet */ } }, 4000); } catch (e) { /* quiet */ }
+  return 'Loops layer exported as JSON: ' + rows.length + ' loops, ' + LP.pat.length + ' patterns.';
+}
+/* ---- cross-layer reading: every layer reads the others; hidden layers are read too (the eye is display only) ---- */
+const LX = { rm: {}, pool: {}, k: 0, ri: 0, tok: 1.5, tokT: 0, cargo: [], flows: [], last: null, reads: 0, ms: 0, dirtyAt: 0, link: { c: 0, s: 0, f: 0 }, agg: null, aggAt: 0 };
+const LXK = [['n', () => CG.list, lyNode], ['s', () => STR.arr, lyStr], ['c', () => CMP.list, lyCmp], ['f', () => L, lyFL], ['sl', () => [...STR.sl.values()], lySl]];
+const LXSW = LXK.map(() => ({ i: 0, arr: null, stage: null }));
+function lxAdd(r, s, v) { if (!r || !s || r === s) return; r = lyA(r); s = lyA(s); if (r === s) return; const o = LX.rm[r] || (LX.rm[r] = {}); o[s] = Math.min(1e7, (o[s] || 0) + v); const t = Date.now(); LX.agg = null; if (t - LX.dirtyAt > 20000) { LX.dirtyAt = t; LY.dirty = true; } }
+function lxMerge(src) { if (!src || typeof src !== 'object') return; for (const r in src) { if (!src[r] || typeof src[r] !== 'object') continue; for (const s in src[r]) { const v = +src[r][s]; if (!Number.isFinite(v) || v <= 0) continue; const o = LX.rm[r] || (LX.rm[r] = {}); o[s] = Math.max(o[s] || 0, Math.min(1e7, v)); } } LX.agg = null; }
+function lxAgg() { const t = Date.now(); if (LX.agg && t - LX.aggAt < 1500) return LX.agg; const m = {}; for (const r in LX.rm) { const ra = lyA(r); if (!lyGet(ra)) continue; for (const s in LX.rm[r]) { const sa = lyA(s); if (sa === ra || !lyGet(sa)) continue; const o = m[ra] || (m[ra] = {}); o[sa] = (o[sa] || 0) + LX.rm[r][s]; } } LX.agg = m; LX.aggAt = t; return m; }
+const lxGet = (r, s) => { const m = lxAgg(); return (m[r] && m[r][s]) || 0; };
+function lxSer() { const o = {}; for (const r in LX.rm) { if (!lyGet(lyA(r))) continue; for (const s in LX.rm[r]) { const v = Math.round(LX.rm[r][s]); if (v >= 1 && lyGet(lyA(s))) (o[r] || (o[r] = {}))[s] = v; } } return o; }
+function lxScan() {
+  const t0 = performance.now(), budget = coarseW ? 0.8 : 1.2, cap = 60;
+  for (let k = 0; k < LXK.length; k++) {
+    const K = LXK[k], st = LXSW[k]; if (st.i === 0 || !st.arr) { try { st.arr = K[1](); } catch (e) { st.arr = []; } st.stage = new Map(); }
+    const arr = st.arr || [], end = Math.min(arr.length, st.i + LYSTEP);
+    for (let i = st.i; i < end; i++) { const x = arr[i]; if (!x) continue; let u; try { u = K[2](x); } catch (e) { continue; } let g = st.stage.get(u); if (!g) st.stage.set(u, g = { a: [], n: 0 }); g.n++; if (g.a.length < cap) g.a.push(x); else { const r = (Math.random() * g.n) | 0; if (r < cap) g.a[r] = x; } }
+    st.i = end; if (end >= arr.length) { st.stage.forEach((g, u) => { (LX.pool[u] || (LX.pool[u] = {}))[K[0]] = g.a; }); for (const u in LX.pool) if (!st.stage.has(u)) LX.pool[u][K[0]] = null; st.i = 0; st.arr = null; }
+    if (performance.now() - t0 > budget) break;
+  }
+}
+const lxP = (u, k) => { const p = LX.pool[u]; return (p && p[k]) || []; };
+const lxPick = (a) => (a.length ? a[(Math.random() * a.length) | 0] : null);
+function lxCent(u) { const x = lyGet(u), a = lxP(u, 'n'); if (!x || !a.length) return null; let sx = 0, sy = 0, sz = 0, n = 0; for (const nd of a) { if (n >= 16) break; if (CG.map.get(nd.t) !== nd) continue; sx += nd.x; sy += nd.y; sz += nd.z; n++; } return n ? [sx / n + (+x.tx || 0), sy / n + (+x.ty || 0), sz / n + (+x.tz || 0)] : null; }
+function lxRead() {
+  if (!LXS.on || !LYS.on || document.hidden || SCR.act || !lyGet('base')) return; const t0 = performance.now(); const ls = LY.ls.filter((x) => x && x.u); if (ls.length < 2) return;
+  const act = lyGet(LY.act), k = LX.k++; let R;
+  if (act && act.u !== 'loops' && k % 4 !== 3) R = act; else { const sealed = ls.filter((x) => x !== act && x.u !== 'loops'); R = sealed.length ? sealed[LX.ri++ % sealed.length] : act; }
+  if (!R || R.u === 'loops') return; const srcs = ls.filter((x) => x !== R); if (!srcs.length) return;
+  let S = null, bs = Infinity; srcs.forEach((x) => { const v = lxGet(R.u, x.u) + Math.random() * 6; if (v < bs) { bs = v; S = x; } }); if (!S) return;
+  const terms = [], addT = (t) => { t = trTerm(String(t || '').split('·')[0]); if (t && terms.indexOf(t) < 0 && terms.length < 8) terms.push(t); }; let amt = 0;
+  if (S.u === 'loops') { LP.pat.slice(0, 3).forEach((g) => { g.rep.keys.slice(0, 3).forEach((kk) => { if (g.rep.sp === 'c') addT(kk); amt++; }); }); }
+  else { for (let q = 0; q < 4; q++) { const n = lxPick(lxP(S.u, 'n')); if (n) { addT(n.t); amt++; } } for (let q = 0; q < 2; q++) { const s = lxPick(lxP(S.u, 's')); if (s) { (s.terms || []).slice(0, 2).forEach(addT); amt++; } } for (let q = 0; q < 2; q++) { const c = lxPick(lxP(S.u, 'c')); if (c) { Array.from(c.m || []).slice(0, 2).forEach((m) => addT(m && m.t)); amt++; } } }
+  const t = performance.now(); LX.tok = Math.min(3, LX.tok + (t - (LX.tokT || t)) / 1000 * (coarseW ? 0.5 : 1)); LX.tokT = t; let made = 0;
+  try { /* concept link between a note of the reader and a note of the source */
+    const a = lxPick(lxP(R.u, 'n')), bs2 = lxP(S.u, 'n'); if (a && bs2.length && CG.map.get(a.t) === a && LX.tok >= 1) { let b = null, sc = 0; for (let q = 0; q < 12; q++) { const c = lxPick(bs2); if (!c || c === a || CG.map.get(c.t) !== c) continue; const s0 = ixInter(ixTok(a), ixTok(c)) + ixInter(a.f || [], c.f || []); if (s0 > sc || (!b && Math.random() < 0.2)) { sc = s0; b = c; } }
+      if (b && !CG.lk.has(pkC(a, b)) && a.ls.size < IX.maxDeg && b.ls.size < IX.maxDeg) { const nl = cgLink(a, b, 0.8, true); if (nl) { LX.tok -= 1; made++; LX.link.c++; } } }
+  } catch (e) { /* quiet */ }
+  try { /* string-to-string link across the two layers */
+    const sa = lxPick(lxP(R.u, 's')), sb = lxPick(lxP(S.u, 's')); if (sa && sb && sa !== sb && sa.k !== sb.k && STR.sl.size < STR.slCap && LX.tok >= 1) { const kk = pkS(sa.k, sb.k), shared = ixInter(sa.terms || [], sb.terms || []);
+      if (!STR.sl.has(kk) && (shared > 0 || Math.random() < 0.3)) { const tt = Date.now(); STR.sl.set(kk, { a: sa.k, b: sb.k, w: clamp(1 + 0.3 * shared, 1, 2), born: tt, t: tt }); STR.slMade++; LX.tok -= 1; made++; LX.link.s++; STR.dirty = true; } }
+  } catch (e) { /* quiet */ }
+  try { /* file link between files that share a term */
+    const l1 = lxPick(lxP(R.u, 'f')), l2 = lxPick(lxP(S.u, 'f')); if (l1 && l2 && IX.ft && L.length < linkCap() * 0.8 && LX.tok >= 1) { const i = Math.random() < 0.5 ? l1.a : l1.b, j = Math.random() < 0.5 ? l2.a : l2.b; if (i !== j && i >= 0 && j >= 0 && i < W.F && j < W.F) { const ta = IX.ft.get(i), tb = IX.ft.get(j); let sh = null; if (ta && tb) for (let q = 0; q < ta.length; q++) if (tb.indexOf(ta[q]) >= 0) { sh = ta[q]; break; }
+      const lo = i < j ? i : j, hi = i < j ? j : i; if (sh && !linkKey.has(lo + ':' + hi)) { if (addLink(lo, hi, sh, 0.8)) { LX.tok -= 1; made++; LX.link.f++; } } } }
+  } catch (e) { /* quiet */ }
+  try { if (terms.length && AG.length) remember(AG[k % AG.length], terms.slice(0, 4), 0.5); terms.forEach((x) => { const i = LX.cargo.indexOf(x); if (i >= 0) LX.cargo.splice(i, 1); LX.cargo.push(x); }); if (LX.cargo.length > 12) LX.cargo.splice(0, LX.cargo.length - 12); } catch (e) { /* quiet */ }
+  lxAdd(R.u, S.u, amt + made * 2); LX.reads++; LX.last = { r: R.u, s: S.u, terms: terms.slice(), made, at: Date.now() };
+  try { if (R.vis !== false && S.vis !== false && LX.flows.length < 4) { const a = lxCent(R.u), b = lxCent(S.u); if (a && b) LX.flows.push({ a, b, t0: performance.now() }); } } catch (e) { /* quiet */ }
+  LX.ms = LX.ms * 0.9 + (performance.now() - t0) * 0.1;
+}
+function lxFlowDraw() {
+  if (!LX.flows.length || !LXS.on || !LYS.on || SCR.act || !W.ready) return; const tn = performance.now(); LX.flows = LX.flows.filter((f) => tn - f.t0 < 1500); if (!LX.flows.length) return; const p = [0, 0, 0, 0], q = [0, 0, 0, 0];
+  try { wx.save(); for (const f of LX.flows) { const u = (tn - f.t0) / 1500; proj(f.a[0], f.a[1], f.a[2], p); proj(f.b[0], f.b[1], f.b[2], q); if (p[2] <= 0 || q[2] <= 0) continue; wx.strokeStyle = 'rgba(200,170,255,' + (0.06 * (1 - u)).toFixed(3) + ')'; wx.lineWidth = 1; wx.beginPath(); wx.moveTo(p[0], p[1]); wx.lineTo(q[0], q[1]); wx.stroke();
+      wx.fillStyle = 'rgba(220,200,255,' + (0.22 * (1 - u)).toFixed(3) + ')'; wx.beginPath(); wx.arc(p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, 2.2, 0, 6.283); wx.fill(); } wx.restore(); } catch (e) { try { wx.restore(); } catch (x) { /* quiet */ } }
+}
+try { const b = boxRead('layers'); if (b && b.rm) lxMerge(b.rm); } catch (e) { /* quiet */ }
+/* ---- wire into the layers system (wrappers only) ---- */
+try { const s0 = lyStk; lyStk = function () { const a = s0.apply(this, arguments); const i = a.findIndex((x) => x.u === 'loops'); if (i >= 0 && i !== a.length - 1) a.push(a.splice(i, 1)[0]); return a; }; } catch (e) { /* quiet */ }
+try { const f0 = lyShift; lyShift = function (x, dir, quiet) { try { if (!x || x.u === 'loops') return; const s = lyStk(), i = s.indexOf(x), o = s[i + dir]; if (o && o.u === 'loops') return; } catch (e) { /* quiet */ } return f0.apply(this, arguments); }; } catch (e) { /* quiet */ }
+try { const a0 = lySetActive; lySetActive = function (u) { if (u === 'loops') return lyGet('loops'); return a0.apply(this, arguments); }; } catch (e) { /* quiet */ }
+try { const j0 = lyJoin; lyJoin = function (nums) { try { if ((nums || []).some((n) => { const x = lyBn(n); return x && x.u === 'loops'; })) return 'The Loops layer analyses the others and stays on its own; it cannot be merged.'; } catch (e) { /* quiet */ } return j0.apply(this, arguments); }; } catch (e) { /* quiet */ }
+try { const c0 = lyCen; lyCen = function (x, force) { if (x && x.u === 'loops') { if (!force && Number.isFinite(+x.cx)) return; let sx = 0, sy = 0, sz = 0, n = 0; try { for (const lp of LP.map.values()) { const r = lpResolve(lp); if (!r) continue; for (const nd of r.nodes) { r.S.pos(nd, LP.tmp); sx += LP.tmp[0]; sy += LP.tmp[1]; sz += LP.tmp[2]; n++; } if (n > 400) break; } } catch (e) { /* quiet */ } x.cx = n ? sx / n : 0; x.cy = n ? sy / n : 0; x.cz = n ? sz / n : 0; return; } return c0.apply(this, arguments); }; } catch (e) { /* quiet */ }
+try { const e0 = lyExport; lyExport = function (n) { try { const x = lyBn(n); if (x && x.u === 'loops') return lpExport(n); } catch (e) { /* quiet */ } return e0.apply(this, arguments); }; } catch (e) { /* quiet */ }
+try { const c1 = lyCmd; lyCmd = function (arg, one) { try { const a = String(arg || '').trim().split(/\s+/)[0].toLowerCase();
+    if (one && a === 'loops') { lpEnsure(); if (lyGet('loops')) { LY.sel = 'loops'; try { lyPanel(true); } catch (e) { /* quiet */ } } return lpText(true); }
+    if (one && /^\d+$/.test(a)) { const x = lyBn(+a); if (x && x.u === 'loops') { LY.sel = 'loops'; return 'Layer ' + a + ' is the Loops layer. It reads every layer below it and shows the loops it finds; new things never go on it. Move, scale, eye and opacity work on it.'; } } } catch (e) { /* quiet */ }
+  return c1.apply(this, arguments); }; } catch (e) { /* quiet */ }
+try { const t1 = lyText; lyText = function () { let r = t1.apply(this, arguments); try { if (!lyGet('base')) return r; const lines = r.split('\n'), lx = lyGet('loops'), c = { c: 0, f: 0, s: 0 }; LP.map.forEach((lp) => { c[lp.sp]++; });
+      const i = lines.findIndex((l) => /^\s*(▸ )?\d+ · Loops\b/.test(l)); if (i >= 0 && lx) lines[i] = '  ' + lyNo('loops') + ' · Loops · analysis' + (lx.vis === false ? ' · hidden' : '') + (+lx.op < 0.98 ? ' · ' + Math.round(lx.op * 100) + '%' : '') + lyXfTxt(lx) + ' · ' + LP.map.size + ' loops (' + c.c + ' concept, ' + c.f + ' file, ' + c.s + ' string) · ' + LP.cross + ' cross-layer · ' + LP.pat.length + ' patterns';
+      const ag = lxAgg(), pairs = []; for (const rr in ag) for (const ss in ag[rr]) pairs.push([rr, ss, ag[rr][ss]]); pairs.sort((a, b) => b[2] - a[2]);
+      lines.push('Reads (who read whom): ' + (LXS.on ? 'on' : 'off') + ' · ' + LX.reads + ' reads · ' + LX.link.c + ' concept, ' + LX.link.s + ' string, ' + LX.link.f + ' file cross-links' + (pairs.length ? '' : ' · gathering'));
+      pairs.slice(0, 5).forEach((p) => lines.push('  layer ' + lyNo(p[0]) + ' read layer ' + lyNo(p[1]) + ' × ' + Math.round(p[2])));
+      lines.push('/loops on|off · /layer loops · /layer export <n> on the Loops layer saves the loops · /allon on|off'); return lines.join('\n'); } catch (e) { return r; } }; } catch (e) { /* quiet */ }
+function lxPanelExtras() {
+  try { const d = $('details[data-sec="layers"]'); if (!d || !d.open) return; const host = d.querySelector('div'); if (!host) return;
+    let mx = $('#lyMx'); if (!mx) { mx = document.createElement('canvas'); mx.id = 'lyMx'; mx.style.cssText = 'width:100%;height:96px;display:block;margin-top:8px;border-radius:8px'; const rd = document.createElement('pre'); rd.id = 'lxView'; rd.className = 'muted'; rd.style.cssText = 'white-space:pre-wrap;font-family:var(--mono);font-size:11px;margin-top:4px'; const lv = document.createElement('pre'); lv.id = 'lpView'; lv.className = 'muted'; lv.style.cssText = 'white-space:pre-wrap;font-family:var(--mono);font-size:11px;margin-top:8px'; host.appendChild(mx); host.appendChild(rd); host.appendChild(lv); }
+    const st = lyStk().reverse().slice(0, 12), N = st.length, ag = lxAgg(), dpr = Math.min(2, window.devicePixelRatio || 1), w = mx.clientWidth || 300, H = 96, cs = Math.max(4, Math.min(14, Math.floor(H / Math.max(1, N)), Math.floor(w / Math.max(1, N)))), g = mx.getContext('2d');
+    if (mx.width !== Math.round(w * dpr) || mx.height !== Math.round(H * dpr)) { mx.width = Math.round(w * dpr); mx.height = Math.round(H * dpr); } g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, H);
+    let top = 1; st.forEach((a) => st.forEach((b) => { const v = (ag[a.u] && ag[a.u][b.u]) || 0; if (v > top) top = v; }));
+    st.forEach((a, i) => st.forEach((b, j) => { const v = a === b ? 0 : (ag[a.u] && ag[a.u][b.u]) || 0, q = v ? Math.log1p(v) / Math.log1p(top) : 0; g.fillStyle = a === b ? 'rgba(255,255,255,0.03)' : 'rgba(200,170,255,' + (0.06 + 0.85 * q).toFixed(3) + ')'; g.fillRect(2 + j * cs, 2 + i * cs, cs - 1, cs - 1); if (a.u === LY.act) { g.strokeStyle = 'rgba(0,212,255,0.35)'; g.strokeRect(2 + j * cs + 0.5, 2 + i * cs + 0.5, cs - 2, cs - 2); } }));
+    const rd = $('#lxView'), lv = $('#lpView'); if (rd) { const ls = lyText().split('\n'), at = ls.findIndex((x) => /^Reads \(/.test(x)); rd.textContent = 'Read grid: each row read the columns, newest on top, hidden layers included.\n' + (at >= 0 ? ls.slice(at, at + 6).join('\n') : ''); } if (lv) lv.textContent = lpText(true);
+    const box = $('#lyList'); if (box) { for (const r of box.children) { const dv = r.querySelectorAll('div'); if (dv.length >= 3 && /· Loops\b/.test(dv[1].textContent || '')) { const lx = lyGet('loops'); dv[2].textContent = 'analysis · reads every layer below' + (lx ? lyXfTxt(lx) : '') + ' · ' + LP.map.size + ' loops · ' + LP.cross + ' cross-layer · ' + LP.pat.length + ' patterns'; } } }
+  } catch (e) { /* quiet */ }
+}
+try { const p1 = lyPanel; lyPanel = function () { const r = p1.apply(this, arguments); lxPanelExtras(); return r; }; } catch (e) { /* quiet */ }
+try { const s1 = lySer; lySer = function () { const d = s1.apply(this, arguments); try { d.rm = lxSer(); } catch (e) { /* quiet */ } return d; }; } catch (e) { /* quiet */ }
+try { const a1 = lyAdopt; lyAdopt = function (d) { const ok = a1.apply(this, arguments); try { if (d && d.rm) lxMerge(d.rm); } catch (e) { /* quiet */ } return ok; }; } catch (e) { /* quiet */ }
+try { const m1 = SYM.layers; SYM.layers = function (a, b) { const d = m1.apply(this, arguments); try { if (d && typeof d === 'object') { const r = {}; [a && a.rm, b && b.rm].forEach((src) => { if (!src) return; for (const x in src) for (const y in src[x]) { (r[x] || (r[x] = {}))[y] = Math.max(r[x][y] || 0, +src[x][y] || 0); } }); d.rm = r; } } catch (e) { /* quiet */ } return d; }; } catch (e) { /* quiet */ }
+try { const tc = trCollect; trCollect = function () { const nx = tc.apply(this, arguments); try { if (LXS.on) LX.cargo.slice(-2).forEach((t) => trPush(nx.terms, t, 8)); if (LPS.on && LP.pat.length) { const g = LP.pat[(TR.hops || 0) % Math.min(3, LP.pat.length)]; if (g && g.rep.sp === 'c') g.rep.keys.slice(0, 2).forEach((k) => trPush(nx.terms, trTerm(String(k).split('·')[0]), 8)); } } catch (e) { /* quiet */ } return nx; }; } catch (e) { /* quiet */ }
+try { const k1 = knStatus; knStatus = function (q) { const r = k1.apply(this, arguments); try { if (LPS.on && LP.pat.length && (!q || /loop|bracelet|pattern/i.test(String(q)))) return r + '\n' + lpText(false); } catch (e) { /* quiet */ } return r; }; } catch (e) { /* quiet */ }
+try { const r0 = render; render = function () { const out = r0.apply(this, arguments); try { lpDraw(); } catch (e) { /* quiet */ } try { lxFlowDraw(); } catch (e) { /* quiet */ } return out; }; } catch (e) { /* quiet */ }
+try { const b0 = bxSaveAll; bxSaveAll = function () { b0.apply(this, arguments); try { lpSave(true); } catch (e) { /* quiet */ } }; } catch (e) { /* quiet */ }
+/* ---- everything on at load ---- */
+const AO = { skip: new Set(['labels', 'plates', 'clock', 'speech', 'allon']), forced: [], already: [], retry: [], armed: false, at: 0 };
+const AOWHY = { labels: 'puts text on the world screen', plates: 'floating text labels on the world screen', clock: 'a clock readout on the world screen', speech: 'needs a tap and microphone permission: armed to start on your first tap' };
+function aoBoot() {
+  if (!AOS.on) return; AO.at = Date.now(); AO.forced = []; AO.already = []; AO.retry = [];
+  TG.forEach((t) => { if (!t || AO.skip.has(t.id)) return; if (t.id === 'persist') { let p = true; try { p = !!t.get(); } catch (e) { /* quiet */ } if (p) AO.already.push(t.id); else AO.retry.push(t.id); return; } let on = false; try { on = !!t.get(); } catch (e) { /* quiet */ } if (on) { AO.already.push(t.id); return; } try { tgSet(t.id, true); } catch (e) { /* quiet */ } let now1 = false; try { now1 = !!t.get(); } catch (e) { /* quiet */ } if (now1) AO.forced.push(t.id); else AO.retry.push(t.id); });
+  try { tgSync(); tgRender(); } catch (e) { /* quiet */ }
+  const t0 = Date.now(), wait = setInterval(() => { try { if (!AOS.on || Date.now() - t0 > 40000) { clearInterval(wait); return; } if (!(W.ready && CG.list.length) && Date.now() - t0 < 30000) return; clearInterval(wait); if (AO.retry.indexOf('persist') >= 0) { tgSet('persist', true); if (TGI.persist.get()) { AO.retry.splice(AO.retry.indexOf('persist'), 1); AO.forced.push('persist'); } } } catch (e) { clearInterval(wait); } }, 1000); /* auto-save waits until the saved world has loaded, so nothing early overwrites it */
+  setTimeout(() => { try { if (!AOS.on) return; AO.retry.slice().forEach((id) => { try { if (id === 'persist') return; if (!TGI[id].get()) tgSet(id, true); if (TGI[id].get()) { AO.retry.splice(AO.retry.indexOf(id), 1); AO.forced.push(id); } } catch (e) { /* quiet */ } }); } catch (e) { /* quiet */ } }, 5000);
+  aoArm();
+}
+function aoArm() { /* the microphone and audio need a tap: start them on the first tap anywhere */
+  if (AO.armed || !AOS.on) return; AO.armed = true; let done = false; const evs = ['click', 'touchend', 'keydown'];
+  const go = () => { if (done) return; done = true; evs.forEach((e) => removeEventListener(e, go, true)); if (!AOS.on) return;
+    try { if (SRC_SR && !SP.want) spStart(); } catch (e) { /* quiet */ } try { if (tgOn('jukebox') && !JB.playing) jbPlay(); } catch (e) { /* quiet */ } };
+  evs.forEach((e) => addEventListener(e, go, true));
+}
+function aoText() { return 'Everything on at load: ' + (AOS.on ? 'on' : 'off') + '. ' + (AO.at ? 'This load switched on: ' + (AO.forced.join(', ') || 'nothing (all were already on)') + '. ' : '') + 'Left alone: ' + [...AO.skip].filter((x) => x !== 'allon').map((x) => x + ' (' + AOWHY[x] + ')').join('; ') + '. The jukebox starts and the microphone is requested on your first tap. A switch you turn off stays off until the next reload. /allon on|off.'; }
+try { TG.push({ id: 'loops', n: 'Loops layer', d: 'A special layer at the top that reads every layer beneath it and traces the links node by node to find closed loops, drawn faintly as bracelets: a smooth ring with a clasp at each link that snaps shut in turn. Repeated loop patterns are counted and pulse together. Display and analysis only; no data changes. Off: no scanning or drawing.', get: () => LPS.on, set: (v) => { LPS.on = !!v; if (!v) LP.show = []; }, read: () => (LPS.on ? LP.map.size + ' loops · ' + LP.pat.length + ' patterns' : 'off') });
+  TGI.loops = TG[TG.length - 1];
+  TG.push({ id: 'layerread', n: 'Layers read each other', d: 'Every layer reads what is on the other layers, hidden ones too: the active layer often, sealed layers at a low rate. What is read seeds new cross-layer links and strings (always placed on the active layer) and rides the train. Off: layers do not read each other.', get: () => LXS.on, set: (v) => { LXS.on = !!v; }, read: () => (LXS.on ? LX.reads + ' reads' : 'off') });
+  TGI.layerread = TG[TG.length - 1];
+  TG.push({ id: 'allon', n: 'Everything on at load', d: 'Every time the page loads, all switches are set on (except those that would put text on the world screen). Off: your saved switches are kept as they are.', get: () => AOS.on, set: (v) => { AOS.on = !!v; }, read: () => (AOS.on ? 'on at every load' : 'off') });
+  TGI.allon = TG[TG.length - 1]; Object.assign(TGALIAS, { loops: 'loops', bracelet: 'loops', bracelets: 'loops', layerread: 'layerread', crossread: 'layerread', allon: 'allon' }); tgRender(); } catch (e) { /* quiet */ }
+try { const c0 = command; command = async function (text) { try { const raw = String(text || ''), parts = raw.split(/\s+/), c = (parts[0] || '').toLowerCase(), arg = parts.slice(1).join(' ').trim().toLowerCase(); const say = (t) => { try { T.msgT++; addMsg('t', t, { src: 'rule' }); } catch (e) { /* quiet */ } };
+      if (c === '/loops' || c === '/bracelets') { if (arg === 'on' || arg === 'off') tgSet('loops', arg === 'on'); say(lpText(true) + '\n/loops on|off · /layer loops'); return true; }
+      if (c === '/allon') { if (arg === 'on' || arg === 'off') tgSet('allon', arg === 'on'); say(aoText()); return true; } } catch (e) { /* quiet */ } return c0.apply(this, arguments); }; } catch (e) { /* quiet */ }
+try { HELP.push('/loops on|off  closed loops found across the layers, drawn as bracelets · /layer loops  the Loops layer · /allon on|off  every switch on at each load'); } catch (e) { /* quiet */ }
+try { Object.assign(window.Oroboro || (window.Oroboro = {}), { loops: () => ({ on: LPS.on, n: LP.map.size, found: LP.found, cross: LP.cross, patterns: LP.pat.slice(0, 8).map((g) => ({ shape: lpNames(g.rep), seen: g.seen, loops: g.n })), shown: LP.show.length, ms: +LP.ms.toFixed(2) }), reads: () => ({ on: LXS.on, reads: LX.reads, links: Object.assign({}, LX.link), matrix: lxAgg(), last: LX.last, cargo: LX.cargo.slice() }), allon: () => ({ on: AOS.on, forced: AO.forced.slice(), already: AO.already.slice(), skipped: [...AO.skip], retry: AO.retry.slice() }) }); } catch (e) { /* quiet */ }
+try { setInterval(() => { try { lpTick(); } catch (e) { /* quiet */ } }, 200); setInterval(() => { try { lxScan(); } catch (e) { /* quiet */ } }, 400); setInterval(() => { try { lxRead(); } catch (e) { /* quiet */ } }, coarseW ? 2000 : 1200); } catch (e) { /* quiet */ }
+try { aoBoot(); } catch (e) { /* quiet */ }
 })();
 </script>
 </body>
