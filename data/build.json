@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.15-board",
-  "parent": "384e37a",
-  "note": "Whiteboard and clipboard, grouped from the world\u2019s own link strength, with a glyph wait line while it is not ready."
+  "id": "2026-12-05.16-tap",
+  "parent": "ca79aea",
+  "note": "Tighten file-page hit testing so a first tap on empty space does not open a quest-zip CSV."
 }

@@ -684,7 +684,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.15-board', parent: '384e37a' };
+const BUILD = { id: '2026-12-05.16-tap', parent: 'ca79aea' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -2584,7 +2584,21 @@ addEventListener('keydown', (e) => { if (/INPUT|TEXTAREA|SELECT/.test((e.target 
 function pageW() { return cols() * 0.0984 + 0.8; }
 const cols = () => (VW.w < 640 ? 58 : 110);
 function tapAt(x, y, dbl) {
-  let best = -1, bd = coarseW ? 26 : 16; for (let i = 0; i < W.F; i++) { if (W.pz[i] <= 0) continue; const d = Math.hypot(W.px[i] - x, W.py[i] - y); if (d < bd + W.ps[i]) { if (best < 0 || W.pz[i] < W.pz[best] || d < bd * 0.5) { bd = Math.min(bd, d); best = i; } } }
+  /* Hit the visible page rectangle or a tight node, not a generous circle around the file origin — a loose miss was opening a quest-zip CSV on the first tap. */
+  let best = -1, bd = Infinity;
+  const slop = coarseW ? 10 : 6, nodeR = coarseW ? 18 : 12;
+  for (let i = 0; i < W.F; i++) {
+    if (W.pz[i] <= 0) continue;
+    const s = W.ps[i], pw = pageW();
+    const px = W.px[i] + 1.2 * s, py = W.py[i] - 1.0 * s, wpx = pw * s, hpx = Math.max(3 * s, 4.8 * s);
+    const inPage = s > 7 && x >= px - slop && x <= px + wpx + slop && y >= py - slop && y <= py + hpx + slop;
+    const dn = Math.hypot(W.px[i] - x, W.py[i] - y);
+    const nodeHit = dn < nodeR + Math.min((W.fr[i] || 1) * s, 24);
+    if (inPage || nodeHit) {
+      const d = inPage ? Math.hypot(px + wpx / 2 - x, py + Math.min(hpx, 8 * s) / 2 - y) : dn;
+      if (best < 0 || W.pz[i] < W.pz[best] || d < bd) { bd = d; best = i; }
+    }
+  }
   if (best >= 0) { const i = best, pw = pageW(), s = 0.9 * VW.w / pw, rr = pw / 2 + 1.2; CAM.focus = i; flyTo([W.fx[i] + CAM.right[0] * rr - CAM.up[0] * 3, W.fy[i] + CAM.right[1] * rr - CAM.up[1] * 3, W.fz[i] + CAM.right[2] * rr - CAM.up[2] * 3], CAM.f / s, 2.2); return; }
   const hb = W.hubs.find((h) => h.vis && Math.hypot(h.px - x, h.py - y) < Math.max(20, h.rc * h.ps * 0.3)); if (hb) { flyTo([hb.x, hb.y, hb.z], hb.rc * 2.6, 1.8); return; }
   if (dbl) zoomAt(x, y, 0.45);
