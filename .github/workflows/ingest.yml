@@ -30,11 +30,27 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/feed data/books data/ingest
-          if git diff --staged --quiet; then
+          if git diff --staged --quiet && [ -z "$(git ls-files --others --exclude-standard -- data/feed data/books data/ingest)" ]; then
             echo "No ingest changes."
+            exit 0
+          fi
+          # Replay harvested data onto the latest main so a later index.html
+          # commit cannot reject this push (no force-push).
+          mkdir -p /tmp/ingest-out
+          rm -rf /tmp/ingest-out/feed /tmp/ingest-out/books /tmp/ingest-out/ingest
+          cp -a data/feed data/books data/ingest /tmp/ingest-out/
+          git fetch origin main
+          git checkout --force --detach origin/main
+          rm -rf data/feed data/books data/ingest
+          cp -a /tmp/ingest-out/feed data/feed
+          cp -a /tmp/ingest-out/books data/books
+          cp -a /tmp/ingest-out/ingest data/ingest
+          git add data/feed data/books data/ingest
+          if git diff --staged --quiet; then
+            echo "No ingest changes after sync."
             exit 0
           fi
           n="${{ steps.harvest.outputs.new }}"
           n="${n:-0}"
           git commit -m "ingest: ${n} new"
-          git push
+          git push origin HEAD:main

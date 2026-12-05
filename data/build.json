@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.47-headstart",
-  "parent": "4822147",
-  "note": "Head start: a grown starting state (concept graph, links, strings, lattice nodes/aliases/synapses, loops, derived knowledge, ledger notes) in data/headstart.js, merged into the browser's own state at boot by a small additive loader. Union only: nothing the browser already learned is removed or overwritten. Secrets, keys, family details and withheld material stripped. Counts: 2595 concepts, 6866 links, 6605 strings, 5003 lattice nodes, 125 knowledge items, 908 ledger notes. The learning line stays internal (not shown)."
+  "id": "2026-12-05.48-ingestfix",
+  "parent": "4858e7c",
+  "note": "Fix the public ingest harvester and in-page hook. Actions now replays harvested data/feed, data/books and data/ingest onto the latest main before pushing, so a later index.html commit cannot reject the run (no force-push). Pattern shards roll at the existing size cap. Novelty is measured before a stream is folded, so explore stays near 70% instead of climbing because every token already looks known. arXiv uses HTTPS. Standard Ebooks uses the public new-releases feed (full OPDS is patrons-only). Gutenberg leaves a window for Standard Ebooks and polite Internet Archive PD/CC texts. The in-page allowlist no longer includes www.gutenberg.org."
 }

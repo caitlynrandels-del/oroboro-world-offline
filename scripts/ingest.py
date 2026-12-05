@@ -51,7 +51,9 @@ MAX_SRC_LOG = 4000
 # (do not crawl www.gutenberg.org HTML pages).
 GB_CATALOG = "https://gutenberg.pglaf.org/cache/epub/feeds/pg_catalog.csv.gz"
 GB_TEXT = "https://gutenberg.pglaf.org/cache/epub/{id}/pg{id}.txt"
-SE_OPDS = "https://standardebooks.org/opds/all"
+# Full OPDS / Atom catalog is Patrons Circle only (401). The new-releases
+# Atom/RSS feeds are public; per-book EPUBs stay free on the site.
+SE_OPDS = "https://standardebooks.org/feeds/atom/new-releases"
 SE_OPDS_ALT = "https://standardebooks.org/rss/new-releases"
 
 NEWS_FEEDS = [
@@ -101,7 +103,11 @@ class PoliteOpener:
                 last_err = e
                 if e.code in (429, 500, 502, 503, 504):
                     ra = e.headers.get("Retry-After") if e.headers else None
-                    pause = float(ra) if ra and str(ra).isdigit() else (20 * (attempt + 1))
+                    try:
+                        pause = float(ra) if ra else (8 * (attempt + 1))
+                    except (TypeError, ValueError):
+                        pause = 8 * (attempt + 1)
+                    pause = min(max(pause, 1), 20)
                     self.hold[host] = time.time() + pause
                     time.sleep(pause)
                     continue
@@ -272,6 +278,8 @@ class Writer:
         self.new_streams += 1
         self.idx["scanned"] = self.idx.get("scanned", 0) + batch["bytes"]
         self.idx["streams"] = self.idx.get("streams", 0) + 1
+        if sum(len(x) + 1 for x in self.latest_lines) >= SHARD_CAP:
+            self.flush()
 
     def flush(self):
         # attribution log for the month
@@ -280,24 +288,33 @@ class Writer:
             with month.open("a", encoding="utf-8") as f:
                 for line in self.attr_lines:
                     f.write(line + "\n")
-        # pattern shards (gzip), plus a rolling latest
+            self.attr_lines = []
+        # pattern shards rolled at SHARD_CAP, plus a rolling latest
         if self.latest_lines:
-            shard_name = f"shard-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}.jsonl.gz"
-            shard_path = self.ing_dir / shard_name
-            blob = ("\n".join(self.latest_lines) + "\n").encode("utf-8")
-            shard_path.write_bytes(gzip.compress(blob, compresslevel=6))
-            latest = self.ing_dir / "latest.jsonl.gz"
-            # keep latest reasonably small
-            keep = self.latest_lines
+            buf, size = [], 0
+            written = []
+            for line in self.latest_lines:
+                n = len(line) + 1
+                if buf and size + n > SHARD_CAP:
+                    written.append(self._write_shard(buf))
+                    buf, size = [], 0
+                buf.append(line)
+                size += n
+            if buf:
+                written.append(self._write_shard(buf))
+            keep = list(self.latest_lines)
             packed = ("\n".join(keep) + "\n").encode("utf-8")
             while len(gzip.compress(packed, compresslevel=6)) > LATEST_CAP and len(keep) > 1:
                 keep = keep[len(keep) // 5 + 1:]
                 packed = ("\n".join(keep) + "\n").encode("utf-8")
-            latest.write_bytes(gzip.compress(packed, compresslevel=6))
+            (self.ing_dir / "latest.jsonl.gz").write_bytes(gzip.compress(packed, compresslevel=6))
             shards = list(self.idx.get("shards") or [])
-            shards.append("data/ingest/" + shard_name)
+            for name in written:
+                if name:
+                    shards.append("data/ingest/" + name)
             self.idx["shards"] = shards
             self.idx["latest"] = "data/ingest/latest.jsonl.gz"
+            self.latest_lines = []
             self._cap_shards()
         # trim seen list (ids only; size cap, not meaning)
         seen = list(self.seen)
@@ -325,12 +342,27 @@ class Writer:
         fidx = {
             "v": 1,
             "updated": self.idx["updated"],
-            "count": self.new_feed + self.idx.get("streams", 0),
+            "count": self.idx.get("streams", 0),
             "months": sorted({p.name[:-6] for p in self.feed_dir.glob("*.jsonl")}),
             "shards": self.idx.get("shards") or [],
             "latest": self.idx.get("latest"),
         }
         (self.feed_dir / "index.json").write_text(json.dumps(fidx, indent=2) + "\n", encoding="utf-8")
+
+    def _write_shard(self, lines):
+        if not lines:
+            return None
+        n = 0
+        while True:
+            suffix = "" if n == 0 else f"-{n}"
+            shard_name = f"shard-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}{suffix}.jsonl.gz"
+            shard_path = self.ing_dir / shard_name
+            if not shard_path.exists():
+                break
+            n += 1
+        blob = ("\n".join(lines) + "\n").encode("utf-8")
+        shard_path.write_bytes(gzip.compress(blob, compresslevel=6))
+        return shard_name
 
     def _cap_shards(self):
         shards = [ROOT / p if not str(p).startswith("/") else Path(p) for p in (self.idx.get("shards") or [])]
@@ -494,13 +526,13 @@ def harvest_feeds(w: Writer, deadline: float):
                 w.new_feed += 1
 
     if not maybe_stop():
-        data, _, _ = HTTP.get("http://export.arxiv.org/api/query?search_query=all&start=0&max_results=20&sortBy=submittedDate&sortOrder=descending", 0.5)
+        data, _, _ = HTTP.get("https://export.arxiv.org/api/query?search_query=all&start=0&max_results=20&sortBy=submittedDate&sortOrder=descending", 0.5)
         if data:
             sid = "arxiv:newest:" + datetime.now(timezone.utc).strftime("%Y%m%d%H")
             if w.remember(sid):
                 w.add_batch(scan_text(decode(data)), {
                     "id": sid, "title": "arXiv newest (all categories)",
-                    "url": "http://export.arxiv.org/api/query",
+                    "url": "https://export.arxiv.org/api/query",
                     "license": "arXiv API terms; abstracts", "kind": "arxiv",
                 })
                 w.new_feed += 1
@@ -567,6 +599,8 @@ def load_gutenberg_catalog():
 
 
 def harvest_gutenberg(w: Writer, deadline: float):
+    if time.time() >= deadline:
+        return 0
     cats = load_gutenberg_catalog()
     if not cats:
         print("gutenberg: catalog unavailable", file=sys.stderr)
@@ -671,6 +705,8 @@ def text_from_epub(data: bytes) -> str:
 
 
 def harvest_standardebooks(w: Writer, deadline: float):
+    if time.time() >= deadline:
+        return 0
     data, _, _ = HTTP.get(SE_OPDS, 0.0)
     if not data:
         data, _, _ = HTTP.get(SE_OPDS_ALT, 0.0)
@@ -710,6 +746,8 @@ def harvest_standardebooks(w: Writer, deadline: float):
 
 def harvest_archive(w: Writer, deadline: float, limit=12):
     """Polite rate. PD/CC texts only. Scan *_djvu.txt and discard."""
+    if time.time() >= deadline:
+        return 0
     q = 'mediatype:texts AND (licenseurl:"http://creativecommons.org" OR licenseurl:"https://creativecommons.org" OR licenseurl:"http://creativecommons.org/licenses/publicdomain" OR licenseurl:"https://creativecommons.org/publicdomain" OR licenseurl:*publicdomain*)'
     url = "https://archive.org/advancedsearch.php?" + urllib.parse.urlencode({
         "q": q, "fl[]": "identifier", "fl[]": "title", "output": "json", "rows": str(limit),
@@ -766,8 +804,12 @@ def main():
     except Exception as e:
         print("feed error:", e, file=sys.stderr)
     gb = se = ia = 0
+    # Leave a window so Gutenberg cannot consume the whole book budget
+    # before Standard Ebooks (public new-releases) and polite IA PD/CC texts.
+    reserve = min(300, max(60, BOOK_BUDGET_S // 7))
+    gb_deadline = max(feed_deadline, book_deadline - reserve)
     try:
-        gb = harvest_gutenberg(w, book_deadline)
+        gb = harvest_gutenberg(w, gb_deadline)
     except Exception as e:
         print("gutenberg error:", e, file=sys.stderr)
     try:

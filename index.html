@@ -496,7 +496,7 @@ body.quiet #chatDock{right:auto;pointer-events:none}body.quiet #chatDock>*{point
         <canvas id="ltCv" style="width:100%;height:120px;display:block;border-radius:8px"></canvas>
         <pre class="muted" id="ltView" style="white-space:pre-wrap;font-family:var(--mono);font-size:11px;margin-top:6px"></pre>
       </div></details>
-      <details data-sec="tele"><summary>Full telemetry &amp; demos</summary><div>
+      <details data-sec="tele"><summary>Full telemetry &amp;amp; demos</summary><div>
       <h4>Pipeline · Isolate → Reduce → Process → Reconcile → Recombine → Observable</h4>
       <div class="pipe" id="pipe"></div>
       <h4>Telemetry</h4>
@@ -511,7 +511,7 @@ body.quiet #chatDock{right:auto;pointer-events:none}body.quiet #chatDock>*{point
         <div class="row"><input type="number" id="dA" value="2" style="width:76px"><input type="number" id="dB" value="6" style="width:76px"><input type="number" id="dC" value="14" style="width:76px">
         <button class="btn sm" id="dStep">Step</button><button class="btn sm" id="dAll">All</button></div>
         <pre class="out" id="dOut">Press Step.</pre></div></details>
-      <details id="demo2"><summary>2 · State reduction &amp; delta</summary><div>
+      <details id="demo2"><summary>2 · State reduction &amp;amp; delta</summary><div>
         <p class="muted">Whole = f(all parts). Parts are processed independently, then recombined. Drift one part and watch delta Δ appear. With Smart drift on, this slider softly follows measured Δ (drag it to take over for a few seconds).</p>
         <div class="row"><button class="btn sm" id="rRoll">Re-roll parts</button><span class="muted">drift</span><input type="range" id="rDrift" min="0" max="100" value="0" style="flex:1;min-width:120px;height:34px"></div>
         <pre class="out" id="rOut"></pre></div></details>
@@ -558,7 +558,7 @@ body.quiet #chatDock{right:auto;pointer-events:none}body.quiet #chatDock>*{point
         <button type="button" class="drift-sw" id="driftSwMesh" role="switch" aria-checked="true" aria-label="Smart drift" title="Smart drift — speculative modeling only"><i aria-hidden="true"></i></button>
         <div class="drift-copy muted"><strong style="color:var(--cyan)">Smart drift</strong> (speculative). On: walk scales with Δ, frustrated NaCl edges can escape, and the mesh gently reconciles toward the Nexus centroid when Δ passes the damper threshold. Off: original 0.06 random walk (none in orb mode). <span id="driftRead">Δ — · classic</span></div>
       </div></div></details>
-      <details data-sec="net"><summary>Search &amp; GitHub scan</summary><div><h4>Search (no backend · runs in this page)</h4>
+      <details data-sec="net"><summary>Search &amp;amp; GitHub scan</summary><div><h4>Search (no backend · runs in this page)</h4>
       <form class="row" id="sForm"><input type="search" id="sQ" placeholder="Search…" style="flex:1;min-width:150px;width:auto"><select id="sMode" style="width:auto"><option value="auto">auto</option><option value="own">my repos</option><option value="web">web</option><option value="all">all sources</option></select><button class="btn" type="submit">Search</button></form>
       <div id="sOut" style="margin-top:6px"></div>
       <h4>GitHub public repo scanner</h4>
@@ -577,12 +577,12 @@ body.quiet #chatDock{right:auto;pointer-events:none}body.quiet #chatDock>*{point
       <div id="bxList"></div>
       <div class="row" style="margin-top:8px"><button class="btn sm" id="bxSave">Save now</button><button class="btn sm hot" id="bxResetAll">Reset all boxes</button><button class="btn sm" id="resetWorld">Reset world</button></div>
       </div></details>
-      <details data-sec="conn"><summary>Connectivity &amp; sources</summary><div>
+      <details data-sec="conn"><summary>Connectivity &amp;amp; sources</summary><div>
       
       <p class="muted" style="margin-bottom:6px">Sources: caitlynrandels-del only — GitHub API, raw files, her jsDelivr mirror and her Pages.</p>
       <div id="stList"></div>
       <div class="row" style="margin-top:8px"><button class="btn" id="diag">Run diagnostics</button><span class="muted" id="diagNote"></span></div>
-      <details><summary>CORS &amp; connectivity notes</summary><div class="muted" id="corsNotes"></div></details>
+      <details><summary>CORS &amp;amp; connectivity notes</summary><div class="muted" id="corsNotes"></div></details>
       </div></details>
       <details data-sec="cfg"><summary>Boot hook · reset</summary><div>
       <h4>Boot hook (on wake)</h4>
@@ -757,7 +757,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.47-headstart', parent: '4822147' };
+const BUILD = { id: '2026-12-05.48-ingestfix', parent: '4858e7c' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -3966,7 +3966,7 @@ function plateTick(force) {
   const have = new Map();
   for (let i = 0; i < host.children.length; i++) have.set(host.children[i].dataset.k, host.children[i]);
   const keep = new Set();
-  const esc = (t) => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const esc = (t) => String(t || '').replace(/&/g, '&amp;amp;').replace(/</g, '&amp;lt;').replace(/>/g, '&amp;gt;');
   shown.forEach((it) => {
     keep.add(it.k);
     let el = have.get(it.k);
@@ -10269,7 +10269,7 @@ try {
     'api.inaturalist.org', 'eol.org', 'api.eol.org', 'rest.eol.org',
     'gutendex.com', 'openlibrary.org', 'archive.org', 'www.archive.org', 'standardebooks.org',
     'openstax.org', 'api.libretexts.org', 'bio.libretexts.org', 'chem.libretexts.org',
-    'gutenberg.pglaf.org', 'gutenberg.org', 'www.gutenberg.org', 'aleph.gutenberg.org'
+    'gutenberg.pglaf.org', 'aleph.gutenberg.org'
   ]);
   try {
     const srcOK0 = srcOK;
@@ -10565,8 +10565,8 @@ try {
     }
     const res = await igGet(url, 14000);
     /* fold the entire response stream — no picking of passages or "key" terms */
-    const scanned = igScan(res.text, attr);
     igNovelty(igTok(res.text));
+    const scanned = igScan(res.text, attr);
     igLog((explore ? 'explore' : 'deepen') + ' ' + srcId + ' · ' + scanned.bytes + 'b');
     /* chase newly seen tokens as future fetches only (does not filter what was just scanned) */
     if (explore) IG._chase = igChaseNew(res.text);
@@ -10714,8 +10714,8 @@ try {
       rec = rec || {};
       const text = [rec.text, rec.body, rec.title, rec.summary, rec.abstract, (rec.terms || []).join(' ')].filter(Boolean).join('\n');
       const src = { id: rec.id || rec.doi || ('admit:' + Date.now()), n: rec.title || rec.n || '', by: Array.isArray(rec.authors) ? rec.authors.join(', ') : (rec.authors || rec.by || ''), year: rec.year || '', url: rec.url || '', license: rec.license || '', kind: rec.source || rec.kind || 'admit' };
-      const out = igScan(text, src);
       igNovelty(igTok(text));
+      const out = igScan(text, src);
       igPersist();
       return out;
     },
