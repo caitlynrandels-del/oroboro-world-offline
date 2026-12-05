@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.5-tune",
-  "parent": "d3a0aab",
-  "note": "Bounded self-tuning loop in the hidden command block. /cb tune on|off|status."
+  "id": "2026-12-05.6-note",
+  "parent": "cf1262d",
+  "note": "Note from Caitlyn: Tell the launcher it can reassemble things like Legos."
 }

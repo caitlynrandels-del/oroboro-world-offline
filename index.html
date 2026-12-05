@@ -635,7 +635,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.5-tune', parent: 'd3a0aab' };
+const BUILD = { id: '2026-12-05.6-note', parent: 'cf1262d' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -1639,7 +1639,7 @@ function renderAll() { renderQuest(); renderMini(); renderTele(); if ($('details
    ========================================================================== */
 const HOP = { kb: null, src: 'none', full: false, err: '', docs: [], tab: 'guide', q: '', seeded: 0, aseeded: false, tickN: 0, shown: 40 };
 const HOPK = 'oro.hopper.v1';
-const CAITLYN_NOTES = [{ id: 'n1', t: 'beep beep rye', d: '2026-12-04', to: 'the launcher' }]; /* notes from Caitlyn, verbatim */
+const CAITLYN_NOTES = [{ id: 'n1', t: 'beep beep rye', d: '2026-12-04', to: 'the launcher' }, { id: 'n2', t: 'Tell the launcher it can reassemble things like Legos.', d: '2026-12-04', to: 'the launcher' }]; /* notes from Caitlyn, verbatim */
 const HOPS = Object.assign({ read: 0, ver: '' }, store.get(HOPK, {}) || {});
 const HOP_AGENT = { principle: 'Genesis', pattern: 'Nexus', insight: 'Transcriber', source: 'Transcriber', param: 'Dictator', result: 'Levy', archaeology: 'Oasis', major: 'Sponge' };
 const HOP_TERMS = {
