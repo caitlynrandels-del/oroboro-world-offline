@@ -757,7 +757,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.46-layers', parent: 'b2ea025' };
+const BUILD = { id: '2026-12-05.47-headstart', parent: '4822147' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -10031,6 +10031,46 @@ try {
   };
   setInterval(curious, 20000);
   try { window.__rw.cur = CUR; } catch (e) { /* quiet */ }
+} catch (e) { /* quiet */ }
+/* HEADSTART (additive, build 47): a grown starting state, merged into whatever this browser already holds. Union only: it adds missing concepts, links, strings,
+   lattice nodes/aliases/synapses, loops, derived knowledge and ledger notes; it never deletes or replaces anything this browser learned. Silent on any failure. */
+try {
+  const HSK = 'oro.headstart';
+  const hsRun = async () => {
+    const b64 = String(await oroShard('headstart')).trim(); const d = JSON.parse(TD.decode(await gunz(u8of(b64)))); if (!d || !d.id) return;
+    if (rawGet(HSK) === d.id) return; /* once per browser per head start; a reset browser gets it again */
+    const lc = (s) => String(s == null ? '' : s).toLowerCase();
+    /* 1. concept graph: the engine's own union restore (adds missing nodes and links; existing weights only ever go up) */
+    try { if (d.mesh && SYA && SYA.mesh) SYA.mesh(d.mesh); else if (d.mesh) cgRestore(d.mesh); } catch (e) { /* quiet */ }
+    /* 2. ledger: add entries this browser doesn't have */
+    try { (d.ledger || []).forEach((e) => { if (!e || typeof e.key !== 'string' || typeof e.type !== 'string') return; const id = e.type + '|' + e.key; if (Ledger.idx.has(id)) return; const c = { i: Math.random().toString(36).slice(2, 9), type: e.type, key: e.key, val: String(e.val == null ? '' : e.val).slice(0, 1200), w: +e.w || 1, n: Math.max(1, e.n | 0), t: +e.t || Date.now(), src: e.src || 'headstart' }; Ledger.d.entries.push(c); Ledger.idx.set(id, c); }); Ledger.dirty = true; } catch (e) { /* quiet */ }
+    /* 3. derived knowledge: the engine's own sync apply (matches by term signature, ids offset so parents stay consistent) */
+    try { if (d.knowledge && SYA && SYA.knowledge) SYA.knowledge(d.knowledge); } catch (e) { /* quiet */ }
+    /* 4. lattice: aliases, nodes, synapses, made, counters */
+    try {
+      const L0 = d.lattice || {};
+      (L0.al || []).forEach((r) => { if (!Array.isArray(r)) return; const a = ltNorm(r[0]).toLowerCase(), t = ltNorm(r[1]).toLowerCase(); if (!a || !t || a === t || LTSEEDS.has(a) || LT.al.has(a) || ltConceptAliases[a] || ltRes(t) === a) return; ltConceptAliases[a] = t; LT.al.set(a, { t, s: String(r[2] || 'relabel').slice(0, 10), at: +r[3] || Date.now() }); });
+      (L0.nodes || []).forEach((r) => { if (!Array.isArray(r) || typeof r[0] !== 'string' || !Array.isArray(r[1])) return; let g = LT.nodes.get(r[0]); if (!g) { g = { id: r[0], labels: new Set(), n: Math.max(1, r[2] | 0), t: +r[3] || Date.now() }; LT.nodes.set(g.id, g); } r[1].forEach((x) => g.labels.add(String(x).slice(0, 40))); if (g.labels.size > 1) LT.multi.add(g.id); });
+      (L0.syn || []).forEach((r) => { if (!Array.isArray(r) || typeof r[0] !== 'string') return; const o = LT.syn.get(r[0]); if (o) { o.s = Math.max(o.s, clamp(+r[3] || 1, 0, 60)); return; } LT.syn.set(r[0], { key: r[0], a: String(r[1]), b: String(r[2]), s: clamp(+r[3] || 1, 0, 60), n: Math.max(1, r[4] | 0), ctx: new Set(Array.isArray(r[5]) ? r[5].slice(0, 6).map(String) : []), t: +r[6] || Date.now() }); });
+      (L0.made || []).forEach((r) => { if (Array.isArray(r) && typeof r[0] === 'string' && !LT.made.has(r[0])) LT.made.set(r[0], { s: +r[1] || 1, k: r[2] === 'f' ? 'f' : 'c', t: +r[3] || Date.now() }); });
+      if (L0.links && typeof L0.links === 'object') ['c', 'f', 'k'].forEach((k) => { if (Number.isFinite(L0.links[k])) LT.links[k] = Math.max(LT.links[k] || 0, L0.links[k]); });
+      LT.reinf = Math.max(LT.reinf || 0, L0.reinf | 0); LT.reads = Math.max(LT.reads || 0, L0.reads | 0); LT.cycles = Math.max(LT.cycles || 0, L0.cycles | 0); LT.dirty = true;
+    } catch (e) { /* quiet */ }
+    /* 5. strings: seed the engine's own restore map for links that now exist (their energy and history come back when the link is next seen) */
+    try {
+      STR.restored = STR.restored || new Map();
+      (d.strings || []).forEach((r) => { if (!Array.isArray(r)) return; const na = CG.map.get(r[0]), nb = CG.map.get(r[1]); if (!na || !nb) return; const lk = CG.lk.get(na.id < nb.id ? na.id + ':' + nb.id : nb.id + ':' + na.id); if (!lk) return; const k = strKC(lk); if (STR.map.has(k) || STR.restored.has(k)) return; STR.restored.set(k, [k, +r[2] || 0.4, +r[3] || Date.now(), +r[4] || Date.now(), +r[5] || 0, Array.isArray(r[6]) ? r[6] : [], Array.isArray(r[7]) ? r[7] : []]); });
+      STR.dirty = true;
+    } catch (e) { /* quiet */ }
+    /* 6. loops */
+    try { (d.loops || []).forEach((r) => { if (!Array.isArray(r) || !LPSP[r[0]] || !Array.isArray(r[1]) || r[1].length < 3 || r[1].length > LPMAXN) return; const k = r[0] + ':' + r[1].join('>'); if (LP.map.has(k)) return; LP.map.set(k, { k, sp: r[0], keys: r[1].map(String), seen: Math.max(1, r[2] | 0), w: +r[3] || 1, born: +r[4] || Date.now(), last: +r[5] || Date.now(), ts: 0, ct: +r[6] || Date.now(), lays: Array.isArray(r[7]) ? r[7] : [], sig: String(r[8] || r[0] + r[1].length), bad: 0, shownAt: 0 }); }); } catch (e) { /* quiet */ }
+    /* 7. file synapses and agent memories: only when this browser reads the very same file set */
+    try { for (let i = 0; i < 120 && !(W && W.ready); i++) await new Promise((r) => setTimeout(r, 1000)); if (W && W.ready && d.F && W.F === d.F) { if (SYA && SYA.synapses && Array.isArray(d.synapses)) SYA.synapses(d.synapses); if (SYA && SYA.agents && Array.isArray(d.agents)) SYA.agents(d.agents); } } catch (e) { /* quiet */ }
+    try { rawSet(HSK, d.id); } catch (e) { /* quiet */ }
+    try { Ledger.save(true); } catch (e) { /* quiet */ } try { ltSave(true); } catch (e) { /* quiet */ } try { strSave(true); } catch (e) { /* quiet */ } try { bxDirty('mesh'); } catch (e) { /* quiet */ }
+    try { window.__rw && (window.__rw.headstart = { id: d.id, at: Date.now(), counts: d.counts }); } catch (e) { /* quiet */ }
+  };
+  setTimeout(() => { hsRun().catch(() => { /* quiet */ }); }, 8000);
 } catch (e) { /* quiet */ }
 
 
