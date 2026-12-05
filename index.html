@@ -765,7 +765,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.39-artwindow', parent: '6f73606' };
+const BUILD = { id: '2026-12-05.40-mirror', parent: '4245aca' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -8433,7 +8433,7 @@ try {
     el.addEventListener('pointerdown', function () { awFront(el); }, true);
   }
 
-  /* ----- geodesic (Epcot / Spaceship Earth) ----- */
+  /* ----- geodesic (Epcot / Spaceship Earth) + live-world mirror (read-only) ----- */
   function awIco(freq) {
     const t = (1 + Math.sqrt(5)) / 2, V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]];
     const mid = new Map(); const key = (a, b) => (a < b ? a + ',' + b : b + ',' + a);
@@ -8446,54 +8446,499 @@ try {
     return { V: V, edges: edges };
   }
   const AWM = awIco(3);
+  const AWSNAP = { terms: [], ids: [], links: [], glows: 0, nodes: 0, files: 0, fileLinks: 0, agents: 0, kn: 0, cmps: 0, strings: 0, loops: 0, hubs: 0, scrub: false, hidden: 0, midi: 0, listen: 0 };
   function awRotY(p, a) { const c = Math.cos(a), s = Math.sin(a); return [p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c]; }
   function awRotX(p, a) { const c = Math.cos(a), s = Math.sin(a); return [p[0], p[1] * c - p[2] * s, p[1] * s + p[2] * c]; }
   function awProj(p, cx, cy, s) { const z = p[2] + 2.6; return [cx + p[0] * s / z, cy + p[1] * s / z, z]; }
-  function awPulse() {
-    const o = { n: 0, links: 0, midi: 69, vel: 64, rms: 0, ag: 0 };
-    try { if (typeof CG !== 'undefined' && CG.list) o.n = CG.list.length; } catch (e) { /* quiet */ }
-    try { if (typeof CG !== 'undefined' && CG.llist) o.links = CG.llist.length; } catch (e) { /* quiet */ }
-    try { if (typeof AG !== 'undefined' && AG && AG.length) o.ag = AG.length; } catch (e) { /* quiet */ }
-    try { const api = window.Oroboro && window.Oroboro.midi; const log = api && api.log && api.log(); if (log && log.length) { const n = log[log.length - 1]; o.midi = n.midi || 69; o.vel = n.vel || 64; } } catch (e) { /* quiet */ }
-    try { if (typeof LS !== 'undefined' && LS) o.rms = +LS.rms || 0; } catch (e) { /* quiet */ }
+  function awMobile() { try { return !!(typeof coarseW !== 'undefined' && coarseW); } catch (e) { return innerWidth < 700; } }
+  function awHexA(hex, a) {
+    try {
+      hex = String(hex || '#00d4ff').replace('#', '');
+      if (hex.length === 3) hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+      const n = parseInt(hex, 16); if (!Number.isFinite(n)) return 'rgba(0,212,255,' + a + ')';
+      return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+    } catch (e) { return 'rgba(0,212,255,' + a + ')'; }
+  }
+  function awDir(x, y, z) {
+    const n = Math.hypot(x || 0, y || 0, z || 0);
+    if (!n || n < 1e-8) return [0, 1, 0];
+    return [x / n, y / n, z / n];
+  }
+  function awRad(kind, gen, w) {
+    if (kind === 'file') return 0.72 + Math.min(0.08, (w || 1) * 0.008);
+    if (kind === 'hub') return 0.58;
+    if (kind === 'kn') return 1.0 + Math.min(0.22, (gen || 1) * 0.028);
+    if (kind === 'cmp') return 0.96;
+    if (kind === 'ag') return 1.08;
+    return 0.88 + Math.min(0.1, Math.sqrt(w || 1) * 0.02);
+  }
+  function awOrient(p, now) {
+    let yaw = now * 0.00012, pitch = 0.32;
+    try { if (typeof CAM !== 'undefined' && CAM) { yaw += (CAM.yaw || 0) * 0.35; pitch = 0.22 + (CAM.pitch || 0) * 0.25; } } catch (e) { /* quiet */ }
+    return awRotY(awRotX(p, pitch), yaw);
+  }
+  function awSP(x, y, z, radius, now, cx, cy, sc) {
+    const d = awDir(x, y, z);
+    return awProj(awOrient([d[0] * radius, d[1] * radius, d[2] * radius], now), cx, cy, sc);
+  }
+  function awLayerK(u) {
+    try {
+      if (typeof LYS === 'undefined' || !LYS.on) return 1;
+      if (LY.hid && LY.hid.has(u)) return 0;
+      if (LY.pass && LY.pass.has(u)) { const p = LY.pass.get(u); if (p < 0) return 0; return LY.pk[p] || 1; }
+    } catch (e) { /* quiet */ }
+    return 1;
+  }
+  function awU(fn, x) { try { if (typeof fn === 'function') return fn(x); } catch (e) { /* quiet */ } return 'base'; }
+  function awIsAct(u) { try { return !!(typeof LY !== 'undefined' && LY.act && u && u === LY.act); } catch (e) { return false; } }
+  function awLGK() { try { return (typeof LGK === 'number') ? LGK : 1; } catch (e) { return 1; } }
+  function awVisSets() {
+    let nodes = [], links = [], kn = [], cmps = [], cmpl = [], filesyn = [];
+    try { if (typeof CG !== 'undefined' && CG.list) nodes = CG.list; } catch (e) { /* quiet */ }
+    try { if (typeof CG !== 'undefined' && CG.llist) links = CG.llist; } catch (e) { /* quiet */ }
+    try { if (typeof KN !== 'undefined' && KN.vis) kn = KN.vis; } catch (e) { /* quiet */ }
+    try { if (typeof CMP !== 'undefined' && CMP.list) cmps = CMP.list; } catch (e) { /* quiet */ }
+    try { if (typeof CMP !== 'undefined' && CMP.links) cmpl = CMP.links; } catch (e) { /* quiet */ }
+    try { if (typeof L !== 'undefined' && L) filesyn = L; } catch (e) { /* quiet */ }
+    try {
+      if (typeof SCR !== 'undefined' && SCR.act) {
+        try { if (typeof scBuild === 'function') scBuild(); if (typeof scApply === 'function') scApply(SCR.t); } catch (e2) { /* quiet */ }
+        if (typeof SCV !== 'undefined') {
+          if (Array.isArray(SCV.vN)) nodes = SCV.vN;
+          if (Array.isArray(SCV.vL)) links = SCV.vL;
+          if (Array.isArray(SCV.vK)) kn = SCV.vK;
+          if (Array.isArray(SCV.vC)) cmps = SCV.vC;
+          if (Array.isArray(SCV.vCL)) cmpl = SCV.vCL;
+        }
+        const t = SCR.t;
+        filesyn = filesyn.filter((l) => (l.c || l.t) <= t);
+      }
+    } catch (e) { /* quiet */ }
+    return { nodes: nodes, links: links, kn: kn, cmps: cmps, cmpl: cmpl, filesyn: filesyn };
+  }
+  function awWalk(arr, cap, fn) {
+    if (!arr || !arr.length) return;
+    const step = Math.max(1, Math.ceil(arr.length / Math.max(1, cap)));
+    const seen = new Set();
+    for (let i = 0; i < arr.length; i += step) { try { fn(arr[i], i); } catch (e) { /* quiet */ } seen.add(i); }
+    for (let i = Math.max(0, arr.length - 16); i < arr.length; i++) if (!seen.has(i)) { try { fn(arr[i], i); } catch (e) { /* quiet */ } }
+  }
+  function awMidi() {
+    const o = { midi: 69, vel: 64, notes: [], rms: 0, chroma: null, playing: false };
+    try { const api = window.Oroboro && window.Oroboro.midi; const log = api && api.log && api.log(); if (log && log.length) { o.notes = log.slice(-8); const n = log[log.length - 1]; o.midi = n.midi || 69; o.vel = n.vel || 64; } } catch (e) { /* quiet */ }
+    try { if (typeof LS !== 'undefined' && LS) { o.rms = +LS.rms || 0; o.chroma = LS.chroma; o.playing = !!(LS.nowPlaying || (typeof JB !== 'undefined' && JB && JB.playing)); } } catch (e) { /* quiet */ }
     return o;
   }
+
   function awDraw(now) {
     if (!AWS.on) return;
     const cv = document.getElementById('awCanvas'); if (!cv) return;
     const ctx = cv.getContext('2d'); if (!ctx) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
-    if (cv.width !== (W * dpr | 0) || cv.height !== (H * dpr | 0)) { cv.width = W * dpr; cv.height = H * dpr; }
+    const Wd = cv.clientWidth, Hd = cv.clientHeight; if (!Wd || !Hd) return;
+    if (cv.width !== (Wd * dpr | 0) || cv.height !== (Hd * dpr | 0)) { cv.width = Wd * dpr; cv.height = Hd * dpr; }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const hasVid = !!AW.video;
-    ctx.clearRect(0, 0, W, H);
-    if (!hasVid) { ctx.fillStyle = 'rgba(4, 8, 18, 0.18)'; ctx.fillRect(0, 0, W, H); }
-    const P = awPulse();
-    const cx = W / 2, cy = H * 0.52, sc = Math.min(W, H) * 0.92;
-    const ay = now * 0.00035 + (P.midi - 69) * 0.02, ax = 0.35 + Math.sin(now * 0.0002) * 0.08;
-    const beat = 0.5 + 0.5 * Math.sin(now * 0.006 + (P.vel / 127) * 2) + Math.min(0.3, P.rms * 2);
-    const note = ((P.midi % 12) + 12) % 12;
-    const pts = AWM.V.map((p) => awProj(awRotY(awRotX(p, ax), ay), cx, cy, sc));
+    ctx.clearRect(0, 0, Wd, Hd);
+    if (!hasVid) { ctx.fillStyle = 'rgba(4, 8, 18, 0.18)'; ctx.fillRect(0, 0, Wd, Hd); }
+    const cx = Wd / 2, cy = Hd * 0.52, sc = Math.min(Wd, Hd) * 0.92;
+    const mob = awMobile();
+    const capN = mob ? 220 : 800, capL = mob ? 280 : 1200, capF = mob ? 260 : 900, capK = mob ? 40 : 70;
+    const snap = { terms: [], ids: [], links: [], glows: 0, nodes: 0, files: 0, fileLinks: 0, agents: 0, kn: 0, cmps: 0, strings: 0, loops: 0, hubs: 0, scrub: false, hidden: 0, midi: 0, listen: 0 };
+    try { snap.scrub = !!(typeof SCR !== 'undefined' && SCR.act); } catch (e) { /* quiet */ }
+    const MD = awMidi();
+    snap.midi = MD.midi; snap.listen = MD.rms;
+    const beat = 0.5 + 0.5 * Math.sin(now * 0.006 + (MD.vel / 127) * 2) + Math.min(0.3, MD.rms * 2);
+    const note = ((MD.midi % 12) + 12) % 12;
+    const lgk = awLGK();
+
+    /* faint geodesic scaffold (the ball). Lit meridians follow MIDI pitch class. */
+    const pts = AWM.V.map((p) => awProj(awOrient(p, now), cx, cy, sc));
     if (!hasVid) {
-      ctx.strokeStyle = 'rgba(0,243,255,0.14)'; ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(0,243,255,0.12)'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.ellipse(cx, cy + sc * 0.28, sc * 0.55, sc * 0.16, 0, 0, 6.283); ctx.stroke();
     }
     const es = AWM.edges.map(([a, b]) => ({ a: a, b: b, z: (pts[a][2] + pts[b][2]) / 2 })).sort((u, v) => v.z - u.z);
     for (const e of es) {
       const A = pts[e.a], B = pts[e.b];
-      const lit = ((e.a + e.b + note) % 12 === 0) ? 0.95 : 0.35 + 0.35 * beat;
+      const lit = ((e.a + e.b + note) % 12 === 0) ? (0.7 + 0.3 * beat) : 0.22 + 0.18 * beat;
       const near = 1 - Math.min(1, ((A[2] + B[2]) / 2 - 1.6) / 2);
       ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]);
-      ctx.strokeStyle = 'rgba(0,243,255,' + ((0.16 + 0.75 * near) * lit) + ')';
-      ctx.lineWidth = 1 + near * 1.2; ctx.stroke();
+      ctx.strokeStyle = 'rgba(0,243,255,' + ((0.08 + 0.45 * near) * lit) + ')';
+      ctx.lineWidth = 0.7 + near * 0.8; ctx.stroke();
     }
-    const step = P.ag > 20 ? 3 : 4;
-    for (let i = 0; i < AWM.V.length; i += step) {
-      const Q = pts[i]; const near = 1 - Math.min(1, (Q[2] - 1.6) / 2);
-      ctx.beginPath(); ctx.arc(Q[0], Q[1], 0.8 + 1.6 * near, 0, 6.283);
-      ctx.fillStyle = 'rgba(0,243,255,' + (0.25 + 0.6 * near) + ')'; ctx.fill();
-    }
+
+    /* listen chroma: 12 faint equatorial ticks when listening is on */
+    try {
+      if (typeof tgOn === 'function' && tgOn('listen') && MD.chroma && MD.chroma.length) {
+        for (let i = 0; i < 12; i++) {
+          const v = MD.chroma[i] || 0; if (v < 0.04) continue;
+          const ang = (i / 12) * 6.283;
+          const p = awProj(awOrient([Math.cos(ang) * 0.82, 0, Math.sin(ang) * 0.82], now), cx, cy, sc);
+          ctx.beginPath(); ctx.arc(p[0], p[1], 1.2 + v * 4, 0, 6.283);
+          ctx.fillStyle = 'rgba(0,243,255,' + (0.15 + v * 0.55) + ')'; ctx.fill();
+        }
+      }
+    } catch (e) { /* quiet */ }
+
+    /* grey matter: a quiet inner haze when that layer is on */
+    try {
+      if (typeof gmOn === 'function' ? gmOn() : (typeof GMS !== 'undefined' && GMS.on)) {
+        const g = ctx.createRadialGradient(cx, cy, sc * 0.05, cx, cy, sc * 0.42);
+        g.addColorStop(0, 'rgba(180,200,255,' + (0.04 + MD.rms * 0.08) + ')');
+        g.addColorStop(1, 'rgba(180,200,255,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, sc * 0.42, 0, 6.283); ctx.fill();
+      }
+    } catch (e) { /* quiet */ }
+
+    const S = awVisSets();
+    const marks = []; /* {z, kind, draw} drawn back-to-front */
+
+    /* file synapses */
+    try {
+      const arr = S.filesyn || [];
+      const ready = typeof W !== 'undefined' && W && W.ready && W.F;
+      if (ready && arr.length) {
+        const step = Math.max(1, Math.ceil(arr.length / capL));
+        for (let i = 0; i < arr.length; i += step) {
+          const l = arr[i];
+          const uk = awU(typeof lyFL === 'function' ? lyFL : null, l);
+          const k = awLayerK(uk); if (k <= 0) { snap.hidden++; continue; }
+          const ax = W.fx[l.a] + (W.ox[l.a] || 0), ay = W.fy[l.a] + (W.oy[l.a] || 0), az = W.fz[l.a] + (W.oz[l.a] || 0);
+          const bx = W.fx[l.b] + (W.ox[l.b] || 0), by = W.fy[l.b] + (W.oy[l.b] || 0), bz = W.fz[l.b] + (W.oz[l.b] || 0);
+          const A = awSP(ax, ay, az, awRad('file', 0, W.fr && W.fr[l.a]), now, cx, cy, sc);
+          const B = awSP(bx, by, bz, awRad('file', 0, W.fr && W.fr[l.b]), now, cx, cy, sc);
+          const cross = W.fri && W.fri[l.a] !== W.fri[l.b];
+          const a = k * lgk * (cross ? clamp(0.14 + l.w * 0.07, 0, 0.6) : clamp(0.12 + l.w * 0.06, 0, 0.5));
+          marks.push({ z: (A[2] + B[2]) / 2, draw: function () {
+            ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]);
+            ctx.strokeStyle = cross ? 'rgba(255,0,110,' + a + ')' : 'rgba(0,212,255,' + a + ')';
+            ctx.lineWidth = Math.min(2, 0.5 + (l.w || 1) * 0.2); ctx.stroke();
+            if (typeof LGS !== 'undefined' && !LGS.on && l.pulse < 1) {
+              const t = l.pulse, hx = A[0] + (B[0] - A[0]) * t, hy = A[1] + (B[1] - A[1]) * t;
+              ctx.beginPath(); ctx.arc(hx, hy, 2.2, 0, 6.283); ctx.fillStyle = cross ? 'rgba(255,0,110,0.7)' : 'rgba(0,212,255,0.7)'; ctx.fill();
+            }
+          } });
+          snap.fileLinks++;
+        }
+      }
+    } catch (e) { /* quiet */ }
+
+    /* file nodes + hubs */
+    try {
+      const ready = typeof W !== 'undefined' && W && W.ready && W.F;
+      if (ready) {
+        const F = W.F, step = Math.max(1, Math.ceil(F / capF));
+        const cols = (typeof KCOL !== 'undefined' && KCOL) ? KCOL : ['#00d4ff', '#c59bff', '#00c9a7', '#ff4fa0', '#6c6a8e'];
+        const zcol = (typeof ZCOL !== 'undefined') ? ZCOL : '#ffb703';
+        const zi = W.hubs && W.hubs.length ? W.hubs.length - 1 : -1;
+        for (let i = 0; i < F; i += step) {
+          const x = W.fx[i] + (W.ox[i] || 0), y = W.fy[i] + (W.oy[i] || 0), z = W.fz[i] + (W.oz[i] || 0);
+          const P = awSP(x, y, z, awRad('file', 0, W.fr && W.fr[i]), now, cx, cy, sc);
+          const col = (W.fri && W.fri[i] === zi) ? zcol : (cols[W.fk[i]] || cols[0]);
+          const hot = (W.hot && W.hot[i]) || 0, syn = (W.syn && W.syn[i]) || 0;
+          const rr = 1.1 + Math.min(3.2, (W.fr && W.fr[i] ? W.fr[i] * 0.04 : 1)) + (hot + syn * 0.05) * 1.2;
+          marks.push({ z: P[2], draw: function () {
+            ctx.beginPath(); ctx.arc(P[0], P[1], rr, 0, 6.283);
+            ctx.fillStyle = awHexA(col, W.vis && W.vis[i] ? 0.9 : 0.42); ctx.fill();
+          } });
+          snap.files++;
+        }
+        if (W.hubs && typeof GRPS !== 'undefined' && GRPS.ov) {
+          W.hubs.forEach((hb) => {
+            const P = awSP(hb.x, hb.y, hb.z, awRad('hub'), now, cx, cy, sc);
+            marks.push({ z: P[2], draw: function () {
+              ctx.setLineDash([5, 4]); ctx.strokeStyle = 'rgba(157,78,221,0.45)'; ctx.lineWidth = 1;
+              ctx.beginPath(); ctx.arc(P[0], P[1], 10 + Math.min(28, Math.sqrt(hb.n || 1) * 2), 0, 6.283); ctx.stroke();
+              ctx.setLineDash([]);
+              ctx.beginPath(); ctx.arc(P[0], P[1], 2.4, 0, 6.283); ctx.fillStyle = 'rgba(157,78,221,0.7)'; ctx.fill();
+            } });
+            snap.hubs++;
+          });
+        }
+      }
+    } catch (e) { /* quiet */ }
+
+    /* concept links */
+    try {
+      const arr = S.links || [];
+      awWalk(arr, capL, function (l) {
+        if (!l || !l.a || !l.b) return;
+        try { if (typeof CG !== 'undefined' && CG.lk && CG.lk.get(l.k) !== l) return; } catch (e2) { /* quiet */ }
+        if (l.a.hid && l.b.hid) { snap.hidden++; return; }
+        const uk = awU(typeof lyCL === 'function' ? lyCL : null, l);
+        const k = awLayerK(uk); if (k <= 0) { snap.hidden++; return; }
+        const A = awSP(l.a.x, l.a.y, l.a.z, awRad('cg', 0, l.a.w), now, cx, cy, sc);
+        const B = awSP(l.b.x, l.b.y, l.b.z, awRad('cg', 0, l.b.w), now, cx, cy, sc);
+        const a = k * lgk * (l.fr ? 0.38 : 0.22);
+        const col = l.fr ? 'rgba(255,0,110,' + a + ')' : 'rgba(0,212,255,' + a + ')';
+        marks.push({ z: (A[2] + B[2]) / 2, draw: function () {
+          ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]);
+          ctx.strokeStyle = col; ctx.lineWidth = Math.min(2.2, 0.6 + (l.w || 1) * 0.22); ctx.stroke();
+        } });
+        snap.links.push(l.k || (l.a.t + ':' + l.b.t));
+      });
+    } catch (e) { /* quiet */ }
+
+    /* concept nodes */
+    try {
+      const arr = S.nodes || [];
+      const actU = (typeof LY !== 'undefined' && LY.act) ? LY.act : '';
+      awWalk(arr, capN, function (n) {
+        if (!n || n.hid) { if (n && n.hid) snap.hidden++; return; }
+        const uk = awU(typeof lyNode === 'function' ? lyNode : null, n);
+        const k = awLayerK(uk); if (k <= 0) { snap.hidden++; return; }
+        const P = awSP(n.x, n.y, n.z, awRad('cg', 0, n.w), now, cx, cy, sc);
+        const hue = Number.isFinite(+n.hue) ? +n.hue : 180;
+        const age = Date.now() - (n.born || 0);
+        const fresh = age < 6000 ? (1 - age / 6000) : 0;
+        const active = !!(actU && uk === actU);
+        const r = (1.2 + Math.min(5, Math.sqrt(n.w || 1))) * (active ? 1.25 : 1) * (1 + 0.4 * fresh);
+        const mid = (n.midiHit ? 1 : 0) || ((((hue / 30) | 0) % 12) === note ? 0.5 * beat : 0);
+        marks.push({ z: P[2], draw: function () {
+          ctx.beginPath(); ctx.arc(P[0], P[1], r, 0, 6.283);
+          ctx.fillStyle = 'hsla(' + hue + ',95%,66%,' + (k * (0.55 + 0.35 * fresh + 0.2 * mid)) + ')'; ctx.fill();
+          if (fresh > 0.05) { ctx.beginPath(); ctx.arc(P[0], P[1], r + 4 * fresh, 0, 6.283); ctx.strokeStyle = n.src === 'voice' ? 'rgba(255,0,110,' + (0.7 * fresh) + ')' : 'rgba(0,212,255,' + (0.7 * fresh) + ')'; ctx.lineWidth = 1; ctx.stroke(); }
+        } });
+        snap.nodes++;
+        if (n.t) snap.terms.push(n.t);
+        if (n.id != null) snap.ids.push(n.id);
+      });
+    } catch (e) { /* quiet */ }
+
+    /* knowledge snowball + synthesis afterglow (read-only: do not mutate KN.rec / pulses) */
+    try {
+      const knOnNow = (typeof knOn === 'function') ? knOn() : (typeof KNS !== 'undefined' && KNS.on);
+      if (knOnNow) {
+        const vis = S.kn || [];
+        const ranked = vis.slice().sort((a, b) => (b.t || 0) - (a.t || 0)).slice(0, capK);
+        ranked.forEach((it) => {
+          const uk = awU(typeof lyKn === 'function' ? lyKn : null, it);
+          const k = awLayerK(uk); if (k <= 0) { snap.hidden++; return; }
+          let n = null;
+          try { n = CG.map.get('kn·' + it.id); } catch (e2) { /* quiet */ }
+          if (!n) return;
+          const P = awSP(n.x, n.y, n.z, awRad('kn', it.g || 1, n.w), now, cx, cy, sc);
+          const hue = (typeof KNHUE === 'function') ? KNHUE(it.g) : '#9d4edd';
+          const r = 2.2 + Math.min(12, it.g || 1) * 0.45;
+          marks.push({ z: P[2], draw: function () {
+            ctx.beginPath(); ctx.arc(P[0], P[1], r, 0, 6.283);
+            ctx.fillStyle = awHexA(hue, k * 0.55); ctx.fill();
+            ctx.beginPath(); ctx.arc(P[0], P[1], Math.max(1.1, r * 0.22), 0, 6.283);
+            ctx.fillStyle = 'rgba(255,255,255,' + (0.7 * k) + ')'; ctx.fill();
+          } });
+          snap.kn++;
+        });
+        try {
+          const rec = (typeof KN !== 'undefined' && KN.rec) ? KN.rec : [];
+          const nowp = performance.now();
+          rec.forEach((r) => {
+            if (nowp - r.t >= 4500) return;
+            let n = null; try { n = CG.map.get('kn·' + r.id); } catch (e2) { return; }
+            if (!n) return;
+            const B = awSP(n.x, n.y, n.z, awRad('kn', 1, n.w), now, cx, cy, sc);
+            const a = 0.7 * (1 - (nowp - r.t) / 4500);
+            (r.P || []).forEach((ref) => {
+              let p = null; try { p = (typeof knParentNode === 'function') ? knParentNode(ref) : null; } catch (e3) { /* quiet */ }
+              if (!p) return;
+              const A = awSP(p.x, p.y, p.z, awRad('cg', 0, p.w), now, cx, cy, sc);
+              marks.push({ z: (A[2] + B[2]) / 2, draw: function () {
+                ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]);
+                ctx.strokeStyle = r.col || 'rgba(0,212,255,' + a + ')'; ctx.globalAlpha = a; ctx.lineWidth = 1.4; ctx.stroke(); ctx.globalAlpha = 1;
+              } });
+            });
+            marks.push({ z: B[2], draw: function () {
+              const aa = 1 - (nowp - r.t) / 4500;
+              ctx.beginPath(); ctx.arc(B[0], B[1], 6 + (1 - aa) * 18, 0, 6.283);
+              ctx.strokeStyle = r.col || 'rgba(0,212,255,' + (0.8 * aa) + ')'; ctx.lineWidth = 1.2; ctx.stroke();
+            } });
+          });
+        } catch (e2) { /* quiet */ }
+      }
+    } catch (e) { /* quiet */ }
+
+    /* relabel rings (read-only) */
+    try {
+      if (typeof RLS !== 'undefined' && RLS.on && typeof RL !== 'undefined' && RL.pulses && RL.pulses.length) {
+        const nowp = performance.now();
+        const p = RL.pulses[RL.pulses.length - 1];
+        if (p && p.n && nowp - p.t < 2500) {
+          const n = p.n;
+          const P = awSP(n.x, n.y, n.z, awRad('cg', 0, n.w), now, cx, cy, sc);
+          const a = 1 - (nowp - p.t) / 2500;
+          marks.push({ z: P[2], draw: function () {
+            ctx.beginPath(); ctx.arc(P[0], P[1], 4 + (1 - a) * 12, 0, 6.283);
+            ctx.strokeStyle = 'rgba(184,194,212,' + (0.45 * a) + ')'; ctx.lineWidth = 1.2; ctx.stroke();
+          } });
+        }
+      }
+    } catch (e) { /* quiet */ }
+
+    /* composites */
+    try {
+      const on = (typeof CMPS !== 'undefined') ? CMPS.on : true;
+      if (on && S.cmps && S.cmps.length) {
+        S.cmps.forEach((c) => {
+          const uk = awU(typeof lyCmp === 'function' ? lyCmp : null, c);
+          const k = awLayerK(uk); if (k <= 0) { snap.hidden++; return; }
+          const cen = c.cen || [0, 0, 0];
+          const P = awSP(cen[0], cen[1], cen[2], awRad('cmp', 0, c.size), now, cx, cy, sc);
+          const col = c.lego ? '#ffb703' : '#9d4edd';
+          const r = 3 + Math.min(10, Math.sqrt(c.size || 1) * 1.6) * (1 + 0.3 * (c.pulse || 0));
+          marks.push({ z: P[2], draw: function () {
+            ctx.beginPath(); ctx.arc(P[0], P[1], r, 0, 6.283);
+            ctx.fillStyle = awHexA(col, 0.55 * k); ctx.fill();
+            ctx.beginPath(); ctx.arc(P[0], P[1], r * 1.25, 0, 6.283);
+            ctx.strokeStyle = 'rgba(0,212,255,' + (0.35 * k) + ')'; ctx.lineWidth = 1; ctx.stroke();
+          } });
+          snap.cmps++;
+        });
+        (S.cmpl || []).forEach((e) => {
+          const a = e.a, b = e.b; if (!a || !b || !a.cen || !b.cen) return;
+          const A = awSP(a.cen[0], a.cen[1], a.cen[2], awRad('cmp'), now, cx, cy, sc);
+          const B = awSP(b.cen[0], b.cen[1], b.cen[2], awRad('cmp'), now, cx, cy, sc);
+          marks.push({ z: (A[2] + B[2]) / 2, draw: function () {
+            ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]);
+            ctx.strokeStyle = 'rgba(0,212,255,' + (0.3 * lgk) + ')'; ctx.lineWidth = 1; ctx.stroke();
+          } });
+        });
+      }
+    } catch (e) { /* quiet */ }
+
+    /* strings (strong string-links) */
+    try {
+      if (typeof STRS !== 'undefined' && STRS.on && !(typeof SCR !== 'undefined' && SCR.act) && typeof STR !== 'undefined' && STR.strong && STR.strong.length) {
+        const tmpA = [0, 0, 0], tmpB = [0, 0, 0];
+        const list = STR.strong.slice(0, mob ? 40 : 100);
+        list.forEach((sl) => {
+          const x = STR.map && STR.map.get(sl.a), y = STR.map && STR.map.get(sl.b);
+          if (!x || !y) return;
+          const uk = awU(typeof lySl === 'function' ? lySl : null, sl);
+          const k = awLayerK(uk); if (k <= 0) return;
+          try { if (typeof strMid === 'function') { strMid(x, tmpA); strMid(y, tmpB); } else return; } catch (e2) { return; }
+          const A = awSP(tmpA[0], tmpA[1], tmpA[2], 0.92, now, cx, cy, sc);
+          const B = awSP(tmpB[0], tmpB[1], tmpB[2], 0.92, now, cx, cy, sc);
+          marks.push({ z: (A[2] + B[2]) / 2, draw: function () {
+            ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]);
+            ctx.strokeStyle = 'rgba(255,183,3,' + (0.28 * k) + ')'; ctx.lineWidth = 1; ctx.stroke();
+          } });
+          snap.strings++;
+        });
+      }
+    } catch (e) { /* quiet */ }
+
+    /* loops (cycles on the sphere, same show list / timing as the world) */
+    try {
+      if (typeof LPS !== 'undefined' && LPS.on && typeof LYS !== 'undefined' && LYS.on && typeof LP !== 'undefined' && LP.show && LP.show.length) {
+        const lx = (typeof lyGet === 'function') ? lyGet('loops') : null;
+        if (lx && lx.vis !== false) {
+          const op = Number.isFinite(+lx.op) ? +lx.op : 1;
+          if (op > 0.02) {
+            const tn = now, scr = !!(typeof SCR !== 'undefined' && SCR.act);
+            LP.show.slice(0, mob ? 8 : 20).forEach((sh) => {
+              const age = tn - sh.t0; if (age < 0 || age > sh.per) return;
+              const lp = sh.lp; if (!lp || (scr && lp.ct > SCR.t)) return;
+              let r = null; try { r = (typeof lpResolve === 'function') ? lpResolve(lp) : null; } catch (e2) { return; }
+              if (!r || !r.nodes || r.nodes.length < 3) return;
+              const P = [];
+              for (let i = 0; i < r.nodes.length; i++) {
+                const nd = r.nodes[i]; const o3 = [0, 0, 0];
+                try { r.S.pos(nd, o3); } catch (e3) { return; }
+                P.push(awSP(o3[0], o3[1], o3[2], 0.94, now, cx, cy, sc));
+              }
+              marks.push({ z: P[0][2], draw: function () {
+                ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]);
+                for (let i = 1; i < P.length; i++) ctx.lineTo(P[i][0], P[i][1]);
+                ctx.closePath(); ctx.strokeStyle = 'rgba(0,243,255,' + (0.28 * op) + ')'; ctx.lineWidth = 1.2; ctx.stroke();
+              } });
+              snap.loops++;
+            });
+          }
+        }
+      }
+    } catch (e) { /* quiet */ }
+
+    /* afterglow / ignition pulses — same LG_PULSE + LG_GLOW timing */
+    try {
+      const on = (typeof LGS !== 'undefined') ? LGS.on : true;
+      if (on && typeof LGE !== 'undefined' && LGE.length && !(typeof SCR !== 'undefined' && SCR.act)) {
+        const t = Date.now();
+        const pulse = (typeof LG_PULSE === 'number') ? LG_PULSE : 1100;
+        const glowT = (typeof LG_GLOW === 'number') ? LG_GLOW : 3800;
+        const cols = (typeof LG_COL !== 'undefined' && LG_COL) ? LG_COL : ['rgb(0,212,255)', 'rgb(255,0,110)', 'rgb(255,183,3)'];
+        for (let i = 0; i < LGE.length; i++) {
+          const e = LGE[i]; const age = t - e.t; if (age > pulse + glowT) continue;
+          let x1, y1, z1, x2, y2, z2, ok = false;
+          try {
+            if (e.k === 'C' && e.a && e.b) { x1 = e.a.x; y1 = e.a.y; z1 = e.a.z; x2 = e.b.x; y2 = e.b.y; z2 = e.b.z; ok = true; }
+            else if (e.k === 'L' && typeof W !== 'undefined' && W.ready) {
+              x1 = W.fx[e.a] + (W.ox[e.a] || 0); y1 = W.fy[e.a] + (W.oy[e.a] || 0); z1 = W.fz[e.a] + (W.oz[e.a] || 0);
+              x2 = W.fx[e.b] + (W.ox[e.b] || 0); y2 = W.fy[e.b] + (W.oy[e.b] || 0); z2 = W.fz[e.b] + (W.oz[e.b] || 0); ok = true;
+            } else if (e.k === 'P' && e.a && e.b && e.a.cen && e.b.cen) { x1 = e.a.cen[0]; y1 = e.a.cen[1]; z1 = e.a.cen[2]; x2 = e.b.cen[0]; y2 = e.b.cen[1]; z2 = e.b.cen[2]; ok = true; }
+          } catch (e2) { ok = false; }
+          if (!ok) continue;
+          const A = awSP(x1, y1, z1, 0.9, now, cx, cy, sc);
+          const B = awSP(x2, y2, z2, 0.9, now, cx, cy, sc);
+          marks.push({ z: (A[2] + B[2]) / 2, draw: function () {
+            let p = 1, f = 1; if (age < pulse) { p = age / pulse; p = p * p * (3 - 2 * p); } else { f = 1 - (age - pulse) / glowT; f *= f; } if (f <= 0.01) return;
+            const hx = A[0] + (B[0] - A[0]) * p, hy = A[1] + (B[1] - A[1]) * p;
+            ctx.strokeStyle = cols[e.c] || cols[0];
+            ctx.globalAlpha = 0.11 * f; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(hx, hy); ctx.stroke();
+            ctx.globalAlpha = (age < pulse ? 0.4 : 0.6 * f); ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(hx, hy); ctx.stroke();
+            if (age < pulse) { ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(hx, hy, 3.5, 0, 6.283); ctx.fillStyle = cols[e.c] || cols[0]; ctx.fill(); }
+            ctx.globalAlpha = 1;
+          } });
+          snap.glows++;
+        }
+      }
+    } catch (e) { /* quiet */ }
+
+    /* agents — hidden while the scrub is holding a past moment, same as the world */
+    try {
+      if (!(typeof SCR !== 'undefined' && SCR.act) && typeof AG !== 'undefined' && AG && AG.length) {
+        AG.forEach((a) => {
+          const P = awSP(a.x, a.y, a.z, awRad('ag'), now, cx, cy, sc);
+          const trail = [];
+          if (a.trail && a.trail.length > 1) {
+            for (const q of a.trail) trail.push(awSP(q[0], q[1], q[2], awRad('ag'), now, cx, cy, sc));
+          }
+          const col = a.col || '#00d4ff';
+          marks.push({ z: P[2], draw: function () {
+            if (trail.length) {
+              ctx.beginPath(); let started = false;
+              for (const q of trail) { if (!started) { ctx.moveTo(q[0], q[1]); started = true; } else ctx.lineTo(q[0], q[1]); }
+              ctx.lineTo(P[0], P[1]); ctx.strokeStyle = awHexA(col, 0.4); ctx.lineWidth = 1.3; ctx.stroke();
+            }
+            ctx.beginPath(); ctx.arc(P[0], P[1], 4.2, 0, 6.283);
+            ctx.fillStyle = awHexA(col, 0.95); ctx.fill();
+            ctx.beginPath(); ctx.arc(P[0], P[1], 7, 0, 6.283);
+            ctx.strokeStyle = awHexA(col, 0.35); ctx.lineWidth = 1.5; ctx.stroke();
+            if (a.mode === 'read' && a.stage >= 0) {
+              const rr = 9;
+              for (let k = 0; k < 6; k++) {
+                ctx.beginPath(); ctx.arc(P[0], P[1], rr, -1.571 + k * 1.047 + 0.08, -1.571 + (k + 1) * 1.047 - 0.08);
+                ctx.strokeStyle = k <= a.stage ? awHexA(col, 0.9) : 'rgba(255,255,255,0.14)'; ctx.lineWidth = 1.5; ctx.stroke();
+              }
+            }
+          } });
+          snap.agents++;
+        });
+      }
+    } catch (e) { /* quiet */ }
+
+    marks.sort((a, b) => b.z - a.z);
+    ctx.save(); ctx.lineCap = 'round';
+    const maxM = mob ? 900 : 4000;
+    for (let i = 0; i < marks.length && i < maxM; i++) { try { marks[i].draw(); } catch (e) { /* quiet */ } }
+    ctx.restore(); ctx.globalAlpha = 1;
+
+    AWSNAP.termSet = new Set(snap.terms); AWSNAP.idSet = new Set(snap.ids); AWSNAP.linkSet = new Set(snap.links);
+    AWSNAP.terms = snap.terms; AWSNAP.ids = snap.ids; AWSNAP.links = snap.links;
+    AWSNAP.glows = snap.glows; AWSNAP.nodes = snap.nodes; AWSNAP.files = snap.files;
+    AWSNAP.fileLinks = snap.fileLinks; AWSNAP.agents = snap.agents; AWSNAP.kn = snap.kn;
+    AWSNAP.cmps = snap.cmps; AWSNAP.strings = snap.strings; AWSNAP.loops = snap.loops;
+    AWSNAP.hubs = snap.hubs; AWSNAP.scrub = snap.scrub; AWSNAP.hidden = snap.hidden;
+    AWSNAP.midi = snap.midi; AWSNAP.listen = snap.listen;
   }
   function awTick(ts) {
     if (!AWS.on) { AW.timer = 0; return; }
@@ -8680,7 +9125,7 @@ try {
   } catch (e) { /* quiet */ }
 
   try {
-    TG.push({ id: 'art', n: 'Art window', d: 'A floating window on the world: a wireframe geodesic (the Epcot ball) drawn from live nodes, agents and notes. You can drag and resize it. A video you supply can play behind the wireframe. Off: the window is hidden. Talk and Architect also drag and resize; /windows reset restores their original layout.', get: () => AWS.on, set: (v) => { awShow(!!v); }, read: () => (AWS.on ? (AW.video ? 'video' : 'on') : 'off') });
+    TG.push({ id: 'art', n: 'Art window', d: 'A floating window on the world: a second, read-only display of the same live world, mapped onto a wireframe geodesic (the Epcot ball). Whatever is visible, hidden, scrubbed or ignited outside is shown the same way inside. You can drag and resize it. A video you supply can play behind the wireframe. Off: the window is hidden. Talk and Architect also drag and resize; /windows reset restores their original layout.', get: () => AWS.on, set: (v) => { awShow(!!v); }, read: () => (AWS.on ? (AW.video ? 'video' : 'on') : 'off') });
     TGI.art = TG[TG.length - 1];
     Object.assign(TGALIAS, { art: 'art', artwindow: 'art', gallery: 'art', geodesic: 'art' });
     tgRender();
@@ -8692,6 +9137,61 @@ try {
       art: {
         on: () => AWS.on, video: () => AW.video, geo: (id) => awGeo(id || 'art'), place: awPlace, reset: awReset, show: awShow,
         mesh: () => ({ vertices: AWM.V.length, edges: AWM.edges.length }),
+        snapshot: () => ({ terms: AWSNAP.terms.slice(), ids: AWSNAP.ids.slice(), links: AWSNAP.links.slice(), glows: AWSNAP.glows, nodes: AWSNAP.nodes, files: AWSNAP.files, fileLinks: AWSNAP.fileLinks, agents: AWSNAP.agents, kn: AWSNAP.kn, cmps: AWSNAP.cmps, strings: AWSNAP.strings, loops: AWSNAP.loops, hubs: AWSNAP.hubs, scrub: !!AWSNAP.scrub, hidden: AWSNAP.hidden, midi: AWSNAP.midi, listen: AWSNAP.listen }),
+        draw: function (t) { try { awDraw(t || performance.now()); } catch (e) { /* quiet */ } return this.snapshot(); },
+        hasTerm: function (t) { try { return !!(AWSNAP.termSet && AWSNAP.termSet.has(t)) || AWSNAP.terms.indexOf(t) >= 0; } catch (e) { return AWSNAP.terms.indexOf(t) >= 0; } },
+        hasId: function (id) { try { return !!(AWSNAP.idSet && AWSNAP.idSet.has(id)) || AWSNAP.ids.indexOf(id) >= 0; } catch (e) { return AWSNAP.ids.indexOf(id) >= 0; } },
+        mirrorTest: function () {
+          const out = { ok: false };
+          try {
+            const term = 'mirrornode-' + Date.now();
+            const aTerm = 'mirrorA-' + Date.now();
+            const bTerm = 'mirrorB-' + Date.now();
+            const n = cgNode(term, 4, 'test');
+            const a = cgNode(aTerm, 3, 'test');
+            const b = cgNode(bTerm, 3, 'test');
+            const lk = cgLink(a, b, 3, false);
+            try { if (typeof lgAdd === 'function') lgAdd('C', a, b, 0, true); } catch (e) { /* quiet */ }
+            awDraw(performance.now());
+            const has = (tm, id) => (AWSNAP.termSet && AWSNAP.termSet.has(tm)) || (AWSNAP.idSet && AWSNAP.idSet.has(id)) || AWSNAP.terms.indexOf(tm) >= 0 || AWSNAP.ids.indexOf(id) >= 0;
+            out.nodeAdded = has(term, n.id);
+            out.linkIgnited = !!(lk && AWSNAP.links.indexOf(lk.k) >= 0) || AWSNAP.glows > 0;
+            out.glows = AWSNAP.glows;
+            out.nodes = AWSNAP.nodes;
+            const born = Math.min(n.born, a.born, b.born);
+            try {
+              if (typeof scBuild === 'function') scBuild(true);
+              if (typeof scrubGo === 'function') scrubGo(born - 5000);
+              awDraw(performance.now());
+              out.scrubAct = !!(typeof SCR !== 'undefined' && SCR.act);
+              out.scrubHidden = !has(term, n.id);
+              if (typeof scrubLive === 'function') scrubLive();
+              awDraw(performance.now());
+              out.scrubRestored = has(term, n.id);
+            } catch (e) { out.scrubErr = String(e && e.message || e); }
+            try {
+              if (typeof LYS !== 'undefined') LYS.on = true;
+              if (typeof lyGet === 'function' && !lyGet('base') && typeof lySealBase === 'function') lySealBase();
+              let x = null;
+              if (typeof lyNew === 'function' && typeof lyGet === 'function' && lyGet('base')) x = lyNew(false, 'mirror-hide', 'manual');
+              if (x) {
+                LY.tags.set('N:' + term, [x.u, Date.now()]);
+                try { if (LY.wm && LY.wm.delete) LY.wm.delete(n); } catch (e2) { /* quiet */ }
+                try { LY.ver = (LY.ver || 0) + 1; } catch (e2) { /* quiet */ }
+                x.vis = false;
+                if (typeof lyFxBuild === 'function') lyFxBuild();
+                awDraw(performance.now());
+                out.layerHidden = !has(term, n.id);
+                x.vis = true;
+                if (typeof lyFxBuild === 'function') lyFxBuild();
+                awDraw(performance.now());
+                out.layerRestored = has(term, n.id);
+              } else { out.layerSkip = 'no base layer'; }
+            } catch (e) { out.layerErr = String(e && e.message || e); }
+            out.ok = !!(out.nodeAdded && out.linkIgnited && out.scrubHidden && out.scrubRestored && out.layerHidden && out.layerRestored);
+          } catch (e) { out.err = String(e && e.message || e); }
+          return out;
+        },
         test: function () {
           const out = [];
           const check = (name, cond, detail) => { out.push({ name: name, pass: !!cond, detail: detail == null ? '' : String(detail) }); };
@@ -8699,6 +9199,8 @@ try {
           check('geodesic edges', AWM.edges.length > 80, AWM.edges.length);
           const el = awEl('art'); check('art node', !!(el && el.classList.contains('on') === AWS.on));
           check('default on', AWS.on === true, AWS.on);
+          try { awDraw(performance.now()); } catch (e) { /* quiet */ }
+          check('mirror snap', !!(AWSNAP && typeof AWSNAP.nodes === 'number'));
           return { passed: out.filter((x) => x.pass).length, total: out.length, out: out };
         }
       },
