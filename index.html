@@ -448,7 +448,7 @@ body.board #grpSheet,body.archopen #grpSheet,body.talk #grpSheet,body:not(.world
         <h4>Answer (in my voice · speculative persona)</h4><pre class="out" id="qAnswer">Not delivered yet. Finish the chapters.</pre>
         <details><summary>Numbers (from the digest)</summary><div><pre class="out" id="qNums"></pre></div></details>
         <p class="muted" id="qSrc" style="margin-top:8px"></p></div></details>
-      <details data-sec="tele"><summary>Full telemetry &amp; demos</summary><div>
+      <details data-sec="tele"><summary>Full telemetry & demos</summary><div>
       <h4>Pipeline · Isolate → Reduce → Process → Reconcile → Recombine → Observable</h4>
       <div class="pipe" id="pipe"></div>
       <h4>Telemetry</h4>
@@ -463,7 +463,7 @@ body.board #grpSheet,body.archopen #grpSheet,body.talk #grpSheet,body:not(.world
         <div class="row"><input type="number" id="dA" value="2" style="width:76px"><input type="number" id="dB" value="6" style="width:76px"><input type="number" id="dC" value="14" style="width:76px">
         <button class="btn sm" id="dStep">Step</button><button class="btn sm" id="dAll">All</button></div>
         <pre class="out" id="dOut">Press Step.</pre></div></details>
-      <details id="demo2"><summary>2 · State reduction &amp; delta</summary><div>
+      <details id="demo2"><summary>2 · State reduction & delta</summary><div>
         <p class="muted">Whole = f(all parts). Parts are processed independently, then recombined. Drift one part and watch delta Δ appear. With Smart drift on, this slider softly follows measured Δ (drag it to take over for a few seconds).</p>
         <div class="row"><button class="btn sm" id="rRoll">Re-roll parts</button><span class="muted">drift</span><input type="range" id="rDrift" min="0" max="100" value="0" style="flex:1;min-width:120px;height:34px"></div>
         <pre class="out" id="rOut"></pre></div></details>
@@ -510,7 +510,7 @@ body.board #grpSheet,body.archopen #grpSheet,body.talk #grpSheet,body:not(.world
         <button type="button" class="drift-sw" id="driftSwMesh" role="switch" aria-checked="true" aria-label="Smart drift" title="Smart drift — speculative modeling only"><i aria-hidden="true"></i></button>
         <div class="drift-copy muted"><strong style="color:var(--cyan)">Smart drift</strong> (speculative). On: walk scales with Δ, frustrated NaCl edges can escape, and the mesh gently reconciles toward the Nexus centroid when Δ passes the damper threshold. Off: original 0.06 random walk (none in orb mode). <span id="driftRead">Δ — · classic</span></div>
       </div></div></details>
-      <details data-sec="net"><summary>Search &amp; GitHub scan</summary><div><h4>Search (no backend · runs in this page)</h4>
+      <details data-sec="net"><summary>Search & GitHub scan</summary><div><h4>Search (no backend · runs in this page)</h4>
       <form class="row" id="sForm"><input type="search" id="sQ" placeholder="Search…" style="flex:1;min-width:150px;width:auto"><select id="sMode" style="width:auto"><option value="auto">auto</option><option value="own">my repos</option><option value="web">web</option><option value="all">all sources</option></select><button class="btn" type="submit">Search</button></form>
       <div id="sOut" style="margin-top:6px"></div>
       <h4>GitHub public repo scanner</h4>
@@ -529,12 +529,12 @@ body.board #grpSheet,body.archopen #grpSheet,body.talk #grpSheet,body:not(.world
       <div id="bxList"></div>
       <div class="row" style="margin-top:8px"><button class="btn sm" id="bxSave">Save now</button><button class="btn sm hot" id="bxResetAll">Reset all boxes</button><button class="btn sm" id="resetWorld">Reset world</button></div>
       </div></details>
-      <details data-sec="conn"><summary>Connectivity &amp; sources</summary><div>
+      <details data-sec="conn"><summary>Connectivity & sources</summary><div>
       
       <p class="muted" style="margin-bottom:6px">Sources: caitlynrandels-del only — GitHub API, raw files, her jsDelivr mirror and her Pages.</p>
       <div id="stList"></div>
       <div class="row" style="margin-top:8px"><button class="btn" id="diag">Run diagnostics</button><span class="muted" id="diagNote"></span></div>
-      <details><summary>CORS &amp; connectivity notes</summary><div class="muted" id="corsNotes"></div></details>
+      <details><summary>CORS & connectivity notes</summary><div class="muted" id="corsNotes"></div></details>
       </div></details>
       <details data-sec="cfg"><summary>Boot hook · reset</summary><div>
       <div style="display:none" aria-hidden="true"><h4>Gemini (not used)</h4>
@@ -778,6 +778,7 @@ var GRPD = { ov: true, level: 'auto', cap: 0, wf: 1, ws: 1, wz: 1, sp: 1, fd: 1 
 var GRPS = (() => { const o = Object.assign({}, GRPD); try { const b = boxRead('grouping'); if (b && typeof b === 'object') { const n = (v, a, c, d) => (Number.isFinite(+v) ? Math.min(c, Math.max(a, +v)) : d); o.ov = b.ov !== false; o.level = ['auto', 'repo', 'dir', 'file'].includes(b.level) ? b.level : 'auto'; o.cap = Math.round(n(b.cap, 0, 60, 0)); o.wf = n(b.wf, 0, 3, 1); o.ws = n(b.ws, 0, 3, 1); o.wz = n(b.wz, 0, 3, 1); o.sp = n(b.sp, 0.4, 2.2, 1); o.fd = n(b.fd, 0.3, 3, 1); } } catch (e) { /* quiet */ } return o; })();
 var GRP = { open: false };
 var CMPS = { on: !(TGB && TGB.composites === false) };
+var LGS = { on: !(TGB && TGB.links === false) }, LGK = LGS.on ? 0.1 : 1, LGE = [], LGT = 0; /* link afterglow: faint at rest, ignite on activity */
 const ME = 'caitlynrandels-del';
 const TG = [
   { id: 'drift', n: 'Smart Drift', d: 'Wander scales with Δ. Off: the classic fixed walk.', quick: 1, get: () => !!cfg.smartDrift, set: (v) => setSmartDrift(v), read: () => 'Δ ' + fmt(T.delta, 3) + ' · ' + (driftOn() ? driftLevel().toFixed(1) + '×' : 'classic') },
@@ -803,6 +804,7 @@ const TG = [
   { id: 'board', n: 'Whiteboard', d: 'A blank whiteboard with an Expo marker. The world marks it from its own outputs and connections. Off: hide the board.', get: () => TGX.board !== false, set: (v) => { TGX.board = !!v; try { boardSyncBtn(); if (!v) boardClose(); } catch (e) {} }, read: () => { try { return boardStatus(); } catch (e) { return TGX.board !== false ? 'on' : 'off'; } } },
   { id: 'grouping', n: 'Grouping overlay', d: 'The visual layer for the grouping rules: group outlines, counts and a ranking tint, plus live controls. It only appears while the Grouping lens on the hotbar is open. Off: the lens still tunes the rules, nothing is drawn.', get: () => GRPS.ov, set: (v) => { GRPS.ov = !!v; try { grpSave(); grpSheetSync(); } catch (e) { /* quiet */ } }, read: () => { try { return grpState(); } catch (e) { return '—'; } } },
   { id: 'composites', n: 'Composites', d: 'Parts that are kin (strong fresh links, close together, same file or repo, Lego builds) act as one whole: shared motion, pulse and links, one combined node when far. Endless build then grows outward from their edges and links composites to composites. Off: parts move and grow on their own.', get: () => CMPS.on, set: (v) => { CMPS.on = !!v; try { cmpToggled(); } catch (e) { /* quiet */ } }, read: () => { try { return cmpReadout(); } catch (e) { return '—'; } } },
+  { id: 'links', n: 'Link afterglow', d: 'Connections rest faint and ignite only when something happens (a new link, an agent crossing it, a synthesis): one pulse along the line, then a soft afterglow that fades. Off: every link stays drawn at full strength.', get: () => LGS.on, set: (v) => { LGS.on = !!v; LGK = LGS.on ? 0.1 : 1; if (!LGS.on) LGE.length = 0; }, read: () => (LGS.on ? LGE.length + ' glowing' : 'always drawn') },
 ];
 const TGI = {}; TG.forEach((t) => { TGI[t.id] = t; });
 function tgOn(id) { try { const t = TGI[id]; return t ? !!t.get() : false; } catch (e) { return id !== 'speech'; } }
@@ -1375,7 +1377,7 @@ function addMsg(kind, text, o = {}, persist = true) {
 const sys = (t) => addMsg('s', t, {}, false);
 function typing(on) { let e = $('#typing'); if (on && !e) { e = h('div', { class: 'typing', id: 'typing', text: '◌ processing…' }); log.append(e); log.scrollTop = log.scrollHeight; } else if (!on && e) e.remove(); }
 
-const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego board grouping composites)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle', '/group  grouping rules for text and the overlay (open the lens on the hotbar to see it): /group level auto|repo|folder|file  ·  /group cap <n|auto>  ·  /group weights <focus> <signal> <size>  ·  /group space <n>  ·  /group fade <n>  ·  /group reset  ·  /composites [on|off]  parts acting as one whole',
+const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego board grouping composites links)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle', '/group  grouping rules for text and the overlay (open the lens on the hotbar to see it): /group level auto|repo|folder|file  ·  /group cap <n|auto>  ·  /group weights <focus> <signal> <size>  ·  /group space <n>  ·  /group fade <n>  ·  /group reset  ·  /composites [on|off]  parts acting as one whole', '/links [on|off]  (also /afterglow) links rest faint and ignite on activity',
   '/board  open the whiteboard   ·  /board on|off  toggle   ·  /sprite  stamp a sprite on the board', '/stage  state summary   ·  /cleanup  tidy ledger (keeps seeded and caitlyn/voice), thoughts, synapses, chat and boxes   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
 
 /* ---- Natural command recognition: plain typed or spoken language maps to slash commands.
@@ -1647,6 +1649,7 @@ async function command(text) {
     case '/teach': { const p = arg.split(/\s*=>\s*/); if (p.length < 2 || !p[0] || !p[1]) { sysSay('Usage: /teach <trigger phrase> => <what I should say>'); return true; } Ledger.add('taught', p[0], p.slice(1).join(' => '), 3, 'teach'); Ledger.save(); renderLedger(); sysSay('Learned. When you say something like “' + p[0].slice(0, 60) + '”, I’ll answer that. (Ledger: ' + Ledger.size + ')'); return true; }
     case '/forget': { if (!arg) { sysSay('Usage: /forget <text>'); return true; } const q = arg.toLowerCase(); const hit = Ledger.d.entries.filter((e) => e.key.toLowerCase().includes(q) || e.val.toLowerCase().includes(q)); hit.forEach((e) => Ledger.remove(e)); Ledger.save(true); renderLedger(); sysSay('Removed ' + hit.length + ' ledger entr' + (hit.length === 1 ? 'y' : 'ies') + '.'); return true; }
     case '/lego': case '/rules': case '/rule': case '/board': case '/whiteboard': case '/clipboard': case '/sprite': return extCmd2(c, arg);
+    case '/links': case '/afterglow': sysSay(lgCmd(arg)); return true;
     case '/group': case '/grouping': case '/composites': case '/composite': sysSay(grpCmd(c === '/composite' ? '/composites' : c, arg)); return true;
     case '/cleanup': case '/clean': { const r = worldCleanup('command'); return true; }
     case '/import': { const f = $('#ledFile'); if (f) { f.click(); sysSay('Pick a Ledger export (.json) — it merges locally on this device only; nothing is uploaded. Or paste JSON in /ledger.'); } return true; }
@@ -2338,14 +2341,46 @@ function layout() {
     QD.chapters.forEach((c, ci) => { const set = new Set(); c.files.forEach((pat) => { const rx = new RegExp('(^|/)' + pat.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*') + '$'); zf.forEach((i) => rx.test(W.fpath[i]) && set.add(i)); }); W.qmap[ci] = [...set].slice(0, 6); }); }
 }
 
+/* ---------- link afterglow: links rest faint and ignite only on activity (new link, agent crossing, synthesis); pulse once, then fade ---------- */
+const LG_MAX = 12, LG_PULSE = 1100, LG_GLOW = 3800, LG_GAP = 140, LG_COL = ['rgb(0,212,255)', 'rgb(255,0,110)', 'rgb(255,183,3)'], LG_HEX = ['#00d4ff', '#ff006e', '#ffb703'], LGA = [0, 0, 0, 0], LGB = [0, 0, 0, 0];
+function lgAdd(k, a, b, c, force) { /* k: 'L' file indices · 'C' mesh nodes · 'P' composites; c: 0 cyan · 1 pink · 2 gold; oldest drops first */
+  if (!LGS.on || a == null || b == null) return; const t = Date.now(); if (!force && t - LGT < LG_GAP) return;
+  for (let i = 0; i < LGE.length; i++) { const e = LGE[i]; if (e.k === k && ((e.a === a && e.b === b) || (e.a === b && e.b === a))) { LGE.splice(i, 1); e.t = t; e.c = c; LGE.push(e); LGT = t; return; } }
+  LGE.push({ k, a, b, c, t }); LGT = t; while (LGE.length > LG_MAX) LGE.shift();
+}
+function lgFile(i, o) { if (W.pz[i] > 0) { o[0] = W.px[i]; o[1] = W.py[i]; return true; } proj(W.fx[i], W.fy[i], W.fz[i], o); return o[2] > 0; }
+function lgEnds(e) { /* projects both ends into LGA / LGB; false when off-screen */
+  if (e.k === 'L') return lgFile(e.a, LGA) && lgFile(e.b, LGB);
+  if (e.k === 'C') { proj(e.a.x, e.a.y, e.a.z, LGA); if (LGA[2] <= 0) return false; proj(e.b.x, e.b.y, e.b.z, LGB); return LGB[2] > 0; }
+  if (!CMPS.on || !(e.a.px > -900 && e.b.px > -900)) return false; LGA[0] = e.a.px; LGA[1] = e.a.py; LGB[0] = e.b.px; LGB[1] = e.b.py; return true;
+}
+function lgLine(g, e, x1, y1, x2, y2, age) { /* one pulse along the line, then a soft fading afterglow (no shadowBlur) */
+  let p = 1, f = 1; if (age < LG_PULSE) { p = age / LG_PULSE; p = p * p * (3 - 2 * p); } else { f = 1 - (age - LG_PULSE) / LG_GLOW; f *= f; } if (f <= 0.01) return;
+  const hx = x1 + (x2 - x1) * p, hy = y1 + (y2 - y1) * p; g.strokeStyle = LG_COL[e.c] || LG_COL[1];
+  g.globalAlpha = 0.11 * f; g.lineWidth = 4; g.beginPath(); g.moveTo(x1, y1); g.lineTo(hx, hy); g.stroke();
+  g.globalAlpha = (age < LG_PULSE ? 0.4 : 0.6 * f); g.lineWidth = 1.3; g.beginPath(); g.moveTo(x1, y1); g.lineTo(hx, hy); g.stroke();
+  if (age < LG_PULSE) { g.globalAlpha = 1; g.drawImage(glow(LG_HEX[e.c] || LG_HEX[1]), hx - 9, hy - 9, 18, 18); }
+}
+function lgPrune(t) { for (let i = LGE.length - 1; i >= 0; i--) if (t - LGE[i].t > LG_PULSE + LG_GLOW) LGE.splice(i, 1); }
+function lgDraw() { /* world view; called after the link layers */
+  if (!LGS.on || !LGE.length) return; const t = Date.now(); lgPrune(t); if (!LGE.length) return; wx.save(); wx.lineCap = 'round';
+  for (let i = 0; i < LGE.length; i++) { const e = LGE[i]; try { if (lgEnds(e)) lgLine(wx, e, LGA[0], LGA[1], LGB[0], LGB[1], t - e.t); } catch (er) { /* quiet */ } }
+  wx.restore(); wx.globalAlpha = 1;
+}
+function lgDrawM() { /* background mesh view (mesh nodes only) */
+  if (!LGS.on || !LGE.length) return; const t = Date.now(); lgPrune(t); cx.save(); cx.lineCap = 'round';
+  for (let i = 0; i < LGE.length; i++) { const e = LGE[i]; if (e.k === 'C') lgLine(cx, e, e.a.mx, e.a.my, e.b.mx, e.b.my, t - e.t); }
+  cx.restore(); cx.globalAlpha = 1;
+}
+function lgCmd(arg) { const w = String(arg || '').trim().toLowerCase(); if (w === 'on' || w === 'off') tgSet('links', w === 'on'); return 'Link afterglow: ' + (LGS.on ? 'on — links rest faint and ignite when something happens (' + LGE.length + ' glowing)' : 'off — every link drawn at full strength') + '. /links on|off, or /toggle links.'; }
 /* ---------- synapses (links) ---------- */
 let L = [];
 const linkKey = new Map();
 const linkCap = () => { try { return Math.max(900, Math.min(14000, Math.floor(CG.nodeBudget * 3))); } catch (e) { return 900; } }; /* adaptive: grows with measured frame health */
 function addLink(a, b, term, w = 1) {
   if (a === b || a < 0 || b < 0) return null; const k = a < b ? a + ':' + b : b + ':' + a; let l = linkKey.get(k);
-  if (l) { l.w = Math.min(9, l.w + w * 0.6); l.t = now(); l.pulse = 0; return l; }
-  l = { a, b, w, term, t: now(), pulse: 0 }; L.push(l); linkKey.set(k, l); W.syn[a]++; W.syn[b]++;
+  if (l) { l.w = Math.min(9, l.w + w * 0.6); l.t = now(); l.pulse = 0; try { lgAdd('L', a, b, W.fri[a] !== W.fri[b] ? 1 : 0); } catch (e) { /* quiet */ } return l; }
+  l = { a, b, w, term, t: now(), pulse: 0 }; L.push(l); linkKey.set(k, l); W.syn[a]++; W.syn[b]++; try { lgAdd('L', a, b, W.fri[a] !== W.fri[b] ? 1 : 0); } catch (e) { /* quiet */ }
   const cap = linkCap(); if (L.length > cap) { L.sort((x, y) => x.w - y.w); const gone = L.splice(0, L.length - Math.floor(cap * 0.9)); gone.forEach((g) => { linkKey.delete(g.a < g.b ? g.a + ':' + g.b : g.b + ':' + g.a); W.syn[g.a]--; W.syn[g.b]--; }); L.sort((x, y) => x.t - y.t); }
   return l;
 }
@@ -2529,7 +2564,7 @@ function answerTick() { // once complete: the answer surfaces as thoughts from G
 /* ---------- simulation ---------- */
 function simAgent(a, dt) {
   a.cool -= dt;
-  if (a.mode === 'pick') { const [i, why] = pickNext(a); a.tgt = i; a.why = why; a.isLive = why === 'live'; a.mode = 'travel'; a.stage = -1; a.beam = 0; return; }
+  if (a.mode === 'pick') { const [i, why] = pickNext(a); a.tgt = i; a.why = why; a.isLive = why === 'live'; try { if (why === 'synapse') lgAdd('L', a.file, i, W.fri[a.file] !== W.fri[i] ? 1 : 0, 1); } catch (e) { /* quiet */ } a.mode = 'travel'; a.stage = -1; a.beam = 0; return; }
   if (a.mode === 'travel') {
     const i = a.tgt, tx = W.fx[i] + 3, ty = W.fy[i] + 2.5, tz = W.fz[i]; const dx = tx - a.x, dy = ty - a.y, dz = tz - a.z, d = Math.hypot(dx, dy, dz);
     const sp = clamp(d * 1.4, 6, 900) * (0.75 + S.energy * 0.6);
@@ -2714,9 +2749,9 @@ function render(tn) {
   // synapses
   const lsd = Math.max(1, Math.ceil(L.length / 1400)); for (let li = 0; li < L.length; li += lsd) { const l = L[li]; if (W.pz[l.a] <= 0 && W.pz[l.b] <= 0) continue; const pa = W.pz[l.a] > 0 ? [W.px[l.a], W.py[l.a]] : null, pb = W.pz[l.b] > 0 ? [W.px[l.b], W.py[l.b]] : null; let A = pa, B = pb;
     if (!A) { proj(W.fx[l.a], W.fy[l.a], W.fz[l.a], tmp); if (tmp[2] <= 0) continue; A = [tmp[0], tmp[1]]; } if (!B) { proj(W.fx[l.b], W.fy[l.b], W.fz[l.b], tmp); if (tmp[2] <= 0) continue; B = [tmp[0], tmp[1]]; }
-    const cross = W.fri[l.a] !== W.fri[l.b]; wx.strokeStyle = cross ? 'rgba(255,0,110,' + clamp(0.14 + l.w * 0.07, 0, 0.6) + ')' : 'rgba(0,212,255,' + clamp(0.12 + l.w * 0.06, 0, 0.5) + ')'; wx.lineWidth = Math.min(2.4, 0.6 + l.w * 0.25);
+    const cross = W.fri[l.a] !== W.fri[l.b]; wx.strokeStyle = cross ? 'rgba(255,0,110,' + clamp(0.14 + l.w * 0.07, 0, 0.6) * LGK + ')' : 'rgba(0,212,255,' + clamp(0.12 + l.w * 0.06, 0, 0.5) * LGK + ')'; wx.lineWidth = Math.min(2.4, 0.6 + l.w * 0.25);
     wx.beginPath(); wx.moveTo(A[0], A[1]); wx.lineTo(B[0], B[1]); wx.stroke();
-    if (l.pulse < 1) { const t = l.pulse; wx.drawImage(glow(cross ? '#ff006e' : '#00d4ff'), A[0] + (B[0] - A[0]) * t - 7, A[1] + (B[1] - A[1]) * t - 7, 14, 14); } }
+    if (!LGS.on && l.pulse < 1) { const t = l.pulse; wx.drawImage(glow(cross ? '#ff006e' : '#00d4ff'), A[0] + (B[0] - A[0]) * t - 7, A[1] + (B[1] - A[1]) * t - 7, 14, 14); } }
   // file nodes, batched by colour
   const zi = W.hubs.length - 1; const groups = [[], [], [], [], [], []];
   for (let i = 0; i < F; i++) if (W.pz[i] > 0) groups[W.fri[i] === zi ? 5 : W.fk[i]].push(i);
@@ -2740,7 +2775,7 @@ function render(tn) {
   const show = cand.slice(0, coarseW ? 1 : 2).reverse(); show.forEach((i, k) => drawPage(i, k === show.length - 1)); W.showing = show; W.reading = show.length > 0 && W.ps[show[show.length - 1]] * 0.2 * 0.82 >= 4.2;
   // agents
   try { drawCG3D(w, h, tn); } catch (e) { /* quiet */ }
-  try { cmpDraw(w, h, tn); } catch (e) { /* quiet */ } try { grpDraw(w, h, tn); } catch (e) { /* quiet */ }
+  try { cmpDraw(w, h, tn); } catch (e) { /* quiet */ } try { lgDraw(); } catch (e) { /* quiet */ } try { grpDraw(w, h, tn); } catch (e) { /* quiet */ }
   AG.forEach((a) => { proj(a.x, a.y, a.z, tmp); if (tmp[2] <= 0) return; const x = tmp[0], y = tmp[1], s = tmp[3];
     if (a.trail.length > 1) { wx.strokeStyle = hexA(a.col, 0.35); wx.lineWidth = 1.2; wx.beginPath(); let started = false; for (const p of a.trail) { proj(p[0], p[1], p[2], tmp); if (tmp[2] <= 0) { started = false; continue; } if (!started) { wx.moveTo(tmp[0], tmp[1]); started = true; } else wx.lineTo(tmp[0], tmp[1]); } wx.lineTo(x, y); wx.stroke(); }
     if (a.beam && W.pz[a.file] > 0) { wx.strokeStyle = hexA(a.col, 0.35 + 0.3 * Math.sin(tn / 90)); wx.lineWidth = 1; wx.beginPath(); wx.moveTo(x, y); wx.lineTo(W.px[a.file], W.py[a.file]); wx.stroke(); }
@@ -2859,7 +2894,7 @@ function cgNode(term, w, src, file) {
 function cgLink(a, b, w, fr) {
   if (!a || !b || a === b) return null; const k = a.id < b.id ? a.id + ':' + b.id : b.id + ':' + a.id; let l = CG.lk.get(k);
   if (l) { l.w = Math.min(12, l.w + w * 0.6); l.t = now(); return l; }
-  l = { a, b, w, t: now(), fr: !!fr, k }; CG.lk.set(k, l); CG.llist.push(l); a.ls.add(l); b.ls.add(l); try { boardFromLink(a, b, w); } catch (e) {} return l;
+  l = { a, b, w, t: now(), fr: !!fr, k }; CG.lk.set(k, l); CG.llist.push(l); a.ls.add(l); b.ls.add(l); try { boardFromLink(a, b, w); } catch (e) {} try { lgAdd('C', a, b, fr ? 1 : 0); } catch (e) { /* quiet */ } return l;
 }
 function cgUnlink(l) { CG.lk.delete(l.k); l.a.ls.delete(l); l.b.ls.delete(l); }
 const cgScore = (n, t) => (n.w + n.ls.size * 0.35) * Math.exp(-(t - n.last) / 240000);
@@ -2976,7 +3011,7 @@ function drawCG3D(w, h, tn) {
   cgPhys3(dt, nodes);
   const lod = CG.lod, stride = Math.max(1, Math.ceil(nodes.length / lod)), lks = CG.llist, lstride = Math.max(1, Math.ceil(lks.length / (lod * 1.5))), nowT = Date.now();
   wx.lineWidth = 1;
-  for (let pass = 0; pass < 2; pass++) { wx.beginPath(); wx.strokeStyle = pass ? 'rgba(255,0,110,.38)' : 'rgba(0,212,255,.22)';
+  for (let pass = 0; pass < 2; pass++) { wx.beginPath(); wx.strokeStyle = pass ? 'rgba(255,0,110,' + (0.38 * LGK).toFixed(3) + ')' : 'rgba(0,212,255,' + (0.22 * LGK).toFixed(3) + ')';
     for (let i = 0; i < lks.length; i += lstride) { const l = lks[i]; if ((l.fr ? 1 : 0) !== pass || CG.lk.get(l.k) !== l || (l.a.hid && l.b.hid)) continue; proj(l.a.x, l.a.y, l.a.z, CGA); if (CGA[2] <= 0) continue; proj(l.b.x, l.b.y, l.b.z, CGB); if (CGB[2] <= 0) continue; wx.moveTo(CGA[0], CGA[1]); wx.lineTo(CGB[0], CGB[1]); }
     wx.stroke(); }
   for (let hb = 0; hb < 6; hb++) { wx.fillStyle = 'hsla(' + (hb * 60 + 20) + ',95%,66%,.85)'; wx.beginPath();
@@ -2995,7 +3030,7 @@ function drawCGMesh(k) { /* same graph on the 2D mesh canvas (chat + mesh mode) 
     for (let q = 0; q < 2; q++) { const b = nodes[(Math.random() * n) | 0]; if (b === a) continue; const dx = a.mx - b.mx, dy = a.my - b.my, d2 = dx * dx + dy * dy + 1; if (d2 < 4000) { const d = Math.sqrt(d2), f = 6 / d2 * 60; fx += dx / d * f * 0.1; fy += dy / d * f * 0.1; } }
     fx += (Math.random() - 0.5) * 0.04 * dk; fy += (Math.random() - 0.5) * 0.04 * dk; a.mvx = (a.mvx + fx * k) * 0.92; a.mvy = (a.mvy + fy * k) * 0.92; a.mx = clamp(a.mx + a.mvx, 8, V.w - 8); a.my = clamp(a.my + a.mvy, 8, V.h - 8); }
   const lks = CG.llist, lstride = Math.max(1, Math.ceil(lks.length / (lod * 1.4))); cx.lineWidth = 1;
-  for (let pass = 0; pass < 2; pass++) { cx.beginPath(); cx.strokeStyle = pass ? 'rgba(255,0,110,.35)' : 'rgba(0,212,255,.25)'; for (let i = 0; i < lks.length; i += lstride) { const l = lks[i]; if ((l.fr ? 1 : 0) !== pass || CG.lk.get(l.k) !== l) continue; cx.moveTo(l.a.mx, l.a.my); cx.lineTo(l.b.mx, l.b.my); } cx.stroke(); }
+  for (let pass = 0; pass < 2; pass++) { cx.beginPath(); cx.strokeStyle = pass ? 'rgba(255,0,110,' + (0.35 * LGK).toFixed(3) + ')' : 'rgba(0,212,255,' + (0.25 * LGK).toFixed(3) + ')'; for (let i = 0; i < lks.length; i += lstride) { const l = lks[i]; if ((l.fr ? 1 : 0) !== pass || CG.lk.get(l.k) !== l) continue; cx.moveTo(l.a.mx, l.a.my); cx.lineTo(l.b.mx, l.b.my); } cx.stroke(); } try { lgDrawM(); } catch (e) { /* quiet */ }
   for (let hb = 0; hb < 6; hb++) { cx.fillStyle = 'hsla(' + (hb * 60 + 20) + ',95%,68%,.9)'; cx.beginPath(); for (let i = 0; i < n; i += stride) { const a = nodes[i]; if (((a.hue / 60) | 0) % 6 !== hb) continue; const r = Math.max(1.6, Math.min(7, 1.4 + Math.sqrt(a.w))); cx.moveTo(a.mx + r, a.my); cx.arc(a.mx, a.my, r, 0, 6.2832); } cx.fill(); }
   cx.font = '10px ui-monospace,Menlo,monospace'; cx.textBaseline = 'middle'; CG.top.slice(0, coarseW ? 8 : 14).concat(CG.list.slice(-5)).forEach((a) => { cx.fillStyle = a.src === 'voice' ? 'rgba(255,170,205,.95)' : 'rgba(210,235,255,.8)'; cx.fillText(a.t, a.mx + 7, a.my - 6); });
   CG.ms = CG.ms * 0.9 + (performance.now() - t0) * 0.1;
@@ -3230,7 +3265,7 @@ function boxesRender() {
       host.append(h('div', { class: 'bxrow' }, h('div', { class: 'bxn' }, h('b', { text: 'box:' + b.id }), h('span', { class: 'muted', text: ' ' + b.label })), h('div', { class: 'bxm muted', text: (b.size ? (b.size / 1024 < 10 ? (b.size / 1024).toFixed(1) : Math.round(b.size / 1024)) + ' KB' : 'empty') + ' · v' + b.v + ' · ' + (b.savedAt ? bxAgo(b.savedAt) : 'not saved yet') + ' · ' + b.where }), rb)); }); } catch (e) { /* quiet */ }
 }
 /* ---------- chat commands ---------- */
-const TGALIAS = { mic: 'speech', voice: 'speech', autosave: 'persist', save: 'persist', saving: 'persist', web: 'search', sound: 'pulse', pulses: 'pulse', sources: 'lock', pulls: 'live', scan: 'live', modes: 'meshmode', ledger: 'learn', learning: 'learn', build: 'endless', smartdrift: 'drift', camera: 'autopilot', background: 'mesh' };
+const TGALIAS = { mic: 'speech', voice: 'speech', autosave: 'persist', save: 'persist', saving: 'persist', web: 'search', sound: 'pulse', pulses: 'pulse', sources: 'lock', pulls: 'live', scan: 'live', modes: 'meshmode', ledger: 'learn', learning: 'learn', build: 'endless', smartdrift: 'drift', camera: 'autopilot', background: 'mesh', afterglow: 'links', glow: 'links', connections: 'links', synapses: 'links' };
 const tgFind = (n) => { n = String(n || '').toLowerCase().replace(/[^a-z]/g, ''); return TGI[TGALIAS[n] || n] || TG.find((t) => t.id.startsWith(n) && n.length >= 3) || null; };
 function extCommand(c, arg) {
   const say = (t) => { T.msgT++; addMsg('t', t, { src: 'rule' }); };
@@ -3886,7 +3921,7 @@ function plateTick(force) {
   const have = new Map();
   for (let i = 0; i < host.children.length; i++) have.set(host.children[i].dataset.k, host.children[i]);
   const keep = new Set();
-  const esc = (t) => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const esc = (t) => String(t || '').replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>');
   shown.forEach((it) => {
     keep.add(it.k);
     let el = have.get(it.k);
@@ -5076,7 +5111,7 @@ function cmpBridge(c) { /* composites link to composites: the nearest unlinked n
   let best = null, bs = 1e9; CMP.list.forEach((o) => { if (o === c) return; const d = Math.hypot(o.cen[0] - c.cen[0], o.cen[1] - c.cen[1], o.cen[2] - c.cen[2]) - (o.hub && o.hub === c.hub ? 120 : 0); if (d < bs && d < 700) { if (CMP.links.some((e) => (e.a === c && e.b === o) || (e.a === o && e.b === c)) && Math.random() < 0.8) return; bs = d; best = o; } });
   if (!best) return false; let pa = null, pb = null, pd = 1e9; const ma = c.m.filter(cmpLive).slice(-14), mb = best.m.filter(cmpLive).slice(-14);
   ma.forEach((a) => mb.forEach((b) => { const d = cmpDist(a, b); if (d < pd) { pd = d; pa = a; pb = b; } })); if (!pa || pd > 420) return false;
-  cgLink(pa, pb, 1.2, false); CMP.stats.bridges++; c.pulse = 1; best.pulse = 1; return true;
+  cgLink(pa, pb, 1.2, false); try { lgAdd('P', c, best, (c.lego || best.lego) ? 2 : 1, 1); } catch (e) { /* quiet */ } CMP.stats.bridges++; c.pulse = 1; best.pulse = 1; return true;
 }
 /* shared motion + pulse, once per frame: every member moves with the composite centroid velocity; anchors move too so the spring does not undo it */
 function cmpMove(dt) {
@@ -5115,8 +5150,8 @@ function cmpDraw(w, h, tn) {
   });
   /* composite ↔ composite links, drawn centroid to centroid */
   wx.lineCap = 'round';
-  CMP.links.forEach((e) => { const a = e.a, b = e.b; if (!(a.px > -900 && b.px > -900)) return; const fresh = Math.exp(-(Date.now() - e.t) / 60000); wx.globalAlpha = clamp(0.25 + fresh * 0.45, 0, 0.8); wx.strokeStyle = (a.lego || b.lego) ? '#ffb703' : '#ff006e'; wx.lineWidth = clamp(1 + Math.log2(1 + e.w) * 0.8, 1, 4.5); wx.beginPath(); wx.moveTo(a.px, a.py); wx.lineTo(b.px, b.py); wx.stroke();
-    const p = ((tn / 1800) + (a.id * 0.37)) % 1; wx.globalAlpha = 0.9; wx.drawImage(glow('#00d4ff'), a.px + (b.px - a.px) * p - 6, a.py + (b.py - a.py) * p - 6, 12, 12); });
+  CMP.links.forEach((e) => { const a = e.a, b = e.b; if (!(a.px > -900 && b.px > -900)) return; const fresh = Math.exp(-(Date.now() - e.t) / 60000); wx.globalAlpha = clamp(0.25 + fresh * 0.45, 0, 0.8) * LGK; wx.strokeStyle = (a.lego || b.lego) ? '#ffb703' : '#ff006e'; wx.lineWidth = clamp(1 + Math.log2(1 + e.w) * 0.8, 1, 4.5); wx.beginPath(); wx.moveTo(a.px, a.py); wx.lineTo(b.px, b.py); wx.stroke();
+    if (!LGS.on) { const p = ((tn / 1800) + (a.id * 0.37)) % 1; wx.globalAlpha = 0.9; wx.drawImage(glow('#00d4ff'), a.px + (b.px - a.px) * p - 6, a.py + (b.py - a.py) * p - 6, 12, 12); } });
   wx.restore(); wx.globalAlpha = 1;
 }
 /* an agent that arrives at a composite treats it as one target: it takes in the whole, strengthens the links among its main concepts and recombines there */
