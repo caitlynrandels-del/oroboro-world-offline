@@ -471,6 +471,11 @@ body.quiet #chatDock{right:auto;pointer-events:none}body.quiet #chatDock>*{point
         <h4>Answer (in my voice · speculative persona)</h4><pre class="out" id="qAnswer">Not delivered yet. Finish the chapters.</pre>
         <details><summary>Numbers (from the digest)</summary><div><pre class="out" id="qNums"></pre></div></details>
         <p class="muted" id="qSrc" style="margin-top:8px"></p></div></details>
+      <details data-sec="updates"><summary>Updates</summary><div>
+        <p class="muted" id="updNote"></p>
+        <div id="updList" style="margin-top:6px"></div>
+        <div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="updMore" hidden>More</button></div>
+      </div></details>
       <details data-sec="tele"><summary>Full telemetry &amp; demos</summary><div>
       <h4>Pipeline · Isolate → Reduce → Process → Reconcile → Recombine → Observable</h4>
       <div class="pipe" id="pipe"></div>
@@ -740,7 +745,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.29-greymatter', parent: '1866d75' };
+const BUILD = { id: '2026-12-05.30-updates', parent: '42aff82' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -1420,7 +1425,7 @@ function addMsg(kind, text, o = {}, persist = true) {
 const sys = (t) => addMsg('s', t, {}, false);
 function typing(on) { let e = $('#typing'); if (on && !e) { e = h('div', { class: 'typing', id: 'typing', text: '◌ processing…' }); log.append(e); log.scrollTop = log.scrollHeight; } else if (!on && e) e.remove(); }
 
-const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego board grouping composites links labels knowledge relabel scrub float greymatter)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle', '/group  grouping rules for text and the overlay (open the lens on the hotbar to see it): /group level auto|repo|folder|file  ·  /group cap <n|auto>  ·  /group weights <focus> <signal> <size>  ·  /group space <n>  ·  /group fade <n>  ·  /group reset  ·  /composites [on|off]  parts acting as one whole', '/labels on|off  text on the world (off: quiet, tap or lens to see)   ·  /knowledge [query|on|off]  derived knowledge: count, max generation, latest insights   ·  /relabel on|off|log  automatic renaming', '/links [on|off]  (also /afterglow) links rest faint and ignite on activity', '/float [on|off]  release the file nodes to move with the world’s own dynamics (display only)', '/greymatter [on|off]  (also /grey) a soft grey density field behind the nodes and links (display only)', '/scrub [on|off|live|start|end|<n>%|<n>m|h|d ago|14:30]  move through time (view only): drag the slider in the Architect panel, or jump with a command; moving it to the far end returns to live',
+const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego board grouping composites links labels knowledge relabel scrub float greymatter)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry /updates jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle', '/group  grouping rules for text and the overlay (open the lens on the hotbar to see it): /group level auto|repo|folder|file  ·  /group cap <n|auto>  ·  /group weights <focus> <signal> <size>  ·  /group space <n>  ·  /group fade <n>  ·  /group reset  ·  /composites [on|off]  parts acting as one whole', '/labels on|off  text on the world (off: quiet, tap or lens to see)   ·  /knowledge [query|on|off]  derived knowledge: count, max generation, latest insights   ·  /relabel on|off|log  automatic renaming', '/links [on|off]  (also /afterglow) links rest faint and ignite on activity', '/float [on|off]  release the file nodes to move with the world’s own dynamics (display only)', '/greymatter [on|off]  (also /grey) a soft grey density field behind the nodes and links (display only)', '/scrub [on|off|live|start|end|<n>%|<n>m|h|d ago|14:30]  move through time (view only): drag the slider in the Architect panel, or jump with a command; moving it to the far end returns to live',
   '/sync [status|now|on|off]  keep this world in step across your devices (one secret gist in your GitHub)   ·  /sync token <token>  link this device once (kept only here)   ·  /sync gist <id>   ·  /sync forget  remove the token here',
   '/web <words>  look something up on the open web (Wikipedia, Wiktionary, Crossref, Open Library) and fold it into the world   ·  /search on|off|status  web lookups (the world also looks up new or unfamiliar terms by itself, gently rate-limited)',
   '/board  open the whiteboard   ·  /board on|off  toggle   ·  /sprite  stamp a sprite on the board', '/stage  state summary   ·  /cleanup  tidy ledger (keeps seeded and caitlyn/voice), thoughts, synapses, chat and boxes   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
@@ -1522,7 +1527,8 @@ const NAT_CMDS = [
   { id: 'cb-tune', cmd: '/cb', arg: 'tune status', phrases: ['tune status', 'how is self tune', 'show self tune', 'tuning status'], words: ['tune', 'tuning'] },
   { id: 'clear', cmd: '/clear', arg: '', phrases: ['clear the chat', 'clear chat history'], words: ['clear', 'chat'] },
   { id: 'rules', cmd: '/rules', arg: '', phrases: ['what are my rules', 'show my rules', 'list the rules', 'show the logic rules'], words: ['rules'] },
-  { id: 'board', cmd: '/board', arg: '', phrases: ['show the whiteboard', 'open the board', 'open the whiteboard', 'show the clipboard', 'open clipboard'], words: ['whiteboard', 'board', 'clipboard'] }
+  { id: 'board', cmd: '/board', arg: '', phrases: ['show the whiteboard', 'open the board', 'open the whiteboard', 'show the clipboard', 'open clipboard'], words: ['whiteboard', 'board', 'clipboard'] },
+  { id: 'updates', cmd: '/updates', arg: '', phrases: ['show updates', 'what changed', 'review all updates'], words: ['updates', 'changelog'] }
 ];
 
 function natPhraseScore(text, phrase) {
@@ -1701,6 +1707,7 @@ async function command(text) {
     case '/scrub': sysSay(scrubCmd(arg)); return true;
     case '/float': case '/release': sysSay(flCmd(arg)); return true;
     case '/greymatter': case '/grey': case '/graymatter': case '/gray': sysSay(gmCmd(arg)); return true;
+    case '/updates': case '/changes': case '/changelog': case '/history': openArch('updates'); return true;
     case '/labels': case '/label': case '/knowledge': case '/kn': case '/insights': case '/relabel': sysSay(knCmd(c, arg)); return true;
     case '/group': case '/grouping': case '/composites': case '/composite': sysSay(grpCmd(c === '/composite' ? '/composites' : c, arg)); return true;
     case '/cleanup': case '/clean': { const r = worldCleanup('command'); return true; }
@@ -6351,6 +6358,124 @@ function gmCmd(arg) {
 }
 try { Object.assign(TGALIAS, { grey: 'greymatter', gray: 'greymatter', graymatter: 'greymatter' }); } catch (e) { /* quiet */ }
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { greymatter: () => ({ on: gmOn(), n: GM.n, ms: +GM.ms.toFixed(2), scale: GM.scale }) }); } catch (e) { /* quiet */ }
+/* ---------- Updates: Architect tab listing recent commits (cached ~10 min) ---------- */
+try {
+  const st = document.createElement('style');
+  st.textContent = '#updList{max-height:min(60vh,28rem);overflow:auto;-webkit-overflow-scrolling:touch}#updList .led{min-height:44px;align-items:center;gap:8px 10px;flex-wrap:wrap}#updList .when{font-family:var(--mono);font-size:10px;color:var(--dim);flex:none;min-width:7.2em;line-height:1.3}#updList .sha{font-family:var(--mono);font-size:12px;flex:none;padding:10px 0;min-height:44px;display:inline-flex;align-items:center}#updList .tx{flex:1;min-width:8em}';
+  document.documentElement.appendChild(st);
+} catch (e) { /* quiet */ }
+const UPD_TTL = 600000;
+const UPD_CAP = 5;
+const UPD_URL = 'https://api.github.com/repos/caitlynrandels-del/oroboro-world-offline/commits?per_page=100';
+const UPD = { pages: [], t: 0, next: 1, more: false, busy: false };
+try { BOXINFO.updates = ['Updates list (cached)', 1]; } catch (e) { /* quiet */ }
+function updBuild(msg) {
+  const m = String(msg || '').match(/\b(20\d{2}-\d{2}-\d{2}\.\d+[-A-Za-z0-9]*)\b/);
+  return m ? m[1] : '';
+}
+function updWhen(at) {
+  const d = new Date(at);
+  if (!isFinite(d.getTime())) return '';
+  return d.toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+function updSlim(j) {
+  return (Array.isArray(j) ? j : []).map((c) => {
+    const msg = String((c && c.commit && c.commit.message) || '').split('\n')[0].trim().slice(0, 240);
+    const at = (c && c.commit && ((c.commit.author && c.commit.author.date) || (c.commit.committer && c.commit.committer.date))) || '';
+    const sha = String((c && c.sha) || '');
+    const url = (c && c.html_url) || ('https://github.com/caitlynrandels-del/oroboro-world-offline/commit/' + sha);
+    return { sha: sha, msg: msg, at: at, url: url, build: updBuild(msg) };
+  }).filter((x) => x.sha);
+}
+function updBoxLoad() {
+  try {
+    const b = boxRead('updates');
+    if (!b || !Array.isArray(b.pages)) return false;
+    UPD.pages = b.pages;
+    UPD.t = +b.t || 0;
+    UPD.next = +b.next || (UPD.pages.length + 1);
+    UPD.more = !!b.more && UPD.pages.length < UPD_CAP;
+    return UPD.pages.some((p) => p && p.length);
+  } catch (e) { return false; }
+}
+function updBoxSave() {
+  try { boxWrite('updates', { pages: UPD.pages, t: UPD.t, next: UPD.next, more: UPD.more }); } catch (e) { /* quiet */ }
+}
+function updFlat() { return UPD.pages.flat(); }
+function updPaint() {
+  const L = $('#updList'); if (!L) return;
+  const items = updFlat();
+  L.textContent = '';
+  for (const it of items) {
+    L.append(h('div', { class: 'led' },
+      h('div', { class: 'when', text: updWhen(it.at) }),
+      h('div', { class: 'tx', text: it.msg || it.sha.slice(0, 7) }),
+      it.build ? h('span', { class: 'chip c4', text: it.build }) : null,
+      h('a', { class: 'sha', href: it.url, target: '_blank', rel: 'noopener noreferrer', text: it.sha.slice(0, 7) })
+    ));
+  }
+  const b = $('#updMore'); if (b) b.hidden = !UPD.more || UPD.busy;
+}
+function updLinkMore(r) {
+  try {
+    const link = (r.headers && (r.headers.get('Link') || r.headers.get('link'))) || '';
+    return /rel="?next"?/i.test(link);
+  } catch (e) { return false; }
+}
+async function updFetch(page) {
+  const url = UPD_URL + '&page=' + page;
+  const r = await fetchT(url, { headers: { Accept: 'application/vnd.github+json' } }, 10000);
+  if (!r || !r.ok) throw 0;
+  const j = await r.json();
+  const list = updSlim(j);
+  const more = Array.isArray(j) && j.length >= 100 && updLinkMore(r) && page < UPD_CAP;
+  return { list: list, more: more };
+}
+async function updLoad(more) {
+  if (UPD.busy) return;
+  if (!more) {
+    const fresh = UPD.pages.length && ((now() - UPD.t) < UPD_TTL);
+    if (!fresh) updBoxLoad();
+    const still = UPD.pages.length && ((now() - UPD.t) < UPD_TTL);
+    updPaint();
+    if (still) return;
+  } else if (!UPD.more || UPD.pages.length >= UPD_CAP) {
+    updPaint();
+    return;
+  }
+  UPD.busy = true;
+  try {
+    const page = more ? (UPD.next || (UPD.pages.length + 1)) : 1;
+    const got = await updFetch(page);
+    if (!more) { UPD.pages = [got.list]; UPD.next = 2; }
+    else { UPD.pages = UPD.pages.concat([got.list]); UPD.next = page + 1; }
+    UPD.t = now();
+    UPD.more = !!got.more && UPD.pages.length < UPD_CAP;
+    updBoxSave();
+    updPaint();
+  } catch (e) {
+    if (!UPD.pages.length) updBoxLoad();
+    updPaint();
+  } finally {
+    UPD.busy = false;
+    try { const b = $('#updMore'); if (b) b.hidden = !UPD.more; } catch (x) { /* quiet */ }
+  }
+}
+try {
+  const _oaUpd = openArch;
+  openArch = function (sec) {
+    _oaUpd.apply(this, arguments);
+    try { if (sec === 'updates') updLoad(false); } catch (e) { /* quiet */ }
+  };
+} catch (e) { /* quiet */ }
+try {
+  const d = $('details[data-sec="updates"]');
+  if (d) d.addEventListener('toggle', () => { if (d.open) updLoad(false); });
+} catch (e) { /* quiet */ }
+try {
+  const b = $('#updMore');
+  if (b) b.addEventListener('click', () => { updLoad(true); });
+} catch (e) { /* quiet */ }
 })();
 </script>
 </body>
