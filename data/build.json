@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.26-copyright",
-  "parent": "1867321",
-  "note": "All-rights-reserved copyright: Copyright (c) 2026 Caitlyn Connor Randels. Viewing and interacting with ccrandels.com is permitted; copying, modifying, redistributing, or reusing the code, design, data, or concepts (Oroboro, Orb logic, Unified System, RMF) without written permission is prohibited. Replaces the MIT license."
+  "id": "2026-12-05.27-scrub-architect",
+  "parent": "d8ad028",
+  "note": "Time scrub control moved off the world screen: a range slider at the top of the Architect panel. Same view-only scrub; moving the slider to the far end returns to live."
 }
