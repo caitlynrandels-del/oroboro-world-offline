@@ -476,6 +476,10 @@ body.quiet #chatDock{right:auto;pointer-events:none}body.quiet #chatDock>*{point
         <div id="updList" style="margin-top:6px"></div>
         <div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="updMore" hidden>More</button></div>
       </div></details>
+      <details data-sec="physics"><summary>Physics</summary><div>
+        <p class="muted">Read-only. The coefficients the world has learned for its own motion.</p>
+        <pre class="muted" id="sphView" style="white-space:pre-wrap;font-family:var(--mono);font-size:11px;margin-top:6px"></pre>
+      </div></details>
       <details data-sec="tele"><summary>Full telemetry &amp; demos</summary><div>
       <h4>Pipeline · Isolate → Reduce → Process → Reconcile → Recombine → Observable</h4>
       <div class="pipe" id="pipe"></div>
@@ -745,7 +749,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.30-updates', parent: '42aff82' };
+const BUILD = { id: '2026-12-05.31-selfphysics', parent: 'f9d1f06' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -1425,7 +1429,7 @@ function addMsg(kind, text, o = {}, persist = true) {
 const sys = (t) => addMsg('s', t, {}, false);
 function typing(on) { let e = $('#typing'); if (on && !e) { e = h('div', { class: 'typing', id: 'typing', text: '◌ processing…' }); log.append(e); log.scrollTop = log.scrollHeight; } else if (!on && e) e.remove(); }
 
-const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego board grouping composites links labels knowledge relabel scrub float greymatter)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry /updates jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle', '/group  grouping rules for text and the overlay (open the lens on the hotbar to see it): /group level auto|repo|folder|file  ·  /group cap <n|auto>  ·  /group weights <focus> <signal> <size>  ·  /group space <n>  ·  /group fade <n>  ·  /group reset  ·  /composites [on|off]  parts acting as one whole', '/labels on|off  text on the world (off: quiet, tap or lens to see)   ·  /knowledge [query|on|off]  derived knowledge: count, max generation, latest insights   ·  /relabel on|off|log  automatic renaming', '/links [on|off]  (also /afterglow) links rest faint and ignite on activity', '/float [on|off]  release the file nodes to move with the world’s own dynamics (display only)', '/greymatter [on|off]  (also /grey) a soft grey density field behind the nodes and links (display only)', '/scrub [on|off|live|start|end|<n>%|<n>m|h|d ago|14:30]  move through time (view only): drag the slider in the Architect panel, or jump with a command; moving it to the far end returns to live',
+const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego board grouping composites links labels knowledge relabel scrub float greymatter)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry /updates /physics jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle', '/group  grouping rules for text and the overlay (open the lens on the hotbar to see it): /group level auto|repo|folder|file  ·  /group cap <n|auto>  ·  /group weights <focus> <signal> <size>  ·  /group space <n>  ·  /group fade <n>  ·  /group reset  ·  /composites [on|off]  parts acting as one whole', '/labels on|off  text on the world (off: quiet, tap or lens to see)   ·  /knowledge [query|on|off]  derived knowledge: count, max generation, latest insights   ·  /relabel on|off|log  automatic renaming', '/links [on|off]  (also /afterglow) links rest faint and ignite on activity', '/float [on|off]  release the file nodes to move with the world’s own dynamics (display only)', '/greymatter [on|off]  (also /grey) a soft grey density field behind the nodes and links (display only)', '/scrub [on|off|live|start|end|<n>%|<n>m|h|d ago|14:30]  move through time (view only): drag the slider in the Architect panel, or jump with a command; moving it to the far end returns to live',
   '/sync [status|now|on|off]  keep this world in step across your devices (one secret gist in your GitHub)   ·  /sync token <token>  link this device once (kept only here)   ·  /sync gist <id>   ·  /sync forget  remove the token here',
   '/web <words>  look something up on the open web (Wikipedia, Wiktionary, Crossref, Open Library) and fold it into the world   ·  /search on|off|status  web lookups (the world also looks up new or unfamiliar terms by itself, gently rate-limited)',
   '/board  open the whiteboard   ·  /board on|off  toggle   ·  /sprite  stamp a sprite on the board', '/stage  state summary   ·  /cleanup  tidy ledger (keeps seeded and caitlyn/voice), thoughts, synapses, chat and boxes   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
@@ -1528,7 +1532,8 @@ const NAT_CMDS = [
   { id: 'clear', cmd: '/clear', arg: '', phrases: ['clear the chat', 'clear chat history'], words: ['clear', 'chat'] },
   { id: 'rules', cmd: '/rules', arg: '', phrases: ['what are my rules', 'show my rules', 'list the rules', 'show the logic rules'], words: ['rules'] },
   { id: 'board', cmd: '/board', arg: '', phrases: ['show the whiteboard', 'open the board', 'open the whiteboard', 'show the clipboard', 'open clipboard'], words: ['whiteboard', 'board', 'clipboard'] },
-  { id: 'updates', cmd: '/updates', arg: '', phrases: ['show updates', 'what changed', 'review all updates'], words: ['updates', 'changelog'] }
+  { id: 'updates', cmd: '/updates', arg: '', phrases: ['show updates', 'what changed', 'review all updates'], words: ['updates', 'changelog'] },
+  { id: 'physics', cmd: '/physics', arg: '', phrases: ['show physics', 'how is the physics', 'show the learned physics'], words: ['physics'] }
 ];
 
 function natPhraseScore(text, phrase) {
@@ -1708,6 +1713,7 @@ async function command(text) {
     case '/float': case '/release': sysSay(flCmd(arg)); return true;
     case '/greymatter': case '/grey': case '/graymatter': case '/gray': sysSay(gmCmd(arg)); return true;
     case '/updates': case '/changes': case '/changelog': case '/history': openArch('updates'); return true;
+    case '/physics': case '/selfphysics': sysSay(sphCmd(arg)); return true;
     case '/labels': case '/label': case '/knowledge': case '/kn': case '/insights': case '/relabel': sysSay(knCmd(c, arg)); return true;
     case '/group': case '/grouping': case '/composites': case '/composite': sysSay(grpCmd(c === '/composite' ? '/composites' : c, arg)); return true;
     case '/cleanup': case '/clean': { const r = worldCleanup('command'); return true; }
@@ -6476,6 +6482,127 @@ try {
   const b = $('#updMore');
   if (b) b.addEventListener('click', () => { updLoad(true); });
 } catch (e) { /* quiet */ }
+/* ==========================================================================
+   SELF PHYSICS (additive): the world derives its own motion rules from its own data instead of having them authored.
+   It acts only on the same display offsets the float layer already uses (velocities of the released file nodes, memory only):
+   homes, saved positions, links, weights and meaning are never changed. Nothing is drawn or written on the world screen.
+   What drives it:
+     - attraction along links, scaled by each link's weight, how recently it fired, and its co-activation history
+       (how often both ends were hot together); older and better-connected files carry more mass and respond slower,
+     - repulsion between nodes that crowd each other,
+     - extra damping and inertia (force smoothing) as learned coefficients.
+   The five coefficients (attraction, repulsion, damping, inertia, mass gain) are not fixed: every few seconds the world
+   measures what it observes (do heavily-linked and co-active pairs sit closer, are nodes crowding, is motion in proportion
+   to activity, are nodes pinned at their limit), tries a small change to one or two coefficients, keeps it when the
+   observation improves and drops it otherwise. The learned values persist in the 'physics' box. No model, no network.
+   ========================================================================== */
+var SPHS = { on: !(TGB && TGB.selfphysics === false) };
+BOXINFO.physics = ['Learned motion coefficients', 1]; BXALWAYS.add('physics');
+const SPHK = ['att', 'rep', 'damp', 'inert', 'mass'];
+const SPHLO = { att: 0, rep: 0, damp: 0, inert: 0, mass: 0 }, SPHHI = { att: 1.2, rep: 1.5, damp: 2.5, inert: 0.9, mass: 1.5 };
+const SPHDEF = () => ({ att: 0.25, rep: 0.3, damp: 0.4, inert: 0.2, mass: 0.5 });
+const SPH = { th: SPHDEF(), trial: null, step: 0.2, ep: 0, acc: 0, rej: 0, base: [], f: 0, last: null, tn: 0, et: 0, frame: 0, ms: 0, n: 0,
+  F: 0, born: null, ax: null, ay: null, az: null, mx: null, my: null, mz: null, win: null, co: new Map(), grid: new Map(), gridAt: -99, stride: 1, dirty: false, saved: 0, m: null };
+const sphKey = (x, y, z) => ((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) | 0;
+const sphM0 = () => ({ n: 0, coh: 0, cw: 0, crowd: 0, spd: 0, act: 0, pin: 0 });
+SPH.m = sphM0();
+function sphClampTh(t) { const o = {}; SPHK.forEach((k) => { const v = +t[k]; o[k] = Number.isFinite(v) ? clamp(v, SPHLO[k], SPHHI[k]) : SPHDEF()[k]; }); return o; }
+function sphLoad() {
+  try { const b = boxRead('physics'); if (!b || typeof b !== 'object' || !b.th) return; SPH.th = sphClampTh(b.th); SPH.step = clamp(+b.step || 0.2, 0.03, 0.4); SPH.ep = Math.max(0, b.ep | 0); SPH.acc = Math.max(0, b.acc | 0); SPH.rej = Math.max(0, b.rej | 0); SPH.f = Number.isFinite(+b.f) ? +b.f : 0; } catch (e) { /* quiet */ }
+}
+function sphSave(force) {
+  try { const t = Date.now(); if (SCR.act || (!SPH.dirty && !force) || (!force && t - SPH.saved < 30000)) return; SPH.saved = t; SPH.dirty = false; boxWrite('physics', { th: SPH.th, step: SPH.step, ep: SPH.ep, acc: SPH.acc, rej: SPH.rej, f: SPH.f, t }); } catch (e) { /* quiet */ }
+}
+function sphInit() {
+  const F = W.F; SPH.F = F; SPH.born = new Float64Array(F).fill(Infinity); SPH.ax = new Float32Array(F); SPH.ay = new Float32Array(F); SPH.az = new Float32Array(F);
+  SPH.mx = new Float32Array(F); SPH.my = new Float32Array(F); SPH.mz = new Float32Array(F); SPH.win = new Uint8Array(F); SPH.co.clear(); SPH.gridAt = -99;
+}
+function sphEpoch(tn) {
+  const m = SPH.m; SPH.m = sphM0(); SPH.et = tn;
+  for (const [k, v] of SPH.co) { const x = v * 0.9; if (x < 0.2) SPH.co.delete(k); else SPH.co.set(k, x); } if (SPH.co.size > 6000) SPH.co.clear();
+  if (m.n < 20 || m.cw <= 0) return;
+  const coh = m.coh / m.cw, crowd = m.crowd / m.n, spd = m.spd / m.n, act = m.act / m.n, pin = m.pin / m.n, target = 0.08 + 0.4 * act, err = Math.abs(spd - target) / (spd + target + 0.05);
+  const f = -(0.5 * clamp(coh, 0, 2) + crowd + 0.6 * err + 0.8 * pin);
+  SPH.last = { coh: coh, crowd: crowd, speed: spd, target: target, pinned: pin, score: f }; SPH.ep++;
+  if (SPH.trial) {
+    const b = SPH.base.length ? SPH.base.reduce((s, x) => s + x, 0) / SPH.base.length : f;
+    if (f > b + 0.01) { SPH.th = SPH.trial; SPH.acc++; SPH.step = Math.min(0.4, SPH.step * 1.15); SPH.base = [f]; } else { SPH.rej++; SPH.step = Math.max(0.03, SPH.step * 0.9); }
+    SPH.trial = null; SPH.f = f; SPH.dirty = true;
+  } else {
+    SPH.base.push(f); if (SPH.base.length > 3) SPH.base.shift();
+    const t = Object.assign({}, SPH.th), n = 1 + (Math.random() < 0.4 ? 1 : 0);
+    for (let q = 0; q < n; q++) { const k = SPHK[(Math.random() * SPHK.length) | 0]; t[k] = t[k] * (1 + SPH.step * (Math.random() * 2 - 1)) + (t[k] < 0.02 ? Math.random() * 0.03 : 0); }
+    SPH.trial = sphClampTh(t);
+  }
+  sphSave(false);
+}
+function sphStep(tn) {
+  if (!SPHS.on || SCR.act || !FLS.on || !W.ready || !FL.F || FL.F !== W.F || FL.ox !== W.ox || !FL.n || document.hidden) { SPH.tn = tn; return; }
+  const t0 = performance.now(), dt = clamp((tn - (SPH.tn || tn)) / 1000, 0.001, 0.05); SPH.tn = tn; SPH.frame++;
+  if (SPH.F !== W.F) sphInit(); if (!SPH.et) SPH.et = tn;
+  const th = SPH.trial || SPH.th, F = SPH.F, list = FL.list, nF = FL.n, ox = W.ox, oy = W.oy, oz = W.oz, fx = W.fx, fy = W.fy, fz = W.fz, hot = W.hot, syn = W.syn, vx = FL.vx, vy = FL.vy, vz = FL.vz, Rr = FL.R;
+  const ax = SPH.ax, ay = SPH.ay, az = SPH.az, win = SPH.win, born = SPH.born, m = SPH.m, tnow = now();
+  if (SPH.frame % 120 === 1) { let nv = 0; for (let i = 0; i < F; i++) if (W.pz[i] > 0) nv++; SPH.stride = Math.max(1, Math.round(nv / nF)); }
+  const nw = Math.min(nF, coarseW ? 260 : 600), start = (SPH.frame * nw) % nF, dteW = Math.min(0.1, dt * SPH.stride) * (nF / nw), wl = new Int32Array(nw);
+  for (let q = 0; q < nw; q++) { const i = list[(start + q) % nF]; wl[q] = i; win[i] = 1; ax[i] = 0; ay[i] = 0; az[i] = 0; }
+  /* attraction along links: weight x recency x co-activation history; learned gain */
+  const lsd = Math.max(1, Math.ceil(L.length / (coarseW ? 300 : 700))), lo = SPH.frame % lsd;
+  for (let q = lo; q < L.length; q += lsd) {
+    const l = L[q], a = l.a, b = l.b; if (!(a >= 0 && a < F && b >= 0 && b < F)) continue;
+    const bt = l.c || l.t || tnow; if (bt < born[a]) born[a] = bt; if (bt < born[b]) born[b] = bt;
+    const key = a * F + b; let c = SPH.co.get(key) || 0; if (hot[a] > 0.25 && hot[b] > 0.25) { c = Math.min(12, c + 1); SPH.co.set(key, c); }
+    const fresh = Math.exp(-(tnow - l.t) / 30000) + (l.pulse < 1 ? 1 - l.pulse : 0), we = Math.min(3, l.w) * (0.3 + 0.7 * Math.min(1.5, fresh) + 0.8 * Math.min(1, c / 6));
+    const dx = fx[b] + ox[b] - fx[a] - ox[a], dy = fy[b] + oy[b] - fy[a] - oy[a], dz = fz[b] + oz[b] - fz[a] - oz[a], d = Math.hypot(dx, dy, dz) + 1e-3;
+    const dh = Math.hypot(fx[b] - fx[a], fy[b] - fy[a], fz[b] - fz[a]) + 1; m.coh += we * (d / dh); m.cw += we;
+    if (!win[a] && !win[b]) continue; const k = th.att * we * lsd / d;
+    if (win[a]) { ax[a] += dx * k; ay[a] += dy * k; az[a] += dz * k; } if (win[b]) { ax[b] -= dx * k; ay[b] -= dy * k; az[b] -= dz * k; }
+  }
+  /* repulsion between crowding nodes (grid rebuilt every few frames over the current moving set) */
+  const cell = 16, g = SPH.grid; if (SPH.frame - SPH.gridAt >= (coarseW ? 8 : 6)) { SPH.gridAt = SPH.frame; g.clear(); for (let q = 0; q < nF; q++) { const i = list[q], k = sphKey(Math.floor((fx[i] + ox[i]) / cell), Math.floor((fy[i] + oy[i]) / cell), Math.floor((fz[i] + oz[i]) / cell)); let a = g.get(k); if (!a) g.set(k, a = []); a.push(i); } }
+  for (let q = 0; q < nw; q++) {
+    const i = wl[q], xi = fx[i] + ox[i], yi = fy[i] + oy[i], zi = fz[i] + oz[i], rr = Math.min(cell, Math.max(3, 2 * Rr[i])), cx = Math.floor(xi / cell), cy = Math.floor(yi / cell), cz = Math.floor(zi / cell); let chk = 0, close = 0;
+    for (let a = -1; a <= 1 && chk < 24; a++) for (let b = -1; b <= 1 && chk < 24; b++) for (let c = -1; c <= 1 && chk < 24; c++) { const l = g.get(sphKey(cx + a, cy + b, cz + c)); if (!l) continue;
+      for (let u = 0; u < l.length && chk < 24; u++) { const j = l[u]; if (j === i) continue; const dx = xi - fx[j] - ox[j], dy = yi - fy[j] - oy[j], dz = zi - fz[j] - oz[j], d2 = dx * dx + dy * dy + dz * dz; if (d2 >= rr * rr) continue; chk++;
+        const d = Math.sqrt(d2) + 1e-3, s = 1 - d / rr, f = th.rep * s * s * 2 / d; ax[i] += dx * f; ay[i] += dy * f; az[i] += dz * f; if (d < 0.35 * rr) close++; } }
+    m.crowd += Math.min(3, close) / 3;
+  }
+  /* mass from age and connectedness, inertia as force smoothing, learned damping */
+  const damp = Math.exp(-th.damp * dteW), mem = th.inert, mx = SPH.mx, my = SPH.my, mz = SPH.mz;
+  for (let q = 0; q < nw; q++) {
+    const i = wl[q]; win[i] = 0;
+    const age = born[i] < Infinity ? Math.max(0, tnow - born[i]) / 3.6e6 : 0, hh = Math.min(1, hot[i]);
+    const mass = clamp(1 + th.mass * (clamp(Math.log10(1 + age) / 2, 0, 1) + Math.min(1, syn[i] / 18)) - 0.3 * hh, 0.4, 3);
+    mx[i] = mx[i] * mem + ax[i] * (1 - mem); my[i] = my[i] * mem + ay[i] * (1 - mem); mz[i] = mz[i] * mem + az[i] * (1 - mem);
+    let ux = (vx[i] + mx[i] * dteW / mass) * damp, uy = (vy[i] + my[i] * dteW / mass) * damp, uz = (vz[i] + mz[i] * dteW / mass) * damp;
+    const R = Rr[i] || 5, sp = Math.hypot(ux, uy, uz), cap = 3 * R; if (sp > cap) { const s = cap / sp; ux *= s; uy *= s; uz *= s; }
+    vx[i] = ux; vy[i] = uy; vz[i] = uz;
+    const r = Math.hypot(ox[i], oy[i], oz[i]); m.n++; m.spd += Math.hypot(ux, uy, uz) / R; m.act += hh; if (r > 0.9 * R) m.pin++;
+  }
+  SPH.n = nw; SPH.ms = SPH.ms * 0.9 + (performance.now() - t0) * 0.1;
+  if (tn - SPH.et >= 8000) sphEpoch(tn);
+}
+function sphWire() { try { const r0 = render; render = function (tn) { try { sphStep(tn); } catch (e) { /* quiet */ } return r0.apply(this, arguments); }; } catch (e) { /* quiet */ } }
+function sphReset() { SPH.th = SPHDEF(); SPH.trial = null; SPH.step = 0.2; SPH.ep = 0; SPH.acc = 0; SPH.rej = 0; SPH.base = []; SPH.f = 0; SPH.last = null; SPH.m = sphM0(); SPH.co.clear(); if (SPH.mx) { SPH.mx.fill(0); SPH.my.fill(0); SPH.mz.fill(0); } SPH.dirty = true; sphSave(true); }
+function sphText() {
+  const f = (x) => (Number.isFinite(x) ? x.toFixed(3) : '—'), th = SPH.th, l = SPH.last;
+  return ['Self physics: ' + (SPHS.on ? 'on' : 'off') + (FLS.on ? '' : ' (waits for float)'),
+    'attraction ' + f(th.att) + ' · repulsion ' + f(th.rep), 'damping ' + f(th.damp) + ' · inertia ' + f(th.inert), 'mass gain ' + f(th.mass),
+    'rounds ' + SPH.ep + ' · kept ' + SPH.acc + ' · dropped ' + SPH.rej + ' · step ' + f(SPH.step) + (SPH.trial ? ' · trying a change' : ''),
+    l ? 'seen: link ratio ' + f(l.coh) + ' · crowding ' + f(l.crowd) + ' · speed ' + f(l.speed) + ' vs ' + f(l.target) + ' · pinned ' + f(l.pinned) : 'seen: gathering the first round',
+    'co-active pairs ' + SPH.co.size + ' · nodes stepped ' + SPH.n + ' · ' + f(SPH.ms) + ' ms'].join('\n');
+}
+function sphCmd(arg) {
+  const a = String(arg || '').trim().toLowerCase().split(/\s+/)[0];
+  if (a === 'on' || a === 'off') tgSet('selfphysics', a === 'on'); else if (a === 'reset') { sphReset(); }
+  return sphText() + '\n/physics on|off|reset';
+}
+try { sphLoad(); } catch (e) { /* quiet */ }
+try { TG.push({ id: 'selfphysics', n: 'Self physics', d: 'The world learns its own motion rules from what it observes: link weight, recency, co-activation, age and crowding set attraction, repulsion, damping, inertia and mass, and those coefficients adapt over time and are kept in the physics box. Display only; homes and meaning never change. Off: float runs on its own.', get: () => SPHS.on, set: (v) => { SPHS.on = !!v; }, read: () => (SPHS.on ? 'round ' + SPH.ep : 'off') }); TGI.selfphysics = TG[TG.length - 1]; Object.assign(TGALIAS, { physics: 'selfphysics', selfphys: 'selfphysics', motion2: 'selfphysics' }); tgRender(); } catch (e) { /* quiet */ }
+try { addEventListener('pagehide', () => { sphSave(true); }); } catch (e) { /* quiet */ }
+try { setInterval(() => { try { sphSave(false); const d = $('details[data-sec="physics"]'), v = $('#sphView'); if (d && d.open && v) v.textContent = sphText(); } catch (e) { /* quiet */ } }, 2000); } catch (e) { /* quiet */ }
+try { const d = $('details[data-sec="physics"]'); if (d) d.addEventListener('toggle', () => { const v = $('#sphView'); if (d.open && v) v.textContent = sphText(); }); } catch (e) { /* quiet */ }
+try { Object.assign(window.Oroboro || (window.Oroboro = {}), { physics: () => ({ on: SPHS.on, th: Object.assign({}, SPH.th), trial: SPH.trial && Object.assign({}, SPH.trial), ep: SPH.ep, acc: SPH.acc, rej: SPH.rej, step: SPH.step, last: SPH.last, co: SPH.co.size, n: SPH.n, ms: +SPH.ms.toFixed(2) }) }); } catch (e) { /* quiet */ }
+sphWire();
 })();
 </script>
 </body>
