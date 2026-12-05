@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.33-mesh",
-  "parent": "48c6ea0",
-  "note": "Interaction mesh: every note (concept and file nodes) is sampled in pairs through a full rotation, continuously, including pairs already linked. A faint always-on pull scaled by shared terms, files, neighbours and co-activation, through the self-physics coefficients. Pairs keep a decaying score; crossing an adaptive threshold makes a real link, and existing links are re-weighed within bounds. Recombine links merged files to each other. Toggle interact, /interact on|off."
+  "id": "2026-12-05.34-train-strings",
+  "parent": "15c2037",
+  "note": "Train: the engine parts ride one circulating loop (pipeline, Oasis, sponge, composites, knowledge, ledger, physics, mesh, strings, motion), each seeded by the previous car's output with a carried, bounded energy and adaptive hand-off weights. Strings: every link is also its own entity (energy, age, firings, terms, history) that interacts with other strings and forms faint string-to-string links. Toggles train and strings, /train and /strings on|off."
 }
