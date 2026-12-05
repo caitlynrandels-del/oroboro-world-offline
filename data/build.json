@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.16-tap",
-  "parent": "ca79aea",
-  "note": "Tighten file-page hit testing so a first tap on empty space does not open a quest-zip CSV."
+  "id": "2026-12-05.17-tap",
+  "parent": "2f0dac0",
+  "note": "Only open a file page when the tap lands on a clearly visible node or page, not a tiny one in the overview."
 }

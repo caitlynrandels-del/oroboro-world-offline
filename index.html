@@ -684,7 +684,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.16-tap', parent: 'ca79aea' };
+const BUILD = { id: '2026-12-05.17-tap', parent: '2f0dac0' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -2591,9 +2591,10 @@ function tapAt(x, y, dbl) {
     if (W.pz[i] <= 0) continue;
     const s = W.ps[i], pw = pageW();
     const px = W.px[i] + 1.2 * s, py = W.py[i] - 1.0 * s, wpx = pw * s, hpx = Math.max(3 * s, 4.8 * s);
-    const inPage = s > 7 && x >= px - slop && x <= px + wpx + slop && y >= py - slop && y <= py + hpx + slop;
+    const inPage = s > 10 && x >= px - slop && x <= px + wpx + slop && y >= py - slop && y <= py + hpx + slop;
     const dn = Math.hypot(W.px[i] - x, W.py[i] - y);
-    const nodeHit = dn < nodeR + Math.min((W.fr[i] || 1) * s, 24);
+    const visR = Math.max((W.fr[i] || 1) * s, 2);
+    const nodeHit = visR >= (coarseW ? 12 : 10) && dn <= visR + (coarseW ? 6 : 4);
     if (inPage || nodeHit) {
       const d = inPage ? Math.hypot(px + wpx / 2 - x, py + Math.min(hpx, 8 * s) / 2 - y) : dn;
       if (best < 0 || W.pz[i] < W.pz[best] || d < bd) { bd = d; best = i; }
