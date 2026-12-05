@@ -321,6 +321,35 @@ body.archopen #driftHud,body.archopen #endlessHud,body.archopen #mic,body.archop
 #resumeTag{background:none;border:0;color:var(--cyan);font-size:14px;min-width:44px;min-height:44px;cursor:pointer;position:fixed;z-index:12;left:calc(2px + var(--sal));bottom:calc(var(--sab) + 2px);opacity:.55}
 #resumeTag[hidden]{display:none}
 #resetWorld{opacity:.7}
+
+/* ---- Hotbar quick tools + Grouping sheet ---- */
+#hotbar{position:fixed;z-index:21;right:calc(8px + var(--sar));bottom:calc(var(--sab) + 62px);display:none;align-items:center;gap:8px;padding:4px;border-radius:26px;border:1px solid rgba(0,212,255,.3);background:rgba(13,5,24,.86);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+body.world:not(.talk):not(.board):not(.archopen) #hotbar{display:flex}
+.hbt{position:relative;width:44px;height:44px;min-width:44px;min-height:44px;border-radius:22px;border:1.5px solid rgba(0,212,255,.55);background:rgba(13,5,24,.92);color:#00d4ff;display:grid;place-items:center;padding:0;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.hbt svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.hbt[aria-expanded=true]{background:linear-gradient(135deg,rgba(0,212,255,.35),rgba(123,44,191,.6));color:#fff;box-shadow:0 0 14px rgba(0,212,255,.45)}
+#hbComp{border-color:rgba(123,44,191,.85);color:#c9a7ff}
+#hbComp[aria-pressed=false]{opacity:.5}
+.hbn{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#ff006e;color:#fff;font:700 10px/18px ui-monospace,Menlo,monospace;text-align:center;pointer-events:none}
+#grpSheet{position:fixed;z-index:30;left:calc(8px + var(--sal));right:calc(8px + var(--sar));bottom:calc(var(--sab) + 118px);max-width:380px;margin-left:auto;max-height:min(300px,calc(100vh - 190px - var(--sat) - var(--sab)));max-height:min(300px,calc(100dvh - 190px - var(--sat) - var(--sab)));overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 14px 12px;border-radius:16px;border:1px solid rgba(0,212,255,.45);background:rgba(13,5,24,.95);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#ececff;font:12px/1.35 ui-monospace,Menlo,monospace;box-shadow:0 0 26px rgba(123,44,191,.4);touch-action:pan-y}
+#grpSheet[hidden]{display:none}
+body.board #grpSheet,body.archopen #grpSheet,body.talk #grpSheet,body:not(.world) #grpSheet{display:none}
+#grpSheet .gsH{display:flex;align-items:center;gap:8px;min-height:44px}
+#grpSheet .gsH b{flex:1;font:650 16px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#00d4ff;letter-spacing:.03em}
+#grpSheet .gsRow{margin:8px 0}
+#grpSheet .gsSw{display:flex;align-items:center;gap:10px;min-height:44px}
+#grpSheet .gsCp b{display:block;font:600 13px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#ececff}
+#grpSheet .gsCp small{color:rgba(224,224,255,.6)}
+#grpSheet .gsLb{color:#00d4ff;letter-spacing:.08em;text-transform:uppercase;font-size:10px;margin-bottom:6px}
+#grpSheet .gsSub{margin-top:12px;margin-bottom:0}
+#grpSheet .gsSeg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#grpSheet .gsSeg button,#grpSheet .gsBtn{min-height:44px;min-width:44px;padding:0 10px;border-radius:12px;border:1px solid rgba(224,224,255,.22);background:rgba(255,255,255,.05);color:#ececff;font:600 12px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;-webkit-tap-highlight-color:transparent;cursor:pointer}
+#grpSheet .gsSeg button[aria-pressed=true]{border-color:#00d4ff;background:rgba(0,212,255,.2);color:#fff}
+#grpSheet .gsWide{width:100%;border-color:rgba(255,0,110,.6)}
+#grpSheet label{display:flex;justify-content:space-between;gap:8px;color:rgba(236,236,255,.85)}
+#grpSheet label b{color:#ffd36b;font-weight:600}
+#grpSheet input[type=range]{width:100%;height:44px;margin:0;accent-color:#7b2cbf;touch-action:pan-y}
+#grpSheet .gsRd{color:rgba(160,255,245,.85);font-size:11px}
 </style>
 </head>
 <body><canvas id="world" aria-label="Oroboro world — 3D space of every repo file"></canvas>
@@ -363,6 +392,11 @@ body.archopen #driftHud,body.archopen #endlessHud,body.archopen #mic,body.archop
 
 
 
+<div id="hotbar" role="toolbar" aria-label="Quick tools">
+  <button type="button" class="hbt" id="hbGroup" aria-label="Grouping" aria-expanded="false" aria-controls="grpSheet" title="Grouping — overlay and rules for how text and parts combine"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/><circle cx="8.5" cy="9" r="1.2"/><circle cx="12.5" cy="9.5" r="1.2"/><circle cx="10.5" cy="12.8" r="1.2"/></svg></button>
+  <button type="button" class="hbt" id="hbComp" aria-label="Composites" aria-pressed="true" title="Composites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 4v8l-7 4-7-4V7z"/><path d="M12 11v8M12 11 5 7M12 11l7-4"/></svg><span class="hbn" id="hbCompN" style="display:none"></span></button>
+</div>
+<section id="grpSheet" role="dialog" aria-label="Grouping rules" hidden></section>
 <div id="boardWrap" aria-label="Whiteboard">
   <div id="boardFrame">
     <div id="boardHead">
@@ -678,9 +712,9 @@ BXPRUNE.ledger = (d, t) => { if (!d || !Array.isArray(d.entries)) return d; cons
 /* ---------- data finds the app naturally: embedded block -> same-folder shard -> mirrors. Each source is optional; the next one is tried the moment one fails (or quietly alongside if one is slow). Nothing is aborted, nothing blocks the page. ---------- */
 const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
-const ORO_SRC = ['data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
+const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.21-titles', parent: '2d9fa19' };
+const BUILD = { id: '2026-12-05.22-hotbar', parent: 'daba2ab' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -688,7 +722,7 @@ const BUILD = { id: '2026-12-05.21-titles', parent: '2d9fa19' };
       const regs = await navigator.serviceWorker.getRegistrations();
       for (const r of regs) {
         const url = (r.active && r.active.scriptURL) || (r.installing && r.installing.scriptURL) || (r.waiting && r.waiting.scriptURL) || '';
-        if (url && url.indexOf('oroboro-world-offline/sw.js') < 0) { try { await r.unregister(); } catch (e) {} }
+        if (url && url.indexOf('/sw.js') < 0) { try { await r.unregister(); } catch (e) {} }
       }
       try { await navigator.serviceWorker.register('sw.js?v=' + BUILD.id, { scope: './' }); } catch (e) {}
     }
@@ -700,7 +734,7 @@ const BUILD = { id: '2026-12-05.21-titles', parent: '2d9fa19' };
     if (u.searchParams.get('v') === j.id && u.searchParams.get('bust') === '1') return;
     u.searchParams.set('v', j.id); u.searchParams.set('bust', '1');
     location.replace(u.toString());
-  } catch (e) { /* offline or first paint */ }
+  } catch (e) { /* first paint */ }
 })();
 
 function oroShard(name) {
@@ -738,6 +772,12 @@ const TGX = Object.assign({ pulse: true, telemetry: true, meshmode: false, lock:
 BXS.persist = TGX.persist !== false;
 if (TGB) { if (typeof TGB.drift === 'boolean') cfg.smartDrift = TGB.drift; if (typeof TGB.endless === 'boolean') cfg.endless = TGB.endless; if (typeof TGB.mesh === 'boolean') cfg.mesh = TGB.mesh; if (typeof TGB.speech === 'boolean') cfg.speech = TGB.speech; if (typeof TGB.live === 'boolean') cfg.bScan = TGB.live; if (typeof TGB.search === 'boolean') cfg.bSearch = TGB.search; }
 const TGAUTO = TGB && typeof TGB.autopilot === 'boolean' ? TGB.autopilot : null;
+/* grouping rules (box:grouping) and composites (toggle) — early so the switches below can read them */
+BOXINFO.grouping = ['Grouping rules (overlay)', 1]; BOXINFO.composites = ['Composites', 1]; BXALWAYS.add('grouping');
+var GRPD = { ov: true, level: 'auto', cap: 0, wf: 1, ws: 1, wz: 1, sp: 1, fd: 1 };
+var GRPS = (() => { const o = Object.assign({}, GRPD); try { const b = boxRead('grouping'); if (b && typeof b === 'object') { const n = (v, a, c, d) => (Number.isFinite(+v) ? Math.min(c, Math.max(a, +v)) : d); o.ov = b.ov !== false; o.level = ['auto', 'repo', 'dir', 'file'].includes(b.level) ? b.level : 'auto'; o.cap = Math.round(n(b.cap, 0, 60, 0)); o.wf = n(b.wf, 0, 3, 1); o.ws = n(b.ws, 0, 3, 1); o.wz = n(b.wz, 0, 3, 1); o.sp = n(b.sp, 0.4, 2.2, 1); o.fd = n(b.fd, 0.3, 3, 1); } } catch (e) { /* quiet */ } return o; })();
+var GRP = { open: false };
+var CMPS = { on: !(TGB && TGB.composites === false) };
 const ME = 'caitlynrandels-del';
 const TG = [
   { id: 'drift', n: 'Smart Drift', d: 'Wander scales with Δ. Off: the classic fixed walk.', quick: 1, get: () => !!cfg.smartDrift, set: (v) => setSmartDrift(v), read: () => 'Δ ' + fmt(T.delta, 3) + ' · ' + (driftOn() ? driftLevel().toFixed(1) + '×' : 'classic') },
@@ -746,7 +786,7 @@ const TG = [
   { id: 'persist', n: 'Persistence (auto-save)', d: 'Save to boxes in this browser and resume next time. Off: nothing is written until you save.', get: () => BXS.persist, set: (v) => { BXS.persist = !!v; TGX.persist = !!v; if (v) bxSaveAll(true); }, read: () => (BXS.persist ? 'saved ' + bxAgo() : 'paused · memory only') },
   { id: 'mesh', n: 'Background mesh', d: 'The particle mesh behind everything. Off: plain background.', get: () => !!cfg.mesh, set: (v) => { cfg.mesh = !!v; saveCfg(); try { applyMesh(); } catch (e) { /* quiet */ } }, read: () => (cfg.mesh ? V.ps.length + ' particles' : 'off') },
   { id: 'autopilot', n: 'Autopilot camera', d: 'The camera wanders on its own. Off: you steer.', get: () => !!WS.auto, set: (v) => { WS.auto = !!v; const b = $('#wAuto'); if (b) b.textContent = 'Autopilot: ' + (v ? 'on' : 'off'); }, read: () => (WS.auto ? 'drifting' : 'manual') },
-  { id: 'live', n: 'Live pulls & repo scan', d: 'Read your repos from GitHub (unauthenticated API, rate-limit aware). Off: only embedded data.', get: () => bootScan(), set: (v) => { cfg.bScan = !!v; saveCfg(); const c = $('#bScan'); if (c) c.checked = !!v; }, read: () => (NETUP.v ? 'online · ' + (WS.live || 0) + ' pulls' : 'offline · embedded data') },
+  { id: 'live', n: 'Live pulls & repo scan', d: 'Read your repos from GitHub (unauthenticated API, rate-limit aware). Off: only embedded data.', get: () => bootScan(), set: (v) => { cfg.bScan = !!v; saveCfg(); const c = $('#bScan'); if (c) c.checked = !!v; }, read: () => (NETUP.v ? 'online · ' + (WS.live || 0) + ' pulls' : 'no connection · embedded data') },
   { id: 'search', n: 'Repo search', d: 'Search your own repos only (no third-party sources exist in this build).', get: () => bootSearch(), set: (v) => { cfg.bSearch = !!v; saveCfg(); const c = $('#bSearch'); if (c) c.checked = !!v; }, read: () => 'own repos only' },
   { id: 'pulse', n: 'Pulse feedback', d: 'Visual pulses on messages and speech. Off: still.', get: () => TGX.pulse, set: (v) => { TGX.pulse = !!v; }, read: () => (TGX.pulse ? 'rings on' : 'still') },
   { id: 'telemetry', n: 'Telemetry', d: 'Live readouts and history graphs. Off: quieter panels.', get: () => TGX.telemetry, set: (v) => { TGX.telemetry = !!v; }, read: () => (TGX.telemetry ? Math.round(T.fps || 0) + ' fps' : 'off') },
@@ -761,6 +801,8 @@ const TG = [
   { id: 'plates', n: 'Smart nameplates', d: 'Floating labels over agents and nearby nodes: name, current thought or mood, energy, Δ and link count. Off: unmarked.', get: () => TGX.plates !== false, set: (v) => { TGX.plates = !!v; try { plateTick(true); } catch (e) { /* quiet */ } }, read: () => { try { return (window._plateN || 0) + ' showing'; } catch (e) { return '—'; } } },
   { id: 'lego', n: 'Lego reassembly', d: 'Break concepts into typed bricks (subject, action, place, mood…) and snap compatible ones into new composite nodes — Isolate → Reduce → Recombine. Stale builds come apart. Never alters her seed, caitlyn or voice entries. Off: no snapping.', get: () => TGX.lego !== false, set: (v) => { TGX.lego = !!v; }, read: () => { try { return LEGO.snapped + ' snapped · ' + LEGO.kept + ' kept · ' + LEGO.bricks.size + ' bricks'; } catch (e) { return '—'; } } },
   { id: 'board', n: 'Whiteboard', d: 'A blank whiteboard with an Expo marker. The world marks it from its own outputs and connections. Off: hide the board.', get: () => TGX.board !== false, set: (v) => { TGX.board = !!v; try { boardSyncBtn(); if (!v) boardClose(); } catch (e) {} }, read: () => { try { return boardStatus(); } catch (e) { return TGX.board !== false ? 'on' : 'off'; } } },
+  { id: 'grouping', n: 'Grouping overlay', d: 'The visual layer for the grouping rules: group outlines, counts and a ranking tint, plus live controls. It only appears while the Grouping lens on the hotbar is open. Off: the lens still tunes the rules, nothing is drawn.', get: () => GRPS.ov, set: (v) => { GRPS.ov = !!v; try { grpSave(); grpSheetSync(); } catch (e) { /* quiet */ } }, read: () => { try { return grpState(); } catch (e) { return '—'; } } },
+  { id: 'composites', n: 'Composites', d: 'Parts that are kin (strong fresh links, close together, same file or repo, Lego builds) act as one whole: shared motion, pulse and links, one combined node when far. Endless build then grows outward from their edges and links composites to composites. Off: parts move and grow on their own.', get: () => CMPS.on, set: (v) => { CMPS.on = !!v; try { cmpToggled(); } catch (e) { /* quiet */ } }, read: () => { try { return cmpReadout(); } catch (e) { return '—'; } } },
 ];
 const TGI = {}; TG.forEach((t) => { TGI[t.id] = t; });
 function tgOn(id) { try { const t = TGI[id]; return t ? !!t.get() : false; } catch (e) { return id !== 'speech'; } }
@@ -775,7 +817,7 @@ function srcOK(u) {
     if (h === 'raw.githubusercontent.com') return !tgOn('lock') || p.startsWith('/' + me + '/');
     if (h === 'cdn.jsdelivr.net') return p.startsWith('/gh/' + me + '/');
     if (h === 'data.jsdelivr.com') return p.includes('/gh/' + me + '/');
-    if (h === me + '.github.io') return true;
+    if (h === me + '.github.io' || h === 'ccrandels.com') return true; /* her own Pages and her own domain */
     return false; } catch (e) { return false; }
 }
 const cgReadout = () => { try { return CG.list.length.toLocaleString() + ' nodes · ' + CG.llist.length.toLocaleString() + ' links · ' + (CG.rate >= 0.1 ? '+' + CG.rate.toFixed(1) + '/s' : cgOn() ? 'settling' : 'paused'); } catch (e) { return '—'; } };
@@ -1145,7 +1187,7 @@ async function diagnostics() {
   const btn = $('#diag'); if (btn) btn.disabled = true; if ($('#diagNote')) $('#diagNote').textContent = 'running…';
   const isFile = location.protocol === 'file:', t = 'ouroboros';
   await Promise.all([
-    probe('net', async () => { if (navigator.onLine === false) return { s: 'bad', d: 'device reports offline' }; const r = await fetchT('https://api.github.com/rate_limit', {}, 7000); return { s: r.ok ? 'ok' : 'warn', d: (r.ok ? 'reachable' : 'HTTP ' + r.status) + ' · ' + r._ms + ' ms · page origin: ' + (isFile ? 'file:// (“null”)' : location.origin) }; }),
+    probe('net', async () => { if (navigator.onLine === false) return { s: 'bad', d: 'device reports no connection' }; const r = await fetchT('https://api.github.com/rate_limit', {}, 7000); return { s: r.ok ? 'ok' : 'warn', d: (r.ok ? 'reachable' : 'HTTP ' + r.status) + ' · ' + r._ms + ' ms · page origin: ' + (isFile ? 'file:// (“null”)' : location.origin) }; }),
     probe('ghcore', async () => { const r = await fetchT('https://api.github.com/rate_limit', {}, 8000); const j = await r.json(); const c = j.resources.core, s = j.resources.search; GHR.core.rem = c.remaining; GHR.core.reset = c.reset * 1000; GHR.search.rem = s.remaining; GHR.search.reset = s.reset * 1000; setNet('ghsearch', s.remaining > 0 ? 'ok' : 'warn', s.remaining + '/' + s.limit + ' search calls left this minute (code search needs auth → own index instead)'); return { s: c.remaining > 5 ? 'ok' : 'warn', d: c.remaining + '/' + c.limit + ' core calls left this hour · ' + r._ms + ' ms' }; }),
     probe('ghfiles', async () => { const a = await fetchT('https://raw.githubusercontent.com/caitlynrandels-del/caitlynrandels-del/HEAD/README.md', {}, 8000), b = await fetchT('https://data.jsdelivr.com/v1/packages/gh/caitlynrandels-del/ORB@main?structure=flat', {}, 8000); return { s: a.ok && b.ok ? 'ok' : 'warn', d: 'raw ' + (a.ok ? 'ok ' + a._ms + ' ms' : 'HTTP ' + a.status) + ' · jsDelivr ' + (b.ok ? 'ok ' + b._ms + ' ms' : 'HTTP ' + b.status) }; }),
   ]);
@@ -1333,7 +1375,7 @@ function addMsg(kind, text, o = {}, persist = true) {
 const sys = (t) => addMsg('s', t, {}, false);
 function typing(on) { let e = $('#typing'); if (on && !e) { e = h('div', { class: 'typing', id: 'typing', text: '◌ processing…' }); log.append(e); log.scrollTop = log.scrollHeight; } else if (!on && e) e.remove(); }
 
-const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego board)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle',
+const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego board grouping composites)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle', '/group  grouping rules for text and the overlay (open the lens on the hotbar to see it): /group level auto|repo|folder|file  ·  /group cap <n|auto>  ·  /group weights <focus> <signal> <size>  ·  /group space <n>  ·  /group fade <n>  ·  /group reset  ·  /composites [on|off]  parts acting as one whole',
   '/board  open the whiteboard   ·  /board on|off  toggle   ·  /sprite  stamp a sprite on the board', '/stage  state summary   ·  /cleanup  tidy ledger (keeps seeded and caitlyn/voice), thoughts, synapses, chat and boxes   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
 
 /* ---- Natural command recognition: plain typed or spoken language maps to slash commands.
@@ -1605,6 +1647,7 @@ async function command(text) {
     case '/teach': { const p = arg.split(/\s*=>\s*/); if (p.length < 2 || !p[0] || !p[1]) { sysSay('Usage: /teach <trigger phrase> => <what I should say>'); return true; } Ledger.add('taught', p[0], p.slice(1).join(' => '), 3, 'teach'); Ledger.save(); renderLedger(); sysSay('Learned. When you say something like “' + p[0].slice(0, 60) + '”, I’ll answer that. (Ledger: ' + Ledger.size + ')'); return true; }
     case '/forget': { if (!arg) { sysSay('Usage: /forget <text>'); return true; } const q = arg.toLowerCase(); const hit = Ledger.d.entries.filter((e) => e.key.toLowerCase().includes(q) || e.val.toLowerCase().includes(q)); hit.forEach((e) => Ledger.remove(e)); Ledger.save(true); renderLedger(); sysSay('Removed ' + hit.length + ' ledger entr' + (hit.length === 1 ? 'y' : 'ies') + '.'); return true; }
     case '/lego': case '/rules': case '/rule': case '/board': case '/whiteboard': case '/clipboard': case '/sprite': return extCmd2(c, arg);
+    case '/group': case '/grouping': case '/composites': case '/composite': sysSay(grpCmd(c === '/composite' ? '/composites' : c, arg)); return true;
     case '/cleanup': case '/clean': { const r = worldCleanup('command'); return true; }
     case '/import': { const f = $('#ledFile'); if (f) { f.click(); sysSay('Pick a Ledger export (.json) — it merges locally on this device only; nothing is uploaded. Or paste JSON in /ledger.'); } return true; }
     case '/export': exportLedger(); sysSay('Ledger exported (' + Ledger.size + ' entries). If nothing downloaded, use Copy JSON in /ledger.'); return true;
@@ -1936,7 +1979,7 @@ function cell(label, val, extra) { return h('div', { class: 'cell' }, h('small',
 function renderMini() {
   const g = $('#mini'); if (!g || !archOpen) return; g.textContent = '';
   const ok = Object.values(NET).filter((x) => x.s === 'ok').length, bad = NET.net.s === 'bad', c = ghCache();
-  g.append(cell('Quest', questShort()), cell('Stage', T.stage), cell('Mood', moodWord()), cell('Ledger', String(Ledger.size)), cell('Connectivity', NET.net.s === 'idle' ? 'unchecked' : bad ? 'offline' : ok + '/6 ok'),
+  g.append(cell('Quest', questShort()), cell('Stage', T.stage), cell('Mood', moodWord()), cell('Ledger', String(Ledger.size)), cell('Connectivity', NET.net.s === 'idle' ? 'unchecked' : bad ? 'no connection' : ok + '/6 ok'),
     cell('Last GitHub scan', c && !c.seed ? ago(c.t) : 'never', h('small', { text: c && !c.seed ? c.repos.length + ' repos' : 'seed snapshot' })), cell('Persona', (store.get(K.gkey, '') && cfg.gOn ? 'gemini → ' : '') + 'local'));
   $('#miniNote').textContent = 'Speculative demo · last event: ' + T.lastEvent + ' · roam ' + roamShort() + ' · own index ' + Corpus.stats().repos + ' repos' + (Corpus.busy ? ' (building ' + Corpus.prog + ')' : '') + ' · storage ' + (storageOK ? 'ok' : 'memory only (private mode?)');
 }
@@ -2190,7 +2233,7 @@ let lastWake = 0;
 async function wake(manual) {
   lastWake = now(); const notes = [];
   try { const r = await fetchT('https://api.github.com/rate_limit', {}, 6000); setNet('net', r.ok ? 'ok' : 'warn', 'reachable · ' + r._ms + ' ms'); setNet('wiki', r.ok ? 'ok' : 'warn', 'CORS ok · ' + r._ms + ' ms'); NETUP.v = !!r.ok; }
-  catch (e) { NETUP.v = false; setNet('net', 'idle', navigator.onLine === false ? 'This device looks offline — using what’s already here.' : 'Using what’s already here for now.'); }
+  catch (e) { NETUP.v = false; setNet('net', 'idle', navigator.onLine === false ? 'This device has no connection right now — using what’s already here.' : 'Using what’s already here for now.'); }
   if (bootScan() && NETUP.v) {
     try { const d = await ghScan(cfg.user, { quiet: true, force: !!manual }); notes.push('scanned ' + (d ? d.repos.length : '?') + ' repos'); } catch (e) { notes.push('scan failed'); }
     try { const st = await Corpus.build(!!manual); if (st) notes.push('indexed ' + st.repos + ' repos / ' + st.docs + ' docs'); } catch (e) { notes.push('index failed'); }
@@ -2199,7 +2242,7 @@ async function wake(manual) {
   if (manual) sys('Wake: ' + T.lastEvent + '.');
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && now() - lastWake > 600000) wake(false); });
-addEventListener('online', () => wake(false)); addEventListener('offline', () => setNet('net', 'idle', 'This device looks offline — using what’s already here.'));
+addEventListener('online', () => wake(false)); addEventListener('offline', () => setNet('net', 'idle', 'This device has no connection right now — using what’s already here.'));
 addEventListener('pagehide', () => { Ledger.save(true); saveChat(); });
 
 let lastTick = performance.now(), lastSample = 0;
@@ -2697,6 +2740,7 @@ function render(tn) {
   const show = cand.slice(0, coarseW ? 1 : 2).reverse(); show.forEach((i, k) => drawPage(i, k === show.length - 1)); W.showing = show; W.reading = show.length > 0 && W.ps[show[show.length - 1]] * 0.2 * 0.82 >= 4.2;
   // agents
   try { drawCG3D(w, h, tn); } catch (e) { /* quiet */ }
+  try { cmpDraw(w, h, tn); } catch (e) { /* quiet */ } try { grpDraw(w, h, tn); } catch (e) { /* quiet */ }
   AG.forEach((a) => { proj(a.x, a.y, a.z, tmp); if (tmp[2] <= 0) return; const x = tmp[0], y = tmp[1], s = tmp[3];
     if (a.trail.length > 1) { wx.strokeStyle = hexA(a.col, 0.35); wx.lineWidth = 1.2; wx.beginPath(); let started = false; for (const p of a.trail) { proj(p[0], p[1], p[2], tmp); if (tmp[2] <= 0) { started = false; continue; } if (!started) { wx.moveTo(tmp[0], tmp[1]); started = true; } else wx.lineTo(tmp[0], tmp[1]); } wx.lineTo(x, y); wx.stroke(); }
     if (a.beam && W.pz[a.file] > 0) { wx.strokeStyle = hexA(a.col, 0.35 + 0.3 * Math.sin(tn / 90)); wx.lineWidth = 1; wx.beginPath(); wx.moveTo(x, y); wx.lineTo(W.px[a.file], W.py[a.file]); wx.stroke(); }
@@ -2861,6 +2905,7 @@ function cgHeavy() {
 function cgDream(n) { /* endless generation: new vocabulary, composites a·b, and odd-loop (frustrated) structures */
   if (!CG.pool || (W.ready && !CG.poolW)) cgPoolInit();
   for (let c = 0; c < n; c++) {
+    try { if (CMPS.on && CMP.list.length && Math.random() < 0.55 && cmpGrow()) continue; } catch (e) { /* quiet */ }
     const r = Math.random(), h1 = cgHeavy();
     if (r < 0.5 || !h1) {
       let term = null; for (let k = 0; k < 6 && CG.pool.length; k++) { const t = CG.pool[(Math.random() * CG.pool.length) | 0]; if (!CG.map.has(t)) { term = t; break; } }
@@ -2932,13 +2977,13 @@ function drawCG3D(w, h, tn) {
   const lod = CG.lod, stride = Math.max(1, Math.ceil(nodes.length / lod)), lks = CG.llist, lstride = Math.max(1, Math.ceil(lks.length / (lod * 1.5))), nowT = Date.now();
   wx.lineWidth = 1;
   for (let pass = 0; pass < 2; pass++) { wx.beginPath(); wx.strokeStyle = pass ? 'rgba(255,0,110,.38)' : 'rgba(0,212,255,.22)';
-    for (let i = 0; i < lks.length; i += lstride) { const l = lks[i]; if ((l.fr ? 1 : 0) !== pass || CG.lk.get(l.k) !== l) continue; proj(l.a.x, l.a.y, l.a.z, CGA); if (CGA[2] <= 0) continue; proj(l.b.x, l.b.y, l.b.z, CGB); if (CGB[2] <= 0) continue; wx.moveTo(CGA[0], CGA[1]); wx.lineTo(CGB[0], CGB[1]); }
+    for (let i = 0; i < lks.length; i += lstride) { const l = lks[i]; if ((l.fr ? 1 : 0) !== pass || CG.lk.get(l.k) !== l || (l.a.hid && l.b.hid)) continue; proj(l.a.x, l.a.y, l.a.z, CGA); if (CGA[2] <= 0) continue; proj(l.b.x, l.b.y, l.b.z, CGB); if (CGB[2] <= 0) continue; wx.moveTo(CGA[0], CGA[1]); wx.lineTo(CGB[0], CGB[1]); }
     wx.stroke(); }
   for (let hb = 0; hb < 6; hb++) { wx.fillStyle = 'hsla(' + (hb * 60 + 20) + ',95%,66%,.85)'; wx.beginPath();
-    for (let i = 0; i < nodes.length; i += stride) { const n = nodes[i]; if (((n.hue / 60) | 0) % 6 !== hb) continue; proj(n.x, n.y, n.z, CGA); if (CGA[2] <= 0 || CGA[0] < -20 || CGA[0] > w + 20 || CGA[1] < -20 || CGA[1] > h + 20) continue; const r = Math.max(1.2, Math.min(9, (1.4 + Math.sqrt(n.w)) * CGA[3] * 0.9)); wx.moveTo(CGA[0] + r, CGA[1]); wx.arc(CGA[0], CGA[1], r, 0, 6.2832); }
+    for (let i = 0; i < nodes.length; i += stride) { const n = nodes[i]; if (n.hid || ((n.hue / 60) | 0) % 6 !== hb) continue; proj(n.x, n.y, n.z, CGA); if (CGA[2] <= 0 || CGA[0] < -20 || CGA[0] > w + 20 || CGA[1] < -20 || CGA[1] > h + 20) continue; const r = Math.max(1.2, Math.min(9, (1.4 + Math.sqrt(n.w)) * CGA[3] * 0.9)); wx.moveTo(CGA[0] + r, CGA[1]); wx.arc(CGA[0], CGA[1], r, 0, 6.2832); }
     wx.fill(); }
   wx.font = '10px ui-monospace,Menlo,monospace'; wx.textBaseline = 'middle';
-  CG.top.slice(0, coarseW ? 10 : 18).concat(CG.list.slice(-6)).forEach((n) => { proj(n.x, n.y, n.z, CGA); if (CGA[2] <= 0 || CGA[0] < 0 || CGA[0] > w || CGA[1] < 0 || CGA[1] > h) return; const age = nowT - n.born;
+  CG.top.slice(0, coarseW ? 10 : 18).concat(CG.list.slice(-6)).forEach((n) => { proj(n.x, n.y, n.z, CGA); if (CGA[2] <= 0 || CGA[0] < 0 || CGA[0] > w || CGA[1] < 0 || CGA[1] > h) return; if (n.hid) return; const age = nowT - n.born;
     if (age < 6000) { const r = 18 * (1 - age / 6000) + 8; wx.globalAlpha = 0.9 * (1 - age / 6000); wx.drawImage(glow(n.src === 'voice' ? '#ff006e' : '#00d4ff'), CGA[0] - r, CGA[1] - r, r * 2, r * 2); wx.globalAlpha = 1; }
     lodOffer('nd:' + n.t, CGA[0] + 7, CGA[1] - 6, n.t, 30 + (n.w || 0) + (n.deg || n.ls && n.ls.size || 0) * 0.3, { fs: 10, fill: n.src === 'voice' ? 'rgba(255,170,205,.95)' : 'rgba(210,235,255,.9)', a: 0.88 }); });
   CG.ms = CG.ms * 0.9 + (performance.now() - t0) * 0.1; if (CG.ms > 8) CG.lod = Math.max(60, CG.lod * 0.9);
@@ -4781,8 +4826,8 @@ addEventListener('pagehide', () => saveW());
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveW(); });
 /* ---------- Zoom LOD for world-view text: when zoomed out, nearby labels combine into one group per cluster; a screen-space cap and overlap cull keep only the most important; they fade, never pop. The label she tapped, focused or searched always stays. ---------- */
 const LODT = { z: 0, cap: 12, cell: 160, items: [], fade: new Map(), pin: null, pinT: 0, named: new Map(), last: 0, n: 0, th: 0 };
-function lodZoom() { const d = (typeof CAM !== 'undefined' && CAM.d) || 5200; return d >= 3000 ? 0 : d >= 850 ? 1 : d >= 280 ? 2 : 3; }
-function lodCap() { const z = lodZoom(), phone = (typeof coarseW !== 'undefined' && coarseW) || (VW && VW.w < 640); return (phone ? [8, 10, 14, 18] : [12, 14, 18, 24])[z]; }
+function lodZoom() { try { const L = GRPS.level; if (L === 'repo') return 0; if (L === 'dir') return 1; if (L === 'file') return 3; } catch (e) { /* quiet */ } const d = (typeof CAM !== 'undefined' && CAM.d) || 5200; return d >= 3000 ? 0 : d >= 850 ? 1 : d >= 280 ? 2 : 3; }
+function lodCap() { try { if (GRPS.cap > 0) return GRPS.cap; } catch (e) { /* quiet */ } const z = lodZoom(), phone = (typeof coarseW !== 'undefined' && coarseW) || (VW && VW.w < 640); return (phone ? [8, 10, 14, 18] : [12, 14, 18, 24])[z]; }
 function lodPlateCap() { const z = lodZoom(), phone = (typeof coarseW !== 'undefined' && coarseW) || (VW && VW.w < 640); return (phone ? [3, 5, 7, 8] : [4, 6, 8, 10])[z]; }
 function lodThoughtCap() { return [1, 2, 3, 4][lodZoom()]; }
 function lodKeep(key) {
@@ -4804,10 +4849,21 @@ function lodNamed(text) {
 function lodBegin() {
   LODT.z = lodZoom(); LODT.cap = lodCap(); LODT.cell = [160, 108, 68, 48][LODT.z]; LODT.items = []; LODT.th = 0;
 }
+function lodSig(key) { /* significance from signals the world already computes: hot files, fresh nodes, Lego builds, composite pulses, fresh repos */
+  try {
+    const c = key.charAt(0);
+    if (c === 'f' && key.charAt(1) === ':') { const i = +key.slice(2); return clamp((W.hot[i] || 0) * 0.9 + (W.syn[i] || 0) * 0.03, 0, 2); }
+    if (key.slice(0, 3) === 'nd:') { const n = CG.map.get(key.slice(3)); if (!n) return 0; const age = Date.now() - n.born; return clamp((age < 8000 ? 1 - age / 8000 : 0) + (n.lego ? 0.8 : 0) + (n.cm ? n.cm.pulse * 0.6 : 0), 0, 2); }
+    if (key.slice(0, 4) === 'cmp:') { const k = CMP.byId.get(+key.slice(4)); return k ? clamp(k.pulse + (k.lego ? 0.5 : 0), 0, 2) : 0; }
+    if (key.slice(0, 4) === 'hub:') { const hb = W.hubs.find((x) => x.name === key.slice(4)); return hb && hb.fresh ? 0.8 : 0; }
+  } catch (e) { /* quiet */ }
+  return 0;
+}
 function lodOffer(key, x, y, text, pri, style) {
   if (!(x > -80 && y > -50 && x < VW.w + 80 && y < VW.h + 50)) return;
-  const keep = lodKeep(key);
-  LODT.items.push({ k: key, x: x, y: y, text: String(text), pri: (keep ? 10000 : 0) + (pri || 0), keep: keep, style: style || {}, n: 1 });
+  const keep = lodKeep(key), sg = lodSig(key);
+  /* ranking: user focus / tap / search first, then what the system rates significant, then size — each tier weighted by the grouping rules */
+  LODT.items.push({ k: key, x: x, y: y, text: String(text), pri: (keep ? 10000 * GRPS.wf : 0) + sg * 300 * GRPS.ws + (pri || 0) * GRPS.wz, keep: keep, tier: keep ? 2 : sg > 0.15 ? 1 : 0, style: style || {}, n: 1 });
 }
 function lodCluster() {
   const z = LODT.z; if (z >= 2) return;
@@ -4825,7 +4881,7 @@ function lodCluster() {
       gk = 'cell:' + Math.round(it.x / cell) + ':' + Math.round(it.y / cell);
     }
     if (!gk) { out.push(it); return; }
-    const b = take(gk); b.n += it.n; b.sx += it.x; b.sy += it.y;
+    const b = take(gk); b.n += it.n; b.sx += it.x; b.sy += it.y; if ((it.tier | 0) > (b.tier | 0)) b.tier = it.tier;
     if (it.pri >= b.pri) { b.pri = it.pri; b.text = it.text; b.style = it.style; b.x = it.x; b.y = it.y; }
   });
   const have = new Map(out.map((it) => [it.k, it]));
@@ -4842,7 +4898,7 @@ function lodCluster() {
 }
 function lodCull() {
   LODT.items.sort((a, b) => b.pri - a.pri || a.y - b.y);
-  const chosen = [], cap = LODT.cap, minX = LODT.cell * 0.72, minY = 16;
+  const chosen = [], cap = LODT.cap, minX = LODT.cell * 0.72 * GRPS.sp, minY = 16 * GRPS.sp;
   for (let i = 0; i < LODT.items.length; i++) {
     const it = LODT.items[i];
     if (!it.keep && chosen.length >= cap) continue;
@@ -4858,14 +4914,14 @@ function lodCull() {
   LODT.items = chosen;
 }
 function lodFlush(ctx) {
-  try { lodCluster(); lodCull(); } catch (e) { /* quiet */ }
+  try { lodCluster(); lodCull(); } catch (e) { /* quiet */ } LODT.shown = LODT.items;
   const byK = new Map(); LODT.items.forEach((it) => byK.set(it.k, it));
   const now = performance.now(); const dt = Math.min(0.08, (now - (LODT.last || now)) / 1000); LODT.last = now;
-  const rate = 6;
+  const rate = 6 * GRPS.fd;
   byK.forEach((it, k) => {
     let f = LODT.fade.get(k);
     if (!f) { f = { a: 0, x: it.x, y: it.y, text: it.text, style: it.style }; LODT.fade.set(k, f); }
-    f.x = it.x; f.y = it.y; f.text = it.text; f.style = it.style; f.want = 1;
+    f.x = it.x; f.y = it.y; f.text = it.text; f.style = it.style; f.tier = it.tier | 0; f.want = 1;
   });
   LODT.fade.forEach((f, k) => {
     if (!byK.has(k)) f.want = 0;
@@ -4892,7 +4948,7 @@ function lodPlateFade(host, keep) {
   [...host.children].forEach((el) => {
     const k = el.dataset.k, want = keep.has(k);
     let f = LODT.pfade.get(k); if (!f) { f = { a: 0 }; LODT.pfade.set(k, f); }
-    f.a += (((want ? 1 : 0) - f.a) * Math.min(1, dt * 6));
+    f.a += (((want ? 1 : 0) - f.a) * Math.min(1, dt * 6 * GRPS.fd));
     el.classList.toggle('compact', compact);
     el.style.opacity = (f.a < 0.97 ? f.a.toFixed(2) : '');
     if (!want && f.a < 0.04) { el.remove(); LODT.pfade.delete(k); }
@@ -4915,6 +4971,260 @@ function lodWire() {
     Object.assign(window.Oroboro || (window.Oroboro = {}), { lod: () => ({ z: lodZoom(), cap: lodCap(), n: LODT.n, items: LODT.items.map((i) => ({ k: i.k, t: i.text, pri: i.pri })), fade: [...LODT.fade].filter((p) => p[1].a > 0.05).map(([k, f]) => ({ k: k, a: +f.a.toFixed(2), t: f.text })), pin: LODT.pin }) });
   } catch (e) {}
 }
+
+/* ---------- COMPOSITES: parts that are kin act as one whole. Uses signals the world already computes: link weight + freshness (cgLink), shared file / repo
+   (node.f), spatial closeness (cgPhys3), Lego builds (node.lego). A composite moves with a shared centroid, pulses and links as one unit,
+   shows as one combined node when far, and is where the Endless build grows outward from (new nodes attach to its outer edge; composites bridge to composites). ---------- */
+const CMP = { list: [], byId: new Map(), links: [], struct: { n: 0, largest: 0 }, id: 0, thr: 0.9, lastDetect: 0, lastN: 0, cen: [0, 0, 0], meanR: 0, ms: 0, last: 0, hidZ: false,
+  stats: { formed: 0, dissolved: 0, bridges: 0, outN: 0, visits: 0, detects: 0 }, rate: 0, rateN: 0, rateT: performance.now(), hist: [], win: { t0: Date.now(), n: 0, sum: 0 }, lastBorn: 0 };
+try { const b = boxRead('composites'); if (b && typeof b === 'object' && b.stats) { ['formed', 'dissolved', 'bridges', 'outN', 'visits'].forEach((k) => { if (Number.isFinite(b.stats[k])) CMP.stats[k] = b.stats[k]; }); if (Array.isArray(b.hist)) CMP.hist = b.hist.filter((x) => x && Number.isFinite(x.m)).slice(-40); } } catch (e) { /* quiet */ }
+const cmpOn = () => !!CMPS.on;
+const cmpMax = () => ((typeof coarseW !== 'undefined' && coarseW) ? 24 : 36);
+function cmpDist(a, b) { const dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z; return Math.sqrt(dx * dx + dy * dy + dz * dz); }
+function cmpLive(n) { return CG.map.get(n.t) === n; }
+function cmpKin(a, b) { /* kinship of two concepts: same file, same repo, or a Lego build */
+  let k = 1;
+  try { if (a.f.length && b.f.length) { if (a.f.some((x) => b.f.includes(x))) k += 0.6; else if (W.ready && W.fri[a.f[a.f.length - 1]] === W.fri[b.f[b.f.length - 1]]) k += 0.3; } } catch (e) { /* quiet */ }
+  if (a.lego || b.lego) k += 0.5;
+  return k;
+}
+function cmpDetect() {
+  const t0 = performance.now(), tn = Date.now(), nodes = CG.list, N = nodes.length; if (N < 6) return;
+  const par = new Int32Array(N), sz = new Int32Array(N); for (let i = 0; i < N; i++) { par[i] = i; sz[i] = 1; nodes[i].ui = i; }
+  const find = (i) => { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; };
+  let cx = 0, cy = 0, cz = 0; for (let i = 0; i < N; i++) { cx += nodes[i].x; cy += nodes[i].y; cz += nodes[i].z; } cx /= N; cy /= N; cz /= N; CMP.cen = [cx, cy, cz];
+  let mr = 0; for (let i = 0; i < N; i++) { const n = nodes[i]; mr += Math.hypot(n.x - cx, n.y - cy, n.z - cz); } CMP.meanR = mr / N;
+  /* window of the mean radius of newly born nodes */
+  { let m = 0, c = 0; for (let i = 0; i < N; i++) { const n = nodes[i]; if (n.born > CMP.lastBorn) { m += Math.hypot(n.x - cx, n.y - cy, n.z - cz); c++; } } CMP.win.n += c; CMP.win.sum += m; CMP.lastBorn = tn; if (tn - CMP.win.t0 >= 15000) { if (CMP.win.n) CMP.hist.push({ t: tn, n: CMP.win.n, m: +(CMP.win.sum / CMP.win.n).toFixed(1), all: +CMP.meanR.toFixed(1) }); if (CMP.hist.length > 40) CMP.hist.shift(); CMP.win = { t0: tn, n: 0, sum: 0 }; } }
+  const cands = [], L = CG.llist, cap = Math.min(L.length, 9000), CMAX = cmpMax();
+  for (let q = 0; q < cap; q++) {
+    const l = L[q]; if (!l || CG.lk.get(l.k) !== l) continue; const a = l.a, b = l.b; if (a.ui == null || b.ui == null || nodes[a.ui] !== a || nodes[b.ui] !== b) continue;
+    const d = cmpDist(a, b), prox = 1 / (1 + (d / 260) * (d / 260)), rec = Math.exp(-(tn - l.t) / 600000);
+    let s = l.w * cmpKin(a, b) * (0.35 + 0.65 * rec) * prox; if (a.cm && a.cm === b.cm) s *= 1.45; /* hysteresis: kin that already belong together stay together */
+    if (s >= CMP.thr) cands.push([s, a.ui, b.ui]);
+  }
+  cands.sort((x, y) => y[0] - x[0]);
+  for (let q = 0; q < cands.length; q++) { const ra = find(cands[q][1]), rb = find(cands[q][2]); if (ra === rb) continue; if (sz[ra] + sz[rb] > CMAX) continue; if (sz[ra] < sz[rb]) { par[ra] = rb; sz[rb] += sz[ra]; } else { par[rb] = ra; sz[ra] += sz[rb]; } }
+  const comp = new Map(); for (let i = 0; i < N; i++) { const r = find(i); let c = comp.get(r); if (!c) comp.set(r, (c = [])); c.push(nodes[i]); }
+  const prev = new Map(CMP.byId), out = [], used = new Set(); let inC = 0;
+  comp.forEach((mem) => {
+    if (mem.length < 3) return;
+    const cnt = new Map(); mem.forEach((n) => { if (n.cm) cnt.set(n.cm, (cnt.get(n.cm) || 0) + 1); });
+    let best = null, bc = 0; cnt.forEach((c, o) => { if (c > bc && !used.has(o)) { bc = c; best = o; } });
+    let c; if (best && bc >= mem.length * 0.4) { c = best; used.add(c); } else { c = { id: ++CMP.id, born: tn, pulse: 1, vx: 0, vy: 0, vz: 0, visits: 0, hid: false, name: '', fh: -1, cen: [0, 0, 0], r: 60, lego: false, tier: 0 }; CMP.stats.formed++; }
+    c.m = mem; c.size = mem.length; inC += mem.length; mem.forEach((n) => { n.cm = c; }); out.push(c);
+  });
+  prev.forEach((c, id) => { if (!used.has(c)) { CMP.stats.dissolved++; (c.m || []).forEach((n) => { if (n.cm === c) { n.cm = null; n.hid = 0; } }); } });
+  { const keepS = new Set(out); nodes.forEach((n) => { if (n.cm && !keepS.has(n.cm)) { n.cm = null; n.hid = 0; } }); }
+  CMP.list = out; CMP.byId = new Map(out.map((c) => [c.id, c]));
+  let largest = 0;
+  out.forEach((c) => {
+    let sx = 0, sy = 0, sz2 = 0, sw = 0, top = null, lego = false; const fc = new Map();
+    c.m.forEach((n) => { const w = n.w + 0.5; sx += n.x * w; sy += n.y * w; sz2 += n.z * w; sw += w; if (!top || n.w > top.w) top = n; if (n.lego) { lego = true; top = n; } if (n.f.length) { const f = n.f[n.f.length - 1]; fc.set(f, (fc.get(f) || 0) + 1); } });
+    c.cen = [sx / sw, sy / sw, sz2 / sw]; let rr = 0; c.m.forEach((n) => { const d = Math.hypot(n.x - c.cen[0], n.y - c.cen[1], n.z - c.cen[2]); if (d > rr) rr = d; }); c.r = Math.max(50, rr);
+    c.name = top ? top.t : 'group'; c.lego = lego; let bf = -1, bn = 0; fc.forEach((k, f) => { if (k > bn) { bn = k; bf = f; } }); c.fh = bf; c.w = sw;
+    try { c.hub = W.ready && bf >= 0 ? W.hubs[W.fri[bf]].name : ''; } catch (e) { c.hub = ''; }
+    /* pulse on signals the system already raises: a hot file, a fresh node, a fresh strong link */
+    let hot = 0; c.m.forEach((n) => { try { if (n.f.length && W.hot[n.f[n.f.length - 1]] > 0.9) hot = 1; } catch (e) { /* quiet */ } if (tn - n.born < 2500) hot = Math.max(hot, 0.8); }); if (hot) c.pulse = Math.max(c.pulse, hot);
+    if (c.size > largest) largest = c.size;
+  });
+  /* links between composites (aggregated from the concept links that cross composite borders) */
+  const lk = new Map();
+  for (let q = 0; q < cap; q++) { const l = L[q]; if (!l || CG.lk.get(l.k) !== l) continue; const a = l.a.cm, b = l.b.cm; if (!a || !b || a === b) continue; const k = a.id < b.id ? a.id + ':' + b.id : b.id + ':' + a.id; let e = lk.get(k); if (!e) lk.set(k, (e = { a: a.id < b.id ? a : b, b: a.id < b.id ? b : a, w: 0, n: 0, t: 0 })); e.w += l.w; e.n++; if (l.t > e.t) e.t = l.t; }
+  CMP.links = [...lk.values()].sort((x, y) => y.w - x.w).slice(0, 60);
+  /* structures: composites connected by composite links form a bigger whole */
+  { const pr = new Map(out.map((c) => [c.id, c.id])), f2 = (x) => { while (pr.get(x) !== x) { pr.set(x, pr.get(pr.get(x))); x = pr.get(x); } return x; }; CMP.links.forEach((e) => { const a = f2(e.a.id), b = f2(e.b.id); if (a !== b) pr.set(a, b); }); const g = new Map(); out.forEach((c) => { const r = f2(c.id); g.set(r, (g.get(r) || 0) + c.size); }); let ns = 0, lg = 0; const cc = new Map(); out.forEach((c) => { const r = f2(c.id); cc.set(r, (cc.get(r) || 0) + 1); }); cc.forEach((k, r) => { if (k >= 2) { ns++; lg = Math.max(lg, g.get(r)); } }); CMP.struct = { n: ns, largest: lg }; }
+  /* adapt: aim for about a third of the concepts living inside a composite */
+  const frac = inC / N; if (frac < 0.22) CMP.thr = Math.max(0.3, CMP.thr * 0.92); else if (frac > 0.55) CMP.thr = Math.min(3.2, CMP.thr * 1.1);
+  CMP.largest = largest; CMP.frac = frac; CMP.stats.detects++;
+  const el = (tn - CMP.rateT) / 1000; if (el >= 4) { CMP.rate = (CMP.stats.outN - CMP.rateN) / el; CMP.rateN = CMP.stats.outN; CMP.rateT = tn; }
+  CMP.ms = CMP.ms * 0.8 + (performance.now() - t0) * 0.2; CMP.lastDetect = tn;
+}
+function cmpTick() {
+  try {
+    if (document.hidden || !cmpOn()) return;
+    const fps = T.fps || 60, tn = Date.now(); const gap = fps < 28 ? 9000 : CMP.ms > 12 ? 6000 : 2200; if (tn - CMP.lastDetect < gap) return;
+    cmpDetect();
+  } catch (e) { /* quiet */ }
+}
+setInterval(cmpTick, 600);
+function cmpClear() { try { CMP.list.forEach((c) => (c.m || []).forEach((n) => { n.cm = null; n.hid = 0; })); CMP.list = []; CMP.byId = new Map(); CMP.links = []; CMP.struct = { n: 0, largest: 0 }; CMP.largest = 0; } catch (e) { /* quiet */ } }
+function cmpToggled() { if (!CMPS.on) cmpClear(); else CMP.lastDetect = 0; try { cmpBtn(); } catch (e) { /* quiet */ } }
+function cmpReadout() { if (!CMPS.on) return 'off · parts act alone'; return CMP.list.length + ' composites · largest ' + (CMP.largest || 0) + ' · ' + CMP.struct.n + ' structures · outward ' + (CMP.rate || 0).toFixed(1) + '/s'; }
+function cmpPickC() { /* weighted: bigger and recently pulsing composites draw more growth and visits */
+  const L = CMP.list; if (!L.length) return null; let s = 0; const w = L.map((c) => { const v = Math.pow(c.size, 0.7) * (1 + c.pulse) * (c.lego ? 1.4 : 1); s += v; return v; }); let r = Math.random() * s;
+  for (let i = 0; i < L.length; i++) { r -= w[i]; if (r <= 0) return L[i]; } return L[L.length - 1];
+}
+function cmpOuter(c, dir) { let best = null, bd = -1e9; c.m.forEach((n) => { if (!cmpLive(n)) return; const d = (n.x - c.cen[0]) * dir[0] + (n.y - c.cen[1]) * dir[1] + (n.z - c.cen[2]) * dir[2]; if (d > bd) { bd = d; best = n; } }); return best; }
+function cmpGrow() { /* endless build, outward: a new node attaches to a composite's outer edge instead of densifying inside */
+  if (!CMPS.on || !CMP.list.length) return false; if (!CG.pool || (W.ready && !CG.poolW)) cgPoolInit();
+  const c = cmpPickC(); if (!c || c.size >= cmpMax() + 8) return false;
+  let dx = c.cen[0] - CMP.cen[0], dy = c.cen[1] - CMP.cen[1], dz = c.cen[2] - CMP.cen[2]; const dl = Math.hypot(dx, dy, dz);
+  if (dl > 1) { dx /= dl; dy /= dl; dz /= dl; } else { dx = Math.random() - 0.5; dy = Math.random() - 0.5; dz = Math.random() - 0.5; }
+  dx += (Math.random() - 0.5) * 0.9; dy += (Math.random() - 0.5) * 0.9; dz += (Math.random() - 0.5) * 0.9; const nl = Math.hypot(dx, dy, dz) || 1; const dir = [dx / nl, dy / nl, dz / nl];
+  const a = cmpOuter(c, dir); if (!a) return false;
+  let term = null; for (let k = 0; k < 8 && CG.pool.length; k++) { const t = CG.pool[(Math.random() * CG.pool.length) | 0]; if (!CG.map.has(t)) { term = t; break; } } if (!term) return false;
+  const nn = cgNode(term, 0.8, 'grow'); const step = 55 + Math.random() * 45;
+  nn.x = nn.ax = a.x + dir[0] * step; nn.y = nn.ay = a.y + dir[1] * step; nn.z = nn.az = a.z + dir[2] * step; nn.vx = nn.vy = nn.vz = 0;
+  if (c.fh >= 0) nn.f = [c.fh];
+  cgLink(nn, a, 1.3, false); const b = cmpOuter(c, [-dir[0], -dir[1], -dir[2]]); if (b && b !== a && Math.random() < 0.5) cgLink(nn, b, 0.6, false);
+  nn.cm = c; nn.out = 1; c.m.push(nn); c.size++; c.pulse = 1; CMP.stats.outN++; nn.hid = c.hid ? 1 : 0;
+  if (Math.random() < 0.14) cmpBridge(c);
+  return true;
+}
+function cmpBridge(c) { /* composites link to composites: the nearest unlinked neighbour, same repo preferred */
+  let best = null, bs = 1e9; CMP.list.forEach((o) => { if (o === c) return; const d = Math.hypot(o.cen[0] - c.cen[0], o.cen[1] - c.cen[1], o.cen[2] - c.cen[2]) - (o.hub && o.hub === c.hub ? 120 : 0); if (d < bs && d < 700) { if (CMP.links.some((e) => (e.a === c && e.b === o) || (e.a === o && e.b === c)) && Math.random() < 0.8) return; bs = d; best = o; } });
+  if (!best) return false; let pa = null, pb = null, pd = 1e9; const ma = c.m.filter(cmpLive).slice(-14), mb = best.m.filter(cmpLive).slice(-14);
+  ma.forEach((a) => mb.forEach((b) => { const d = cmpDist(a, b); if (d < pd) { pd = d; pa = a; pb = b; } })); if (!pa || pd > 420) return false;
+  cgLink(pa, pb, 1.2, false); CMP.stats.bridges++; c.pulse = 1; best.pulse = 1; return true;
+}
+/* shared motion + pulse, once per frame: every member moves with the composite centroid velocity; anchors move too so the spring does not undo it */
+function cmpMove(dt) {
+  if (!CMPS.on || !CMP.list.length) return; const dk = cgDK(), bound = 4200;
+  CMP.list.forEach((c) => {
+    c.pulse = Math.max(0, c.pulse - dt * 0.6);
+    let ox = c.cen[0] - CMP.cen[0], oy = c.cen[1] - CMP.cen[1], oz = c.cen[2] - CMP.cen[2]; const ol = Math.hypot(ox, oy, oz) || 1; const room = clamp(1 - ol / bound, 0, 1), so = 5 * Math.min(2, dk) * room;
+    let tx = ox / ol * so, ty = oy / ol * so, tz = oz / ol * so;
+    let nb = null, nd = 1e9; CMP.links.forEach((e) => { const o = e.a === c ? e.b : e.b === c ? e.a : null; if (!o) return; const d = Math.hypot(o.cen[0] - c.cen[0], o.cen[1] - c.cen[1], o.cen[2] - c.cen[2]); if (d < nd) { nd = d; nb = o; } });
+    if (nb && nd > (c.r + nb.r) * 1.15 + 40) { const k = Math.min(6, (nd - c.r - nb.r) * 0.02); tx += (nb.cen[0] - c.cen[0]) / nd * k; ty += (nb.cen[1] - c.cen[1]) / nd * k; tz += (nb.cen[2] - c.cen[2]) / nd * k; }
+    const e = Math.min(1, dt * 1.5); c.vx += (tx - c.vx) * e; c.vy += (ty - c.vy) * e; c.vz += (tz - c.vz) * e;
+    const mx = c.vx * dt, my = c.vy * dt, mz = c.vz * dt; let sx = 0, sy = 0, sz = 0, k = 0;
+    c.m.forEach((n) => { if (!cmpLive(n)) return; n.x += mx; n.y += my; n.z += mz; n.ax += mx; n.ay += my; n.az += mz; sx += n.x; sy += n.y; sz += n.z; k++; });
+    if (k) { c.cen[0] = c.cen[0] * 0.7 + (sx / k) * 0.3; c.cen[1] = c.cen[1] * 0.7 + (sy / k) * 0.3; c.cen[2] = c.cen[2] * 0.7 + (sz / k) * 0.3; }
+  });
+}
+function cmpDraw(w, h, tn) {
+  if (!CMPS.on || !CMP.list.length) { if (CMP.hidZ) { CMP.hidZ = false; } return; }
+  const dt = Math.min(0.1, (tn - (CMP.t3 || tn)) / 1000) || 0.016; CMP.t3 = tn; cmpMove(dt);
+  const far = lodZoom() <= 1; const flip = far !== CMP.hidZ; CMP.hidZ = far;
+  wx.save();
+  CMP.list.forEach((c) => {
+    if (flip || c.hid !== far) { c.hid = far; c.m.forEach((n) => { n.hid = far ? 1 : 0; }); }
+    proj(c.cen[0], c.cen[1], c.cen[2], CGA); if (CGA[2] <= 0) { c.px = -999; return; } c.px = CGA[0]; c.py = CGA[1]; c.rpx = c.r * CGA[3]; const x = c.px, y = c.py; c.sc = CGA[3];
+    if (x < -120 || x > w + 120 || y < -120 || y > h + 120) return;
+    const col = c.lego ? '#ffb703' : '#9d4edd', pu = c.pulse;
+    if (far) {
+      const r = clamp(5 + Math.sqrt(c.size) * 2.1, 7, 26) * (1 + 0.35 * pu); wx.globalAlpha = 0.95; wx.drawImage(glow(col), x - r * 2, y - r * 2, r * 4, r * 4);
+      wx.globalAlpha = 0.9; wx.fillStyle = c.lego ? '#ffd36b' : '#e0c3fc'; wx.beginPath(); wx.arc(x, y, Math.max(2.5, r * 0.32), 0, 6.2832); wx.fill();
+      wx.globalAlpha = 0.35 + 0.5 * pu; wx.strokeStyle = '#00d4ff'; wx.lineWidth = 1.2; wx.beginPath(); wx.arc(x, y, r * (1.05 + 0.25 * (1 - pu)), 0, 6.2832); wx.stroke();
+      lodOffer('cmp:' + c.id, x + r + 4, y, (c.lego ? '▣ ' : '⬡ ') + c.name + ' · ' + c.size, 60 + Math.sqrt(c.size) * 3 + (c.lego ? 20 : 0), { fs: 11, fill: c.lego ? '#ffd36b' : '#d9c2ff', a: 0.92 });
+    } else if (c.rpx > 10 && c.rpx < 700) {
+      wx.globalAlpha = 0.14 + 0.4 * pu; wx.strokeStyle = c.lego ? '#ffb703' : '#9d4edd'; wx.lineWidth = 1 + pu; wx.setLineDash([5, 5]); wx.beginPath(); wx.arc(x, y, c.rpx, 0, 6.2832); wx.stroke(); wx.setLineDash([]);
+      if (pu > 0.4) { wx.globalAlpha = 0.5 * pu; wx.drawImage(glow(col), x - 14, y - 14, 28, 28); }
+    }
+  });
+  /* composite ↔ composite links, drawn centroid to centroid */
+  wx.lineCap = 'round';
+  CMP.links.forEach((e) => { const a = e.a, b = e.b; if (!(a.px > -900 && b.px > -900)) return; const fresh = Math.exp(-(Date.now() - e.t) / 60000); wx.globalAlpha = clamp(0.25 + fresh * 0.45, 0, 0.8); wx.strokeStyle = (a.lego || b.lego) ? '#ffb703' : '#ff006e'; wx.lineWidth = clamp(1 + Math.log2(1 + e.w) * 0.8, 1, 4.5); wx.beginPath(); wx.moveTo(a.px, a.py); wx.lineTo(b.px, b.py); wx.stroke();
+    const p = ((tn / 1800) + (a.id * 0.37)) % 1; wx.globalAlpha = 0.9; wx.drawImage(glow('#00d4ff'), a.px + (b.px - a.px) * p - 6, a.py + (b.py - a.py) * p - 6, 12, 12); });
+  wx.restore(); wx.globalAlpha = 1;
+}
+/* an agent that arrives at a composite treats it as one target: it takes in the whole, strengthens the links among its main concepts and recombines there */
+function cmpPick(a) {
+  const L = CMP.list.filter((c) => c.fh >= 0 && c.fh < W.F && c.size >= 3 && !(a.cvis && Date.now() - (a.cvis[c.id] || 0) < 90000)); if (!L.length) return null;
+  const free = L.filter((c) => c.fh !== a.file && !AG.some((o) => o !== a && o.tgt === c.fh)); const pool = free.length ? free : null; if (!pool) return null;
+  let s = 0; const w = pool.map((c) => { const v = Math.pow(c.size, 0.7) * (1 + c.pulse); s += v; return v; }); let r = Math.random() * s, pk = pool[pool.length - 1]; for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r <= 0) { pk = pool[i]; break; } }
+  a.cmpTgt = pk.id; return [pk.fh, 'composite · ' + pk.name];
+}
+function cmpVisit(a) {
+  const c = CMP.byId.get(a.cmpTgt); a.cmpTgt = 0; if (!c || !cmpOn()) return;
+  const live = c.m.filter(cmpLive).sort((x, y) => y.w - x.w); if (live.length < 2) return; const terms = live.slice(0, 5).map((n) => n.t);
+  try { remember(a, terms, 1.5); } catch (e) { /* quiet */ }
+  for (let i = 1; i < Math.min(4, live.length); i++) cgLink(live[i - 1], live[i], 0.8, false);
+  if (!a.cvis) a.cvis = {}; a.cvis[c.id] = Date.now(); c.visits++; c.pulse = 1; CMP.stats.visits++; WS.recombines++;
+  try { think(a, 'Recombined at the composite “' + c.name + '” — ' + c.size + ' parts taken as one (' + terms.slice(0, 3).join(' · ') + ').', 'c'); } catch (e) { /* quiet */ }
+}
+function cmpWire() {
+  try { const p0 = pickNext; pickNext = function (a) { try { a.cmpTgt = 0; if (CMPS.on && CMP.list.length && Math.random() < 0.22) { const r = cmpPick(a); if (r) return r; } } catch (e) { /* quiet */ } return p0.apply(this, arguments); }; } catch (e) { /* quiet */ }
+  try { const r0 = readStep; readStep = async function (a) { const r = await r0.apply(this, arguments); try { if (a.cmpTgt) cmpVisit(a); } catch (e) { /* quiet */ } return r; }; } catch (e) { /* quiet */ }
+  try { const b0 = bxSaveAll; bxSaveAll = function (f) { b0.apply(this, arguments); try { boxWrite('grouping', Object.assign({}, GRPS)); boxWrite('composites', { stats: CMP.stats, hist: CMP.hist.slice(-40), on: !!CMPS.on }); } catch (e) { /* quiet */ } }; } catch (e) { /* quiet */ }
+  try { Object.assign(window.Oroboro || (window.Oroboro = {}), {
+    cmp: () => ({ on: !!CMPS.on, n: CMP.list.length, largest: CMP.largest || 0, frac: +(CMP.frac || 0).toFixed(2), structures: CMP.struct.n, largestStructure: CMP.struct.largest, links: CMP.links.length, rate: +(CMP.rate || 0).toFixed(2), thr: +CMP.thr.toFixed(2), meanR: +CMP.meanR.toFixed(1), hist: CMP.hist.slice(-12), stats: Object.assign({}, CMP.stats), ms: +CMP.ms.toFixed(2), list: CMP.list.slice(0, 12).map((c) => ({ id: c.id, name: c.name, size: c.size, r: Math.round(c.r), lego: c.lego, hub: c.hub, visits: c.visits })) }),
+    cmpSet: (v) => tgSet('composites', !!v), cmpDetect: () => { cmpDetect(); return CMP.list.length; },
+    cgStats: () => { const N = CG.list.length, t = Date.now(); let cx = 0, cy = 0, cz = 0; CG.list.forEach((n) => { cx += n.x; cy += n.y; cz += n.z; }); cx /= N || 1; cy /= N || 1; cz /= N || 1; let s = 0, r = 0, k = 0; CG.list.forEach((n) => { const d = Math.hypot(n.x - cx, n.y - cy, n.z - cz); s += d; if (t - n.born < 15000) { r += d; k++; } }); return { meanR: +(s / (N || 1)).toFixed(1), newR: k ? +(r / k).toFixed(1) : 0, newN: k, nodes: N, links: CG.llist.length, born: CG.stats.born, budget: Math.round(CG.nodeBudget), fps: Math.round(T.fps || 0), ms: +CG.ms.toFixed(2) }; } }); } catch (e) { /* quiet */ }
+}
+
+/* ---------- GROUPING TOOL: a hotbar quick tool opens a control sheet and a visual overlay that show and change the same rules the zoom declutter uses
+   (grouping level, label cap, ranking weights, overlap spacing, fade speed). The rules live in the lod* helpers; this only sets them. Box: grouping. ---------- */
+function grpClean(o) {
+  const n = (v, a, b, d) => (Number.isFinite(+v) ? clamp(+v, a, b) : d);
+  const lv = ['auto', 'repo', 'dir', 'file'].includes(o.level) ? o.level : 'auto';
+  return { ov: o.ov !== false, level: lv, cap: Math.round(n(o.cap, 0, 60, 0)), wf: n(o.wf, 0, 3, 1), ws: n(o.ws, 0, 3, 1), wz: n(o.wz, 0, 3, 1), sp: n(o.sp, 0.4, 2.2, 1), fd: n(o.fd, 0.3, 3, 1) };
+}
+function grpSave() { try { boxWrite('grouping', Object.assign({}, GRPS)); tgSync(); } catch (e) { /* quiet */ } }
+function grpSet(k, v) { try { const o = Object.assign({}, GRPS); o[k] = v; Object.assign(GRPS, grpClean(o)); grpSave(); grpSheetSync(); try { tgRender(); } catch (e) { /* quiet */ } } catch (e) { /* quiet */ } return GRPS[k]; }
+function grpReset() { Object.assign(GRPS, GRPD); grpSave(); grpSheetSync(); try { tgRender(); } catch (e) { /* quiet */ } }
+const GRPLV = { auto: 'Auto', repo: 'Repo', dir: 'Folder', file: 'File' };
+const grpState = () => 'level ' + (GRPLV[GRPS.level] || 'Auto').toLowerCase() + (GRPS.level === 'auto' ? ' (zoom ' + lodZoom() + ')' : '') + ' · cap ' + (GRPS.cap || 'auto') + (GRPS.cap ? '' : ' (' + lodCap() + ')') + ' · weights focus ' + GRPS.wf.toFixed(1) + ' / signal ' + GRPS.ws.toFixed(1) + ' / size ' + GRPS.wz.toFixed(1) + ' · spacing ' + GRPS.sp.toFixed(1) + ' · fade ' + GRPS.fd.toFixed(1) + '×';
+function grpTierCol(t) { return t >= 2 ? '255,0,110' : t >= 1 ? '0,212,255' : '157,78,221'; }
+function grpDraw(w, h, tn) {
+  if (!GRP.open) return; const bc = document.body.classList; if (bc.contains('talk') || bc.contains('board') || bc.contains('archopen') || !bc.contains('world')) { grpClose(); return; } /* the lens lives on the hotbar: when the hotbar is hidden, so is the overlay */
+  if (!GRPS.ov) return;
+  const z = lodZoom(); wx.save(); wx.lineWidth = 1.4;
+  try {
+    if (z <= 1 && W.ready) W.hubs.forEach((hb) => {
+      if (!hb.vis || !(hb.px > -400 && hb.px < w + 400)) return; const R = hb.rc * hb.ps; if (R < 10 || R > 1800) return;
+      if (z === 0) { wx.setLineDash([6, 5]); wx.strokeStyle = 'rgba(157,78,221,.55)'; wx.fillStyle = 'rgba(123,44,191,.07)'; wx.beginPath(); wx.arc(hb.px, hb.py, R * 0.9, 0, 6.2832); wx.fill(); wx.stroke(); wx.setLineDash([]); }
+      else if (R > 40) hb.dirs.forEach((dh) => { proj(dh.x, dh.y, dh.z, tmp); if (tmp[2] <= 0) return; const rr = clamp(R * 0.3 * (0.45 + 0.55 * Math.min(1, Math.sqrt((dh.n || 1) / Math.max(1, hb.n)) * 2.2)), 8, 420); wx.setLineDash([4, 4]); wx.strokeStyle = 'rgba(0,212,255,.5)'; wx.fillStyle = 'rgba(0,212,255,.05)'; wx.beginPath(); wx.arc(tmp[0], tmp[1], rr, 0, 6.2832); wx.fill(); wx.stroke(); wx.setLineDash([]); });
+    });
+  } catch (e) { /* quiet */ }
+  try { if (CMPS.on) CMP.list.forEach((c) => { if (!(c.px > -900) || c.px < -80 || c.px > w + 80 || c.py < -80 || c.py > h + 80) return; const r = Math.max(10, c.rpx || 0, 14); wx.strokeStyle = 'rgba(255,183,3,.7)'; wx.fillStyle = 'rgba(255,183,3,.05)'; wx.setLineDash([2, 3]); wx.beginPath(); wx.arc(c.px, c.py, Math.min(r, 600), 0, 6.2832); wx.fill(); wx.stroke(); wx.setLineDash([]); }); } catch (e) { /* quiet */ }
+  /* the label chips: outline each label that currently passes the cap, tinted by its ranking tier (magenta focus, cyan significant, violet size) */
+  try { wx.font = '10px ui-monospace,Menlo,monospace'; LODT.fade.forEach((f) => { if (f.a < 0.12 || !f.text) return; const fs = (f.style && f.style.fs) || 10; wx.font = fs + 'px ui-monospace,Menlo,monospace'; const tw = wx.measureText(f.text).width, c = grpTierCol(f.tier || 0); wx.fillStyle = 'rgba(' + c + ',' + (0.1 * f.a).toFixed(3) + ')'; wx.strokeStyle = 'rgba(' + c + ',' + (0.75 * f.a).toFixed(3) + ')'; wx.lineWidth = 1; const rx = f.x - 4, ry = f.y - fs * 0.8, rw = tw + 8, rh = fs * 1.6; wx.beginPath(); if (wx.roundRect) wx.roundRect(rx, ry, rw, rh, 5); else wx.rect(rx, ry, rw, rh); wx.fill(); wx.stroke(); }); } catch (e) { /* quiet */ }
+  wx.restore(); wx.globalAlpha = 1;
+}
+function grpSheetBuild() {
+  const sh = $('#grpSheet'); if (!sh || sh.dataset.built) return; sh.dataset.built = '1'; sh.textContent = '';
+  const seg = h('div', { class: 'gsSeg', role: 'group', 'aria-label': 'Grouping level' }); Object.keys(GRPLV).forEach((k) => seg.append(h('button', { type: 'button', 'data-lv': k, 'aria-pressed': 'false', onclick: () => grpSet('level', k) }, GRPLV[k])));
+  const rng = (id, label, min, max, step, key, fmtv) => h('div', { class: 'gsRow' }, h('label', { for: 'gs-' + id }, h('span', { text: label }), h('b', { id: 'gsv-' + id, text: '' })), h('input', { type: 'range', id: 'gs-' + id, min, max, step, 'aria-label': label, oninput: (e) => grpSet(key, +e.target.value) }));
+  sh.append(
+    h('div', { class: 'gsH' }, h('b', { text: 'Grouping' }), h('button', { type: 'button', class: 'gsBtn', id: 'gsClose', 'aria-label': 'Close grouping', onclick: () => grpClose() }, '✕')),
+    h('div', { class: 'gsRow gsSw' }, h('button', { type: 'button', class: 'drift-sw', id: 'gsOv', role: 'switch', 'aria-checked': 'true', 'aria-label': 'Overlay', onclick: () => tgSet('grouping', !GRPS.ov) }, h('i', { 'aria-hidden': 'true' })), h('div', { class: 'gsCp' }, h('b', { text: 'Overlay' }), h('small', { text: 'group outlines, counts and ranking tint' }))),
+    h('div', { class: 'gsRow' }, h('div', { class: 'gsLb', text: 'Grouping level' }), seg),
+    rng('cap', 'Label cap', 0, 40, 1, 'cap'),
+    h('div', { class: 'gsLb gsSub', text: 'Ranking priority' }),
+    rng('wf', 'Focus (tap, search)', 0, 3, 0.1, 'wf'), rng('ws', 'Significance (system signals)', 0, 3, 0.1, 'ws'), rng('wz', 'Size (group weight)', 0, 3, 0.1, 'wz'),
+    rng('sp', 'Overlap spacing', 0.4, 2.2, 0.1, 'sp'), rng('fd', 'Fade speed', 0.3, 3, 0.1, 'fd'),
+    h('div', { class: 'gsRow gsRd', id: 'gsRead', 'aria-live': 'polite' }),
+    h('div', { class: 'gsRow' }, h('button', { type: 'button', class: 'gsBtn gsWide', id: 'gsReset', onclick: () => grpReset() }, 'Reset to defaults')));
+}
+function grpSheetSync() {
+  try {
+    const sh = $('#grpSheet'); if (!sh || !sh.dataset.built) return;
+    $$('button[data-lv]', sh).forEach((b) => b.setAttribute('aria-pressed', b.dataset.lv === GRPS.level ? 'true' : 'false'));
+    const sv = (id, key, txt) => { const i = $('#gs-' + id); if (i && document.activeElement !== i) i.value = GRPS[key]; const v = $('#gsv-' + id); if (v) v.textContent = txt; };
+    sv('cap', 'cap', GRPS.cap ? String(GRPS.cap) : 'auto (' + lodCap() + ')'); sv('wf', 'wf', GRPS.wf.toFixed(1)); sv('ws', 'ws', GRPS.ws.toFixed(1)); sv('wz', 'wz', GRPS.wz.toFixed(1)); sv('sp', 'sp', GRPS.sp.toFixed(1) + '×'); sv('fd', 'fd', GRPS.fd.toFixed(1) + '×');
+    const ov = $('#gsOv'); if (ov) ov.setAttribute('aria-checked', GRPS.ov ? 'true' : 'false');
+    const rd = $('#gsRead'); if (rd) { const s = 'zoom ' + lodZoom() + ' · ' + ((LODT.shown || []).length) + ' labels (cap ' + lodCap() + ') · ' + (CMPS.on ? CMP.list.length + ' composites' : 'composites off'); if (rd.textContent !== s) rd.textContent = s; }
+  } catch (e) { /* quiet */ }
+}
+function grpOpen() { try { grpSheetBuild(); GRP.open = true; const sh = $('#grpSheet'); if (sh) sh.hidden = false; const b = $('#hbGroup'); if (b) b.setAttribute('aria-expanded', 'true'); grpSheetSync(); } catch (e) { /* quiet */ } }
+function grpClose() { try { GRP.open = false; const sh = $('#grpSheet'); if (sh) sh.hidden = true; const b = $('#hbGroup'); if (b) b.setAttribute('aria-expanded', 'false'); } catch (e) { /* quiet */ } }
+function cmpBtn() { try { const b = $('#hbComp'); if (b) b.setAttribute('aria-pressed', CMPS.on ? 'true' : 'false'); const n = $('#hbCompN'); if (n) { n.textContent = CMPS.on && CMP.list.length ? String(CMP.list.length) : ''; n.style.display = CMPS.on && CMP.list.length ? '' : 'none'; } if (b) b.title = 'Composites — ' + cmpReadout(); } catch (e) { /* quiet */ } }
+function grpCmd(c, arg) {
+  const p = String(arg || '').trim().split(/\s+/).filter(Boolean), k = (p[0] || '').toLowerCase(), v = (p[1] || '').toLowerCase();
+  if (c === '/composites') { if (k === 'on' || k === 'off') { tgSet('composites', k === 'on'); } return 'Composites: ' + cmpReadout() + '. Toggle with /toggle composites, or the hexagon on the hotbar.'; }
+  if (!k || k === 'status') return 'Grouping rules — ' + grpState() + '. The overlay is ' + (GRPS.ov ? 'on' : 'off') + ' and shows only while the Grouping lens on the hotbar is open. /group level auto|repo|folder|file · /group cap <n|auto> · /group weights <focus> <signal> <size> · /group space <n> · /group fade <n> · /group overlay on|off · /group reset';
+  if (k === 'level') { const m = { auto: 'auto', repo: 'repo', folder: 'dir', dir: 'dir', file: 'file', node: 'file' }[v]; if (!m) return 'Usage: /group level auto|repo|folder|file'; grpSet('level', m); return 'Grouping level: ' + GRPLV[m].toLowerCase() + ' — ' + grpState(); }
+  if (k === 'cap') { if (v === 'auto' || v === '0') { grpSet('cap', 0); return 'Label cap: auto (' + lodCap() + ' at this zoom).'; } const n = parseInt(v, 10); if (!(n >= 1)) return 'Usage: /group cap <1-60|auto>'; grpSet('cap', n); return 'Label cap: ' + GRPS.cap + '.'; }
+  if (k === 'weights' || k === 'weight' || k === 'priority') { const nm = { focus: 'wf', signal: 'ws', significance: 'ws', sig: 'ws', size: 'wz' }; if (nm[v] && Number.isFinite(parseFloat(p[2]))) { grpSet(nm[v], parseFloat(p[2])); return 'Weight set — ' + grpState(); } const n = p.slice(1, 4).map(parseFloat); if (n.length === 3 && n.every(Number.isFinite)) { grpSet('wf', n[0]); grpSet('ws', n[1]); grpSet('wz', n[2]); return 'Weights set — ' + grpState(); } return 'Usage: /group weights <focus> <signal> <size> (0–3 each) or /group weights size 2'; }
+  if (k === 'space' || k === 'spacing') { const n = parseFloat(v); if (!Number.isFinite(n)) return 'Usage: /group space <0.4–2.2>'; grpSet('sp', n); return 'Overlap spacing ' + GRPS.sp.toFixed(1) + '×.'; }
+  if (k === 'fade') { const n = parseFloat(v); if (!Number.isFinite(n)) return 'Usage: /group fade <0.3–3>'; grpSet('fd', n); return 'Fade speed ' + GRPS.fd.toFixed(1) + '×.'; }
+  if (k === 'overlay') { if (v === 'on' || v === 'off') tgSet('grouping', v === 'on'); return 'Overlay ' + (GRPS.ov ? 'on' : 'off') + ' — it draws only while the Grouping lens on the hotbar is open.'; }
+  if (k === 'reset') { grpReset(); return 'Grouping rules reset — ' + grpState(); }
+  return 'Usage: /group [status|level|cap|weights|space|fade|overlay|reset]';
+}
+function grpInit() {
+  const g = $('#hbGroup'), c = $('#hbComp'), sh = $('#grpSheet');
+  if (g) g.addEventListener('click', (e) => { e.preventDefault(); GRP.open ? grpClose() : grpOpen(); });
+  if (c) c.addEventListener('click', (e) => { e.preventDefault(); tgSet('composites', !CMPS.on); cmpBtn(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && GRP.open) grpClose(); });
+  setInterval(() => { try { cmpBtn(); if (GRP.open) grpSheetSync(); } catch (e) { /* quiet */ } }, 500);
+  cmpBtn();
+}
+try { Object.assign(window.Oroboro || (window.Oroboro = {}), { grp: { s: GRPS, open: grpOpen, close: grpClose, set: grpSet, reset: grpReset, state: grpState, isOpen: () => GRP.open, shown: () => ({ n: LODT.n, z: lodZoom(), cap: lodCap() }) } }); } catch (e) { /* quiet */ }
+if (document.readyState !== 'loading') grpInit(); else addEventListener('DOMContentLoaded', grpInit);
+cmpWire();
 
 lodWire();
 worldInit();
