@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.28-import-any",
-  "parent": "8e20c24",
-  "note": "Import any file type: pickers accept every type; ledger JSON and audio keep their current handling; other text-like files feed the typed-input pipeline; binary files become a node from name, type, size and lastModified plus printable strings from the first megabyte. Raw bytes are never stored."
+  "id": "2026-12-05.29-greymatter",
+  "parent": "1866d75",
+  "note": "Grey matter display layer: a soft translucent grey density field drawn behind the nodes and links, thicker where they cluster and where they are more active or heavier. Display only; toggle greymatter (default on) and /greymatter on|off. Offscreen low-res canvas, a few paints a second, node count capped."
 }
