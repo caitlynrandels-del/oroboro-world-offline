@@ -9961,6 +9961,10 @@ try {
       if (job.cb) { try { job.cb(note); } catch (e) { /* quiet */ } } else { RW.found.push(note); }
     } catch (e) { /* quiet */ } finally { CUR.busy = false; WQ.busy = false; try { if (WQ.q.length || WQ.low.length) wqPump(); } catch (e) { /* quiet */ } if (CUR.q.length) curPump(); }
   }
+  const rwLookFollow = (msg) => {
+    try { if (typeof addMsg === 'function') addMsg('t', msg, { src: 'engine' }); } catch (e) { /* quiet */ } /* the chat-only view mirrors addMsg itself */
+    try { if (window.__mwChat && typeof window.__mwChat.line === 'function') window.__mwChat.line('Oroboro', msg); } catch (e) { /* quiet */ }
+  };
   const lineOf = (n) => 'Looked it up: “' + n.term + '” — ' + clip(n.text || '', 200) + ' (' + n.via + ')' + (n.linked && n.linked.length ? '. It touches ' + n.linked.slice(0, 4).join(', ') + '.' : '.');
   /* trigger 1+2: in conversation, after each reply is written */
   if (typeof rwWrite === 'function') {
