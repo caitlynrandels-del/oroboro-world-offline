@@ -188,6 +188,40 @@ body.archopen #plates,body.talk #plates{visibility:hidden}
 #buildStamp{position:fixed;z-index:16;top:calc(var(--sat) + 46px);right:calc(6px + var(--sar));font:10px/1.2 ui-monospace,Menlo,monospace;color:rgba(224,224,255,.55);letter-spacing:.04em;pointer-events:none;text-align:right;text-shadow:0 1px 3px #000}
 body.archopen #buildStamp{visibility:hidden}
 
+#boardBtn{flex:none;min-height:44px;min-width:64px;padding:0 14px;border-radius:22px;border:1.5px solid rgba(255,183,3,.7);background:linear-gradient(135deg,rgba(255,183,3,.28),rgba(123,44,191,.5));color:#fff;font:600 14px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;letter-spacing:.02em;-webkit-tap-highlight-color:transparent}
+#boardWrap{position:fixed;z-index:40;inset:0;display:none;flex-direction:column;background:rgba(7,3,15,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:calc(8px + var(--sat)) calc(8px + var(--sar)) calc(8px + var(--sab)) calc(8px + var(--sal));color:#e8e8ff}
+#boardWrap.open{display:flex}
+#boardHead{display:flex;align-items:center;gap:8px;flex:none;min-height:48px}
+#boardHead h2{margin:0;font:650 17px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;letter-spacing:.02em;flex:1}
+#boardHead .bbtn{min-height:44px;min-width:44px;padding:0 14px;border-radius:14px;border:1px solid rgba(0,212,255,.4);background:rgba(13,5,24,.85);color:#fff;font:600 13px/1 sans-serif;-webkit-tap-highlight-color:transparent}
+#boardCols{flex:1;display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scroll-snap-type:x mandatory;position:relative;padding-bottom:6px}
+#boardSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.bcol{flex:0 0 min(78vw,220px);scroll-snap-align:start;display:flex;flex-direction:column;min-height:0;background:rgba(18,8,32,.72);border:1px solid rgba(0,212,255,.22);border-radius:14px;padding:8px;position:relative;z-index:1}
+.bcol h3{margin:0 0 8px;font:650 12px/1.2 ui-monospace,Menlo,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#00d4ff}
+.bcol .blist{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:80px}
+.bcard{position:relative;margin:0 0 8px;padding:10px 10px 8px;border-radius:12px;background:linear-gradient(180deg,rgba(40,16,64,.95),rgba(16,6,28,.95));border:1px solid rgba(255,255,255,.12);box-shadow:0 4px 12px rgba(0,0,0,.35);touch-action:none;user-select:none;-webkit-user-select:none;min-height:44px;cursor:grab}
+.bcard.locked{border-color:rgba(255,183,3,.65)}
+.bcard.dragging{opacity:.85;cursor:grabbing;z-index:5;box-shadow:0 8px 24px rgba(0,212,255,.35)}
+.bcard .bk{font:600 9px/1 ui-monospace,Menlo,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#ffb703;margin:0 0 4px}
+.bcard .bt{font:650 14px/1.3 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;margin:0 0 4px}
+.bcard .bb{font:13px/1.35 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:rgba(224,224,255,.8);margin:0;max-height:4.2em;overflow:hidden}
+#boardClip{flex:none;margin-top:8px;padding:8px;border-radius:14px;border:1px dashed rgba(255,183,3,.45);background:rgba(13,5,24,.7);min-height:56px}
+#boardClip .lab{font:650 11px/1 ui-monospace,Menlo,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#ffb703;margin:0 0 6px}
+#boardClipRow{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+.bclip{flex:none;max-width:200px;min-height:44px;padding:8px 10px;border-radius:12px;border:1px solid rgba(0,212,255,.3);background:rgba(0,212,255,.1);color:#fff;font:13px/1.3 sans-serif;text-align:left;-webkit-tap-highlight-color:transparent}
+@media (min-width:700px){
+  #boardWrap{inset:6% 8%;border-radius:18px;border:1px solid rgba(0,212,255,.3);box-shadow:0 20px 60px rgba(0,0,0,.55)}
+  .bcol{flex:1 1 0;min-width:140px}
+}
+
+#boardWait{flex:none;font:10px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;color:rgba(224,224,255,.7);min-height:12px;min-width:9.5em;padding:0 2px 2px}
+
+body.board #chatDock,body.board #mic{display:none}
+.bcard.ref{border-color:rgba(255,183,3,.4)}
+.bact{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.bpin{min-height:32px;min-width:44px;padding:0 8px;border-radius:10px;border:1px solid rgba(0,212,255,.35);background:rgba(13,5,24,.85);color:#fff;font:600 11px/1 sans-serif;-webkit-tap-highlight-color:transparent}
+.bcard.pinned-abs{margin:0}
+
 </style>
 
 <style>
@@ -321,6 +355,7 @@ body.archopen #driftHud,body.archopen #endlessHud,body.archopen #mic,body.archop
 <div id="plates" aria-hidden="true"></div>
 <div id="chatDock" role="search" aria-label="Chat">
   <button type="button" id="cleanBtn" aria-label="Clean up the world">Clean up</button>
+  <button type="button" id="boardBtn" aria-label="Open the whiteboard">Board</button>
   <button type="button" id="chatBtn" aria-label="Open chat">Chat</button>
   <input id="chatDockInp" type="text" enterkeyhint="send" placeholder="Say something…" autocomplete="off" autocapitalize="sentences" aria-label="Message">
 </div>
@@ -337,6 +372,19 @@ body.archopen #driftHud,body.archopen #endlessHud,body.archopen #mic,body.archop
 <button type="button" id="resumeTag" hidden aria-label="Resumed from saved state">↻</button>
 
 
+
+<div id="boardWrap" aria-label="Whiteboard and clipboard">
+  <div id="boardHead">
+    <h2>Whiteboard</h2>
+    <div id="boardWait" aria-live="polite" hidden></div>
+    <button type="button" class="bbtn" id="boardClose" aria-label="Close whiteboard">Close</button>
+  </div>
+  <div id="boardCols"><svg id="boardSvg" aria-hidden="true"></svg></div>
+  <div id="boardClip">
+    <div class="lab">Clipboard</div>
+    <div id="boardClipRow"></div>
+  </div>
+</div>
 <div id="wins">
   <div id="scrim"></div>
   <!-- TALK -->
@@ -571,7 +619,7 @@ const safeUrl = (u) => { try { const x = new URL(u); return /^https?:$/.test(x.p
 const mem = {}; let storageOK = true, quotaHit = false;
 const BXK = 'oro.box.', BXIDX = 'oro.boxes.index';
 const BOXMAP = { 'oro.cfg.v2': 'settings', 'oro.ledger.v2': 'ledger', 'oro.chat.v2': 'chat', 'oro.quest.v2': 'quest', 'oro.roam.v2': 'roam', 'oro.prefs.v2': 'prefs' };
-const BOXINFO = { settings: ['Settings', 1], toggles: ['Smart toggles', 1], agents: ['Agents (positions, memories)', 1], synapses: ['Synapses (links)', 1], thoughts: ['Thoughts', 1], camera: ['Camera', 1], progress: ['World progress', 1], mesh: ['Mesh (concept nodes + links)', 1], endless: ['Endless build counters', 1], speech: ['Speech', 1], mind: ['Mind state (energy, Δ, Oasis)', 1], ledger: ['Learning ledger', 1], chat: ['Chat history', 1], quest: ['Quest', 1], roam: ['Background roam', 1], prefs: ['Reply feedback', 1] };
+const BOXINFO = { settings: ['Settings', 1], toggles: ['Smart toggles', 1], agents: ['Agents (positions, memories)', 1], synapses: ['Synapses (links)', 1], thoughts: ['Thoughts', 1], camera: ['Camera', 1], progress: ['World progress', 1], mesh: ['Mesh (concept nodes + links)', 1], endless: ['Endless build counters', 1], speech: ['Speech', 1], mind: ['Mind state (energy, Δ, Oasis)', 1], ledger: ['Learning ledger', 1], chat: ['Chat history', 1], quest: ['Quest', 1], roam: ['Background roam', 1], prefs: ['Reply feedback', 1], board: ['Whiteboard + clipboard', 1] };
 const BXM = {}, BXBAD = [], BXS = { persist: true, noSave: false, last: {}, resumed: null };
 const BXPRUNE = {};
 const BXALWAYS = new Set(['settings', 'toggles']);
@@ -636,7 +684,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.14-note', parent: '5e1d5a9' };
+const BUILD = { id: '2026-12-05.15-board', parent: '384e37a' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -690,7 +738,7 @@ const bootScan = () => !urlBootOff && (cfg.bScan ?? BOOT.scanRepos !== false);
    On = smart/adaptive; off = classic/plain, with no errors. Values live in box:toggles; cfg-backed ones are mirrored both ways. ---------- */
 BXS.hadSaved = !!(rawGet(BXK + 'chat') || rawGet(BXK + 'agents') || rawGet(BXK + 'mesh') || rawGet(BXK + 'ledger') || rawGet('oro.chat.v2') || rawGet('oro.world.v1'));
 const TGB = (() => { try { const b = boxRead('toggles'); return b && typeof b === 'object' ? b : null; } catch (e) { return null; } })();
-const TGX = Object.assign({ pulse: true, telemetry: true, meshmode: false, lock: true, learn: true, persist: true, hopper: true, nos: true, clock: true, jukebox: true, listen: true, cb: true, plates: true, lego: true }, TGB ? ['pulse', 'telemetry', 'meshmode', 'lock', 'learn', 'persist', 'hopper', 'nos', 'clock', 'jukebox', 'listen', 'cb', 'plates', 'lego'].reduce((o, k) => (typeof TGB[k] === 'boolean' ? (o[k] = TGB[k], o) : o), {}) : {});
+const TGX = Object.assign({ pulse: true, telemetry: true, meshmode: false, lock: true, learn: true, persist: true, hopper: true, nos: true, clock: true, jukebox: true, listen: true, cb: true, plates: true, lego: true, board: true }, TGB ? ['pulse', 'telemetry', 'meshmode', 'lock', 'learn', 'persist', 'hopper', 'nos', 'clock', 'jukebox', 'listen', 'cb', 'plates', 'lego', 'board'].reduce((o, k) => (typeof TGB[k] === 'boolean' ? (o[k] = TGB[k], o) : o), {}) : {});
 BXS.persist = TGX.persist !== false;
 if (TGB) { if (typeof TGB.drift === 'boolean') cfg.smartDrift = TGB.drift; if (typeof TGB.endless === 'boolean') cfg.endless = TGB.endless; if (typeof TGB.mesh === 'boolean') cfg.mesh = TGB.mesh; if (typeof TGB.speech === 'boolean') cfg.speech = TGB.speech; if (typeof TGB.live === 'boolean') cfg.bScan = TGB.live; if (typeof TGB.search === 'boolean') cfg.bSearch = TGB.search; }
 const TGAUTO = TGB && typeof TGB.autopilot === 'boolean' ? TGB.autopilot : null;
@@ -716,6 +764,7 @@ const TG = [
   { id: 'listen', n: 'Listening sense', d: 'With the mic on, hear the room’s music as numbers (tempo, loudness, brightness, key → mood) so the world can follow it. Nothing recorded or sent. Off: speech only.', get: () => TGX.listen !== false, set: (v) => { TGX.listen = !!v; if (!v) try { lsStop(); } catch (e) { /* quiet */ } }, read: () => { try { return LS.on ? (LS.state.music ? '~' + LS.state.bpm + ' BPM · ' + LS.state.mood : 'no music') : 'idle'; } catch (e) { return '—'; } } },
   { id: 'plates', n: 'Smart nameplates', d: 'Floating labels over agents and nearby nodes: name, current thought or mood, energy, Δ and link count. Off: unmarked.', get: () => TGX.plates !== false, set: (v) => { TGX.plates = !!v; try { plateTick(true); } catch (e) { /* quiet */ } }, read: () => { try { return (window._plateN || 0) + ' showing'; } catch (e) { return '—'; } } },
   { id: 'lego', n: 'Lego reassembly', d: 'Break concepts into typed bricks (subject, action, place, mood…) and snap compatible ones into new composite nodes — Isolate → Reduce → Recombine. Stale builds come apart. Never alters her seed, caitlyn or voice entries. Off: no snapping.', get: () => TGX.lego !== false, set: (v) => { TGX.lego = !!v; }, read: () => { try { return LEGO.snapped + ' snapped · ' + LEGO.kept + ' kept · ' + LEGO.bricks.size + ' bricks'; } catch (e) { return '—'; } } },
+  { id: 'board', n: 'Whiteboard', d: 'A board and clipboard the world organizes from its own mesh, ledger, Lego, rules, notes and kinship. Groups come from link strength. Cards you drag or pin stay put. Off: hide the board.', get: () => TGX.board !== false, set: (v) => { TGX.board = !!v; try { boardSyncBtn(); if (!v) boardClose(); } catch (e) {} }, read: () => { try { return boardStatus(); } catch (e) { return TGX.board !== false ? 'on' : 'off'; } } },
 ];
 const TGI = {}; TG.forEach((t) => { TGI[t.id] = t; });
 function tgOn(id) { try { const t = TGI[id]; return t ? !!t.get() : false; } catch (e) { return id !== 'speech'; } }
@@ -1287,7 +1336,8 @@ function addMsg(kind, text, o = {}, persist = true) {
 const sys = (t) => addMsg('s', t, {}, false);
 function typing(on) { let e = $('#typing'); if (on && !e) { e = h('div', { class: 'typing', id: 'typing', text: '◌ processing…' }); log.append(e); log.scrollTop = log.scrollHeight; } else if (!on && e) e.remove(); }
 
-const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle', '/stage  state summary   ·  /cleanup  tidy ledger (keeps seeded and caitlyn/voice), thoughts, synapses, chat and boxes   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
+const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego board)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle',
+  '/board  open the whiteboard and clipboard   ·  /board on|off  toggle', '/stage  state summary   ·  /cleanup  tidy ledger (keeps seeded and caitlyn/voice), thoughts, synapses, chat and boxes   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
 
 /* ---- Natural command recognition: plain typed or spoken language maps to slash commands.
    Synonyms, token overlap, edit-distance, soundex/metaphone, and STT aliases (laundry→launcher). ---- */
@@ -1557,7 +1607,7 @@ async function command(text) {
     case '/wake': sysSay('Waking: probes, repo scan + own-work index per boot hook…'); wake(true); return true;
     case '/teach': { const p = arg.split(/\s*=>\s*/); if (p.length < 2 || !p[0] || !p[1]) { sysSay('Usage: /teach <trigger phrase> => <what I should say>'); return true; } Ledger.add('taught', p[0], p.slice(1).join(' => '), 3, 'teach'); Ledger.save(); renderLedger(); sysSay('Learned. When you say something like “' + p[0].slice(0, 60) + '”, I’ll answer that. (Ledger: ' + Ledger.size + ')'); return true; }
     case '/forget': { if (!arg) { sysSay('Usage: /forget <text>'); return true; } const q = arg.toLowerCase(); const hit = Ledger.d.entries.filter((e) => e.key.toLowerCase().includes(q) || e.val.toLowerCase().includes(q)); hit.forEach((e) => Ledger.remove(e)); Ledger.save(true); renderLedger(); sysSay('Removed ' + hit.length + ' ledger entr' + (hit.length === 1 ? 'y' : 'ies') + '.'); return true; }
-    case '/lego': case '/rules': case '/rule': return extCmd2(c, arg);
+    case '/lego': case '/rules': case '/rule': case '/board': case '/whiteboard': case '/clipboard': return extCmd2(c, arg);
     case '/cleanup': case '/clean': { const r = worldCleanup('command'); return true; }
     case '/import': { const f = $('#ledFile'); if (f) { f.click(); sysSay('Pick a Ledger export (.json) — it merges locally on this device only; nothing is uploaded. Or paste JSON in /ledger.'); } return true; }
     case '/export': exportLedger(); sysSay('Ledger exported (' + Ledger.size + ' entries). If nothing downloaded, use Copy JSON in /ledger.'); return true;
@@ -3669,6 +3719,7 @@ function extCmd2(c, arg) {
   if (c === '/listen') { if (a === 'off') return say(lsStop()); if (a === 'on') { lsStart().then(say); return true; } const s = LS.state; return say(LS.on ? (s.music ? 'Hearing ~' + s.bpm + ' BPM · energy ' + s.energy + ' · brightness ' + s.bright + (s.key ? ' · ' + s.key + ' ' + s.mode : '') + ' · ' + s.mood : 'Listening, but no steady music right now.') : 'Listening sense is off. /listen on (asks for the microphone), or it starts with the mic.'); }
   if (c === '/cb') { const p = a.split(/\s+/), head = p[0] || ''; if (head === 'tune') { const x = p[1] || 'status'; if (x === 'on' || x === 'off') { TUNE.on = x === 'on'; cbLog('tune  ' + x, 'command'); return say('self-tune ' + x); } return say(tuneStatus()); } if (a === 'off' || a === 'on') { TGX.cb = a === 'on'; tgSync(); return say('ok'); } return say(CB.log.length ? CB.log.slice(-20).join('\n') : '(empty)'); }
   if (c === '/lego') { if (a === 'on' || a === 'off') { tgSet('lego', a === 'on'); return say('Lego reassembly ' + (legoOn() ? 'on' : 'off') + '.'); } return say(legoStatus()); }
+  if (c === '/board' || c === '/whiteboard' || c === '/clipboard') { if (a === 'on' || a === 'off') { tgSet('board', a === 'on'); return say('Whiteboard ' + (boardOn() ? 'on' : 'off') + '.'); } if (!boardOn()) tgSet('board', true); boardOpen(); return say(boardStatus()); }
   if (c === '/rules' || c === '/rule') {
     ruleLoad();
     if (!a || a === 'list') return say(ruleListText());
@@ -4033,6 +4084,339 @@ function legoStatus() {
   return 'Lego reassembly: ' + (legoOn() ? 'on' : 'off') + ' · ' + LEGO.bricks.size + ' bricks · ' + LEGO.snapped + ' snapped · ' + LEGO.kept + ' kept · ' + LEGO.taken + ' taken apart · ' + live.length + ' live.\n' + (last.length ? ('Last builds: ' + last.join('; ')) : 'No builds yet.');
 }
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { lego: LEGO, legoSnap: legoSnap, legoEval: legoEval, legoStatus: legoStatus }); } catch (e) {}
+
+/* ---- Whiteboard + clipboard. The world groups cards from its own machinery
+   (mesh links, ledger, Lego, rules, her notes and phrases, kinship echo).
+   Groups come from link strength, not a fixed column script. Dragged or pinned
+   cards stay put. Seed, caitlyn and voice entries are referenced only. ---- */
+const BOARD = { open: false, ready: false, waitT: 0, pins: {}, moved: {}, clipped: [], items: [], clusters: [], loaded: false };
+const BOARD_GLYPHS = '!?#@*01';
+function boardWaitLine() { let s = ''; for (let i = 0; i < 12; i++) s += BOARD_GLYPHS.charAt((Math.random() * BOARD_GLYPHS.length) | 0); return s; }
+function boardWaitStart() {
+  BOARD.ready = false;
+  const el = document.getElementById('boardWait');
+  if (el) { el.hidden = false; el.textContent = boardWaitLine(); }
+  if (BOARD.waitT) clearInterval(BOARD.waitT);
+  BOARD.waitT = setInterval(() => {
+    if (BOARD.ready) { boardWaitStop(); return; }
+    const n = document.getElementById('boardWait');
+    if (n) n.textContent = boardWaitLine();
+  }, 80);
+}
+function boardWaitStop() {
+  BOARD.ready = true;
+  if (BOARD.waitT) { clearInterval(BOARD.waitT); BOARD.waitT = 0; }
+  const el = document.getElementById('boardWait');
+  if (el) { el.textContent = ''; el.hidden = true; }
+}
+function boardOn() { try { return TGX.board !== false; } catch (e) { return true; } }
+function boardProtected(src) {
+  const s = String(src || '');
+  return s === 'seed' || s === 'caitlyn' || s === 'voice';
+}
+function boardLoad() {
+  if (BOARD.loaded) return;
+  BOARD.loaded = true;
+  try {
+    const d = boxRead('board');
+    if (d && typeof d === 'object') {
+      BOARD.pins = d.pins && typeof d.pins === 'object' ? d.pins : {};
+      BOARD.moved = d.moved && typeof d.moved === 'object' ? d.moved : {};
+      BOARD.clipped = Array.isArray(d.clipped) ? d.clipped.map(String) : [];
+    }
+  } catch (e) {}
+}
+function boardSave() {
+  try { boxWrite('board', { pins: BOARD.pins, moved: BOARD.moved, clipped: BOARD.clipped.slice(0, 40) }); } catch (e) {}
+}
+function boardKindLabel(k) {
+  return ({ mesh: 'mesh', lego: 'lego', ledger: 'ledger', rule: 'rule', note: 'note', phrase: 'phrase' })[k] || k || '';
+}
+function boardItems() {
+  const out = [], seen = new Set();
+  const add = (it) => { if (!it || !it.id || seen.has(it.id)) return; seen.add(it.id); out.push(it); };
+  try {
+    if (typeof CG !== 'undefined' && CG.list) {
+      const ranked = CG.list.slice().sort((a, b) => (b.w + ((b.ls && b.ls.size) || 0)) - (a.w + ((a.ls && a.ls.size) || 0)));
+      ranked.slice(0, 56).forEach((n) => {
+        if (!n || !n.t) return;
+        const lego = !!(n.lego || n.src === 'lego');
+        add({ id: 'cg:' + n.id, kind: lego ? 'lego' : 'mesh', title: String(n.t), body: lego ? 'Lego composite' : ((n.ls && n.ls.size) ? (n.ls.size + ' links') : ''), w: n.w || 1, src: n.src || 'mesh', ref: boardProtected(n.src), node: n });
+      });
+    }
+  } catch (e) {}
+  try {
+    if (typeof LEGO !== 'undefined' && LEGO.builds) {
+      LEGO.builds.forEach((b) => {
+        if (!b) return;
+        add({ id: 'lego:' + (b.i || b.name), kind: 'lego', title: String(b.name || 'build'), body: (b.parts || []).map((p) => p.tok || p.port).filter(Boolean).join(' · '), w: 2, src: 'lego', ref: false, terms: (b.parts || []).map((p) => p.tok).filter(Boolean) });
+      });
+    }
+  } catch (e) {}
+  try {
+    if (typeof RULES !== 'undefined') {
+      try { ruleLoad(); } catch (e2) {}
+      (RULES.list || []).forEach((r) => {
+        if (!r) return;
+        add({ id: 'rule:' + (r.id || r.name), kind: 'rule', title: String(r.name || 'rule'), body: String(r.echo || r.raw || ''), w: 2, src: 'rule', ref: true });
+      });
+    }
+  } catch (e) {}
+  try {
+    if (typeof Ledger !== 'undefined' && Ledger.d && Ledger.d.entries) {
+      Ledger.d.entries.slice().sort((a, b) => (b.w || 0) - (a.w || 0)).slice(0, 24).forEach((e) => {
+        if (!e || e.type === 'rule') return;
+        add({ id: 'led:' + (e.i || e.key), kind: 'ledger', title: String(e.key || ''), body: String(e.val || e.type || ''), w: e.w || 1, src: e.src || e.type || 'ledger', ref: boardProtected(e.src) || !!e.seed });
+      });
+    }
+  } catch (e) {}
+  try {
+    if (typeof CAITLYN_NOTES !== 'undefined') {
+      CAITLYN_NOTES.forEach((n) => {
+        add({ id: 'note:' + (n.id || n.t), kind: 'note', title: String(n.t || 'note'), body: n.to ? ('for ' + n.to) : '', w: 3, src: 'caitlyn', ref: true });
+      });
+    }
+  } catch (e) {}
+  try {
+    if (typeof SEED !== 'undefined' && Array.isArray(SEED.phrases)) {
+      SEED.phrases.slice(0, 16).forEach((p, i) => {
+        add({ id: 'phrase:' + i + ':' + String(p).slice(0, 24), kind: 'phrase', title: String(p), body: 'voice phrase', w: 1.4, src: 'voice', ref: true });
+      });
+    }
+  } catch (e) {}
+  BOARD.clipped.forEach((id) => { if (!seen.has(id)) { /* keep a stub so a clipped card that aged out still shows */ } });
+  return out;
+}
+function boardLinkW(a, b) {
+  /* Real mesh/Lego links carry the grouping. Kinship families label groups; they do not force a single column. */
+  if (a.node && b.node && a.node.ls) {
+    let best = 0;
+    a.node.ls.forEach((l) => { if (l && (l.a === b.node || l.b === b.node) && l.w > best) best = l.w; });
+    if (best) return best;
+  }
+  if (a.terms && b.title && a.terms.some((t) => String(b.title).toLowerCase().indexOf(String(t).toLowerCase()) >= 0)) return 1.6;
+  if (b.terms && a.title && b.terms.some((t) => String(a.title).toLowerCase().indexOf(String(t).toLowerCase()) >= 0)) return 1.6;
+  try {
+    if (typeof Y0 === 'function') {
+      const h = Y0(a.title, b.title);
+      if (h && h.related && h.reason && h.reason.indexOf('word:') === 0) return 0.9;
+    }
+  } catch (e) {}
+  return 0;
+}
+function boardFamily(titles) {
+  const D = [];
+  try {
+    if (typeof mf === 'function') titles.forEach((t) => { const f = mf(String(t).toLowerCase()); if (f) D.push(f); });
+  } catch (e) {}
+  if (!D.length) return '';
+  const c = {}; D.forEach((f) => { c[f] = (c[f] || 0) + 1; });
+  return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || '';
+}
+function boardCluster(items) {
+  const n = items.length, p = items.map((_, i) => i);
+  const find = (i) => (p[i] === i ? i : (p[i] = find(p[i])));
+  const uni = (i, j) => { i = find(i); j = find(j); if (i !== j) p[j] = i; };
+  const pairs = [];
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const w = boardLinkW(items[i], items[j]);
+    if (w > 0) pairs.push({ i, j, w });
+  }
+  pairs.sort((a, b) => b.w - a.w);
+  const maxW = pairs.length ? pairs[0].w : 0;
+  const thr = Math.max(0.8, maxW * 0.35);
+  pairs.forEach((e) => { if (e.w >= thr) uni(e.i, e.j); });
+  const groups = new Map();
+  items.forEach((it, i) => {
+    const r = find(i);
+    if (!groups.has(r)) groups.set(r, []);
+    groups.get(r).push(it);
+  });
+  let clusters = [];
+  groups.forEach((list) => {
+    list.sort((a, b) => (b.w || 0) - (a.w || 0));
+    const fam = boardFamily(list.map((x) => x.title));
+    const key = (list[0] && list[0].title) || fam || 'group';
+    clusters.push({ key: String(key), fam: fam, items: list });
+  });
+  const folded = [];
+  const seenK = new Map();
+  clusters.forEach((c) => {
+    if (seenK.has(c.key)) { seenK.get(c.key).items = seenK.get(c.key).items.concat(c.items); return; }
+    seenK.set(c.key, c); folded.push(c);
+  });
+  clusters = folded;
+  clusters.sort((a, b) => b.items.reduce((s, x) => s + (x.w || 0), 0) - a.items.reduce((s, x) => s + (x.w || 0), 0));
+  /* Honor moves she already made: park a moved card in the named group, creating it if needed. */
+  const byKey = new Map(clusters.map((c) => [c.key, c]));
+  Object.keys(BOARD.moved).forEach((id) => {
+    const dest = BOARD.moved[id]; if (!dest) return;
+    let card = null;
+    clusters.forEach((c) => { c.items = c.items.filter((it) => { if (it.id === id) { card = it; return false; } return true; }); });
+    if (!card) return;
+    if (!byKey.has(dest)) { const c = { key: dest, fam: '', items: [] }; clusters.push(c); byKey.set(dest, c); }
+    byKey.get(dest).items.push(card);
+  });
+  BOARD.clusters = clusters.filter((c) => c.items.length);
+  return BOARD.clusters;
+}
+function boardEl() { return document.getElementById('boardWrap'); }
+function boardClose() {
+  BOARD.open = false;
+  try { boardWaitStop(); } catch (e) {}
+  try { document.body.classList.remove('board'); } catch (e) {}
+  const el = boardEl(); if (el) el.classList.remove('open');
+}
+function boardCardEl(it) {
+  const pinned = !!BOARD.pins[it.id];
+  const el = h('div', { class: 'bcard' + (pinned ? ' locked' : '') + (it.ref ? ' ref' : ''), 'data-id': it.id, 'data-ref': it.ref ? '1' : '0' });
+  el.append(h('div', { class: 'bk', text: boardKindLabel(it.kind) + (it.ref ? ' · ref' : '') + (pinned ? ' · pinned' : '') }));
+  el.append(h('div', { class: 'bt', text: String(it.title || '').slice(0, 80) }));
+  if (it.body) el.append(h('div', { class: 'bb', text: String(it.body).slice(0, 160) }));
+  const pin = h('button', { type: 'button', class: 'bpin', text: pinned ? 'unpin' : 'pin', 'aria-label': pinned ? 'Unpin card' : 'Pin card' });
+  pin.addEventListener('click', (e) => { e.stopPropagation(); boardTogglePin(it.id); });
+  const clip = h('button', { type: 'button', class: 'bpin', text: BOARD.clipped.indexOf(it.id) >= 0 ? 'clipped' : 'clip' });
+  clip.addEventListener('click', (e) => { e.stopPropagation(); boardClip(it.id); });
+  el.append(h('div', { class: 'bact' }, pin, clip));
+  boardBindDrag(el, it);
+  return el;
+}
+function boardTogglePin(id) {
+  if (BOARD.pins[id]) delete BOARD.pins[id]; else BOARD.pins[id] = { t: Date.now() };
+  boardSave();
+  boardRender();
+}
+function boardClip(id) {
+  const i = BOARD.clipped.indexOf(id);
+  if (i >= 0) BOARD.clipped.splice(i, 1); else { BOARD.clipped.unshift(id); BOARD.clipped = BOARD.clipped.slice(0, 40); }
+  boardSave();
+  boardRender();
+}
+function boardBindDrag(el, it) {
+  let sx = 0, sy = 0, dragging = false, ox = 0, oy = 0;
+  const start = (e) => {
+    if (e.button != null && e.button !== 0) return;
+    if (e.target && e.target.closest && e.target.closest('.bpin')) return;
+    sx = e.clientX; sy = e.clientY; dragging = false;
+    try { el.setPointerCapture(e.pointerId); } catch (err) {}
+  };
+  const move = (e) => {
+    if (sx == null) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (!dragging && Math.hypot(dx, dy) < 8) return;
+    if (!dragging) { dragging = true; el.classList.add('dragging'); const r = el.getBoundingClientRect(); ox = e.clientX - r.left; oy = e.clientY - r.top; }
+    el.style.position = 'fixed'; el.style.left = (e.clientX - ox) + 'px'; el.style.top = (e.clientY - oy) + 'px'; el.style.width = el.offsetWidth + 'px'; el.style.zIndex = 6;
+  };
+  const end = (e) => {
+    if (sx == null) return;
+    el.classList.remove('dragging');
+    const was = dragging; dragging = false; sx = null;
+    el.style.position = ''; el.style.left = ''; el.style.top = ''; el.style.width = ''; el.style.zIndex = '';
+    if (!was) return;
+    const clip = document.getElementById('boardClip');
+    const x = e.clientX, y = e.clientY;
+    if (clip) {
+      const r = clip.getBoundingClientRect();
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) { boardClip(it.id); return; }
+    }
+    const cols = document.querySelectorAll('#boardCols .bcol');
+    let dest = null;
+    cols.forEach((c) => { const r = c.getBoundingClientRect(); if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) dest = c.getAttribute('data-key'); });
+    if (dest) {
+      BOARD.moved[it.id] = dest;
+      if (BOARD.pins[it.id]) { /* pinned cards keep their pin and their new group */ }
+      boardSave(); boardRender();
+      return;
+    }
+    /* Dropped on the board surface: pin it here so auto-group will not move it. */
+    const wrap = document.getElementById('boardCols');
+    if (wrap) {
+      const r = wrap.getBoundingClientRect();
+      BOARD.pins[it.id] = { x: x - r.left + wrap.scrollLeft, y: y - r.top + wrap.scrollTop, t: Date.now() };
+      boardSave(); boardRender();
+    }
+  };
+  el.addEventListener('pointerdown', start);
+  el.addEventListener('pointermove', move);
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+}
+function boardRender() {
+  const wrap = document.getElementById('boardCols'), clipRow = document.getElementById('boardClipRow');
+  if (!wrap) return;
+  BOARD.items = boardItems();
+  const clusters = boardCluster(BOARD.items);
+  wrap.querySelectorAll('.bcol, .bcard.pinned-abs').forEach((n) => n.remove());
+  clusters.forEach((c) => {
+    const col = h('div', { class: 'bcol', 'data-key': c.key });
+    col.append(h('h3', { text: (c.fam ? c.fam : c.key).slice(0, 28) }));
+    const list = h('div', { class: 'blist' });
+    c.items.forEach((it) => {
+      const pin = BOARD.pins[it.id];
+      if (pin && pin.x != null && pin.y != null) return;
+      list.append(boardCardEl(it));
+    });
+    col.append(list);
+    wrap.append(col);
+  });
+  BOARD.items.forEach((it) => {
+    const pin = BOARD.pins[it.id];
+    if (!pin || pin.x == null || pin.y == null) return;
+    const el = boardCardEl(it);
+    el.classList.add('pinned-abs');
+    el.style.position = 'absolute';
+    el.style.left = pin.x + 'px';
+    el.style.top = pin.y + 'px';
+    el.style.width = 'min(78vw, 220px)';
+    el.style.zIndex = 3;
+    wrap.append(el);
+  });
+  if (clipRow) {
+    clipRow.textContent = '';
+    BOARD.clipped.forEach((id) => {
+      const it = BOARD.items.find((x) => x.id === id) || { id: id, title: id, kind: 'clip' };
+      const b = h('button', { type: 'button', class: 'bclip', text: String(it.title || id).slice(0, 48), 'data-id': id });
+      b.addEventListener('click', () => boardClip(id));
+      clipRow.append(b);
+    });
+    if (!BOARD.clipped.length) clipRow.append(h('div', { class: 'bb', text: 'Drag a card here, or tap clip. It stays.' }));
+  }
+}
+function boardOpen() {
+  boardLoad();
+  try { closeTalk(); } catch (e) {}
+  try { closeArch(); } catch (e) {}
+  BOARD.open = true;
+  try { document.body.classList.add('board'); } catch (e) {}
+  let el = boardEl();
+  if (!el) return;
+  el.classList.add('open');
+  boardWaitStart();
+  requestAnimationFrame(() => {
+    try { boardRender(); } catch (e) {}
+    boardWaitStop();
+  });
+}
+function boardStatus() {
+  boardLoad();
+  const n = (BOARD.items && BOARD.items.length) || boardItems().length;
+  const g = (BOARD.clusters && BOARD.clusters.length) || 0;
+  return 'Whiteboard ' + (boardOn() ? 'on' : 'off') + ' · ' + n + ' cards · ' + g + ' groups from link strength · ' + BOARD.clipped.length + ' on the clipboard · ' + Object.keys(BOARD.pins).length + ' pinned. Seed, caitlyn and voice cards are references only.';
+}
+function boardBind() {
+  const btn = document.getElementById('boardBtn');
+  if (btn) btn.addEventListener('click', () => { if (!boardOn()) tgSet('board', true); boardOpen(); });
+  const cl = document.getElementById('boardClose');
+  if (cl) cl.addEventListener('click', boardClose);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && BOARD.open) { e.preventDefault(); boardClose(); } });
+}
+function boardSyncBtn() {
+  const btn = document.getElementById('boardBtn');
+  if (btn) btn.hidden = !boardOn();
+}
+
+try { boardBind(); boardLoad(); boardSyncBtn(); } catch (e) {}
+try { Object.assign(window.Oroboro || (window.Oroboro = {}), { boardOpen: boardOpen, boardClose: boardClose, boardStatus: boardStatus, boardOn: boardOn, BOARD: BOARD }); } catch (e) {}
 
 
 const TUNE = { on: true, window: 20000, t0: Date.now(), snap: null, pending: null, history: [], i: 0, banned: {}, driftMul: 1, commitOff: 0.14, decay: 0, roamMs: 4000, plateMax: 0, lastScore: 0, lastMetrics: null };
