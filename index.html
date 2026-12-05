@@ -480,6 +480,11 @@ body.quiet #chatDock{right:auto;pointer-events:none}body.quiet #chatDock>*{point
         <p class="muted">Read-only. The coefficients the world has learned for its own motion.</p>
         <pre class="muted" id="sphView" style="white-space:pre-wrap;font-family:var(--mono);font-size:11px;margin-top:6px"></pre>
       </div></details>
+      <details data-sec="train"><summary>Train</summary><div>
+        <p class="muted">Read-only. The engine loop: which car the token is in, what each hands to the next.</p>
+        <pre class="muted" id="trView" style="white-space:pre-wrap;font-family:var(--mono);font-size:11px;margin-top:6px"></pre>
+        <pre class="muted" id="strView" style="white-space:pre-wrap;font-family:var(--mono);font-size:11px;margin-top:8px"></pre>
+      </div></details>
       <details data-sec="tele"><summary>Full telemetry &amp; demos</summary><div>
       <h4>Pipeline · Isolate → Reduce → Process → Reconcile → Recombine → Observable</h4>
       <div class="pipe" id="pipe"></div>
@@ -749,7 +754,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.33-mesh', parent: '48c6ea0' };
+const BUILD = { id: '2026-12-05.34-train-strings', parent: '15c2037' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -1716,6 +1721,8 @@ async function command(text) {
     case '/greymatter': case '/grey': case '/graymatter': case '/gray': sysSay(gmCmd(arg)); return true;
     case '/updates': case '/changes': case '/changelog': case '/history': openArch('updates'); return true;
     case '/physics': case '/selfphysics': sysSay(sphCmd(arg)); return true;
+    case '/train': case '/loop': sysSay(trCmd(arg)); return true;
+    case '/strings': sysSay(strCmd(arg)); return true;
     case '/labels': case '/label': case '/knowledge': case '/kn': case '/insights': case '/relabel': sysSay(knCmd(c, arg)); return true;
     case '/group': case '/grouping': case '/composites': case '/composite': sysSay(grpCmd(c === '/composite' ? '/composites' : c, arg)); return true;
     case '/cleanup': case '/clean': { const r = worldCleanup('command'); return true; }
@@ -6746,6 +6753,214 @@ try { const box = $('details[data-sec="physics"] > div'); if (box && !$('#ixView
 try { setInterval(() => { try { ixSave(false); const d = $('details[data-sec="physics"]'), v = $('#ixView'); if (d && d.open && v) v.textContent = ixText(); } catch (e) { /* quiet */ } }, 2000); } catch (e) { /* quiet */ }
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { interact: () => ({ on: IXS.on, pairs: IX.pairs, pairsC: IX.pairsC, pairsF: IX.pairsF, made: IX.made, madeC: IX.madeC, madeF: IX.madeF, str: IX.str, weak: IX.weak, thc: IX.thc, thf: IX.thf, cyc: IX.cyc, scored: IX.sc.size + IX.sf.size, ms: +IX.ms.toFixed(2) }) }); } catch (e) { /* quiet */ }
 ixWire();
+/* ==========================================================================
+   TRAIN (additive coupling): the engine's parts ride one circulating track instead of acting alone.
+   Cars, in order: Pipeline (agents: Isolate→Reduce→Process→Reconcile→Recombine→Observable) → Oasis gate → Sponge →
+   Composites → Knowledge → Ledger → Physics → Mesh → Strings → Motion (float · grey matter · afterglow) → back to Pipeline.
+   One token travels the loop forever. At each car it unloads the cargo the previous car produced (terms and files),
+   biases that car (its existing triggers keep running; the loop only scales or seeds them), measures what the car
+   produced while the token was there, and carries that cargo on. A shared energy is carried forward like coaster speed:
+   a strong output speeds the token and strengthens the next car; losses keep it bounded and a floor keeps it moving.
+   Each car's hand-off weight adapts from how well the next car did with what it was given.
+   Paused while a time scrub is held or the tab is hidden. No text on the world screen, no model, no network.
+   ========================================================================== */
+var TRS = { on: !(TGB && TGB.train === false) };
+var STRS = { on: !(TGB && TGB.strings === false) };
+BOXINFO.train = ['Train loop (weights, energy)', 1]; BXALWAYS.add('train');
+BOXINFO.strings = ['Strings (links as entities)', 1];
+const TRC = [
+  { id: 'pipe', n: 'Pipeline', d: 'agents read files through Isolate→Reduce→Process→Reconcile→Recombine→Observable' },
+  { id: 'oasis', n: 'Oasis gate', d: 'salience decides commit, buffer or recycle' },
+  { id: 'sponge', n: 'Sponge', d: 'buffered reads recombine' },
+  { id: 'comp', n: 'Composites', d: 'related concepts gather into composites and grow outward' },
+  { id: 'know', n: 'Knowledge', d: 'agents synthesise insights from what was gathered' },
+  { id: 'ledger', n: 'Ledger', d: 'known topics are reinforced' },
+  { id: 'phys', n: 'Physics', d: 'self-physics learns motion from active files' },
+  { id: 'mesh', n: 'Mesh', d: 'every note interacts; links form' },
+  { id: 'strings', n: 'Strings', d: 'links as entities fire and interact' },
+  { id: 'motion', n: 'Motion', d: 'float, grey matter and afterglow; the most moving files go back to the pipeline' },
+];
+const TR = { i: 0, e: 0.5, lap: 0, at: 0, dwell: 3000, cargo: { terms: [], files: [] }, next: { terms: [], files: [] }, c0: 0, w: TRC.map(() => 1), o: TRC.map(() => 0), mean: TRC.map(() => 1), hops: 0, ms: 0,
+  ixBase: null, bias: 0, kTurns: 0, mAcc: 0, saved: 0, dirty: false };
+try { const b = boxRead('train'); if (b && Array.isArray(b.w) && b.w.length === TRC.length) { TR.w = b.w.map((x) => clamp(+x || 1, 0.3, 2)); TR.mean = (Array.isArray(b.mean) && b.mean.length === TRC.length ? b.mean : TR.mean).map((x) => Math.max(0.05, +x || 1)); TR.lap = Math.max(0, b.lap | 0); TR.e = clamp(+b.e || 0.5, 0.15, 1.5); } } catch (e) { /* quiet */ }
+function trSave(force) { try { const t = Date.now(); if (SCR.act || (!TR.dirty && !force) || (!force && t - TR.saved < 30000)) return; TR.saved = t; TR.dirty = false; boxWrite('train', { w: TR.w, mean: TR.mean, lap: TR.lap, e: TR.e, t }); } catch (e) { /* quiet */ } }
+const trPush = (arr, x, cap) => { if (x == null || x === '' || arr.indexOf(x) >= 0) return; arr.push(x); if (arr.length > cap) arr.shift(); };
+const trTerm = (t) => { t = String(t || '').toLowerCase(); return t.length >= 3 && t.length <= 24 ? t : ''; };
+function trCount(id) { /* each car's own running output counter (deltas are measured while the token is there) */
+  try {
+    switch (id) {
+      case 'pipe': return WS.reads || 0;
+      case 'oasis': return (T.oasis.commit || 0) + (T.oasis.buffer || 0);
+      case 'sponge': return (WS.recombines || 0) * 3 + (WS.buffers || 0) * 0.2;
+      case 'comp': return (CMP.stats.formed || 0) + (CMP.stats.bridges || 0) + (CMP.stats.outN || 0) * 0.2;
+      case 'know': return (KN.stats.made || 0) + (KN.stats.reinforced || 0) * 0.3;
+      case 'ledger': return TR.ledN || 0;
+      case 'phys': return (typeof SPH !== 'undefined' ? SPH.ep + SPH.acc * 3 : 0);
+      case 'mesh': return (typeof IX !== 'undefined' ? IX.made * 3 + IX.str * 0.02 : 0);
+      case 'strings': return (STR.fires || 0) + (STR.slMade || 0) * 3;
+      case 'motion': return TR.mAcc;
+    }
+  } catch (e) { /* quiet */ } return 0;
+}
+function trFilesOf(terms, cap) { const out = []; try { terms.forEach((t) => { const l = W.kwi && W.kwi.get(t); if (l && l.length) out.push(l[(Math.random() * l.length) | 0]); }); } catch (e) { /* quiet */ } return out.slice(0, cap); }
+function trHeat(files, v) { try { files.forEach((f) => { if (Number.isInteger(f) && f >= 0 && f < W.F) W.hot[f] = Math.max(W.hot[f], v); }); } catch (e) { /* quiet */ } }
+function trArrive(car) { /* unload the cargo into this car (seed its inputs) */
+  const k = clamp(TR.e * TR.w[TR.i], 0.1, 2.5), cg = TR.cargo; TR.next = { terms: [], files: [] };
+  try {
+    if (car.id === 'pipe') { const n = Math.min(AG.length, 1 + Math.round(k * 2)); for (let q = 0; q < n; q++) { const a = AG[(TR.lap + q) % AG.length]; if (a && cg.terms.length) remember(a, cg.terms.slice(0, 3), 0.25 * k); } trHeat(cg.files, 0.5 * k); }
+    else if (car.id === 'sponge') { const sp = agByName('Sponge'); if (sp && Array.isArray(sp.buf)) { const f = cg.files.filter((x) => Number.isInteger(x) && x >= 0 && x < W.F); for (let q = 0; q < Math.min(2, f.length) && sp.buf.length < 7; q++) sp.buf.push([f[q], cg.terms.slice(q, q + 3)]); } }
+    else if (car.id === 'comp') { trHeat(cg.files, 0.95); CMP.lastDetect = 0; if (cgOn() && !document.hidden) cgDream(Math.min(3, 1 + Math.round(k))); }
+    else if (car.id === 'know') { const n = 1 + Math.round(k); for (let q = 0; q < n && AG.length; q++) { const a = AG[(TR.lap * 3 + q) % AG.length]; if (cg.terms.length) remember(a, cg.terms.slice(0, 3), 0.2 * k); } TR.kTurns = n; }
+    else if (car.id === 'ledger') { let n = 0; cg.terms.forEach((t) => { const e = Ledger.idx.get('topic|' + t); if (e) { Ledger.add('topic', t, null, 0.05 * k, e.src); n++; } }); TR.ledN = (TR.ledN || 0) + n + 0.2; }
+    else if (car.id === 'phys') { trHeat(cg.files.concat(trFilesOf(cg.terms, 6)), 0.7 * Math.min(1, k)); }
+    else if (car.id === 'mesh') { if (typeof IX !== 'undefined') { TR.ixBase = [IX.thc, IX.thf]; const f = 1 - 0.15 * Math.min(1.5, k); IX.thc *= f; IX.thf *= f; } trHeat(cg.files, 0.5); }
+    else if (car.id === 'strings') { strFeed(cg, k); }
+    else if (car.id === 'motion') { cg.files.slice(0, 6).forEach((f, q) => { const g = cg.files[q + 1]; if (g != null && f !== g) { try { lgAdd('L', f, g, 0); } catch (e) { /* quiet */ } } }); trHeat(cg.files, 0.4); }
+  } catch (e) { /* quiet */ }
+  TR.c0 = trCount(car.id); TR.at = Date.now();
+}
+function trWhile(car) { /* bias while the token sits in this car (existing triggers keep running) */
+  const k = clamp(TR.e * TR.w[TR.i], 0.1, 2.5);
+  try {
+    if (car.id === 'pipe') S.energy = clamp(S.energy + 0.004 * k);
+    else if (car.id === 'oasis') TR.bias = 0.04 * k;
+    else if (car.id === 'know' && TR.kTurns > 0 && knOn() && AG.length) { TR.kTurns--; knTurn(AG[(TR.hops + TR.kTurns) % AG.length]); }
+    else if (car.id === 'motion' && W.ready && FL.F === W.F) { let s = 0, best = -1, bv = 0; for (let q = 0; q < 60; q++) { const i = (Math.random() * W.F) | 0, r = Math.hypot(W.ox[i], W.oy[i], W.oz[i]) / ((FL.R && FL.R[i]) || 5); s += r; if (r > bv) { bv = r; best = i; } } TR.mAcc += s / 60; if (best >= 0) trPush(TR.next.files, best, 8); }
+  } catch (e) { /* quiet */ }
+}
+function trCollect(car) { /* what this car produced becomes the next car's cargo */
+  const nx = TR.next;
+  try {
+    if (car.id === 'pipe' || car.id === 'oasis') { (TR.seen || []).slice(-8).forEach(([f, ts]) => { trPush(nx.files, f, 8); ts.forEach((t) => trPush(nx.terms, trTerm(t), 8)); }); }
+    else if (car.id === 'sponge') { (TR.rec || []).slice(-6).forEach(([f, ts]) => { trPush(nx.files, f, 8); ts.forEach((t) => trPush(nx.terms, trTerm(t), 8)); }); if (!nx.files.length) TR.cargo.files.forEach((f) => trPush(nx.files, f, 8)); }
+    else if (car.id === 'comp') { CMP.list.slice().sort((a, b) => (b.pulse || 0) - (a.pulse || 0)).slice(0, 2).forEach((c) => { (c.m || []).slice(0, 4).forEach((n) => { trPush(nx.terms, trTerm(String(n.t).split('·')[0]), 8); if (n.f && n.f.length) trPush(nx.files, n.f[n.f.length - 1], 8); }); }); }
+    else if (car.id === 'know') { KN.list.slice(-3).forEach((it) => (it.tm || []).slice(0, 3).forEach((t) => trPush(nx.terms, trTerm(t), 8))); }
+    else if (car.id === 'ledger' || car.id === 'phys') { TR.cargo.terms.forEach((t) => trPush(nx.terms, t, 8)); for (let i = 0; i < W.F && nx.files.length < 6; i += Math.max(1, (W.F / 40) | 0)) { const j = (i + TR.hops * 7) % W.F; if (W.hot[j] > 0.5) trPush(nx.files, j, 8); } }
+    else if (car.id === 'mesh') { if (typeof IX !== 'undefined') { L.slice(-6).forEach((l) => { trPush(nx.files, l.a, 8); trPush(nx.files, l.b, 8); if (l.term && l.term !== '·') trPush(nx.terms, trTerm(l.term), 8); }); } }
+    else if (car.id === 'strings') { strTop(4).forEach((s) => { (s.terms || []).forEach((t) => trPush(nx.terms, trTerm(t), 8)); if (s.kind === 'L' && s.l) { trPush(nx.files, s.l.a, 8); trPush(nx.files, s.l.b, 8); } }); }
+    else if (car.id === 'motion') { nx.files.forEach((f) => { const ts = typeof IX !== 'undefined' && IX.ft && IX.ft.get(f); if (ts) ts.slice(0, 2).forEach((t) => trPush(nx.terms, trTerm(t), 8)); }); }
+  } catch (e) { /* quiet */ }
+  if (!nx.terms.length) TR.cargo.terms.forEach((t) => trPush(nx.terms, t, 8)); if (!nx.files.length) TR.cargo.files.forEach((f) => trPush(nx.files, f, 8));
+  return nx;
+}
+function trLeave(car) {
+  if (car.id === 'mesh' && TR.ixBase && typeof IX !== 'undefined') { const f = 1 - 0.15 * Math.min(1.5, clamp(TR.e * TR.w[TR.i], 0.1, 2.5)); IX.thc = clamp(IX.thc / f, 0.6, 6); IX.thf = clamp(IX.thf / f, 0.6, 6); TR.ixBase = null; }
+  if (car.id === 'oasis') TR.bias = 0;
+  const d = Math.max(0, trCount(car.id) - TR.c0), m = TR.mean[TR.i], o = clamp(d / Math.max(0.05, m), 0, 3);
+  TR.mean[TR.i] = m * 0.9 + Math.max(0.05, d) * 0.1; TR.o[TR.i] = o;
+  const prev = (TR.i + TRC.length - 1) % TRC.length; TR.w[prev] = clamp(TR.w[prev] + 0.04 * (o - 1), 0.3, 2); /* the sender is credited with how well this car did with what it was handed */
+  TR.e = clamp(TR.e * 0.88 + 0.18 * (o - 1) * TR.w[TR.i] + 0.06, 0.15, 1.5); /* carried speed: gains from strong output, losses keep it bounded, a floor keeps it moving */
+  TR.cargo = trCollect(car); TR.seen = []; TR.rec = []; TR.dirty = true;
+}
+function trTick() {
+  if (!TRS.on || SCR.act || document.hidden || !W.ready) return;
+  const t0 = performance.now(), car = TRC[TR.i];
+  if (!TR.at) { trArrive(car); return; }
+  trWhile(car);
+  if (Date.now() - TR.at >= TR.dwell) {
+    trLeave(car); TR.i = (TR.i + 1) % TRC.length; TR.hops++; if (TR.i === 0) TR.lap++;
+    TR.dwell = clamp(3200 / (0.6 + TR.e), 1500, 6000); trArrive(TRC[TR.i]);
+  }
+  TR.ms = TR.ms * 0.9 + (performance.now() - t0) * 0.1; trSave(false);
+}
+function trWire() {
+  try { const g0 = gate; gate = function (a) { const d = TRS.on && TR.bias > 0 ? TR.bias : 0; if (d) T.thr -= d; try { return g0.apply(this, arguments); } finally { if (d) T.thr += d; } }; } catch (e) { /* quiet */ }
+  try { const c0 = commit; commit = function (a) { try { if (TRS.on && a && Number.isInteger(a.file)) { (TR.seen = TR.seen || []).push([a.file, (a.terms || []).slice(0, 3)]); if (TR.seen.length > 16) TR.seen.shift(); } } catch (e) { /* quiet */ } return c0.apply(this, arguments); }; } catch (e) { /* quiet */ }
+  try { const b0 = bufferIt; bufferIt = function (a) { const r0 = WS.recombines; try { if (TRS.on && a && Number.isInteger(a.file)) { (TR.seen = TR.seen || []).push([a.file, (a.terms || []).slice(0, 3)]); if (TR.seen.length > 16) TR.seen.shift(); } } catch (e) { /* quiet */ }
+    const r = b0.apply(this, arguments); try { if (TRS.on && WS.recombines > r0) { (TR.rec = TR.rec || []).push([a.file, (a.terms || []).slice(0, 3)]); if (TR.rec.length > 12) TR.rec.shift(); } } catch (e) { /* quiet */ } return r; }; } catch (e) { /* quiet */ }
+}
+function trText() {
+  const f = (x) => (Number.isFinite(x) ? x.toFixed(2) : '—');
+  return ['Train: ' + (TRS.on ? 'on' : 'off') + ' · lap ' + TR.lap + ' · energy ' + f(TR.e) + ' · ' + Math.round(TR.dwell / 100) / 10 + ' s a car',
+    TRC.map((c, i) => (i === TR.i ? '▶ ' : '  ') + c.n + '  w ' + f(TR.w[i]) + '  out ' + f(TR.o[i])).join('\n'),
+    'cargo: ' + (TR.cargo.terms.slice(0, 5).join(' · ') || '—') + ' · ' + TR.cargo.files.length + ' files'].join('\n');
+}
+function trCmd(arg) { const a = String(arg || '').trim().toLowerCase().split(/\s+/)[0]; if (a === 'on' || a === 'off') tgSet('train', a === 'on'); return trText() + '\n/train on|off'; }
+
+/* ==========================================================================
+   STRINGS: every link (concept links and file synapses) is also its own entity, kept in a side registry keyed by the
+   link's existing key. The link objects and their saved format are not changed; string state lives in the 'strings' box.
+   A string has energy, age, last fired, the terms it carries (both ends plus the link term) and a short history.
+   Strings fire when their link is used or reinforced, interact with other strings in sampled pairs (shared ends,
+   shared terms, co-firing), and strongly interacting strings form string-to-string links, drawn faintly between the two
+   link midpoints. Strings ride the train as their own car. Paused while scrubbing.
+   ========================================================================== */
+const STR = { map: new Map(), arr: [], arrAt: 0, sl: new Map(), sc: new Map(), th: 2.2, fires: 0, slMade: 0, cc: 0, cl: 0, t: 0, ms: 0, strong: [], saved: 0, dirty: false, cap: coarseW ? 2500 : 6000, slCap: coarseW ? 600 : 1500, restored: null };
+const strKC = (l) => 'C:' + l.k, strKL = (l) => 'L:' + (l.a < l.b ? l.a + ':' + l.b : l.b + ':' + l.a);
+function strLive(s) { try { return s.kind === 'C' ? CG.lk.get(s.l.k) === s.l : linkKey.get(s.k.slice(2)) === s.l; } catch (e) { return false; } }
+function strTermsOf(l, kind) { const out = []; try { if (kind === 'C') { [l.a.t, l.b.t].forEach((t) => String(t || '').split('·').forEach((x) => trPush(out, trTerm(x), 4))); } else { trPush(out, trTerm(l.term), 4); [l.a, l.b].forEach((i) => { const ts = typeof IX !== 'undefined' && IX.ft && IX.ft.get(i); if (ts && ts[0]) trPush(out, trTerm(ts[0]), 4); }); } } catch (e) { /* quiet */ } return out; }
+function strSee(l, kind, t) { /* create or refresh the string for a link; a change in its last-used time is a firing */
+  const k = kind === 'C' ? strKC(l) : strKL(l); let s = STR.map.get(k);
+  if (!s) { const r = STR.restored && STR.restored.get(k); s = { k, kind, l, e: r ? r[1] : 0.4, born: r ? r[2] : (l.c || l.t || t), fired: r ? r[3] : (l.t || t), n: r ? r[4] : 0, lt: l.t || 0, lw: l.w, terms: strTermsOf(l, kind), h: [] }; STR.map.set(k, s); if (STR.map.size > STR.cap) strEvict(); return s; }
+  s.l = l; const dt = t - (s.seen || t); s.seen = t; s.e *= Math.exp(-dt / 600000);
+  if ((l.t || 0) > s.lt + 50 || Math.abs(l.w - s.lw) > 0.05) { s.e = Math.min(5, s.e + 0.3 + Math.max(0, l.w - s.lw) * 0.4); s.fired = t; s.n++; STR.fires++; s.h.push([t, +s.e.toFixed(2), +l.w.toFixed(2)]); if (s.h.length > 8) s.h.shift(); }
+  s.lt = l.t || 0; s.lw = l.w; return s;
+}
+function strEvict() { let k = 0; const drop = []; for (const [key, s] of STR.map) { if (!strLive(s) || s.e < 0.15) drop.push(key); if (++k > 3000) break; } drop.slice(0, 800).forEach((key) => STR.map.delete(key)); if (STR.map.size > STR.cap) { const a = [...STR.map.values()].sort((x, y) => x.e - y.e); a.slice(0, STR.map.size - Math.floor(STR.cap * 0.9)).forEach((s) => STR.map.delete(s.k)); } STR.arrAt = 0; }
+function strTop(n) { return STR.arr.slice().sort((a, b) => b.e - a.e).slice(0, n); }
+function strFeed(cg, k) { try { const fs = new Set(cg.files || []), ts = new Set(cg.terms || []); let n = 0; for (const s of STR.arr) { if (n > 40) break; const hit = (s.kind === 'L' && s.l && (fs.has(s.l.a) || fs.has(s.l.b))) || s.terms.some((t) => ts.has(t)); if (hit) { s.e = Math.min(5, s.e + 0.2 * k); n++; } } } catch (e) { /* quiet */ } }
+function strPairAff(x, y, t) {
+  let a = 0; try {
+    if (x.kind === y.kind) { if (x.kind === 'C') { const ea = [x.l.a, x.l.b], eb = [y.l.a, y.l.b]; ea.forEach((n) => { if (eb.indexOf(n) >= 0) a += 1; }); } else { const ea = [x.l.a, x.l.b], eb = [y.l.a, y.l.b]; ea.forEach((n) => { if (eb.indexOf(n) >= 0) a += 1; }); } }
+    a += 0.6 * Math.min(2, ixInter(x.terms, y.terms));
+    if (t - x.fired < 20000 && t - y.fired < 20000) a += 1.2; a += 0.1 * Math.min(3, (x.e + y.e) / 2);
+  } catch (e) { /* quiet */ } return a;
+}
+function strTick() {
+  if (!STRS.on || SCR.act || document.hidden || !W.ready) return;
+  const t0 = performance.now(), t = Date.now(), budget = coarseW ? 1.5 : 3;
+  /* discover / refresh: a rotating slice of both link lists */
+  const nC = coarseW ? 120 : 300; for (let q = 0; q < nC && CG.llist.length; q++) { const l = CG.llist[STR.cc++ % CG.llist.length]; if (l && CG.lk.get(l.k) === l) strSee(l, 'C', t); }
+  for (let q = 0; q < nC && L.length; q++) { const l = L[STR.cl++ % L.length]; if (l) strSee(l, 'L', t); }
+  if (t - STR.arrAt > 4000) { STR.arrAt = t; STR.arr = []; for (const s of STR.map.values()) if (strLive(s)) STR.arr.push(s); else if (Math.random() < 0.2) STR.map.delete(s.k); }
+  /* string-to-string interaction: full rotation of all pairs plus pairs sharing an end */
+  const N = STR.arr.length;
+  if (N >= 3) { const M = N * (N - 1) / 2, K = ixStride(M); STR.t = STR.t % M; const P = coarseW ? 60 : 150;
+    for (let q = 0; q < P; q++) { const p = (STR.t * K) % M; STR.t++; const ij = ixPairAt(p), x = STR.arr[ij[0]], y = STR.arr[ij[1]]; if (!x || !y) continue;
+      const kk = x.k < y.k ? x.k + '|' + y.k : y.k + '|' + x.k, aff = strPairAff(x, y, t), s = ixScore(STR.sc, kk, aff, t), sl = STR.sl.get(kk);
+      if (sl) { const tgt = clamp(0.5 + 0.9 * Math.min(3, s), 0.35, 6); let nw = sl.w + (tgt - sl.w) * 0.08; if (nw < sl.w) nw = Math.max(nw, sl.w * 0.94, 0.3); sl.w = clamp(nw, 0.3, 6); sl.t = t; }
+      else if (s >= STR.th && STR.sl.size < STR.slCap) { STR.sl.set(kk, { a: x.k, b: y.k, w: clamp(0.9 + 0.35 * s, 1, 3), born: t, t }); STR.slMade++; x.e = Math.min(5, x.e + 0.2); y.e = Math.min(5, y.e + 0.2); }
+      if (performance.now() - t0 > budget) break; } }
+  /* adaptive threshold: keep string links in a healthy band of their cap */
+  if ((STR.tk = (STR.tk || 0) + 1) % 30 === 0) { const r = STR.sl.size / STR.slCap; STR.th = clamp(r < 0.4 ? STR.th * 0.95 : r > 0.75 ? STR.th * 1.08 : STR.th, 0.8, 6);
+    for (const [kk, sl] of STR.sl) { if (!STR.map.has(sl.a) || !STR.map.has(sl.b)) STR.sl.delete(kk); }
+    STR.strong = [...STR.sl.values()].filter((x) => x.w >= 1.6).sort((x, y) => y.w - x.w).slice(0, coarseW ? 60 : 140); STR.dirty = true; }
+  STR.ms = STR.ms * 0.9 + (performance.now() - t0) * 0.1; strSave(false);
+}
+function strMid(s, out) { const l = s.l; if (s.kind === 'C') { out[0] = (l.a.x + l.b.x) / 2; out[1] = (l.a.y + l.b.y) / 2; out[2] = (l.a.z + l.b.z) / 2; } else { const a = l.a, b = l.b; out[0] = (W.fx[a] + W.ox[a] + W.fx[b] + W.ox[b]) / 2; out[1] = (W.fy[a] + W.oy[a] + W.fy[b] + W.oy[b]) / 2; out[2] = (W.fz[a] + W.oz[a] + W.fz[b] + W.oz[b]) / 2; } return out; }
+const STRA = [0, 0, 0], STRB = [0, 0, 0], STRP = [0, 0, 0, 0], STRQ = [0, 0, 0, 0];
+function strDraw() {
+  if (!STRS.on || SCR.act || !STR.strong.length || !W.ready) return;
+  try { wx.save(); wx.lineWidth = 0.6; wx.strokeStyle = 'rgba(200,170,255,1)'; wx.globalAlpha = 0.16; wx.beginPath(); let n = 0;
+    for (const sl of STR.strong) { const x = STR.map.get(sl.a), y = STR.map.get(sl.b); if (!x || !y || !strLive(x) || !strLive(y)) continue; proj(...strMid(x, STRA), STRP); if (STRP[2] <= 0) continue; proj(...strMid(y, STRB), STRQ); if (STRQ[2] <= 0) continue; wx.moveTo(STRP[0], STRP[1]); wx.lineTo(STRQ[0], STRQ[1]); n++; }
+    if (n) wx.stroke(); wx.restore(); } catch (e) { try { wx.restore(); } catch (x) { /* quiet */ } }
+}
+function strSave(force) {
+  try { const t = Date.now(); if (SCR.act || (!STR.dirty && !force) || (!force && t - STR.saved < 30000)) return; STR.saved = t; STR.dirty = false;
+    const top = [...STR.map.values()].filter(strLive).sort((a, b) => b.e - a.e).slice(0, coarseW ? 300 : 600), keep = new Set(top.map((s) => s.k));
+    const rows = top.map((s) => [s.k, +s.e.toFixed(2), s.born, s.fired, s.n, s.terms, s.h.slice(-4)]);
+    const sls = [...STR.sl.values()].filter((x) => keep.has(x.a) && keep.has(x.b)).sort((a, b) => b.w - a.w).slice(0, coarseW ? 150 : 300).map((x) => [x.a, x.b, +x.w.toFixed(2), x.born, x.t]);
+    boxWrite('strings', { v: 1, rows, sl: sls, th: STR.th, fires: STR.fires, slMade: STR.slMade, t }); } catch (e) { /* quiet */ }
+}
+function strLoad() { try { const b = boxRead('strings'); if (!b || !Array.isArray(b.rows)) return; STR.restored = new Map(b.rows.filter((r) => Array.isArray(r) && typeof r[0] === 'string').map((r) => [r[0], r])); if (Number.isFinite(+b.th)) STR.th = clamp(+b.th, 0.8, 6); STR.fires = Math.max(0, b.fires | 0); STR.slMade = Math.max(0, b.slMade | 0);
+  (b.sl || []).forEach((r) => { if (Array.isArray(r) && typeof r[0] === 'string' && typeof r[1] === 'string') { const kk = r[0] < r[1] ? r[0] + '|' + r[1] : r[1] + '|' + r[0]; STR.sl.set(kk, { a: r[0], b: r[1], w: clamp(+r[2] || 1, 0.3, 6), born: +r[3] || Date.now(), t: +r[4] || Date.now() }); } }); } catch (e) { /* quiet */ } }
+function strLabel(s) { try { return s.kind === 'C' ? String(s.l.a.lab || s.l.a.t) + ' — ' + String(s.l.b.lab || s.l.b.t) : base(s.l.a) + ' — ' + base(s.l.b); } catch (e) { return s.k; } }
+function strText() { const top = strTop(5); return ['Strings: ' + (STRS.on ? 'on' : 'off') + ' · ' + STR.arr.length + ' live · ' + STR.fires + ' firings · ' + STR.sl.size + ' string links (' + STR.slMade + ' made) · threshold ' + STR.th.toFixed(2) + ' · ' + STR.ms.toFixed(2) + ' ms']
+  .concat(top.map((s) => '• string ' + strLabel(s) + ' · energy ' + s.e.toFixed(2) + ' · fired ' + s.n + '× · ' + (s.terms.join(' · ') || '—'))).join('\n'); }
+function strCmd(arg) { const a = String(arg || '').trim().toLowerCase().split(/\s+/)[0]; if (a === 'on' || a === 'off') tgSet('strings', a === 'on'); return strText() + '\n/strings on|off'; }
+try { strLoad(); } catch (e) { /* quiet */ }
+try { TG.push({ id: 'train', n: 'Train (engine loop)', d: 'The engine parts ride one loop: pipeline → Oasis → sponge → composites → knowledge → ledger → physics → mesh → strings → motion → pipeline. Each car is seeded with what the previous one produced and the energy carried forward speeds the next. Their own triggers keep running. Off: parts act on their own.', get: () => TRS.on, set: (v) => { TRS.on = !!v; if (!v) { TR.bias = 0; } }, read: () => (TRS.on ? 'lap ' + TR.lap + ' · ' + TRC[TR.i].n : 'off') });
+  TGI.train = TG[TG.length - 1];
+  TG.push({ id: 'strings', n: 'Strings (links as entities)', d: 'Every link is also its own entity with energy, age, firings, terms and history. Strings interact with each other and strongly interacting strings link, drawn faintly. Off: links are just links.', get: () => STRS.on, set: (v) => { STRS.on = !!v; }, read: () => (STRS.on ? STR.arr.length + ' strings' : 'off') });
+  TGI.strings = TG[TG.length - 1]; Object.assign(TGALIAS, { train: 'train', loop: 'train', coaster: 'train', strings: 'strings', string: 'strings' }); tgRender(); } catch (e) { /* quiet */ }
+try { HELP.push('/train on|off  the engine parts ride one loop, each feeding the next · /strings on|off  links as their own entities'); } catch (e) { /* quiet */ }
+try { const k0 = knStatus; knStatus = function (q) { const r = k0.apply(this, arguments); try { if (STRS.on && (!q || /string/i.test(String(q)))) return r + '\n' + strText(); } catch (e) { /* quiet */ } return r; }; } catch (e) { /* quiet */ }
+try { const r0 = render; render = function (tn) { const out = r0.apply(this, arguments); try { strDraw(); } catch (e) { /* quiet */ } return out; }; } catch (e) { /* quiet */ }
+try { trWire(); } catch (e) { /* quiet */ }
+try { setInterval(() => { try { trTick(); } catch (e) { /* quiet */ } }, 250); setInterval(() => { try { strTick(); } catch (e) { /* quiet */ } }, 300); } catch (e) { /* quiet */ }
+try { addEventListener('pagehide', () => { trSave(true); strSave(true); }); } catch (e) { /* quiet */ }
+try { setInterval(() => { try { const d = $('details[data-sec="train"]'), v = $('#trView'), sv = $('#strView'); if (d && d.open) { if (v) v.textContent = trText(); if (sv) sv.textContent = strText(); } } catch (e) { /* quiet */ } }, 1000); } catch (e) { /* quiet */ }
+try { Object.assign(window.Oroboro || (window.Oroboro = {}), { train: () => ({ on: TRS.on, car: TRC[TR.i].id, lap: TR.lap, e: +TR.e.toFixed(3), w: TR.w.map((x) => +x.toFixed(2)), o: TR.o.map((x) => +x.toFixed(2)), cargo: TR.cargo, ms: +TR.ms.toFixed(2) }), strings: () => ({ on: STRS.on, n: STR.map.size, live: STR.arr.length, fires: STR.fires, sl: STR.sl.size, made: STR.slMade, strong: STR.strong.length, th: STR.th, ms: +STR.ms.toFixed(2) }) }); } catch (e) { /* quiet */ }
 })();
 </script>
 </body>
