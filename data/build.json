@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.23-snowball",
-  "parent": "d84ca81",
-  "note": "Quiet world: no text on the world view unless tapped, searched or the Grouping lens is open (labels toggle, default off). Snowball knowledge: the seven agents combine her repos, files, Library notes, ledger facts, composites and earlier insights into derived items whose generation keeps climbing; persisted in box:knowledge. Relabeling: names follow meaning with hysteresis."
+  "id": "2026-12-05.24-float",
+  "parent": "ad0cb5d",
+  "note": "Float: file nodes are released from their fixed places (display only; homes, data, links and saved state untouched). They move only with the world's own dynamics: concept nodes that point at them, synapse links by weight and recency, agent visits; tiny integrator with a soft bound. /float on|off. Also: derived-insight glows no longer turn gold or ring up (hue cycles, small soft glow, at most one faint ring on the 5 newest, 40/70 drawn); relabel pulse is a single faint neutral ring."
 }

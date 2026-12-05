@@ -731,7 +731,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.23-snowball', parent: 'd84ca81' };
+const BUILD = { id: '2026-12-05.24-float', parent: 'ad0cb5d' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -798,6 +798,8 @@ var CMPS = { on: !(TGB && TGB.composites === false) };
 /* quiet world (labels off by default), snowball knowledge and relabeling */
 var LBL = { on: !!(TGB && TGB.labels === true) }; var KNS = { on: !(TGB && TGB.knowledge === false) }; var RLS = { on: !(TGB && TGB.relabel === false) };
 BOXINFO.knowledge = ['Derived knowledge (snowball)', 1]; BOXINFO.relabel = ['Relabel history', 1];
+/* float: nodes move as a display layer (home + offset, memory only) */
+var FLS = { on: !(TGB && TGB.float === false) };
 function lblQuiet() { return !LBL.on; }
 var LGS = { on: !(TGB && TGB.links === false) }, LGK = LGS.on ? 0.1 : 1, LGE = [], LGT = 0; /* link afterglow: faint at rest, ignite on activity */
 const ME = 'caitlynrandels-del';
@@ -833,6 +835,7 @@ const TG = [
   { id: 'knowledge', n: 'Snowball knowledge', d: 'The seven agents combine repos, files, Library notes, ledger facts, composites and earlier insights into derived knowledge (Isolate → Reduce → Process → Reconcile → Recombine). Each derived item feeds later ones, so generations keep climbing. Her data only. Off: no new syntheses.', get: () => KNS.on, set: (v) => { KNS.on = !!v; }, read: () => { try { return KN.list.length + ' derived · max gen ' + KN.stats.maxGen + ' · ' + (KN.stats.syn ? Math.round(KN.stats.usedDerived / KN.stats.syn * 100) : 0) + '% on derived'; } catch (e) { return '—'; } } },
   { id: 'relabel', n: 'Relabeling', d: 'The system renames composites, derived knowledge and merged nodes when their meaning clearly shifts (threshold, hysteresis, rate limit; history kept). Never text on the idle screen, only a quiet pulse. Off: names stay.', get: () => RLS.on, set: (v) => { RLS.on = !!v; }, read: () => { try { const c = RL.counts; return (c.composite + c.knowledge + c.node) + ' renames'; } catch (e) { return '—'; } } },
   { id: 'scrub', n: 'Time scrub', d: 'A thin bar along the bottom edge: drag it to move through time and see the world as it stood — nodes, links, composites and derived knowledge by when each was created. View only: nothing is changed, saved or synced while you look, and letting go returns to live. Off: the bar is gone.', get: () => SCRS.on, set: (v) => { SCRS.on = !!v; try { scrubUI(); } catch (e) { /* quiet */ } }, read: () => { try { return SCR.act ? 'viewing ' + scFmt(SCR.t) : SCRS.on ? 'ready · drag the bottom bar' : 'off'; } catch (e) { return '—'; } } },
+  { id: 'float', n: 'Float (nodes move)', d: 'File nodes are released from their fixed places. They move only with what the world already does: the concept nodes that point at them, synapse links (by weight and recency) and agent visits, through a tiny integrator with a soft bound. Display only: homes, data, links and saved state never change. Off: nodes sit at home.', get: () => FLS.on, set: (v) => { FLS.on = !!v; if (!FLS.on) FL.decay = true; }, read: () => (FLS.on ? FL.n + ' moving' : 'at home') },
 ];
 const TGI = {}; TG.forEach((t) => { TGI[t.id] = t; });
 function tgOn(id) { try { const t = TGI[id]; return t ? !!t.get() : false; } catch (e) { return id !== 'speech'; } }
@@ -1405,7 +1408,7 @@ function addMsg(kind, text, o = {}, persist = true) {
 const sys = (t) => addMsg('s', t, {}, false);
 function typing(on) { let e = $('#typing'); if (on && !e) { e = h('div', { class: 'typing', id: 'typing', text: '◌ processing…' }); log.append(e); log.scrollTop = log.scrollHeight; } else if (!on && e) e.remove(); }
 
-const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego board grouping composites links labels knowledge relabel scrub)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle', '/group  grouping rules for text and the overlay (open the lens on the hotbar to see it): /group level auto|repo|folder|file  ·  /group cap <n|auto>  ·  /group weights <focus> <signal> <size>  ·  /group space <n>  ·  /group fade <n>  ·  /group reset  ·  /composites [on|off]  parts acting as one whole', '/labels on|off  text on the world (off: quiet, tap or lens to see)   ·  /knowledge [query|on|off]  derived knowledge: count, max generation, latest insights   ·  /relabel on|off|log  automatic renaming', '/links [on|off]  (also /afterglow) links rest faint and ignite on activity', '/scrub [on|off|live|start|end|<n>%|<n>m|h|d ago|14:30]  move through time (view only): drag the thin bar along the bottom edge, or jump with a command; a tap or letting go returns to live',
+const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego board grouping composites links labels knowledge relabel scrub float)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle', '/group  grouping rules for text and the overlay (open the lens on the hotbar to see it): /group level auto|repo|folder|file  ·  /group cap <n|auto>  ·  /group weights <focus> <signal> <size>  ·  /group space <n>  ·  /group fade <n>  ·  /group reset  ·  /composites [on|off]  parts acting as one whole', '/labels on|off  text on the world (off: quiet, tap or lens to see)   ·  /knowledge [query|on|off]  derived knowledge: count, max generation, latest insights   ·  /relabel on|off|log  automatic renaming', '/links [on|off]  (also /afterglow) links rest faint and ignite on activity', '/float [on|off]  release the file nodes to move with the world’s own dynamics (display only)', '/scrub [on|off|live|start|end|<n>%|<n>m|h|d ago|14:30]  move through time (view only): drag the thin bar along the bottom edge, or jump with a command; a tap or letting go returns to live',
   '/sync [status|now|on|off]  keep this world in step across your devices (one secret gist in your GitHub)   ·  /sync token <token>  link this device once (kept only here)   ·  /sync gist <id>   ·  /sync forget  remove the token here',
   '/web <words>  look something up on the open web (Wikipedia, Wiktionary, Crossref, Open Library) and fold it into the world   ·  /search on|off|status  web lookups (the world also looks up new or unfamiliar terms by itself, gently rate-limited)',
   '/board  open the whiteboard   ·  /board on|off  toggle   ·  /sprite  stamp a sprite on the board', '/stage  state summary   ·  /cleanup  tidy ledger (keeps seeded and caitlyn/voice), thoughts, synapses, chat and boxes   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
@@ -1684,6 +1687,7 @@ async function command(text) {
     case '/lego': case '/rules': case '/rule': case '/board': case '/whiteboard': case '/clipboard': case '/sprite': return extCmd2(c, arg);
     case '/links': case '/afterglow': sysSay(lgCmd(arg)); return true;
     case '/scrub': sysSay(scrubCmd(arg)); return true;
+    case '/float': case '/release': sysSay(flCmd(arg)); return true;
     case '/labels': case '/label': case '/knowledge': case '/kn': case '/insights': case '/relabel': sysSay(knCmd(c, arg)); return true;
     case '/group': case '/grouping': case '/composites': case '/composite': sysSay(grpCmd(c === '/composite' ? '/composites' : c, arg)); return true;
     case '/cleanup': case '/clean': { const r = worldCleanup('command'); return true; }
@@ -2344,7 +2348,7 @@ const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] 
 const HUES = [190, 275, 330, 165, 45, 210, 300, 140, 20, 250];
 function layout() {
   const M = W.man, F = M.f.length, R = M.repos.length; W.F = F;
-  W.fx = new Float32Array(F); W.fy = new Float32Array(F); W.fz = new Float32Array(F); W.fr = new Float32Array(F);
+  W.fx = new Float32Array(F); W.fy = new Float32Array(F); W.fz = new Float32Array(F); W.fr = new Float32Array(F); W.ox = new Float32Array(F); W.oy = new Float32Array(F); W.oz = new Float32Array(F); /* float: live = home + offset */
   W.fk = new Uint8Array(F); W.fm = new Uint8Array(F); W.fri = new Uint16Array(F); W.fp = new Uint16Array(F); W.fo = new Uint32Array(F); W.fl = new Uint32Array(F);
   W.fsz = new Float64Array(F); W.fln = new Uint32Array(F); W.fpath = new Array(F); W.fkw = new Array(F);
   W.px = new Float32Array(F); W.py = new Float32Array(F); W.pz = new Float32Array(F); W.ps = new Float32Array(F);
@@ -2384,7 +2388,7 @@ function lgAdd(k, a, b, c, force) { /* k: 'L' file indices · 'C' mesh nodes · 
   for (let i = 0; i < LGE.length; i++) { const e = LGE[i]; if (e.k === k && ((e.a === a && e.b === b) || (e.a === b && e.b === a))) { LGE.splice(i, 1); e.t = t; e.c = c; LGE.push(e); LGT = t; return; } }
   LGE.push({ k, a, b, c, t }); LGT = t; while (LGE.length > LG_MAX) LGE.shift();
 }
-function lgFile(i, o) { if (W.pz[i] > 0) { o[0] = W.px[i]; o[1] = W.py[i]; return true; } proj(W.fx[i], W.fy[i], W.fz[i], o); return o[2] > 0; }
+function lgFile(i, o) { if (W.pz[i] > 0) { o[0] = W.px[i]; o[1] = W.py[i]; return true; } proj(W.fx[i] + W.ox[i], W.fy[i] + W.oy[i], W.fz[i] + W.oz[i], o); return o[2] > 0; }
 function lgEnds(e) { /* projects both ends into LGA / LGB; false when off-screen */
   if (e.k === 'L') return lgFile(e.a, LGA) && lgFile(e.b, LGB);
   if (e.k === 'C') { proj(e.a.x, e.a.y, e.a.z, LGA); if (LGA[2] <= 0) return false; proj(e.b.x, e.b.y, e.b.z, LGB); return LGB[2] > 0; }
@@ -2602,7 +2606,7 @@ function simAgent(a, dt) {
   a.cool -= dt;
   if (a.mode === 'pick') { const [i, why] = pickNext(a); a.tgt = i; a.why = why; a.isLive = why === 'live'; try { if (why === 'synapse') lgAdd('L', a.file, i, W.fri[a.file] !== W.fri[i] ? 1 : 0, 1); } catch (e) { /* quiet */ } a.mode = 'travel'; a.stage = -1; a.beam = 0; return; }
   if (a.mode === 'travel') {
-    const i = a.tgt, tx = W.fx[i] + 3, ty = W.fy[i] + 2.5, tz = W.fz[i]; const dx = tx - a.x, dy = ty - a.y, dz = tz - a.z, d = Math.hypot(dx, dy, dz);
+    const i = a.tgt, tx = W.fx[i] + W.ox[i] + 3, ty = W.fy[i] + W.oy[i] + 2.5, tz = W.fz[i] + W.oz[i]; const dx = tx - a.x, dy = ty - a.y, dz = tz - a.z, d = Math.hypot(dx, dy, dz);
     const sp = clamp(d * 1.4, 6, 900) * (0.75 + S.energy * 0.6);
     a.vx = lerp(a.vx, dx / (d || 1) * sp, Math.min(1, dt * 3)); a.vy = lerp(a.vy, dy / (d || 1) * sp, Math.min(1, dt * 3)); a.vz = lerp(a.vz, dz / (d || 1) * sp, Math.min(1, dt * 3));
     a.x += a.vx * dt; a.y += a.vy * dt; a.z += a.vz * dt; try { if (driftOn()) { const j = 4 * Math.min(2.5, 0.6 + (T.delta || 0) * 8); a.x += (Math.random() - 0.5) * j * dt; a.y += (Math.random() - 0.5) * j * dt; a.z += (Math.random() - 0.5) * j * dt; } } catch (e) {}
@@ -2658,7 +2662,7 @@ function autopilot(dt) {
       else { CAM.shotKind = 'overview'; CAM.follow = -1; flyTo([0, 0, 0], 4600 + Math.random() * 1200, 0.5, 0.25 + Math.random() * 0.35); CAM.shot = tn + 16000; }
     }
     if (CAM.follow >= 0) { const a = AG[CAM.follow];
-      if (CAM.shotKind === 'read' && a.file === CAM.focus) { const pw = pageW(); const s = 0.88 * VW.w / pw; const i = a.file; const rr = (pw / 2 + 1.2); flyTo([W.fx[i] + CAM.right[0] * rr + CAM.up[0] * -3, W.fy[i] + CAM.right[1] * rr + CAM.up[1] * -3, W.fz[i] + CAM.right[2] * rr + CAM.up[2] * -3], CAM.f / s, 0.9, 0.12); }
+      if (CAM.shotKind === 'read' && a.file === CAM.focus) { const pw = pageW(); const s = 0.88 * VW.w / pw; const i = a.file; const rr = (pw / 2 + 1.2); flyTo([W.fx[i] + W.ox[i] + CAM.right[0] * rr + CAM.up[0] * -3, W.fy[i] + W.oy[i] + CAM.right[1] * rr + CAM.up[1] * -3, W.fz[i] + W.oz[i] + CAM.right[2] * rr + CAM.up[2] * -3], CAM.f / s, 0.9, 0.12); }
       else flyTo([a.x, a.y, a.z], a.mode === 'travel' ? 320 : 120, 1.1); }
   }
   if (CAM.g) { const k = 1 - Math.exp(-dt * CAM.g.k); for (let j = 0; j < 3; j++) CAM.t[j] += (CAM.g.t[j] - CAM.t[j]) * k; CAM.d = Math.exp(Math.log(CAM.d) + (Math.log(CAM.g.d) - Math.log(CAM.d)) * k); if (CAM.g.pitch != null) CAM.pitch += (CAM.g.pitch - CAM.pitch) * k; }
@@ -2711,7 +2715,7 @@ function tapAt(x, y, dbl) {
       if (best < 0 || W.pz[i] < W.pz[best] || d < bd) { bd = d; best = i; }
     }
   }
-  if (best >= 0) { const i = best, pw = pageW(), s = 0.9 * VW.w / pw, rr = pw / 2 + 1.2; CAM.focus = i; flyTo([W.fx[i] + CAM.right[0] * rr - CAM.up[0] * 3, W.fy[i] + CAM.right[1] * rr - CAM.up[1] * 3, W.fz[i] + CAM.right[2] * rr - CAM.up[2] * 3], CAM.f / s, 2.2); return; }
+  if (best >= 0) { const i = best, pw = pageW(), s = 0.9 * VW.w / pw, rr = pw / 2 + 1.2; CAM.focus = i; flyTo([W.fx[i] + W.ox[i] + CAM.right[0] * rr - CAM.up[0] * 3, W.fy[i] + W.oy[i] + CAM.right[1] * rr - CAM.up[1] * 3, W.fz[i] + W.oz[i] + CAM.right[2] * rr - CAM.up[2] * 3], CAM.f / s, 2.2); return; }
   const hb = W.hubs.find((h) => h.vis && Math.hypot(h.px - x, h.py - y) < Math.max(20, h.rc * h.ps * 0.3)); if (hb) { flyTo([hb.x, hb.y, hb.z], hb.rc * 2.6, 1.8); return; }
   if (dbl) zoomAt(x, y, 0.45);
 }
@@ -2775,16 +2779,16 @@ function render(tn) {
   W.hubs.forEach((hb) => { proj(hb.x, hb.y, hb.z, tmp); hb.vis = tmp[2] > 0; hb.px = tmp[0]; hb.py = tmp[1]; hb.ps = tmp[3]; hb.pz = tmp[2]; });
   // files → projected arrays
   const F = W.F; const minPx = VW.q === 0 ? 0.9 : 0.5;
-  for (let i = 0; i < F; i++) { const dx = W.fx[i] - CAM.pos[0], dy = W.fy[i] - CAM.pos[1], dz = W.fz[i] - CAM.pos[2]; const zc = dx * CAM.fwd[0] + dy * CAM.fwd[1] + dz * CAM.fwd[2]; if (zc < 0.3) { W.pz[i] = -1; continue; }
+  for (let i = 0; i < F; i++) { const dx = W.fx[i] + W.ox[i] - CAM.pos[0], dy = W.fy[i] + W.oy[i] - CAM.pos[1], dz = W.fz[i] + W.oz[i] - CAM.pos[2]; const zc = dx * CAM.fwd[0] + dy * CAM.fwd[1] + dz * CAM.fwd[2]; if (zc < 0.3) { W.pz[i] = -1; continue; }
     const s = CAM.f / zc; const x = w / 2 + (dx * CAM.right[0] + dy * CAM.right[1] + dz * CAM.right[2]) * s, y = h / 2 - (dx * CAM.up[0] + dy * CAM.up[1] + dz * CAM.up[2]) * s;
     if (x < -40 || y < -40 || x > w + 40 || y > h + 40) { W.pz[i] = -1; continue; } W.px[i] = x; W.py[i] = y; W.pz[i] = zc; W.ps[i] = s; }
-  if (CAM.focus >= 0 && W.pz[CAM.focus] <= 0) { const i = CAM.focus; proj(W.fx[i], W.fy[i], W.fz[i], tmp); if (tmp[2] > 0.3) { W.px[i] = tmp[0]; W.py[i] = tmp[1]; W.pz[i] = tmp[2]; W.ps[i] = tmp[3]; } }
+  if (CAM.focus >= 0 && W.pz[CAM.focus] <= 0) { const i = CAM.focus; proj(W.fx[i] + W.ox[i], W.fy[i] + W.oy[i], W.fz[i] + W.oz[i], tmp); if (tmp[2] > 0.3) { W.px[i] = tmp[0]; W.py[i] = tmp[1]; W.pz[i] = tmp[2]; W.ps[i] = tmp[3]; } }
   // tree structure near the camera
   wx.lineWidth = 1; W.hubs.forEach((hb) => { if (!hb.vis) return; const R = hb.rc * hb.ps; if (R < 90 || (VW.q === 0 && R < 300)) return; wx.strokeStyle = hsl(hb.hue, 70, 60, Math.min(0.13, R / 4000)); wx.beginPath();
     hb.dirs.forEach((dh) => { proj(dh.x, dh.y, dh.z, tmp); if (tmp[2] <= 0) return; wx.moveTo(hb.px, hb.py); wx.lineTo(tmp[0], tmp[1]); if (R > 380) { const dx0 = tmp[0], dy0 = tmp[1]; hb.files.forEach((i) => { if (W.pz[i] > 0 && (W.fpath[i].split('/')[0] === dh.name)) { wx.moveTo(dx0, dy0); wx.lineTo(W.px[i], W.py[i]); } }); } }); wx.stroke(); });
   // synapses
   const lsd = Math.max(1, Math.ceil(L.length / 1400)); for (let li = 0; li < L.length; li += lsd) { const l = L[li]; if (SCR.act && (l.c || l.t) > SCR.t) continue; if (W.pz[l.a] <= 0 && W.pz[l.b] <= 0) continue; const pa = W.pz[l.a] > 0 ? [W.px[l.a], W.py[l.a]] : null, pb = W.pz[l.b] > 0 ? [W.px[l.b], W.py[l.b]] : null; let A = pa, B = pb;
-    if (!A) { proj(W.fx[l.a], W.fy[l.a], W.fz[l.a], tmp); if (tmp[2] <= 0) continue; A = [tmp[0], tmp[1]]; } if (!B) { proj(W.fx[l.b], W.fy[l.b], W.fz[l.b], tmp); if (tmp[2] <= 0) continue; B = [tmp[0], tmp[1]]; }
+    if (!A) { proj(W.fx[l.a] + W.ox[l.a], W.fy[l.a] + W.oy[l.a], W.fz[l.a] + W.oz[l.a], tmp); if (tmp[2] <= 0) continue; A = [tmp[0], tmp[1]]; } if (!B) { proj(W.fx[l.b] + W.ox[l.b], W.fy[l.b] + W.oy[l.b], W.fz[l.b] + W.oz[l.b], tmp); if (tmp[2] <= 0) continue; B = [tmp[0], tmp[1]]; }
     const cross = W.fri[l.a] !== W.fri[l.b]; wx.strokeStyle = cross ? 'rgba(255,0,110,' + clamp(0.14 + l.w * 0.07, 0, 0.6) * LGK + ')' : 'rgba(0,212,255,' + clamp(0.12 + l.w * 0.06, 0, 0.5) * LGK + ')'; wx.lineWidth = Math.min(2.4, 0.6 + l.w * 0.25);
     wx.beginPath(); wx.moveTo(A[0], A[1]); wx.lineTo(B[0], B[1]); wx.stroke();
     if (!LGS.on && l.pulse < 1) { const t = l.pulse; wx.drawImage(glow(cross ? '#ff006e' : '#00d4ff'), A[0] + (B[0] - A[0]) * t - 7, A[1] + (B[1] - A[1]) * t - 7, 14, 14); } }
@@ -3304,7 +3308,7 @@ function boxesRender() {
       host.append(h('div', { class: 'bxrow' }, h('div', { class: 'bxn' }, h('b', { text: 'box:' + b.id }), h('span', { class: 'muted', text: ' ' + b.label })), h('div', { class: 'bxm muted', text: (b.size ? (b.size / 1024 < 10 ? (b.size / 1024).toFixed(1) : Math.round(b.size / 1024)) + ' KB' : 'empty') + ' · v' + b.v + ' · ' + (b.savedAt ? bxAgo(b.savedAt) : 'not saved yet') + ' · ' + b.where }), rb)); }); } catch (e) { /* quiet */ }
 }
 /* ---------- chat commands ---------- */
-const TGALIAS = { mic: 'speech', voice: 'speech', autosave: 'persist', save: 'persist', saving: 'persist', web: 'search', sound: 'pulse', pulses: 'pulse', sources: 'lock', pulls: 'live', scan: 'live', modes: 'meshmode', ledger: 'learn', learning: 'learn', build: 'endless', smartdrift: 'drift', camera: 'autopilot', background: 'mesh', afterglow: 'links', glow: 'links', connections: 'links', synapses: 'links' };
+const TGALIAS = { floating: 'float', sway: 'float', release: 'float', motion: 'float', mic: 'speech', voice: 'speech', autosave: 'persist', save: 'persist', saving: 'persist', web: 'search', sound: 'pulse', pulses: 'pulse', sources: 'lock', pulls: 'live', scan: 'live', modes: 'meshmode', ledger: 'learn', learning: 'learn', build: 'endless', smartdrift: 'drift', camera: 'autopilot', background: 'mesh', afterglow: 'links', glow: 'links', connections: 'links', synapses: 'links' };
 const tgFind = (n) => { n = String(n || '').toLowerCase().replace(/[^a-z]/g, ''); return TGI[TGALIAS[n] || n] || TG.find((t) => t.id.startsWith(n) && n.length >= 3) || null; };
 function extCommand(c, arg) {
   const say = (t) => { T.msgT++; addMsg('t', t, { src: 'rule' }); };
@@ -5480,15 +5484,17 @@ function knEnsure() { /* keep nodes for the strongest and deepest items; the res
   try { if (!W.ready) return; const top = KN.list.slice().sort((a, b) => (b.g * 2 + b.c * 3 + (Date.now() - b.t < 120000 ? 3 : 0)) - (a.g * 2 + a.c * 3 + (Date.now() - a.t < 120000 ? 3 : 0))).slice(0, (typeof coarseW !== 'undefined' && coarseW) ? 110 : 170);
     let made = 0; top.forEach((it) => { const n = CG.map.get('kn·' + it.id); if (n) { n.last = now(); n.w = Math.max(n.w, 3 + it.g * 1.5); n.lab = it.n; } else if (made < 6) { knNode(it, null); made++; } }); KN.vis = top; } catch (e) { /* quiet */ }
 }
-const KNHUE = (g) => ['#00d4ff', '#4cc9f0', '#9d4edd', '#c77dff', '#ff006e', '#ff5fa2', '#ffb703', '#ffd36b'][Math.min(7, Math.max(0, g - 1))];
+const KNPAL = ['#00d4ff', '#4cc9f0', '#7b8cff', '#9d4edd', '#c77dff', '#ff5fa2', '#ff006e', '#ff7a59', '#00c9a7', '#4cd4d4', '#8ecae6', '#b388ff']; /* the hue cycles with generation; gold is only one step in twelve */
+const KNHUE = (g) => KNPAL[(Math.max(1, g | 0) - 1) % KNPAL.length];
 function knDraw(w, h, tn) {
   if (!knOn() || !KN.list.length) return; const vis = KN.vis || []; wx.save();
   try {
-    vis.forEach((it) => { const n = CG.map.get('kn·' + it.id); it.px = -999; if (!n) return; proj(n.x, n.y, n.z, CGA); if (CGA[2] <= 0 || CGA[0] < -30 || CGA[0] > w + 30 || CGA[1] < -30 || CGA[1] > h + 30) return; it.px = CGA[0]; it.py = CGA[1];
-      const g = it.g, pu = it.pulse || 0, r = clamp((3 + g * 1.4) * (0.6 + Math.min(1.6, CGA[3]) * 0.5), 3, 22) * (1 + 0.5 * pu);
-      wx.globalAlpha = clamp(0.35 + g * 0.08 + pu * 0.3, 0.3, 1); wx.drawImage(glow(KNHUE(g)), CGA[0] - r * 2, CGA[1] - r * 2, r * 4, r * 4);
+    const kcap = coarseW ? 40 : 70, ranked = vis.slice().sort((a, b) => b.t - a.t), drawn = new Set(ranked.slice(0, kcap)), ringed = new Set(ranked.slice(0, 5)); /* draw the newest few dozen; all items and data are kept */
+    vis.forEach((it) => { const n = CG.map.get('kn·' + it.id); it.px = -999; if (!n) return; if (!drawn.has(it)) { it.pulse = 0; return; } proj(n.x, n.y, n.z, CGA); if (CGA[2] <= 0 || CGA[0] < -30 || CGA[0] > w + 30 || CGA[1] < -30 || CGA[1] > h + 30) return; it.px = CGA[0]; it.py = CGA[1];
+      const g = it.g, pu = it.pulse || 0, r = clamp((2.2 + Math.min(g, 12) * 0.45) * (0.6 + Math.min(1.4, CGA[3]) * 0.4), 2.5, 11) * (1 + 0.4 * pu);
+      wx.globalAlpha = clamp(0.3 + Math.min(g, 10) * 0.03 + pu * 0.25, 0.3, 0.7); wx.drawImage(glow(KNHUE(g)), CGA[0] - r * 1.8, CGA[1] - r * 1.8, r * 3.6, r * 3.6);
       wx.globalAlpha = 0.95; wx.fillStyle = '#ffffff'; wx.beginPath(); wx.arc(CGA[0], CGA[1], Math.max(1.4, r * 0.22), 0, 6.2832); wx.fill();
-      if (g >= 3) { wx.globalAlpha = 0.25 + 0.05 * Math.min(8, g); wx.strokeStyle = KNHUE(g); wx.lineWidth = 1; for (let k = 0; k < Math.min(4, g - 2); k++) { wx.beginPath(); wx.arc(CGA[0], CGA[1], r * (0.9 + k * 0.35), 0, 6.2832); wx.stroke(); } }
+      if (ringed.has(it)) { wx.globalAlpha = 0.16; wx.strokeStyle = KNHUE(g); wx.lineWidth = 1; wx.beginPath(); wx.arc(CGA[0], CGA[1], r * 1.25, 0, 6.2832); wx.stroke(); } /* one faint ring, only for the 5 newest */
       if (pu > 0) it.pulse = Math.max(0, pu - 0.02); });
     /* the moment of synthesis: lines from each parent into the new node, in the agent's colour */
     const nowp = performance.now(); KN.rec = KN.rec.filter((r) => nowp - r.t < 4500);
@@ -5496,7 +5502,7 @@ function knDraw(w, h, tn) {
       r.P.forEach((ref) => { const p = knParentNode(ref) || null; if (!p) return; proj(p.x, p.y, p.z, CGA); if (CGA[2] <= 0) return; wx.beginPath(); wx.moveTo(CGA[0], CGA[1]); wx.lineTo(CGB[0], CGB[1]); wx.stroke(); });
       wx.globalAlpha = 0.8 * a; wx.beginPath(); wx.arc(CGB[0], CGB[1], 6 + (1 - a) * 30, 0, 6.2832); wx.stroke(); });
     /* quiet pulse where something was renamed */
-    RL.pulses = RL.pulses.filter((p) => nowp - p.t < 2500); RL.pulses.forEach((p) => { const n = p.n; if (!n || CG.map.get(n.t) !== n) return; proj(n.x, n.y, n.z, CGA); if (CGA[2] <= 0) return; const a = 1 - (nowp - p.t) / 2500; wx.globalAlpha = 0.6 * a; wx.strokeStyle = '#ffd36b'; wx.lineWidth = 1.2; wx.beginPath(); wx.arc(CGA[0], CGA[1], 5 + (1 - a) * 18, 0, 6.2832); wx.stroke(); });
+    RL.pulses = RL.pulses.filter((p) => nowp - p.t < 2500); { const p = RL.pulses[RL.pulses.length - 1]; /* at most one at a time, rarely, faint and neutral */ if (p && p.sh === undefined) { if (nowp - (RL.shownT || 0) > 8000) { p.sh = 1; RL.shownT = nowp; } else p.sh = 0; } const n = p && p.sh === 1 ? p.n : null; if (n && CG.map.get(n.t) === n) { proj(n.x, n.y, n.z, CGA); if (CGA[2] > 0) { const a = 1 - (nowp - p.t) / 2500; wx.globalAlpha = 0.2 * a; wx.strokeStyle = '#b8c2d4'; wx.lineWidth = 1; wx.beginPath(); wx.arc(CGA[0], CGA[1], 4 + (1 - a) * 12, 0, 6.2832); wx.stroke(); } } }
     /* on tap only: the synthesized statement, which fades */
     if (KN.tap) { const it = KN.byId.get(KN.tap.id), age = (performance.now() - KN.tap.t) / 1000; if (!it || age > 9 || !(it.px > -900)) { if (age > 9 || !it) KN.tap = null; } else { const a = age < 7 ? 1 : 1 - (age - 7) / 2; knCard(it, a, w, h); } }
   } catch (e) { /* quiet */ }
@@ -5589,6 +5595,76 @@ function knCmd(c, arg) {
 }
 lodWire();
 knWire();
+/* ==========================================================================
+   FLOAT (minimal release): the file nodes are no longer pinned. Live position = home + an offset kept in memory only
+   (typed arrays W.ox/oy/oz); homes, data, links, weights, born, c and knowledge are never changed, saved or synced.
+   No physics of its own beyond a tiny integrator (position += velocity, light damping) and a soft bound so nothing
+   escapes. The motion is fed only by what the world already does:
+     - concept nodes: a file is carried by the concept nodes that point at it (they already move under the existing link,
+       drift and composite forces; this is how synthesis, composites and links reach the files),
+     - synapses: a link pulls its two ends together by its weight and how recently it fired,
+     - agent visits: the file an agent is reading or heading to is drawn toward the agent, by its heat.
+   Concept nodes, composites, hubs and agents keep their own existing dynamics and are not touched.
+   ========================================================================== */
+const FL = { tn: 0, frame: 0, F: 0, ox: null, decay: false, n: 0, ms: 0 };
+const flOn = () => !!FLS.on;
+function flInitF() {
+  const F = W.F; FL.F = F; FL.ox = W.ox; FL.vx = new Float32Array(F); FL.vy = new Float32Array(F); FL.vz = new Float32Array(F); FL.ax = new Float32Array(F); FL.ay = new Float32Array(F); FL.az = new Float32Array(F);
+  FL.R = new Float32Array(F); FL.sel = new Uint8Array(F); FL.list = new Int32Array(F);
+  const g = new Map(), cell = 24, key = (x, y, z) => ((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) | 0, fx = W.fx, fy = W.fy, fz = W.fz;
+  for (let i = 0; i < F; i++) { const k = key(Math.floor(fx[i] / cell), Math.floor(fy[i] / cell), Math.floor(fz[i] / cell)); let a = g.get(k); if (!a) g.set(k, a = []); a.push(i); }
+  for (let i = 0; i < F; i++) { /* soft bound: a node stays within a fraction of the gap to its nearest neighbour, so clusters stay recognisable */
+    const cx = Math.floor(fx[i] / cell), cy = Math.floor(fy[i] / cell), cz = Math.floor(fz[i] / cell); let best = cell * cell;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const l = g.get(key(cx + a, cy + b, cz + c)); if (!l) continue; for (let q = 0; q < l.length; q++) { const j = l[q]; if (j === i) continue; const dx = fx[i] - fx[j], dy = fy[i] - fy[j], dz = fz[i] - fz[j], d = dx * dx + dy * dy + dz * dz; if (d < best) best = d; } }
+    FL.R[i] = clamp(Math.sqrt(best) * 0.8, 2.4, 15);
+  }
+}
+function flStepF(dt) {
+  const F = FL.F, ox = W.ox, oy = W.oy, oz = W.oz, vx = FL.vx, vy = FL.vy, vz = FL.vz, ax = FL.ax, ay = FL.ay, az = FL.az, sel = FL.sel, list = FL.list, pz = W.pz, fx = W.fx, fy = W.fy, fz = W.fz;
+  let nv = 0; for (let i = 0; i < F; i++) if (pz[i] > 0) list[nv++] = i;
+  const cap = coarseW ? 800 : 2200, stride = Math.max(1, Math.ceil(nv / cap)), off = FL.frame % stride;
+  let ns = 0; sel.fill(0); for (let q = off; q < nv; q += stride) { const i = list[q]; list[ns++] = i; sel[i] = 1; ax[i] = 0; ay[i] = 0; az[i] = 0; }
+  FL.n = ns; if (!ns) return;
+  const dte = Math.min(0.1, dt * stride);
+  /* carried by the concept nodes that point at the file (their displacement from where they were anchored) */
+  const nodes = CG.list; for (let q = 0; q < nodes.length; q++) { const n = nodes[q], f = n.f; if (!f || !f.length) continue; const dx = (n.x - n.ax) * 0.12, dy = (n.y - n.ay) * 0.12, dz = (n.z - n.az) * 0.12; for (let k = 0; k < f.length; k++) { const i = f[k]; if (!(i >= 0 && i < F) || !sel[i]) continue; ax[i] += (dx - ox[i]) * 0.5; ay[i] += (dy - oy[i]) * 0.5; az[i] += (dz - oz[i]) * 0.5; } }
+  /* synapses: pull by weight and recency (existing l.w, l.t, l.pulse) */
+  const lk = L, lsd = Math.max(1, Math.ceil(lk.length / (coarseW ? 400 : 1000))), tnow = now();
+  for (let q = 0; q < lk.length; q += lsd) { const l = lk[q], a = l.a, b = l.b; if (!sel[a] && !sel[b]) continue; const fresh = Math.exp(-(tnow - l.t) / 30000) + (l.pulse < 1 ? 1 - l.pulse : 0), g = 0.35 * l.w * fresh; if (g < 0.01) continue;
+    const dx = fx[b] + ox[b] - fx[a] - ox[a], dy = fy[b] + oy[b] - fy[a] - oy[a], dz = fz[b] + oz[b] - fz[a] - oz[a], d = Math.hypot(dx, dy, dz) + 1; const k = g / d;
+    if (sel[a]) { ax[a] += dx * k; ay[a] += dy * k; az[a] += dz * k; } if (sel[b]) { ax[b] -= dx * k; ay[b] -= dy * k; az[b] -= dz * k; } }
+  /* agent visits: the file an agent reads or heads to is drawn toward the agent, by its heat */
+  for (let q = 0; q < AG.length; q++) { const a = AG[q], i = a.file >= 0 ? a.file : a.tgt; if (!(i >= 0 && i < F) || !sel[i]) continue; const dx = a.x - fx[i] - ox[i], dy = a.y - fy[i] - oy[i], dz = a.z - fz[i] - oz[i], d = Math.hypot(dx, dy, dz) + 1, k = 2.5 * (0.3 + Math.min(1.5, W.hot[i])) / d; ax[i] += dx * k; ay[i] += dy * k; az[i] += dz * k; }
+  /* tiny integrator: position += velocity, light damping; soft bound near the limit */
+  const damp = Math.exp(-1.2 * dte);
+  for (let q = 0; q < ns; q++) {
+    const i = list[q], R = FL.R[i];
+    vx[i] = (vx[i] + ax[i] * dte) * damp; vy[i] = (vy[i] + ay[i] * dte) * damp; vz[i] = (vz[i] + az[i] * dte) * damp;
+    ox[i] += vx[i] * dte; oy[i] += vy[i] * dte; oz[i] += vz[i] * dte;
+    const r = Math.hypot(ox[i], oy[i], oz[i]);
+    if (r > R * 0.7) { const out = (ox[i] * vx[i] + oy[i] * vy[i] + oz[i] * vz[i]) / (r || 1); if (out > 0) { const f = clamp((r - R * 0.7) / (R * 0.3), 0, 1) * out / (r || 1); vx[i] -= ox[i] * f; vy[i] -= oy[i] * f; vz[i] -= oz[i] * f; } }
+    if (r > R) { const s = R / r; ox[i] *= s; oy[i] *= s; oz[i] *= s; }
+  }
+}
+function flDecayF(dt) { /* switched off: ease the offsets back to home, then stop */
+  const F = FL.F, ox = W.ox, oy = W.oy, oz = W.oz, k = Math.min(1, dt * 3); let m = 0;
+  for (let i = 0; i < F; i++) { ox[i] -= ox[i] * k; oy[i] -= oy[i] * k; oz[i] -= oz[i] * k; FL.vx[i] = FL.vy[i] = FL.vz[i] = 0; if (Math.abs(ox[i]) + Math.abs(oy[i]) + Math.abs(oz[i]) < 0.01) { ox[i] = oy[i] = oz[i] = 0; } else m = 1; }
+  if (!m) FL.decay = false;
+}
+function flStep(tn) {
+  const t0 = performance.now(), dt = Math.min(0.05, Math.max(0.001, (tn - (FL.tn || tn)) / 1000)); FL.tn = tn;
+  if (!W.ready || !W.ox) return; if (FL.F !== W.F || FL.ox !== W.ox) flInitF();
+  if (!flOn()) { if (FL.decay) flDecayF(dt); return; }
+  FL.decay = true; FL.frame++; flStepF(dt); FL.ms = FL.ms * 0.9 + (performance.now() - t0) * 0.1;
+}
+function flWire() { try { const r0 = render; render = function (tn) { try { flStep(tn); } catch (e) { /* quiet */ } return r0.apply(this, arguments); }; } catch (e) { /* quiet */ } }
+function flCmd(arg) {
+  const a = String(arg || '').trim().toLowerCase().split(/\s+/); if (a[0] === 'on' || a[0] === 'off') tgSet('float', a[0] === 'on');
+  return 'Float: ' + (FLS.on ? 'on — file nodes are released and move with the world’s own dynamics (' + FL.n + ' moving now)' : 'off — nodes sit at home') + '. Display only: nothing is moved, saved or synced. /float on|off.';
+}
+try { Object.assign(window.Oroboro || (window.Oroboro = {}), { float: () => ({ on: flOn(), ms: +FL.ms.toFixed(2), files: FL.n }), floatMax: () => { let m = 0, s = 0, n = 0; for (let i = 0; i < FL.F; i++) { const r = Math.hypot(W.ox[i], W.oy[i], W.oz[i]); if (r > m) m = r; if (r > 0) { s += r; n++; } } return { max: m, mean: n ? s / n : 0, moving: n }; } }); } catch (e) { /* quiet */ }
+flWire();
+
 worldInit();
 /* ==========================================================================
    SYNC — the world's boxes follow Caitlyn across her devices through ONE secret gist in her own GitHub account

@@ -36,7 +36,7 @@ Switch: the **ENDLESS** pill (top left) with a live readout of nodes, links and 
 It restarts itself when the browser ends a session. Tap again to turn off. The on/off choice is remembered, but listening only ever starts from your tap. No microphone, no support, or permission refused? The mic shows a calm note and **`/say some words`** does the same thing by typing.
 
 ## Smart toggles
-Every feature is a switch like Smart Drift (`role="switch"`, 44px target, live readout, own box): **Drift · Endless · Speech · Persistence · Background mesh · Autopilot · Live pulls & repo scan · Repo search · Pulse · Telemetry · Mesh modes · Sources lock · Ledger learning · Library reading · Grouping overlay · Composites · Labels · Snowball knowledge · Relabeling** (and NOS, Clock, Jukebox, Listening, Smart nameplates, Lego, Whiteboard).
+Every feature is a switch like Smart Drift (`role="switch"`, 44px target, live readout, own box): **Drift · Endless · Speech · Persistence · Background mesh · Autopilot · Live pulls & repo scan · Repo search · Pulse · Telemetry · Mesh modes · Sources lock · Ledger learning · Library reading · Grouping overlay · Composites · Labels · Snowball knowledge · Relabeling · Float** (and NOS, Clock, Jukebox, Listening, Smart nameplates, Lego, Whiteboard).
 Open them in the architect panel (orb → *Toggles*), or `/toggles` and `/toggle <name> [on|off]`.
 
 ## It remembers (boxes)
@@ -79,6 +79,12 @@ Names follow meaning. The system recomputes the names of composites (from their 
 - A rename only pulses the node. The new name shows on tap, in the lens or in search.
 - Toggle **Relabeling** (on by default), `/relabel on|off`, and `/relabel log` for the recent renames.
 
+## Float (nodes move)
+The file nodes are released from their fixed places, as a **display layer only**: each shows at *home + a small offset* kept in memory (typed arrays), never saved, synced or written back. Homes, ids, links, weights, `born`, `c`, knowledge and meaning are untouched, and it keeps running while you scrub.
+- **No physics of its own** beyond a tiny integrator (position += velocity, light damping) and a soft bound so nothing escapes. The motion comes from what the world already does: the **concept nodes** that point at a file carry it (they move under the existing link, drift and composite forces, which is how synthesis and composites reach the files), **synapse links** pull their ends together by weight and recency, and **agent visits** draw the file an agent reads or heads to toward the agent, by its heat.
+- Concept nodes, composites, hubs and agents keep their existing dynamics. Only visible files are updated, a capped number per frame (fewer on a phone).
+- **Control:** the **Float** toggle (on by default; off settles every node home) and `/float on|off`.
+
 ## Hotbar and the Grouping tool
 A small **hotbar** (bottom right, 44px icon buttons) holds quick tools: the Grouping lens, Labels (tag), the Whiteboard and Composites (hexagon). The **lens** is the Grouping tool: it is the only thing that opens the **overlay**, a visual layer over the world (group outlines at repo, folder or composite level, a chip around every label that passes the cap, tinted by ranking tier: magenta = you focused it, cyan = the system rates it significant, violet = size) plus a control sheet:
 - **Overlay** switch, **Grouping level** (Auto by zoom / Repo / Folder / File), **Label cap** (0 = auto), **Ranking priority** weights (Focus, Significance, Size), **Overlap spacing**, **Fade speed**, **Reset to defaults**.
@@ -100,4 +106,4 @@ What the Hopper read, as data the app uses: pass 1 (metastasis literature), pass
 The DRIFT pill and *Mesh controls → Smart drift*. Also `/mesh drift on|off`. On: drift scales with measured Δ. Off: the original classic walk.
 
 ## Commands
-`/help` lists everything: `/say`, `/mic`, `/endless`, `/toggles`, `/toggle`, `/group`, `/composites`, `/labels`, `/knowledge`, `/relabel`, `/boxes`, `/save`, `/own`, `/gh`, `/quest`, `/library`, `/mesh`, `/system`.
+`/help` lists everything: `/say`, `/mic`, `/endless`, `/toggles`, `/toggle`, `/group`, `/composites`, `/labels`, `/knowledge`, `/relabel`, `/float`, `/boxes`, `/save`, `/own`, `/gh`, `/quest`, `/library`, `/mesh`, `/system`.
