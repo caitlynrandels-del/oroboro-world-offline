@@ -678,7 +678,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.18-board', parent: '68c36de' };
+const BUILD = { id: '2026-12-05.19-sprite', parent: '5ed2f89' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -1332,7 +1332,7 @@ const sys = (t) => addMsg('s', t, {}, false);
 function typing(on) { let e = $('#typing'); if (on && !e) { e = h('div', { class: 'typing', id: 'typing', text: '◌ processing…' }); log.append(e); log.scrollTop = log.scrollHeight; } else if (!on && e) e.remove(); }
 
 const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego board)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle',
-  '/board  open the whiteboard and clipboard   ·  /board on|off  toggle', '/stage  state summary   ·  /cleanup  tidy ledger (keeps seeded and caitlyn/voice), thoughts, synapses, chat and boxes   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
+  '/board  open the whiteboard   ·  /board on|off  toggle   ·  /sprite  stamp a sprite on the board', '/stage  state summary   ·  /cleanup  tidy ledger (keeps seeded and caitlyn/voice), thoughts, synapses, chat and boxes   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
 
 /* ---- Natural command recognition: plain typed or spoken language maps to slash commands.
    Synonyms, token overlap, edit-distance, soundex/metaphone, and STT aliases (laundry→launcher). ---- */
@@ -1602,7 +1602,7 @@ async function command(text) {
     case '/wake': sysSay('Waking: probes, repo scan + own-work index per boot hook…'); wake(true); return true;
     case '/teach': { const p = arg.split(/\s*=>\s*/); if (p.length < 2 || !p[0] || !p[1]) { sysSay('Usage: /teach <trigger phrase> => <what I should say>'); return true; } Ledger.add('taught', p[0], p.slice(1).join(' => '), 3, 'teach'); Ledger.save(); renderLedger(); sysSay('Learned. When you say something like “' + p[0].slice(0, 60) + '”, I’ll answer that. (Ledger: ' + Ledger.size + ')'); return true; }
     case '/forget': { if (!arg) { sysSay('Usage: /forget <text>'); return true; } const q = arg.toLowerCase(); const hit = Ledger.d.entries.filter((e) => e.key.toLowerCase().includes(q) || e.val.toLowerCase().includes(q)); hit.forEach((e) => Ledger.remove(e)); Ledger.save(true); renderLedger(); sysSay('Removed ' + hit.length + ' ledger entr' + (hit.length === 1 ? 'y' : 'ies') + '.'); return true; }
-    case '/lego': case '/rules': case '/rule': case '/board': case '/whiteboard': case '/clipboard': return extCmd2(c, arg);
+    case '/lego': case '/rules': case '/rule': case '/board': case '/whiteboard': case '/clipboard': case '/sprite': return extCmd2(c, arg);
     case '/cleanup': case '/clean': { const r = worldCleanup('command'); return true; }
     case '/import': { const f = $('#ledFile'); if (f) { f.click(); sysSay('Pick a Ledger export (.json) — it merges locally on this device only; nothing is uploaded. Or paste JSON in /ledger.'); } return true; }
     case '/export': exportLedger(); sysSay('Ledger exported (' + Ledger.size + ' entries). If nothing downloaded, use Copy JSON in /ledger.'); return true;
@@ -3731,6 +3731,7 @@ function extCmd2(c, arg) {
   if (c === '/cb') { const p = a.split(/\s+/), head = p[0] || ''; if (head === 'tune') { const x = p[1] || 'status'; if (x === 'on' || x === 'off') { TUNE.on = x === 'on'; cbLog('tune  ' + x, 'command'); return say('self-tune ' + x); } return say(tuneStatus()); } if (a === 'off' || a === 'on') { TGX.cb = a === 'on'; tgSync(); return say('ok'); } return say(CB.log.length ? CB.log.slice(-20).join('\n') : '(empty)'); }
   if (c === '/lego') { if (a === 'on' || a === 'off') { tgSet('lego', a === 'on'); return say('Lego reassembly ' + (legoOn() ? 'on' : 'off') + '.'); } return say(legoStatus()); }
   if (c === '/board' || c === '/whiteboard' || c === '/clipboard') { if (a === 'on' || a === 'off') { tgSet('board', a === 'on'); return say('Whiteboard ' + (boardOn() ? 'on' : 'off') + '.'); } if (!boardOn()) tgSet('board', true); boardOpen(); return say(boardStatus()); }
+  if (c === '/sprite') { if (!boardOn()) tgSet('board', true); return say(boardSpriteCmd()); }
   if (c === '/rules' || c === '/rule') {
     ruleLoad();
     if (!a || a === 'list') return say(ruleListText());
@@ -4097,12 +4098,58 @@ function legoStatus() {
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { lego: LEGO, legoSnap: legoSnap, legoEval: legoEval, legoStatus: legoStatus }); } catch (e) {}
 
 
+
 /* ---- Whiteboard: a blank Expo-style drawing pad (her react-native-svg +
    PanResponder snippet, in this world’s single-file HTML). Paths are
    { d, color, size }. Hers and the system’s sit together. Nothing scripted. ---- */
 const BOARD_GLYPHS = '!?#@*01';
 const BOARD_COLORS = ['#111111', '#E63946', '#2563EB', '#059669', '#7C3AED'];
 const BOARD_SIZES = [3, 6, 10];
+
+const BOARD_PALETTE = {
+  '.': { r: 0, g: 0, b: 0, a: 0 },
+  K: { r: 20, g: 20, b: 28, a: 255 },
+  R: { r: 220, g: 55, b: 65, a: 255 },
+  W: { r: 245, g: 245, b: 250, a: 255 }
+};
+/* Hers is the first in a small sprite library. Missing cells on a short row are transparent. */
+const BOARD_SPRITE_GRID = [
+  '....KK....',
+  '...KRRK...',
+  '..KRRRRK..',
+  '..KRWWRK..',
+  '..KRRRRK..',
+  '...KKKK...'
+];
+const BOARD_SPRITES = [{ id: 'sprite', grid: BOARD_SPRITE_GRID }];
+function boardRgba(c) { return 'rgba(' + c.r + ',' + c.g + ',' + c.b + ',' + (c.a / 255) + ')'; }
+function generateSprite(grid, palette, originX, originY, scale, flipX, flipY) {
+  /* Port of her generate_sprite pseudocode, in this world’s format. */
+  if (scale < 1) scale = 1;
+  const numRows = grid ? grid.length : 0;
+  if (!numRows) return [];
+  const numCols = String(grid[0] || '').length;
+  const rects = [];
+  for (let rowIndex = 0; rowIndex < numRows; rowIndex++) {
+    const srcRow = flipY ? (numRows - 1 - rowIndex) : rowIndex;
+    const currentRow = String(grid[srcRow] == null ? '' : grid[srcRow]);
+    for (let colIndex = 0; colIndex < numCols; colIndex++) {
+      const srcCol = flipX ? (numCols - 1 - colIndex) : colIndex;
+      const token = srcCol < currentRow.length ? currentRow.charAt(srcCol) : '';
+      if (!palette || !Object.prototype.hasOwnProperty.call(palette, token)) continue;
+      const color = palette[token];
+      if (!color || !color.a) continue;
+      rects.push({
+        x: originX + (colIndex * scale),
+        y: originY + (rowIndex * scale),
+        w: scale,
+        h: scale,
+        fill: boardRgba(color)
+      });
+    }
+  }
+  return rects;
+}
 const BOARD_FONT = {
   "A": "1,6 1,1 2,0 3,1 3,6 M1,3 3,3",
   "B": "1,0 1,6 3,6 4,5 4,4 3,3 1,3 M3,3 4,2 4,1 3,0 1,0",
@@ -4223,24 +4270,75 @@ function boardWaitStop() {
   const el = document.getElementById('boardWait');
   if (el) { el.textContent = ''; el.hidden = true; }
 }
+function boardNormItem(p) {
+  if (!p || typeof p !== 'object') return null;
+  if (p.typ === 'sprite' || (p.grid && p.x != null && p.y != null)) {
+    const id = String(p.id || p.name || 'sprite');
+    const sp = BOARD_SPRITES.find((s) => s.id === id) || BOARD_SPRITES[0];
+    if (!sp) return null;
+    const scale = Math.max(1, +p.scale || 1);
+    return { typ: 'sprite', id: sp.id, x: +p.x || 0, y: +p.y || 0, scale: scale, flipX: !!p.flipX, flipY: !!p.flipY };
+  }
+  if (typeof p.d === 'string' && p.d) return { typ: 'path', d: String(p.d), color: BOARD_COLORS.indexOf(p.color) >= 0 ? p.color : '#111111', size: BOARD_SIZES.indexOf(+p.size) >= 0 ? +p.size : 6 };
+  return null;
+}
+function boardStampSprite(id, x, y, scale, flipX, flipY) {
+  if (!boardArmed()) return null;
+  const sp = BOARD_SPRITES.find((s) => s.id === id) || BOARD_SPRITES[0];
+  if (!sp) return null;
+  if (scale < 1) scale = 1;
+  const item = { typ: 'sprite', id: sp.id, x: +x || 0, y: +y || 0, scale: scale, flipX: !!flipX, flipY: !!flipY };
+  boardPush(item);
+  return item;
+}
+function boardMarkSprite(key, near) {
+  /* Placement, scale and flip come from the output itself — no hand-picked when/what list. */
+  if (!boardArmed() || !BOARD_SPRITES.length) return;
+  const h = boardHash(key);
+  const sp = BOARD_SPRITES[h % BOARD_SPRITES.length];
+  const scale = Math.max(1, 2 + (h % 7));
+  const flipX = !!(h & 1), flipY = !!(h & 2);
+  const cols = String((sp.grid && sp.grid[0]) || '').length, rows = (sp.grid || []).length;
+  let x = (near && near[0] != null ? near[0] : 80) + ((h % 80) - 16);
+  let y = (near && near[1] != null ? near[1] : 80) + 36 + (((h / 80) | 0) % 48);
+  const w = cols * scale, ht = rows * scale;
+  if (x + w > BOARD.vw - 8) x = BOARD.vw - w - 8;
+  if (y + ht > BOARD.vh - 8) y = BOARD.vh - ht - 8;
+  if (x < 8) x = 8; if (y < 8) y = 8;
+  boardStampSprite(sp.id, x, y, scale, flipX, flipY);
+}
+function boardSpriteCmd() {
+  boardLoad();
+  if (!boardOn()) { try { tgSet('board', true); } catch (e) {} }
+  BOARD.armed = true;
+  const scale = 8;
+  const cols = String(BOARD_SPRITE_GRID[0] || '').length, rows = BOARD_SPRITE_GRID.length;
+  const x = Math.round(BOARD.vw / 2 - (cols * scale) / 2);
+  const y = Math.round(BOARD.vh / 2 - (rows * scale) / 2);
+  boardStampSprite('sprite', x, y, scale, false, false);
+  boardOpen();
+  return 'Stamped a sprite on the whiteboard.';
+}
 function boardLoad() {
   if (BOARD.loaded) return;
   BOARD.loaded = true;
   try {
     const d = boxRead('board');
     if (d && typeof d === 'object' && Number(d.v) >= 2 && Array.isArray(d.paths)) {
-      BOARD.paths = d.paths.filter((p) => p && typeof p.d === 'string' && p.d).map((p) => ({ d: String(p.d), color: BOARD_COLORS.indexOf(p.color) >= 0 ? p.color : '#111111', size: BOARD_SIZES.indexOf(+p.size) >= 0 ? +p.size : 6 }));
+      BOARD.paths = d.paths.map(boardNormItem).filter(Boolean);
       if (BOARD_COLORS.indexOf(d.color) >= 0) BOARD.color = d.color;
       if (BOARD_SIZES.indexOf(+d.size) >= 0) BOARD.size = +d.size;
     }
   } catch (e) {}
 }
 function boardSave() {
-  try { boxWrite('board', { v: 2, paths: BOARD.paths.slice(-250), color: BOARD.color, size: BOARD.size }); } catch (e) {}
+  try { boxWrite('board', { v: 3, paths: BOARD.paths.slice(-250), color: BOARD.color, size: BOARD.size }); } catch (e) {}
 }
-function boardPush(path) {
-  if (!boardArmed() || !path || !path.d) return;
-  BOARD.paths.push({ d: path.d, color: path.color || BOARD.color, size: path.size || BOARD.size });
+function boardPush(item) {
+  if (!boardArmed() || !item) return;
+  const n = boardNormItem(item) || (item.d ? boardNormItem({ typ: 'path', d: item.d, color: item.color, size: item.size }) : null);
+  if (!n) return;
+  BOARD.paths.push(n);
   if (BOARD.paths.length > 250) BOARD.paths = BOARD.paths.slice(-250);
   boardSave();
   if (BOARD.open) boardDraw();
@@ -4256,7 +4354,7 @@ function boardDraw() {
   const svg = boardSvg(); if (!svg) return;
   const ns = 'http://www.w3.org/2000/svg';
   while (svg.firstChild) svg.removeChild(svg.firstChild);
-  const put = (p) => {
+  const putPath = (p) => {
     const el = document.createElementNS(ns, 'path');
     el.setAttribute('d', p.d);
     el.setAttribute('stroke', p.color);
@@ -4267,8 +4365,26 @@ function boardDraw() {
     svg.appendChild(el);
     return el;
   };
-  BOARD.paths.forEach(put);
-  if (BOARD.cur && BOARD.cur.d) { const live = put(BOARD.cur); live.setAttribute('id', 'boardLive'); }
+  const putSprite = (p) => {
+    const sp = BOARD_SPRITES.find((s) => s.id === p.id) || BOARD_SPRITES[0];
+    const rects = generateSprite(sp.grid, BOARD_PALETTE, p.x, p.y, p.scale, p.flipX, p.flipY);
+    const g = document.createElementNS(ns, 'g');
+    g.setAttribute('data-sprite', p.id || 'sprite');
+    g.setAttribute('shape-rendering', 'crispEdges');
+    rects.forEach((r) => {
+      const el = document.createElementNS(ns, 'rect');
+      el.setAttribute('x', String(r.x));
+      el.setAttribute('y', String(r.y));
+      el.setAttribute('width', String(r.w));
+      el.setAttribute('height', String(r.h));
+      el.setAttribute('fill', r.fill);
+      el.setAttribute('shape-rendering', 'crispEdges');
+      g.appendChild(el);
+    });
+    svg.appendChild(g);
+  };
+  BOARD.paths.forEach((p) => { if (p.typ === 'sprite') putSprite(p); else if (p.d) putPath(p); });
+  if (BOARD.cur && BOARD.cur.d) { const live = putPath(BOARD.cur); live.setAttribute('id', 'boardLive'); }
 }
 function boardPt(e) {
   const svg = boardSvg(); if (!svg) return [0, 0];
@@ -4361,6 +4477,7 @@ function boardFromEcho(text) {
   const pos = boardPos(t.slice(0, 40));
   const d = boardWriteD(t, pos[0], pos[1], 3.2);
   if (d) boardPush({ d: d, color: boardPickColor(t), size: 3 });
+  try { boardMarkSprite(t, pos); } catch (e) {}
 }
 function boardFromHeard(text) {
   if (!boardArmed()) return;
@@ -4369,6 +4486,7 @@ function boardFromHeard(text) {
   const pos = boardPos('heard:' + t);
   const d = boardWriteD(t, pos[0], pos[1], 3.4);
   if (d) boardPush({ d: d, color: '#2563EB', size: 3 });
+  try { boardMarkSprite('heard:' + t, pos); } catch (e) {}
 }
 function boardFromLedger(e) {
   if (!boardArmed() || !e || !e.key) return;
@@ -4378,6 +4496,7 @@ function boardFromLedger(e) {
   const pos = boardPos('led:' + t);
   const d = boardWriteD(t, pos[0], pos[1], 3);
   if (d) boardPush({ d: d, color: boardPickColor(e.type || t), size: 3 });
+  try { boardMarkSprite('led:' + t, pos); } catch (e2) {}
 }
 function boardFromNote(text) {
   if (!boardArmed()) return;
@@ -4386,6 +4505,7 @@ function boardFromNote(text) {
   const pos = boardPos(t);
   const d = boardWriteD(t, pos[0], pos[1], 3.6);
   if (d) boardPush({ d: d, color: '#7C3AED', size: 3 });
+  try { boardMarkSprite(t, pos); } catch (e) {}
 }
 function boardFromLego(build) {
   if (!boardArmed() || !build) return;
@@ -4393,6 +4513,7 @@ function boardFromLego(build) {
   const pos = boardPos('lego:' + name);
   const d = boardWriteD(name, pos[0], pos[1], 3.4);
   if (d) boardPush({ d: d, color: '#059669', size: 6 });
+  try { boardMarkSprite('lego:' + name, pos); } catch (e) {}
   (build.parts || []).forEach((p) => {
     const tok = p && (p.tok || p.port);
     if (!tok) return;
@@ -4419,6 +4540,7 @@ function boardFromLink(a, b, w, force) {
     d += ' L ' + (Math.round(x * 10) / 10) + ',' + (Math.round(y * 10) / 10);
   }
   boardPush({ d: d, color: boardPickColor((a.t || '') + (b.t || '')), size: 3 });
+  try { const key = (a.t || a) + ':' + (b.t || b); if (boardHash(key) & 4) boardMarkSprite(key, [midX, midY]); } catch (e) {}
 }
 function boardTray() {
   const tray = document.getElementById('boardTray'); if (!tray) return;
@@ -4448,7 +4570,8 @@ function boardOpen() {
 }
 function boardStatus() {
   boardLoad();
-  return 'Whiteboard ' + (boardOn() ? 'on' : 'off') + ' · ' + BOARD.paths.length + ' marks · expo colors and sizes, undo, clear';
+  const sprites = BOARD.paths.filter((p) => p && p.typ === 'sprite').length;
+  return 'Whiteboard ' + (boardOn() ? 'on' : 'off') + ' · ' + BOARD.paths.length + ' marks · ' + sprites + ' sprites · expo colors and sizes, undo, clear · /sprite to stamp one';
 }
 function boardBind() {
   const svg = boardSvg();
@@ -4482,7 +4605,7 @@ function boardSyncBtn() {
 }
 
 try { boardBind(); boardLoad(); boardSyncBtn(); } catch (e) {}
-try { Object.assign(window.Oroboro || (window.Oroboro = {}), { boardOpen: boardOpen, boardClose: boardClose, boardStatus: boardStatus, boardOn: boardOn, BOARD: BOARD, boardClear: boardClear, boardUndo: boardUndo, boardPush: boardPush }); } catch (e) {}
+try { Object.assign(window.Oroboro || (window.Oroboro = {}), { boardOpen: boardOpen, boardClose: boardClose, boardStatus: boardStatus, boardOn: boardOn, BOARD: BOARD, boardClear: boardClear, boardUndo: boardUndo, boardPush: boardPush, generateSprite: generateSprite, boardStampSprite: boardStampSprite, boardSpriteCmd: boardSpriteCmd, BOARD_SPRITES: BOARD_SPRITES, BOARD_PALETTE: BOARD_PALETTE, BOARD_SPRITE_GRID: BOARD_SPRITE_GRID }); } catch (e) {}
 
 
 const TUNE = { on: true, window: 20000, t0: Date.now(), snap: null, pending: null, history: [], i: 0, banned: {}, driftMul: 1, commitOff: 0.14, decay: 0, roamMs: 4000, plateMax: 0, lastScore: 0, lastMetrics: null };

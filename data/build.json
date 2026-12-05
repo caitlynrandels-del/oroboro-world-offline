@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.18-board",
-  "parent": "68c36de",
-  "note": "Blank Expo-style whiteboard: SVG paths, system and her marks together, undo and clear."
+  "id": "2026-12-05.19-sprite",
+  "parent": "5ed2f89",
+  "note": "Pixel-sprite generator on the whiteboard; /sprite stamps one; Undo and Clear cover sprites too."
 }
