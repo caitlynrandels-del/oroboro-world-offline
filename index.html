@@ -760,7 +760,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.35-layers', parent: '3c671f1' };
+const BUILD = { id: '2026-12-05.36-midi', parent: '98c9499' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -7242,6 +7242,403 @@ try { HELP.push('/layers  list layers · /layer new [name] · /layer <n> make ac
 try { const d = $('details[data-sec="layers"]'); if (d) d.addEventListener('toggle', () => { try { lyPanel(true); } catch (e) { /* quiet */ } }); } catch (e) { /* quiet */ }
 try { setInterval(() => { try { lyTick(); } catch (e) { /* quiet */ } }, 400); setInterval(() => { try { lyPanel(false); } catch (e) { /* quiet */ } }, 1500); } catch (e) { /* quiet */ }
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { layers: () => ({ on: LYS.on, auto: LYS.auto, act: LY.act, n: LY.ls.length, layers: lyOrd().map((x) => ({ n: lyNumOf(x.u), u: x.u, nm: x.nm, auto: !!x.auto, s: x.s, e: x.e, sealed: x.iso, mt: x.mt, vis: x.vis !== false, op: x.op, counts: lyCounts(x.u) })), tags: LY.tags.size, ad: Object.assign({}, LY.ad), div: LY.div, ms: +LY.ms.toFixed(2) }) }); } catch (e) { /* quiet */ }
+/* MIDI-style pitch helpers. No I/O, no DOM. Used by unit tests and inlined into index.html. */
+(function (root, factory) {
+  const exp = factory();
+  if (typeof module === 'object' && module.exports) module.exports = exp;
+  root.mdCore = exp;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  function hzToMidi(hz) {
+    const h = +hz; if (!(h > 0) || !isFinite(h)) return null;
+    return 69 + 12 * Math.log2(h / 440);
+  }
+  function midiToHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  function midiToName(m) {
+    const n = Math.round(+m);
+    if (!isFinite(n)) return '?';
+    const oct = Math.floor(n / 12) - 1;
+    return NAMES[((n % 12) + 12) % 12] + oct;
+  }
+  function rms(buf) {
+    let s = 0; const n = buf.length; if (!n) return 0;
+    for (let i = 0; i < n; i++) s += buf[i] * buf[i];
+    return Math.sqrt(s / n);
+  }
+  function vel(r) {
+    const x = Math.max(0, Math.min(1, Math.log10((+r || 0) * 40 + 1) / Math.log10(15)));
+    return Math.max(1, Math.min(127, Math.round(1 + x * 126)));
+  }
+  function dyn(v) {
+    v = +v || 0;
+    return v < 22 ? 'pp' : v < 43 ? 'p' : v < 64 ? 'mp' : v < 85 ? 'mf' : v < 106 ? 'f' : 'ff';
+  }
+  function sine(freq, sr, n, amp, phase) {
+    amp = amp == null ? 0.5 : amp; phase = phase || 0;
+    const buf = new Float32Array(n), w = 2 * Math.PI * freq / sr;
+    for (let i = 0; i < n; i++) buf[i] = amp * Math.sin(w * i + phase);
+    return buf;
+  }
+  function yin(buf, sr, minHz, maxHz) {
+    minHz = minHz || 70; maxHz = maxHz || 1400;
+    const n = buf.length; if (!n || !sr) return null;
+    const tauMin = Math.max(2, Math.floor(sr / maxHz));
+    const tauMax = Math.min(Math.floor(n / 2) - 2, Math.floor(sr / minHz));
+    if (tauMax <= tauMin + 2) return null;
+    const d = new Float32Array(tauMax + 1);
+    for (let tau = tauMin; tau <= tauMax; tau++) {
+      let s = 0; const lim = n - tau;
+      for (let i = 0; i < lim; i++) { const df = buf[i] - buf[i + tau]; s += df * df; }
+      d[tau] = s;
+    }
+    const cmnd = new Float32Array(tauMax + 1); cmnd[0] = 1;
+    let run = 0, bestTau = -1, best = 1;
+    for (let tau = 1; tau <= tauMax; tau++) {
+      run += d[tau];
+      const v = d[tau] * tau / (run || 1);
+      cmnd[tau] = v;
+      if (tau >= tauMin && v < best) { best = v; bestTau = tau; }
+    }
+    const th = 0.15; let tau = -1;
+    for (let t = tauMin; t <= tauMax; t++) {
+      if (cmnd[t] < th) { while (t + 1 <= tauMax && cmnd[t + 1] < cmnd[t]) t++; tau = t; break; }
+    }
+    if (tau < 0) { if (bestTau >= tauMin && best < 0.28) tau = bestTau; else return null; }
+    const y0 = tau > 0 ? cmnd[tau - 1] : cmnd[tau], y1 = cmnd[tau], y2 = tau < tauMax ? cmnd[tau + 1] : cmnd[tau];
+    const den = 2 * (y0 - 2 * y1 + y2);
+    const shift = den ? (y0 - y2) / den : 0;
+    const ptau = tau + Math.max(-1, Math.min(1, shift));
+    const freq = sr / ptau;
+    const conf = Math.max(0, Math.min(1, 1 - (cmnd[tau] || best)));
+    if (!(freq >= minHz && freq <= maxHz) || conf < 0.5) return null;
+    return { freq, conf, tau: ptau };
+  }
+  function tracker() {
+    return {
+      note: null, notes: [],
+      step(hz, r, t, conf) {
+        const v = vel(r);
+        const voiced = hz && conf >= 0.5 && r > 0.008;
+        const midiF = voiced ? hzToMidi(hz) : null;
+        const midi = midiF != null ? Math.round(midiF) : -1;
+        const cur = this.note;
+        if (cur) {
+          const hold = voiced && Math.abs(midiF - cur.midiF) < 0.7;
+          if (hold) {
+            cur.midiF = cur.midiF * 0.7 + midiF * 0.3;
+            cur.midi = Math.round(cur.midiF);
+            cur.rmsMax = Math.max(cur.rmsMax, r);
+            cur.vel = Math.max(cur.vel, v);
+            cur.hz = cur.hz * 0.7 + hz * 0.3;
+            cur.end = t;
+            return null;
+          }
+          cur.dur = Math.max(0.03, t - cur.onset);
+          cur.name = midiToName(cur.midi);
+          cur.dyn = dyn(cur.vel);
+          const out = cur.dur >= 0.05 ? cur : null;
+          if (out) this.notes.push(out);
+          this.note = null;
+          if (voiced) this.note = { midi, midiF, onset: t, end: t, vel: v, rmsMax: r, hz, dur: 0, name: '', dyn: '' };
+          return out;
+        }
+        if (voiced) this.note = { midi, midiF, onset: t, end: t, vel: v, rmsMax: r, hz, dur: 0, name: '', dyn: '' };
+        return null;
+      },
+      flush(t) {
+        const cur = this.note; this.note = null; if (!cur) return null;
+        cur.dur = Math.max(0.03, t - cur.onset);
+        cur.name = midiToName(cur.midi);
+        cur.dyn = dyn(cur.vel);
+        if (cur.dur >= 0.05) { this.notes.push(cur); return cur; }
+        return null;
+      }
+    };
+  }
+  function vlq(n) {
+    const bytes = [n & 0x7f]; n >>>= 7;
+    while (n > 0) { bytes.unshift((n & 0x7f) | 0x80); n >>>= 7; }
+    return bytes;
+  }
+  function u32(n) { return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]; }
+  function u16(n) { return [(n >>> 8) & 255, n & 255]; }
+  function writeMid(notes) {
+    const ppq = 480, tempo = 500000;
+    const tpm = (sec) => Math.max(0, Math.round((+sec || 0) * ppq * 1e6 / tempo));
+    const ev = [];
+    ev.push({ t: 0, bytes: [0xFF, 0x51, 0x03, (tempo >> 16) & 255, (tempo >> 8) & 255, tempo & 255] });
+    ev.push({ t: 0, bytes: [0xFF, 0x58, 0x04, 4, 2, 24, 8] });
+    (notes || []).forEach((n) => {
+      const m = Math.max(0, Math.min(127, Math.round(n.midi)));
+      const v = Math.max(1, Math.min(127, Math.round(n.vel || 64)));
+      ev.push({ t: tpm(n.onset), bytes: [0x90, m, v] });
+      ev.push({ t: tpm((+n.onset || 0) + (n.dur || 0.2)), bytes: [0x80, m, 0] });
+    });
+    ev.sort((a, b) => a.t - b.t || a.bytes[0] - b.bytes[0]);
+    const tr = []; let last = 0;
+    ev.forEach((e) => { tr.push(...vlq(e.t - last), ...e.bytes); last = e.t; });
+    tr.push(...vlq(0), 0xFF, 0x2F, 0x00);
+    return new Uint8Array([0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, ...u16(ppq), 0x4d, 0x54, 0x72, 0x6b, ...u32(tr.length), ...tr]);
+  }
+  function keyFromChroma(ch, KMAJ, KMIN, KEYN) {
+    const c = Array.from(ch || []); if (c.length < 12) return { key: '', mode: '' };
+    const cm = c.reduce((a, b) => a + b, 0) / 12;
+    let bk = -1, bs = -2, bm = '';
+    [[KMAJ, 'major'], [KMIN, 'minor']].forEach(([P, md]) => {
+      const pm = P.reduce((a, b) => a + b, 0) / 12;
+      for (let k = 0; k < 12; k++) {
+        let num = 0, da = 0, db = 0;
+        for (let i = 0; i < 12; i++) { const a = c[(i + k) % 12] - cm, b = P[i] - pm; num += a * b; da += a * a; db += b * b; }
+        const r = num / Math.sqrt(da * db || 1);
+        if (r > bs) { bs = r; bk = k; bm = md; }
+      }
+    });
+    return { key: bs > 0.5 ? KEYN[bk] : '', mode: bs > 0.5 ? bm : '', conf: bs };
+  }
+  return { NAMES, hzToMidi, midiToHz, midiToName, rms, vel, dyn, sine, yin, tracker, writeMid, keyFromChroma };
+});
+
+/* ---------- MIDI transcriber: pitch + loudness from the same mic, in parallel with speech. Additive hooks only. ---------- */
+try {
+(function () {
+  var MDS = { on: !(typeof TGB !== 'undefined' && TGB && TGB.midi === false) };
+  const MD = { on: false, want: false, stream: null, own: false, src: null, an: null, sharedAn: false, td: null, timer: 0, tr: null, log: [], phrase: [], lastFlush: 0, lastSpeech: 0 };
+  const C = (typeof mdCore !== 'undefined' && mdCore) ? mdCore : null;
+  if (!C) return;
+  if (!MD.tr) MD.tr = C.tracker();
+  function mdResume() { try { const c = typeof jbCtx === 'function' ? jbCtx() : (typeof JB !== 'undefined' ? JB.ctx : null); if (c && c.state === 'suspended' && c.resume) c.resume(); } catch (e) { /* quiet */ } }
+  try { ['pointerdown', 'touchstart', 'mousedown', 'keydown'].forEach((ev) => document.addEventListener(ev, mdResume, { capture: true, passive: true })); } catch (e) { /* quiet */ }
+  function mdLiveStream() {
+    try { if (MD.stream && MD.stream.active) return MD.stream; } catch (e) { /* quiet */ }
+    try { if (typeof LS !== 'undefined' && LS.stream && LS.stream.active) return LS.stream; } catch (e) { /* quiet */ }
+    return null;
+  }
+  function mdMicBusy() {
+    try { if (typeof SP !== 'undefined' && SP.want && !SP.paused) return true; } catch (e) { /* quiet */ }
+    try { if (typeof LS !== 'undefined' && LS.on) return true; } catch (e) { /* quiet */ }
+    return !!MD.want;
+  }
+  async function mdStart() {
+    if (!MDS.on || MD.on) return;
+    try {
+      mdResume();
+      let stream = mdLiveStream();
+      if (!stream) {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+        stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+        MD.own = true;
+      }
+      MD.stream = stream;
+      const c = typeof jbCtx === 'function' ? jbCtx() : null; if (!c) return;
+      try { c.resume(); } catch (e) { /* quiet */ }
+      let shared = false;
+      try { if (typeof LS !== 'undefined' && LS.an && LS.stream === stream) { MD.an = LS.an; MD.sharedAn = true; shared = true; } } catch (e) { /* quiet */ }
+      if (!shared) {
+        MD.src = c.createMediaStreamSource(stream);
+        MD.an = c.createAnalyser(); MD.an.fftSize = 2048; MD.an.smoothingTimeConstant = 0;
+        MD.src.connect(MD.an); MD.sharedAn = false;
+      }
+      MD.td = new Float32Array(MD.an.fftSize);
+      MD.on = true; MD.want = true;
+      if (!MD.tr) MD.tr = C.tracker();
+      clearInterval(MD.timer); MD.timer = setInterval(mdFrame, 32);
+    } catch (e) { /* quiet */ }
+  }
+  function mdStop(release) {
+    MD.want = false; MD.on = false; clearInterval(MD.timer); MD.timer = 0;
+    try { if (MD.tr) MD.tr.flush(performance.now() / 1000); } catch (e) { /* quiet */ }
+    try { mdFlush(true); } catch (e) { /* quiet */ }
+    try { if (MD.src && !MD.sharedAn) MD.src.disconnect(); } catch (e) { /* quiet */ }
+    MD.src = null; MD.an = null; MD.sharedAn = false; MD.td = null;
+    if (release && MD.own) {
+      let keep = false;
+      try { keep = typeof LS !== 'undefined' && LS.on && LS.stream && MD.stream === LS.stream; } catch (e) { /* quiet */ }
+      if (!keep) {
+        try { MD.stream && MD.stream.getTracks().forEach((t) => t.stop()); } catch (e) { /* quiet */ }
+        MD.stream = null; MD.own = false;
+      }
+    }
+  }
+  function mdOnSpStart() { try { mdResume(); if (MDS.on) { MD.want = true; mdStart(); } } catch (e) { /* quiet */ } }
+  function mdOnSpStop() { try { MD.want = false; if (!(typeof LS !== 'undefined' && LS.on)) mdStop(true); } catch (e) { /* quiet */ } }
+  function mdOnLsStart() { try { if (MDS.on) { if (LS && LS.stream) MD.stream = MD.stream || LS.stream; mdStart(); } } catch (e) { /* quiet */ } }
+  function mdFeedKey(midi, v) {
+    try {
+      if (typeof LS === 'undefined' || !LS.chroma) return;
+      const pc = ((Math.round(midi) % 12) + 12) % 12;
+      LS.chroma[pc] += (v / 127) * (v / 127);
+      if (typeof KEYN === 'undefined' || typeof KMAJ === 'undefined') return;
+      const r = C.keyFromChroma(LS.chroma, KMAJ, KMIN, KEYN);
+      if (r && r.key && LS.state) { LS.state.key = r.key; LS.state.mode = r.mode; LS.state.t = Date.now(); }
+    } catch (e) { /* quiet */ }
+  }
+  function mdEnter(n, asText) {
+    try {
+      if (!n || !n.name) return;
+      const line = n.name + ' ' + n.dyn;
+      const det = 'MIDI ' + n.midi + ' · ' + (n.hz ? n.hz.toFixed(1) + ' Hz · ' : '') + n.dur.toFixed(2) + 's · v' + n.vel + ' ' + n.dyn;
+      try { if (typeof Ledger !== 'undefined' && Ledger.add) { Ledger.add('phrase', line, det, 0.7, 'midi'); Ledger.add('topic', n.name, det, 0.45, 'midi'); Ledger.save(); } } catch (e) { /* quiet */ }
+      try { if (typeof cgIngest === 'function') cgIngest([n.name, n.dyn], { w: 1.1, src: 'midi' }); } catch (e) { /* quiet */ }
+      try { mdFeedKey(n.midi, n.vel); } catch (e) { /* quiet */ }
+      if (asText) MD.phrase.push(line);
+    } catch (e) { /* quiet */ }
+  }
+  function mdFlush(force) {
+    const now = Date.now();
+    if (!MD.phrase.length) return;
+    if (!force && now - MD.lastFlush < 1200 && MD.phrase.length < 8) return;
+    const text = MD.phrase.splice(0, 24).join(' · ');
+    MD.lastFlush = now;
+    try {
+      const tr = typeof agByName === 'function' ? agByName('Transcriber') : null;
+      if (tr && typeof think === 'function') think(tr, 'Notes: ' + text.slice(0, 120), 'c');
+    } catch (e) { /* quiet */ }
+    try { if (typeof Ledger !== 'undefined' && Ledger.add) { Ledger.add('phrase', text.slice(0, 80), text, 0.8, 'midi'); Ledger.save(); } } catch (e) { /* quiet */ }
+    try { if (typeof addMsg === 'function') { T.msgT++; addMsg('t', 'Notes: ' + text, { src: 'voice' }); } } catch (e) { /* quiet */ }
+    try { if (typeof renderLedger === 'function') renderLedger(); } catch (e) { /* quiet */ }
+  }
+  function mdAlongside() {
+    if (!MD.phrase.length && !MD.log.length) return;
+    const recent = MD.log.filter((n) => Date.now() - (n.at || 0) < 10000).slice(-12);
+    const text = (MD.phrase.length ? MD.phrase.join(' · ') : recent.map((n) => n.name + ' ' + n.dyn).join(' · '));
+    if (!text) return;
+    try { if (typeof addMsg === 'function') { T.msgT++; addMsg('t', 'Notes: ' + text, { src: 'voice' }); } } catch (e) { /* quiet */ }
+    try { if (typeof Ledger !== 'undefined' && Ledger.add) { Ledger.add('phrase', text.slice(0, 80), text, 0.8, 'midi'); Ledger.save(); } } catch (e) { /* quiet */ }
+    MD.phrase.length = 0; MD.lastFlush = Date.now(); MD.lastSpeech = Date.now();
+  }
+  function mdFrame() {
+    if (!MDS.on || !MD.on || !MD.an || !MD.td) return;
+    try {
+      MD.an.getFloatTimeDomainData(MD.td);
+      const r = C.rms(MD.td);
+      let hz = 0, conf = 0;
+      if (r > 0.006) {
+        const sr = (typeof JB !== 'undefined' && JB.ctx && JB.ctx.sampleRate) || (MD.an.context && MD.an.context.sampleRate) || 44100;
+        const y = C.yin(MD.td, sr);
+        if (y) { hz = y.freq; conf = y.conf; }
+      }
+      const t = performance.now() / 1000;
+      const closed = MD.tr.step(hz, r, t, conf);
+      if (closed) {
+        closed.at = Date.now();
+        MD.log.push(closed); if (MD.log.length > 400) MD.log.splice(0, MD.log.length - 400);
+        mdEnter(closed, true);
+        mdFlush(false);
+      }
+    } catch (e) { /* quiet */ }
+  }
+  function mdExport() {
+    try {
+      const notes = MD.log.slice();
+      if (MD.tr && MD.tr.note) {
+        const cur = Object.assign({}, MD.tr.note);
+        cur.dur = Math.max(0.05, (performance.now() / 1000) - cur.onset);
+        cur.name = C.midiToName(cur.midi); cur.dyn = C.dyn(cur.vel); notes.push(cur);
+      }
+      if (!notes.length) return 'Nothing to export yet — speak or sing with the mic on, then /midi export.';
+      const t0 = notes[0].onset;
+      const bytes = C.writeMid(notes.map((n) => ({ midi: n.midi, onset: Math.max(0, n.onset - t0), dur: n.dur || 0.2, vel: n.vel })));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([bytes], { type: 'audio/midi' }));
+      a.download = 'oroboro-' + new Date().toISOString().slice(0, 10) + '.mid';
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { try { URL.revokeObjectURL(a.href); a.remove(); } catch (e) { /* quiet */ } }, 4000);
+      return 'Exported ' + notes.length + ' note' + (notes.length === 1 ? '' : 's') + ' as a .mid file.';
+    } catch (e) { return 'Export could not run in this browser.'; }
+  }
+  function mdCmd(arg) {
+    const a = String(arg || '').trim().toLowerCase().split(/\s+/)[0] || '';
+    if (a === 'on') { MDS.on = true; try { tgSync(); tgRender(); } catch (e) { /* quiet */ } try { if (mdMicBusy()) mdStart(); } catch (e) { /* quiet */ } return 'MIDI transcriber on. Pitch and loudness run in parallel with speech, from the same microphone.'; }
+    if (a === 'off') { MDS.on = false; try { tgSync(); tgRender(); } catch (e) { /* quiet */ } mdStop(true); return 'MIDI transcriber off.'; }
+    if (a === 'log') {
+      const rows = MD.log.slice(-24).map((n) => n.name + ' ' + n.dyn + ' (MIDI ' + n.midi + ', ' + (+n.dur || 0).toFixed(2) + 's, v' + n.vel + ')');
+      return rows.length ? ('MIDI log (' + MD.log.length + ' notes):\n' + rows.join('\n')) : 'MIDI log is empty — speak or sing with the mic on.';
+    }
+    if (a === 'export') return mdExport();
+    const st = !MDS.on ? 'off' : MD.on ? 'listening' : 'on, waiting for the mic';
+    return 'MIDI transcriber: ' + st + ' · ' + MD.log.length + ' notes. /midi on · off · log · export';
+  }
+  try {
+    const s0 = spStart; spStart = function () { const r = s0.apply(this, arguments); try { mdOnSpStart(); } catch (e) { /* quiet */ } return r; };
+  } catch (e) { /* quiet */ }
+  try {
+    const s1 = spStop; spStop = function () { try { mdOnSpStop(); } catch (e) { /* quiet */ } return s1.apply(this, arguments); };
+  } catch (e) { /* quiet */ }
+  try {
+    const l0 = lsStart; lsStart = async function () {
+      let restore = null;
+      try {
+        const live = mdLiveStream();
+        if (live && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          const orig = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+          navigator.mediaDevices.getUserMedia = async function () { return live; };
+          restore = function () { try { navigator.mediaDevices.getUserMedia = orig; } catch (e) { /* quiet */ } };
+        }
+      } catch (e) { /* quiet */ }
+      try { const r = await l0.apply(this, arguments); try { mdOnLsStart(); } catch (e2) { /* quiet */ } return r; }
+      finally { try { if (restore) restore(); } catch (e) { /* quiet */ } }
+    };
+  } catch (e) { /* quiet */ }
+  try {
+    const l1 = lsStop; lsStop = function () {
+      let undone = [];
+      try {
+        if (MD.on && MD.stream && typeof LS !== 'undefined' && LS.stream === MD.stream) {
+          (LS.stream.getTracks() || []).forEach((t) => { const s = t.stop.bind(t); t.stop = function () {}; undone.push(function () { t.stop = s; }); });
+        }
+      } catch (e) { /* quiet */ }
+      try { return l1.apply(this, arguments); }
+      finally {
+        undone.forEach((fn) => { try { fn(); } catch (e) { /* quiet */ } });
+        try { if (MDS.on && mdMicBusy()) mdStart(); } catch (e) { /* quiet */ }
+      }
+    };
+  } catch (e) { /* quiet */ }
+  try {
+    const i0 = speechIngest; speechIngest = function () { const r = i0.apply(this, arguments); try { mdAlongside(); } catch (e) { /* quiet */ } return r; };
+  } catch (e) { /* quiet */ }
+  try {
+    const c0 = command; command = async function (text) {
+      try {
+        const raw = String(text || '');
+        const parts = raw.split(/\s+/); const c = (parts[0] || '').toLowerCase();
+        if (c === '/midi' || c === '/mid' || c === '/pitch') {
+          const sysSay = (t, o) => { try { T.msgT++; addMsg('t', t, Object.assign({ src: 'rule' }, o)); } catch (e) { /* quiet */ } };
+          sysSay(mdCmd(parts.slice(1).join(' ').trim()));
+          return true;
+        }
+      } catch (e) { /* quiet */ }
+      return c0.apply(this, arguments);
+    };
+  } catch (e) { /* quiet */ }
+  try {
+    TG.push({ id: 'midi', n: 'MIDI transcriber', d: 'When the microphone is on, pitch and loudness run in parallel with speech (YIN + RMS). Notes go to the ledger, the Transcriber, and listening chroma and key. Off: speech only, as before.', get: () => MDS.on, set: (v) => { MDS.on = !!v; if (MDS.on) { try { if (mdMicBusy()) mdStart(); } catch (e) { /* quiet */ } } else mdStop(true); }, read: () => (MDS.on ? (MD.on ? (MD.log.length + ' notes') : 'ready') : 'off') });
+    TGI.midi = TG[TG.length - 1];
+    Object.assign(TGALIAS, { midi: 'midi', mid: 'midi', pitch: 'midi', notes: 'midi', pitchtrack: 'midi' });
+    tgRender();
+  } catch (e) { /* quiet */ }
+  try { HELP.push('/midi [on|off|log|export]  pitch and loudness from the same mic as speech; notes enter the ledger, Transcriber and listening key; export writes a .mid file'); } catch (e) { /* quiet */ }
+  try {
+    Object.assign(window.Oroboro || (window.Oroboro = {}), {
+      midi: {
+        on: () => MDS.on, listening: () => MD.on, log: () => MD.log.slice(),
+        yin: C.yin, hzToMidi: C.hzToMidi, midiToName: C.midiToName, vel: C.vel, dyn: C.dyn, rms: C.rms, sine: C.sine, writeMid: C.writeMid, tracker: C.tracker,
+        test: function () {
+          const sr = 44100, n = 2048, out = [];
+          const check = (name, cond, detail) => { out.push({ name, pass: !!cond, detail: detail == null ? '' : String(detail) }); };
+          const a = C.yin(C.sine(440, sr, n, 0.5), sr); const am = a && C.hzToMidi(a.freq);
+          check('A4', a && Math.abs(a.freq - 440) < 2 && Math.round(am) === 69, am);
+          const chz = C.midiToHz(60); const c4 = C.yin(C.sine(chz, sr, n, 0.5), sr);
+          check('C4', c4 && Math.abs(c4.freq - chz) < 2 && Math.round(C.hzToMidi(c4.freq)) === 60, c4 && C.hzToMidi(c4.freq));
+          const vs = [0.04, 0.1, 0.2, 0.4].map((amp) => C.vel(C.rms(C.sine(440, sr, n, amp))));
+          check('crescendo', vs.every((v, i) => i === 0 || v > vs[i - 1]), vs.join(','));
+          return { passed: out.filter((x) => x.pass).length, total: out.length, out };
+        }
+      }
+    });
+  } catch (e) { /* quiet */ }
+})();
+} catch (e) { /* quiet */ }
 })();
 </script>
 </body>

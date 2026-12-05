@@ -35,8 +35,11 @@ Switch: the **ENDLESS** pill (top left) with a live readout of nodes, links and 
 3. Speak. Interim words show next to the mic; each finished phrase becomes terms → nodes and synapses, linked to existing concepts and repo files, with a pulse, the ledger and the chat.
 It restarts itself when the browser ends a session. Tap again to turn off. The on/off choice is remembered, but listening only ever starts from your tap. No microphone, no support, or permission refused? The mic shows a calm note and **`/say some words`** does the same thing by typing.
 
+## MIDI transcriber
+When the microphone is on (the mic button or `/mic`), the same input also runs through a pitch and loudness tracker (YIN + RMS). Finished notes — name, MIDI number, duration and dynamics from *pp* to *ff* — go to the ledger, the Transcriber, and the listening chroma / key path the Jukebox already uses. They also appear as text (note names and dynamics) alongside the transcript. The speech-to-text path is unchanged. The **MIDI transcriber** toggle is on by default (`/toggle midi`, also `mid`, `pitch`, `notes`, `pitchtrack`). `/midi on|off|log|export` turns it, shows the recent notes, or downloads a `.mid` file. It shares a single microphone stream with Listening or the Jukebox when one is already open, and it stays quiet if the browser cannot do this.
+
 ## Smart toggles
-Every feature is a switch like Smart Drift (`role="switch"`, 44px target, live readout, own box): **Drift · Endless · Speech · Persistence · Background mesh · Autopilot · Live pulls & repo scan · Repo search · Pulse · Telemetry · Mesh modes · Sources lock · Ledger learning · Library reading · Grouping overlay · Composites · Labels · Snowball knowledge · Relabeling · Float** (and NOS, Clock, Jukebox, Listening, Smart nameplates, Lego, Whiteboard).
+Every feature is a switch like Smart Drift (`role="switch"`, 44px target, live readout, own box): **Drift · Endless · Speech · Persistence · Background mesh · Autopilot · Live pulls & repo scan · Repo search · Pulse · Telemetry · Mesh modes · Sources lock · Ledger learning · Library reading · Grouping overlay · Composites · Labels · Snowball knowledge · Relabeling · Float** (and NOS, Clock, Jukebox, Listening, MIDI transcriber, Smart nameplates, Lego, Whiteboard).
 Open them in the architect panel (orb → *Toggles*), or `/toggles` and `/toggle <name> [on|off]`.
 
 ## It remembers (boxes)
@@ -106,7 +109,7 @@ What the Hopper read, as data the app uses: pass 1 (metastasis literature), pass
 The DRIFT pill and *Mesh controls → Smart drift*. Also `/mesh drift on|off`. On: drift scales with measured Δ. Off: the original classic walk.
 
 ## Commands
-`/help` lists everything: `/say`, `/mic`, `/endless`, `/toggles`, `/toggle`, `/group`, `/composites`, `/labels`, `/knowledge`, `/relabel`, `/float`, `/boxes`, `/save`, `/own`, `/gh`, `/quest`, `/library`, `/mesh`, `/system`.
+`/help` lists everything: `/say`, `/mic`, `/endless`, `/toggles`, `/toggle`, `/group`, `/composites`, `/labels`, `/knowledge`, `/relabel`, `/float`, `/midi`, `/boxes`, `/save`, `/own`, `/gh`, `/quest`, `/library`, `/mesh`, `/system`.
 
 ## Copyright / License
 Copyright (c) 2026 Caitlyn Connor Randels. All rights reserved.

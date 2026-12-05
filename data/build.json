@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.35-layers",
-  "parent": "3c671f1",
-  "note": "Layers, like a drawing app: everything from before this build is Layer 1, sealed with its own timestamp and a frozen snapshot; new things go on the active layer through a side tag map. Layers keep interacting. Layers panel with eye, opacity and a timeline; the world opens new layers on its own at natural breaks. Toggles layers and autolayer; /layers, /layer new|<n>|hide|show|opacity|export|auto."
+  "id": "2026-12-05.36-midi",
+  "parent": "98c9499",
+  "note": "MIDI transcriber: when the mic is on, the same stream also runs through a YIN pitch tracker and RMS meter in parallel with speech. Notes (name, MIDI number, duration, dynamics pp\u2013ff) enter the ledger, the Transcriber, listening chroma/key, and as text alongside the transcript. Toggle midi (default on; aliases mid, pitch, notes, pitchtrack). /midi on|off|log|export writes a .mid file. One shared getUserMedia; AudioContext resumes on a gesture; speech path unchanged; fails quietly."
 }
