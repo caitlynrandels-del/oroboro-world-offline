@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.17-tap",
-  "parent": "2f0dac0",
-  "note": "Only open a file page when the tap lands on a clearly visible node or page, not a tiny one in the overview."
+  "id": "2026-12-05.18-board",
+  "parent": "68c36de",
+  "note": "Blank Expo-style whiteboard: SVG paths, system and her marks together, undo and clear."
 }

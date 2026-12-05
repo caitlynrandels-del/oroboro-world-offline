@@ -188,40 +188,28 @@ body.archopen #plates,body.talk #plates{visibility:hidden}
 #buildStamp{position:fixed;z-index:16;top:calc(var(--sat) + 46px);right:calc(6px + var(--sar));font:10px/1.2 ui-monospace,Menlo,monospace;color:rgba(224,224,255,.55);letter-spacing:.04em;pointer-events:none;text-align:right;text-shadow:0 1px 3px #000}
 body.archopen #buildStamp{visibility:hidden}
 
+
 #boardBtn{flex:none;min-height:44px;min-width:64px;padding:0 14px;border-radius:22px;border:1.5px solid rgba(255,183,3,.7);background:linear-gradient(135deg,rgba(255,183,3,.28),rgba(123,44,191,.5));color:#fff;font:600 14px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;letter-spacing:.02em;-webkit-tap-highlight-color:transparent}
-#boardWrap{position:fixed;z-index:40;inset:0;display:none;flex-direction:column;background:rgba(7,3,15,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:calc(8px + var(--sat)) calc(8px + var(--sar)) calc(8px + var(--sab)) calc(8px + var(--sal));color:#e8e8ff}
+#boardWrap{position:fixed;z-index:40;inset:0;display:none;flex-direction:column;padding:calc(8px + var(--sat)) calc(8px + var(--sar)) calc(8px + var(--sab)) calc(8px + var(--sal));background:rgba(20,16,28,.55)}
 #boardWrap.open{display:flex}
-#boardHead{display:flex;align-items:center;gap:8px;flex:none;min-height:48px}
-#boardHead h2{margin:0;font:650 17px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;letter-spacing:.02em;flex:1}
-#boardHead .bbtn{min-height:44px;min-width:44px;padding:0 14px;border-radius:14px;border:1px solid rgba(0,212,255,.4);background:rgba(13,5,24,.85);color:#fff;font:600 13px/1 sans-serif;-webkit-tap-highlight-color:transparent}
-#boardCols{flex:1;display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scroll-snap-type:x mandatory;position:relative;padding-bottom:6px}
-#boardSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
-.bcol{flex:0 0 min(78vw,220px);scroll-snap-align:start;display:flex;flex-direction:column;min-height:0;background:rgba(18,8,32,.72);border:1px solid rgba(0,212,255,.22);border-radius:14px;padding:8px;position:relative;z-index:1}
-.bcol h3{margin:0 0 8px;font:650 12px/1.2 ui-monospace,Menlo,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#00d4ff}
-.bcol .blist{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:80px}
-.bcard{position:relative;margin:0 0 8px;padding:10px 10px 8px;border-radius:12px;background:linear-gradient(180deg,rgba(40,16,64,.95),rgba(16,6,28,.95));border:1px solid rgba(255,255,255,.12);box-shadow:0 4px 12px rgba(0,0,0,.35);touch-action:none;user-select:none;-webkit-user-select:none;min-height:44px;cursor:grab}
-.bcard.locked{border-color:rgba(255,183,3,.65)}
-.bcard.dragging{opacity:.85;cursor:grabbing;z-index:5;box-shadow:0 8px 24px rgba(0,212,255,.35)}
-.bcard .bk{font:600 9px/1 ui-monospace,Menlo,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#ffb703;margin:0 0 4px}
-.bcard .bt{font:650 14px/1.3 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;margin:0 0 4px}
-.bcard .bb{font:13px/1.35 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:rgba(224,224,255,.8);margin:0;max-height:4.2em;overflow:hidden}
-#boardClip{flex:none;margin-top:8px;padding:8px;border-radius:14px;border:1px dashed rgba(255,183,3,.45);background:rgba(13,5,24,.7);min-height:56px}
-#boardClip .lab{font:650 11px/1 ui-monospace,Menlo,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#ffb703;margin:0 0 6px}
-#boardClipRow{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
-.bclip{flex:none;max-width:200px;min-height:44px;padding:8px 10px;border-radius:12px;border:1px solid rgba(0,212,255,.3);background:rgba(0,212,255,.1);color:#fff;font:13px/1.3 sans-serif;text-align:left;-webkit-tap-highlight-color:transparent}
-@media (min-width:700px){
-  #boardWrap{inset:6% 8%;border-radius:18px;border:1px solid rgba(0,212,255,.3);box-shadow:0 20px 60px rgba(0,0,0,.55)}
-  .bcol{flex:1 1 0;min-width:140px}
-}
-
-#boardWait{flex:none;font:10px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;color:rgba(224,224,255,.7);min-height:12px;min-width:9.5em;padding:0 2px 2px}
-
+#boardFrame{flex:1;min-height:0;display:flex;flex-direction:column;background:#e8e8e4;border:3px solid #c9c9c4;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.35),inset 0 0 0 1px #f6f6f3;overflow:hidden}
+#boardHead{display:flex;align-items:center;gap:8px;flex:none;min-height:48px;padding:4px 8px;background:#f3f3ef;border-bottom:1px solid #d5d5d0;color:#222}
+#boardHead h2{margin:0;font:650 17px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;letter-spacing:.02em;flex:1;color:#222}
+#boardHead .bbtn{min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:1px solid #bbb;background:#fff;color:#222;font:600 13px/1 sans-serif;-webkit-tap-highlight-color:transparent}
+#boardWait{flex:none;font:10px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;color:#555;min-height:12px;min-width:9.5em;padding:0 2px 2px}
+#boardPad{flex:1;min-height:0;position:relative;background:#fff;touch-action:none;-webkit-user-select:none;user-select:none;cursor:crosshair}
+#boardSvg{display:block;width:100%;height:100%;touch-action:none;background:#fff}
+#boardTray{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 10px calc(8px + 4px);background:linear-gradient(180deg,#d8d4cc,#c8c4ba);border-top:1px solid #b0aaa0;box-shadow:inset 0 1px 0 #efece6}
+#boardTray .dots,#boardTray .sizes{display:flex;align-items:center;gap:8px}
+#boardTray .dot{width:32px;height:32px;min-width:32px;min-height:32px;border-radius:50%;border:2px solid transparent;box-shadow:0 1px 2px rgba(0,0,0,.25);padding:0;-webkit-tap-highlight-color:transparent}
+#boardTray .dot.sel{border-color:#111;box-shadow:0 0 0 2px #fff,0 0 0 4px #111}
+#boardTray .sz,#boardTray .tact{min-height:44px;min-width:44px;padding:0 12px;border-radius:12px;border:1px solid #8a8580;background:#f7f4ee;color:#222;font:650 13px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;-webkit-tap-highlight-color:transparent}
+#boardTray .sz.sel{background:#111;color:#fff;border-color:#111}
 body.board #chatDock,body.board #mic{display:none}
-.bcard.ref{border-color:rgba(255,183,3,.4)}
-.bact{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
-.bpin{min-height:32px;min-width:44px;padding:0 8px;border-radius:10px;border:1px solid rgba(0,212,255,.35);background:rgba(13,5,24,.85);color:#fff;font:600 11px/1 sans-serif;-webkit-tap-highlight-color:transparent}
-.bcard.pinned-abs{margin:0}
-
+@media (min-width:700px){
+  #boardWrap{inset:4% 8%;padding:0}
+  #boardFrame{border-radius:8px}
+}
 </style>
 
 <style>
@@ -373,16 +361,22 @@ body.archopen #driftHud,body.archopen #endlessHud,body.archopen #mic,body.archop
 
 
 
-<div id="boardWrap" aria-label="Whiteboard and clipboard">
-  <div id="boardHead">
-    <h2>Whiteboard</h2>
-    <div id="boardWait" aria-live="polite" hidden></div>
-    <button type="button" class="bbtn" id="boardClose" aria-label="Close whiteboard">Close</button>
-  </div>
-  <div id="boardCols"><svg id="boardSvg" aria-hidden="true"></svg></div>
-  <div id="boardClip">
-    <div class="lab">Clipboard</div>
-    <div id="boardClipRow"></div>
+<div id="boardWrap" aria-label="Whiteboard">
+  <div id="boardFrame">
+    <div id="boardHead">
+      <h2>Whiteboard</h2>
+      <div id="boardWait" aria-live="polite" hidden></div>
+      <button type="button" class="bbtn" id="boardClose" aria-label="Close whiteboard">Close</button>
+    </div>
+    <div id="boardPad">
+      <svg id="boardSvg" viewBox="0 0 1000 1400" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" aria-label="Whiteboard drawing surface"></svg>
+    </div>
+    <div id="boardTray" role="toolbar" aria-label="Expo marker">
+      <div class="dots"><button type="button" class="dot" data-c="#111111" aria-label="Marker color #111111" style="background:#111111"></button><button type="button" class="dot" data-c="#E63946" aria-label="Marker color #E63946" style="background:#E63946"></button><button type="button" class="dot" data-c="#2563EB" aria-label="Marker color #2563EB" style="background:#2563EB"></button><button type="button" class="dot" data-c="#059669" aria-label="Marker color #059669" style="background:#059669"></button><button type="button" class="dot" data-c="#7C3AED" aria-label="Marker color #7C3AED" style="background:#7C3AED"></button></div>
+      <div class="sizes"><button type="button" class="sz" data-s="3" aria-label="Marker size 3">3</button><button type="button" class="sz" data-s="6" aria-label="Marker size 6">6</button><button type="button" class="sz" data-s="10" aria-label="Marker size 10">10</button></div>
+      <button type="button" class="tact" data-act="undo" aria-label="Undo last mark">Undo</button>
+      <button type="button" class="tact" data-act="clear" aria-label="Clear the board">Clear</button>
+    </div>
   </div>
 </div>
 <div id="wins">
@@ -684,7 +678,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.17-tap', parent: '2f0dac0' };
+const BUILD = { id: '2026-12-05.18-board', parent: '68c36de' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -764,7 +758,7 @@ const TG = [
   { id: 'listen', n: 'Listening sense', d: 'With the mic on, hear the room’s music as numbers (tempo, loudness, brightness, key → mood) so the world can follow it. Nothing recorded or sent. Off: speech only.', get: () => TGX.listen !== false, set: (v) => { TGX.listen = !!v; if (!v) try { lsStop(); } catch (e) { /* quiet */ } }, read: () => { try { return LS.on ? (LS.state.music ? '~' + LS.state.bpm + ' BPM · ' + LS.state.mood : 'no music') : 'idle'; } catch (e) { return '—'; } } },
   { id: 'plates', n: 'Smart nameplates', d: 'Floating labels over agents and nearby nodes: name, current thought or mood, energy, Δ and link count. Off: unmarked.', get: () => TGX.plates !== false, set: (v) => { TGX.plates = !!v; try { plateTick(true); } catch (e) { /* quiet */ } }, read: () => { try { return (window._plateN || 0) + ' showing'; } catch (e) { return '—'; } } },
   { id: 'lego', n: 'Lego reassembly', d: 'Break concepts into typed bricks (subject, action, place, mood…) and snap compatible ones into new composite nodes — Isolate → Reduce → Recombine. Stale builds come apart. Never alters her seed, caitlyn or voice entries. Off: no snapping.', get: () => TGX.lego !== false, set: (v) => { TGX.lego = !!v; }, read: () => { try { return LEGO.snapped + ' snapped · ' + LEGO.kept + ' kept · ' + LEGO.bricks.size + ' bricks'; } catch (e) { return '—'; } } },
-  { id: 'board', n: 'Whiteboard', d: 'A board and clipboard the world organizes from its own mesh, ledger, Lego, rules, notes and kinship. Groups come from link strength. Cards you drag or pin stay put. Off: hide the board.', get: () => TGX.board !== false, set: (v) => { TGX.board = !!v; try { boardSyncBtn(); if (!v) boardClose(); } catch (e) {} }, read: () => { try { return boardStatus(); } catch (e) { return TGX.board !== false ? 'on' : 'off'; } } },
+  { id: 'board', n: 'Whiteboard', d: 'A blank whiteboard with an Expo marker. The world marks it from its own outputs and connections. Off: hide the board.', get: () => TGX.board !== false, set: (v) => { TGX.board = !!v; try { boardSyncBtn(); if (!v) boardClose(); } catch (e) {} }, read: () => { try { return boardStatus(); } catch (e) { return TGX.board !== false ? 'on' : 'off'; } } },
 ];
 const TGI = {}; TG.forEach((t) => { TGI[t.id] = t; });
 function tgOn(id) { try { const t = TGI[id]; return t ? !!t.get() : false; } catch (e) { return id !== 'speech'; } }
@@ -1256,6 +1250,7 @@ function composeReply(text) {
   let out = oroEcho(y);
   if (med) out = 'Speculative modeling only. No clinical claims, no dosing advice, nothing here is medical guidance — for anything real, ask a clinician. ' + out;
   COMPOSE.lastSrc = 'local';
+  try { boardFromEcho(out); } catch (e) {}
   return { text: out, src: 'local', id: med ? 'med:gen' : 'compose' };
 }
 function composeFacts() {
@@ -2817,7 +2812,7 @@ function cgNode(term, w, src, file) {
 function cgLink(a, b, w, fr) {
   if (!a || !b || a === b) return null; const k = a.id < b.id ? a.id + ':' + b.id : b.id + ':' + a.id; let l = CG.lk.get(k);
   if (l) { l.w = Math.min(12, l.w + w * 0.6); l.t = now(); return l; }
-  l = { a, b, w, t: now(), fr: !!fr, k }; CG.lk.set(k, l); CG.llist.push(l); a.ls.add(l); b.ls.add(l); return l;
+  l = { a, b, w, t: now(), fr: !!fr, k }; CG.lk.set(k, l); CG.llist.push(l); a.ls.add(l); b.ls.add(l); try { boardFromLink(a, b, w); } catch (e) {} return l;
 }
 function cgUnlink(l) { CG.lk.delete(l.k); l.a.ls.delete(l); l.b.ls.delete(l); }
 const cgScore = (n, t) => (n.w + n.ls.size * 0.35) * Math.exp(-(t - n.last) / 240000);
@@ -3330,6 +3325,7 @@ function sayItRemember() {
     if (!has) {
       Ledger.add('phrase', k, 'A note only. The world can build its own voice later.', 2, 'note');
       try { Ledger.save(true); } catch (e2) {}
+      try { boardFromNote(k); } catch (e3) {}
     }
   } catch (e) {}
 }
@@ -4100,12 +4096,115 @@ function legoStatus() {
 }
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { lego: LEGO, legoSnap: legoSnap, legoEval: legoEval, legoStatus: legoStatus }); } catch (e) {}
 
-/* ---- Whiteboard + clipboard. The world groups cards from its own machinery
-   (mesh links, ledger, Lego, rules, her notes and phrases, kinship echo).
-   Groups come from link strength, not a fixed column script. Dragged or pinned
-   cards stay put. Seed, caitlyn and voice entries are referenced only. ---- */
-const BOARD = { open: false, ready: false, waitT: 0, pins: {}, moved: {}, clipped: [], items: [], clusters: [], loaded: false };
+
+/* ---- Whiteboard: a blank Expo-style drawing pad (her react-native-svg +
+   PanResponder snippet, in this world’s single-file HTML). Paths are
+   { d, color, size }. Hers and the system’s sit together. Nothing scripted. ---- */
 const BOARD_GLYPHS = '!?#@*01';
+const BOARD_COLORS = ['#111111', '#E63946', '#2563EB', '#059669', '#7C3AED'];
+const BOARD_SIZES = [3, 6, 10];
+const BOARD_FONT = {
+  "A": "1,6 1,1 2,0 3,1 3,6 M1,3 3,3",
+  "B": "1,0 1,6 3,6 4,5 4,4 3,3 1,3 M3,3 4,2 4,1 3,0 1,0",
+  "C": "4,1 3,0 1,0 0,1 0,5 1,6 3,6 4,5",
+  "D": "1,0 1,6 3,6 4,5 4,1 3,0 1,0",
+  "E": "4,0 1,0 1,6 4,6 M1,3 3,3",
+  "F": "4,0 1,0 1,6 M1,3 3,3",
+  "G": "4,1 3,0 1,0 0,1 0,5 1,6 3,6 4,5 4,3 2,3",
+  "H": "1,0 1,6 M3,0 3,6 M1,3 3,3",
+  "I": "1,0 3,0 M2,0 2,6 M1,6 3,6",
+  "J": "2,0 4,0 M3,0 3,5 2,6 1,6 0,5",
+  "K": "1,0 1,6 M3,0 1,3 3,6",
+  "L": "1,0 1,6 4,6",
+  "M": "0,6 0,0 2,3 4,0 4,6",
+  "N": "1,6 1,0 3,6 3,0",
+  "O": "1,0 3,0 4,1 4,5 3,6 1,6 0,5 0,1 1,0",
+  "P": "1,6 1,0 3,0 4,1 4,2 3,3 1,3",
+  "Q": "1,0 3,0 4,1 4,5 3,6 1,6 0,5 0,1 1,0 M3,4 4,6",
+  "R": "1,6 1,0 3,0 4,1 4,2 3,3 1,3 M3,3 4,6",
+  "S": "4,1 3,0 1,0 0,1 0,2 1,3 3,3 4,4 4,5 3,6 1,6 0,5",
+  "T": "0,0 4,0 M2,0 2,6",
+  "U": "0,0 0,5 1,6 3,6 4,5 4,0",
+  "V": "0,0 2,6 4,0",
+  "W": "0,0 1,6 2,3 3,6 4,0",
+  "X": "0,0 4,6 M4,0 0,6",
+  "Y": "0,0 2,3 4,0 M2,3 2,6",
+  "Z": "0,0 4,0 0,6 4,6",
+  "a": "3,2 1,2 0,3 0,5 1,6 3,6 4,5 4,2 4,6",
+  "b": "1,0 1,6 3,6 4,5 4,3 3,2 1,2",
+  "c": "4,3 3,2 1,2 0,3 0,5 1,6 3,6 4,5",
+  "d": "3,0 3,6 M3,2 1,2 0,3 0,5 1,6 3,6",
+  "e": "0,4 4,4 4,3 3,2 1,2 0,3 0,5 1,6 3,6 4,5",
+  "f": "3,0 2,0 1,1 1,6 M0,3 2,3",
+  "g": "3,2 1,2 0,3 0,4 1,5 3,5 4,2 4,6 3,7 1,7 0,6",
+  "h": "1,0 1,6 M1,2 3,2 4,3 4,6",
+  "i": "2,0 2,1 M2,2 2,6",
+  "j": "3,0 3,1 M3,2 3,6 2,7 1,7 0,6",
+  "k": "1,0 1,6 M3,2 1,4 3,6",
+  "l": "2,0 2,6",
+  "m": "0,6 0,2 0,3 1,2 2,3 2,6 M2,3 3,2 4,3 4,6",
+  "n": "1,6 1,2 M1,3 3,2 4,3 4,6",
+  "o": "1,2 3,2 4,3 4,5 3,6 1,6 0,5 0,3 1,2",
+  "p": "1,7 1,2 3,2 4,3 4,5 3,6 1,6",
+  "q": "3,7 3,2 M3,2 1,2 0,3 0,5 1,6 3,6",
+  "r": "1,6 1,2 M1,3 3,2 4,2",
+  "s": "4,3 3,2 1,2 0,3 2,4 4,5 3,6 1,6 0,5",
+  "t": "1,0 1,5 2,6 3,6 M0,2 2,2",
+  "u": "1,2 1,5 2,6 4,6 4,2",
+  "v": "0,2 2,6 4,2",
+  "w": "0,2 1,6 2,4 3,6 4,2",
+  "x": "0,2 4,6 M4,2 0,6",
+  "y": "0,2 2,6 M4,2 2,6 1,8",
+  "z": "0,2 4,2 0,6 4,6",
+  "0": "1,0 3,0 4,1 4,5 3,6 1,6 0,5 0,1 1,0",
+  "1": "1,1 2,0 2,6 M1,6 3,6",
+  "2": "0,1 1,0 3,0 4,1 4,2 0,6 4,6",
+  "3": "0,1 1,0 3,0 4,1 4,2 3,3 1,3 M3,3 4,4 4,5 3,6 1,6 0,5",
+  "4": "3,6 3,0 0,4 4,4",
+  "5": "4,0 0,0 0,3 3,3 4,4 4,5 3,6 1,6 0,5",
+  "6": "3,0 1,0 0,1 0,5 1,6 3,6 4,5 4,4 3,3 0,3",
+  "7": "0,0 4,0 2,6",
+  "8": "1,0 3,0 4,1 4,2 3,3 1,3 0,2 0,1 1,0 M1,3 3,3 4,4 4,5 3,6 1,6 0,5 0,4 1,3",
+  "9": "4,3 1,3 0,2 0,1 1,0 3,0 4,1 4,5 3,6 1,6",
+  ".": "2,5 2,6",
+  ",": "2,5 2,6 1,7",
+  ":": "2,1 2,2 M2,4 2,5",
+  ";": "2,1 2,2 M2,4 2,6 1,7",
+  "!": "2,0 2,4 M2,5 2,6",
+  "?": "1,1 1,0 3,0 4,1 4,2 2,3 2,4 M2,5 2,6",
+  "'": "2,0 2,1",
+  "\"": "1,0 1,1 M3,0 3,1",
+  "-": "1,3 3,3",
+  "+": "2,1 2,5 M1,3 3,3",
+  "=": "1,2 3,2 M1,4 3,4",
+  "*": "2,1 2,5 M1,2 3,4 M3,2 1,4",
+  "/": "4,0 0,6",
+  "\\": "0,0 4,6",
+  "(": "3,0 2,1 2,5 3,6",
+  ")": "1,0 2,1 2,5 1,6",
+  "[": "3,0 1,0 1,6 3,6",
+  "]": "1,0 3,0 3,6 1,6",
+  "#": "1,0 2,6 M3,0 4,6 M0,2 4,2 M0,4 4,4",
+  "&": "4,6 0,1 1,0 2,0 3,1 0,4 1,6 3,6 4,4",
+  "@": "4,5 3,6 1,6 0,5 0,1 1,0 3,0 4,1 4,4 3,5 2,5 2,2 3,2 3,5",
+  "%": "0,6 4,0 M1,0 1,2 2,2 2,0 1,0 M3,4 3,6 4,6 4,4 3,4",
+  "_": "0,6 4,6",
+  "|": "2,0 2,6",
+  "<": "3,0 0,3 3,6",
+  ">": "1,0 4,3 1,6",
+  "~": "0,3 1,2 2,3 3,4 4,3",
+  "`": "1,0 2,1",
+  "$": "4,1 3,0 1,0 0,1 0,2 1,3 3,3 4,4 4,5 3,6 1,6 0,5 M2,0 2,6",
+  "—": "1,3 3,3",
+  "–": "1,3 3,3",
+  "⟶": "0,3 3,3 M2,1 3,3 2,5",
+  "·": "2,3 2,4",
+};
+const BOARD = { open: false, ready: false, armed: false, waitT: 0, paths: [], cur: null, color: '#111111', size: 6, vw: 1000, vh: 1400, loaded: false, lastLink: 0 };
+function boardOn() { try { return TGX.board !== false; } catch (e) { return true; } }
+function boardArmed() { try { return !!(BOARD && BOARD.armed); } catch (e) { return false; } }
+function boardEl() { return document.getElementById('boardWrap'); }
+function boardSvg() { return document.getElementById('boardSvg'); }
 function boardWaitLine() { let s = ''; for (let i = 0; i < 12; i++) s += BOARD_GLYPHS.charAt((Math.random() * BOARD_GLYPHS.length) | 0); return s; }
 function boardWaitStart() {
   BOARD.ready = false;
@@ -4124,278 +4223,213 @@ function boardWaitStop() {
   const el = document.getElementById('boardWait');
   if (el) { el.textContent = ''; el.hidden = true; }
 }
-function boardOn() { try { return TGX.board !== false; } catch (e) { return true; } }
-function boardProtected(src) {
-  const s = String(src || '');
-  return s === 'seed' || s === 'caitlyn' || s === 'voice';
-}
 function boardLoad() {
   if (BOARD.loaded) return;
   BOARD.loaded = true;
   try {
     const d = boxRead('board');
-    if (d && typeof d === 'object') {
-      BOARD.pins = d.pins && typeof d.pins === 'object' ? d.pins : {};
-      BOARD.moved = d.moved && typeof d.moved === 'object' ? d.moved : {};
-      BOARD.clipped = Array.isArray(d.clipped) ? d.clipped.map(String) : [];
+    if (d && typeof d === 'object' && Number(d.v) >= 2 && Array.isArray(d.paths)) {
+      BOARD.paths = d.paths.filter((p) => p && typeof p.d === 'string' && p.d).map((p) => ({ d: String(p.d), color: BOARD_COLORS.indexOf(p.color) >= 0 ? p.color : '#111111', size: BOARD_SIZES.indexOf(+p.size) >= 0 ? +p.size : 6 }));
+      if (BOARD_COLORS.indexOf(d.color) >= 0) BOARD.color = d.color;
+      if (BOARD_SIZES.indexOf(+d.size) >= 0) BOARD.size = +d.size;
     }
   } catch (e) {}
 }
 function boardSave() {
-  try { boxWrite('board', { pins: BOARD.pins, moved: BOARD.moved, clipped: BOARD.clipped.slice(0, 40) }); } catch (e) {}
+  try { boxWrite('board', { v: 2, paths: BOARD.paths.slice(-250), color: BOARD.color, size: BOARD.size }); } catch (e) {}
 }
-function boardKindLabel(k) {
-  return ({ mesh: 'mesh', lego: 'lego', ledger: 'ledger', rule: 'rule', note: 'note', phrase: 'phrase' })[k] || k || '';
+function boardPush(path) {
+  if (!boardArmed() || !path || !path.d) return;
+  BOARD.paths.push({ d: path.d, color: path.color || BOARD.color, size: path.size || BOARD.size });
+  if (BOARD.paths.length > 250) BOARD.paths = BOARD.paths.slice(-250);
+  boardSave();
+  if (BOARD.open) boardDraw();
 }
-function boardItems() {
-  const out = [], seen = new Set();
-  const add = (it) => { if (!it || !it.id || seen.has(it.id)) return; seen.add(it.id); out.push(it); };
-  try {
-    if (typeof CG !== 'undefined' && CG.list) {
-      const ranked = CG.list.slice().sort((a, b) => (b.w + ((b.ls && b.ls.size) || 0)) - (a.w + ((a.ls && a.ls.size) || 0)));
-      ranked.slice(0, 56).forEach((n) => {
-        if (!n || !n.t) return;
-        const lego = !!(n.lego || n.src === 'lego');
-        add({ id: 'cg:' + n.id, kind: lego ? 'lego' : 'mesh', title: String(n.t), body: lego ? 'Lego composite' : ((n.ls && n.ls.size) ? (n.ls.size + ' links') : ''), w: n.w || 1, src: n.src || 'mesh', ref: boardProtected(n.src), node: n });
-      });
-    }
-  } catch (e) {}
-  try {
-    if (typeof LEGO !== 'undefined' && LEGO.builds) {
-      LEGO.builds.forEach((b) => {
-        if (!b) return;
-        add({ id: 'lego:' + (b.i || b.name), kind: 'lego', title: String(b.name || 'build'), body: (b.parts || []).map((p) => p.tok || p.port).filter(Boolean).join(' · '), w: 2, src: 'lego', ref: false, terms: (b.parts || []).map((p) => p.tok).filter(Boolean) });
-      });
-    }
-  } catch (e) {}
-  try {
-    if (typeof RULES !== 'undefined') {
-      try { ruleLoad(); } catch (e2) {}
-      (RULES.list || []).forEach((r) => {
-        if (!r) return;
-        add({ id: 'rule:' + (r.id || r.name), kind: 'rule', title: String(r.name || 'rule'), body: String(r.echo || r.raw || ''), w: 2, src: 'rule', ref: true });
-      });
-    }
-  } catch (e) {}
-  try {
-    if (typeof Ledger !== 'undefined' && Ledger.d && Ledger.d.entries) {
-      Ledger.d.entries.slice().sort((a, b) => (b.w || 0) - (a.w || 0)).slice(0, 24).forEach((e) => {
-        if (!e || e.type === 'rule') return;
-        add({ id: 'led:' + (e.i || e.key), kind: 'ledger', title: String(e.key || ''), body: String(e.val || e.type || ''), w: e.w || 1, src: e.src || e.type || 'ledger', ref: boardProtected(e.src) || !!e.seed });
-      });
-    }
-  } catch (e) {}
-  try {
-    if (typeof CAITLYN_NOTES !== 'undefined') {
-      CAITLYN_NOTES.forEach((n) => {
-        add({ id: 'note:' + (n.id || n.t), kind: 'note', title: String(n.t || 'note'), body: n.to ? ('for ' + n.to) : '', w: 3, src: 'caitlyn', ref: true });
-      });
-    }
-  } catch (e) {}
-  try {
-    if (typeof SEED !== 'undefined' && Array.isArray(SEED.phrases)) {
-      SEED.phrases.slice(0, 16).forEach((p, i) => {
-        add({ id: 'phrase:' + i + ':' + String(p).slice(0, 24), kind: 'phrase', title: String(p), body: 'voice phrase', w: 1.4, src: 'voice', ref: true });
-      });
-    }
-  } catch (e) {}
-  BOARD.clipped.forEach((id) => { if (!seen.has(id)) { /* keep a stub so a clipped card that aged out still shows */ } });
-  return out;
+function boardClear() {
+  BOARD.paths = []; BOARD.cur = null; boardSave(); boardDraw();
 }
-function boardLinkW(a, b) {
-  /* Real mesh/Lego links carry the grouping. Kinship families label groups; they do not force a single column. */
-  if (a.node && b.node && a.node.ls) {
-    let best = 0;
-    a.node.ls.forEach((l) => { if (l && (l.a === b.node || l.b === b.node) && l.w > best) best = l.w; });
-    if (best) return best;
+function boardUndo() {
+  if (!BOARD.paths.length) return;
+  BOARD.paths.pop(); BOARD.cur = null; boardSave(); boardDraw();
+}
+function boardDraw() {
+  const svg = boardSvg(); if (!svg) return;
+  const ns = 'http://www.w3.org/2000/svg';
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  const put = (p) => {
+    const el = document.createElementNS(ns, 'path');
+    el.setAttribute('d', p.d);
+    el.setAttribute('stroke', p.color);
+    el.setAttribute('stroke-width', String(p.size));
+    el.setAttribute('stroke-linecap', 'round');
+    el.setAttribute('stroke-linejoin', 'round');
+    el.setAttribute('fill', 'none');
+    svg.appendChild(el);
+    return el;
+  };
+  BOARD.paths.forEach(put);
+  if (BOARD.cur && BOARD.cur.d) { const live = put(BOARD.cur); live.setAttribute('id', 'boardLive'); }
+}
+function boardPt(e) {
+  const svg = boardSvg(); if (!svg) return [0, 0];
+  const r = svg.getBoundingClientRect();
+  const w = r.width || 1, h = r.height || 1;
+  let x = (e.clientX - r.left) / w * BOARD.vw;
+  let y = (e.clientY - r.top) / h * BOARD.vh;
+  if (x < 0) x = 0; if (y < 0) y = 0; if (x > BOARD.vw) x = BOARD.vw; if (y > BOARD.vh) y = BOARD.vh;
+  return [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+}
+function boardPtrDown(e) {
+  if (e.button != null && e.button !== 0) return;
+  try { e.preventDefault(); } catch (err) {}
+  try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+  const p = boardPt(e);
+  BOARD.cur = { d: 'M ' + p[0] + ',' + p[1], color: BOARD.color, size: BOARD.size, n: 1 };
+  boardDraw();
+}
+function boardPtrMove(e) {
+  if (!BOARD.cur) return;
+  try { e.preventDefault(); } catch (err) {}
+  const p = boardPt(e);
+  BOARD.cur.d += ' L ' + p[0] + ',' + p[1];
+  BOARD.cur.n++;
+  const live = document.getElementById('boardLive');
+  if (live) live.setAttribute('d', BOARD.cur.d);
+  else boardDraw();
+}
+function boardPtrUp(e) {
+  if (!BOARD.cur) return;
+  if (BOARD.cur.n > 1) boardPush({ d: BOARD.cur.d, color: BOARD.cur.color, size: BOARD.cur.size });
+  BOARD.cur = null;
+  boardDraw();
+}
+function boardHash(s) {
+  let h = 2166136261;
+  String(s || '').split('').forEach((c) => { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); });
+  return h >>> 0;
+}
+function boardPos(key) {
+  try {
+    if (typeof CG !== 'undefined' && CG.map) {
+      const n = CG.map.get(String(key).toLowerCase()) || CG.map.get(String(key));
+      if (n && isFinite(n.mx) && isFinite(n.my)) {
+        const x = 80 + (Math.abs(n.mx) % (BOARD.vw - 160));
+        const y = 80 + (Math.abs(n.my) % (BOARD.vh - 200));
+        return [x, y];
+      }
+    }
+  } catch (e) {}
+  const h = boardHash(key);
+  return [80 + (h % (BOARD.vw - 160)), 80 + ((h / 997 | 0) % (BOARD.vh - 200))];
+}
+function boardPickColor(key) { return BOARD_COLORS[boardHash(key) % BOARD_COLORS.length]; }
+function boardWriteD(text, x, y, sc) {
+  text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+  if (!text) return '';
+  let d = '', cx = x, cy = y, col = 0, maxW = BOARD.vw - 40;
+  const advance = sc * 5.2;
+  const emit = (ch) => {
+    const g = BOARD_FONT[ch] || BOARD_FONT[ch.toLowerCase()];
+    if (g === '') { cx += advance * 0.6; return; }
+    if (!g) { cx += advance * 0.5; return; }
+    let first = true, pen = false;
+    String(g).split(/\s+/).forEach((tok) => {
+      if (tok === 'M') { first = true; return; }
+      const m = tok.replace(/^M/, '');
+      if (tok.charAt(0) === 'M' && m.indexOf(',') >= 0) first = true;
+      const parts = (tok.charAt(0) === 'M' ? m : tok).split(',');
+      if (parts.length < 2) return;
+      const px = cx + (+parts[0]) * sc, py = cy + (+parts[1]) * sc;
+      d += (first ? (d ? ' M ' : 'M ') : ' L ') + (Math.round(px * 10) / 10) + ',' + (Math.round(py * 10) / 10);
+      first = false;
+    });
+    cx += advance;
+  };
+  for (let i = 0; i < text.length; i++) {
+    const ch = text.charAt(i);
+    if (ch === ' ') { cx += advance * 0.6; col++; continue; }
+    if (cx + advance > maxW) { cx = x; cy += sc * 8; col = 0; }
+    if (cy > BOARD.vh - 20) break;
+    emit(ch);
   }
-  if (a.terms && b.title && a.terms.some((t) => String(b.title).toLowerCase().indexOf(String(t).toLowerCase()) >= 0)) return 1.6;
-  if (b.terms && a.title && b.terms.some((t) => String(a.title).toLowerCase().indexOf(String(t).toLowerCase()) >= 0)) return 1.6;
-  try {
-    if (typeof Y0 === 'function') {
-      const h = Y0(a.title, b.title);
-      if (h && h.related && h.reason && h.reason.indexOf('word:') === 0) return 0.9;
-    }
-  } catch (e) {}
-  return 0;
+  return d;
 }
-function boardFamily(titles) {
-  const D = [];
-  try {
-    if (typeof mf === 'function') titles.forEach((t) => { const f = mf(String(t).toLowerCase()); if (f) D.push(f); });
-  } catch (e) {}
-  if (!D.length) return '';
-  const c = {}; D.forEach((f) => { c[f] = (c[f] || 0) + 1; });
-  return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || '';
+function boardFromEcho(text) {
+  if (!boardArmed()) return;
+  const t = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!t) return;
+  const pos = boardPos(t.slice(0, 40));
+  const d = boardWriteD(t, pos[0], pos[1], 3.2);
+  if (d) boardPush({ d: d, color: boardPickColor(t), size: 3 });
 }
-function boardCluster(items) {
-  const n = items.length, p = items.map((_, i) => i);
-  const find = (i) => (p[i] === i ? i : (p[i] = find(p[i])));
-  const uni = (i, j) => { i = find(i); j = find(j); if (i !== j) p[j] = i; };
-  const pairs = [];
-  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
-    const w = boardLinkW(items[i], items[j]);
-    if (w > 0) pairs.push({ i, j, w });
+function boardFromHeard(text) {
+  if (!boardArmed()) return;
+  const t = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!t) return;
+  const pos = boardPos('heard:' + t);
+  const d = boardWriteD(t, pos[0], pos[1], 3.4);
+  if (d) boardPush({ d: d, color: '#2563EB', size: 3 });
+}
+function boardFromLedger(e) {
+  if (!boardArmed() || !e || !e.key) return;
+  if (e.src === 'seed') return;
+  if (e.type === 'rule' && e.val && String(e.val).charAt(0) === '{') return;
+  const t = String(e.key).slice(0, 120);
+  const pos = boardPos('led:' + t);
+  const d = boardWriteD(t, pos[0], pos[1], 3);
+  if (d) boardPush({ d: d, color: boardPickColor(e.type || t), size: 3 });
+}
+function boardFromNote(text) {
+  if (!boardArmed()) return;
+  const t = String(text || '').trim();
+  if (!t) return;
+  const pos = boardPos(t);
+  const d = boardWriteD(t, pos[0], pos[1], 3.6);
+  if (d) boardPush({ d: d, color: '#7C3AED', size: 3 });
+}
+function boardFromLego(build) {
+  if (!boardArmed() || !build) return;
+  const name = String(build.name || 'build');
+  const pos = boardPos('lego:' + name);
+  const d = boardWriteD(name, pos[0], pos[1], 3.4);
+  if (d) boardPush({ d: d, color: '#059669', size: 6 });
+  (build.parts || []).forEach((p) => {
+    const tok = p && (p.tok || p.port);
+    if (!tok) return;
+    const a = pos, b = boardPos(tok);
+    boardFromLink({ t: name, _p: a }, { t: tok, _p: b }, 1, true);
+  });
+}
+function boardFromLink(a, b, w, force) {
+  if (!boardArmed() || !a || !b) return;
+  const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  if (!force && now - BOARD.lastLink < 280) return;
+  BOARD.lastLink = now;
+  const pa = a._p || boardPos(a.t || a);
+  const pb = b._p || boardPos(b.t || b);
+  const midX = (pa[0] + pb[0]) / 2, midY = (pa[1] + pb[1]) / 2;
+  const h = boardHash((a.t || a) + ':' + (b.t || b));
+  const jx = midX + ((h % 40) - 20), jy = midY + (((h / 40) | 0) % 40) - 20;
+  const steps = 8;
+  let d = 'M ' + (Math.round(pa[0] * 10) / 10) + ',' + (Math.round(pa[1] * 10) / 10);
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps, u = 1 - t;
+    const x = u * u * pa[0] + 2 * u * t * jx + t * t * pb[0];
+    const y = u * u * pa[1] + 2 * u * t * jy + t * t * pb[1];
+    d += ' L ' + (Math.round(x * 10) / 10) + ',' + (Math.round(y * 10) / 10);
   }
-  pairs.sort((a, b) => b.w - a.w);
-  const maxW = pairs.length ? pairs[0].w : 0;
-  const thr = Math.max(0.8, maxW * 0.35);
-  pairs.forEach((e) => { if (e.w >= thr) uni(e.i, e.j); });
-  const groups = new Map();
-  items.forEach((it, i) => {
-    const r = find(i);
-    if (!groups.has(r)) groups.set(r, []);
-    groups.get(r).push(it);
-  });
-  let clusters = [];
-  groups.forEach((list) => {
-    list.sort((a, b) => (b.w || 0) - (a.w || 0));
-    const fam = boardFamily(list.map((x) => x.title));
-    const key = (list[0] && list[0].title) || fam || 'group';
-    clusters.push({ key: String(key), fam: fam, items: list });
-  });
-  const folded = [];
-  const seenK = new Map();
-  clusters.forEach((c) => {
-    if (seenK.has(c.key)) { seenK.get(c.key).items = seenK.get(c.key).items.concat(c.items); return; }
-    seenK.set(c.key, c); folded.push(c);
-  });
-  clusters = folded;
-  clusters.sort((a, b) => b.items.reduce((s, x) => s + (x.w || 0), 0) - a.items.reduce((s, x) => s + (x.w || 0), 0));
-  /* Honor moves she already made: park a moved card in the named group, creating it if needed. */
-  const byKey = new Map(clusters.map((c) => [c.key, c]));
-  Object.keys(BOARD.moved).forEach((id) => {
-    const dest = BOARD.moved[id]; if (!dest) return;
-    let card = null;
-    clusters.forEach((c) => { c.items = c.items.filter((it) => { if (it.id === id) { card = it; return false; } return true; }); });
-    if (!card) return;
-    if (!byKey.has(dest)) { const c = { key: dest, fam: '', items: [] }; clusters.push(c); byKey.set(dest, c); }
-    byKey.get(dest).items.push(card);
-  });
-  BOARD.clusters = clusters.filter((c) => c.items.length);
-  return BOARD.clusters;
+  boardPush({ d: d, color: boardPickColor((a.t || '') + (b.t || '')), size: 3 });
 }
-function boardEl() { return document.getElementById('boardWrap'); }
+function boardTray() {
+  const tray = document.getElementById('boardTray'); if (!tray) return;
+  tray.querySelectorAll('.dot').forEach((b) => b.classList.toggle('sel', b.getAttribute('data-c') === BOARD.color));
+  tray.querySelectorAll('.sz').forEach((b) => b.classList.toggle('sel', +b.getAttribute('data-s') === BOARD.size));
+}
 function boardClose() {
   BOARD.open = false;
   try { boardWaitStop(); } catch (e) {}
   try { document.body.classList.remove('board'); } catch (e) {}
   const el = boardEl(); if (el) el.classList.remove('open');
-}
-function boardCardEl(it) {
-  const pinned = !!BOARD.pins[it.id];
-  const el = h('div', { class: 'bcard' + (pinned ? ' locked' : '') + (it.ref ? ' ref' : ''), 'data-id': it.id, 'data-ref': it.ref ? '1' : '0' });
-  el.append(h('div', { class: 'bk', text: boardKindLabel(it.kind) + (it.ref ? ' · ref' : '') + (pinned ? ' · pinned' : '') }));
-  el.append(h('div', { class: 'bt', text: String(it.title || '').slice(0, 80) }));
-  if (it.body) el.append(h('div', { class: 'bb', text: String(it.body).slice(0, 160) }));
-  const pin = h('button', { type: 'button', class: 'bpin', text: pinned ? 'unpin' : 'pin', 'aria-label': pinned ? 'Unpin card' : 'Pin card' });
-  pin.addEventListener('click', (e) => { e.stopPropagation(); boardTogglePin(it.id); });
-  const clip = h('button', { type: 'button', class: 'bpin', text: BOARD.clipped.indexOf(it.id) >= 0 ? 'clipped' : 'clip' });
-  clip.addEventListener('click', (e) => { e.stopPropagation(); boardClip(it.id); });
-  el.append(h('div', { class: 'bact' }, pin, clip));
-  boardBindDrag(el, it);
-  return el;
-}
-function boardTogglePin(id) {
-  if (BOARD.pins[id]) delete BOARD.pins[id]; else BOARD.pins[id] = { t: Date.now() };
-  boardSave();
-  boardRender();
-}
-function boardClip(id) {
-  const i = BOARD.clipped.indexOf(id);
-  if (i >= 0) BOARD.clipped.splice(i, 1); else { BOARD.clipped.unshift(id); BOARD.clipped = BOARD.clipped.slice(0, 40); }
-  boardSave();
-  boardRender();
-}
-function boardBindDrag(el, it) {
-  let sx = 0, sy = 0, dragging = false, ox = 0, oy = 0;
-  const start = (e) => {
-    if (e.button != null && e.button !== 0) return;
-    if (e.target && e.target.closest && e.target.closest('.bpin')) return;
-    sx = e.clientX; sy = e.clientY; dragging = false;
-    try { el.setPointerCapture(e.pointerId); } catch (err) {}
-  };
-  const move = (e) => {
-    if (sx == null) return;
-    const dx = e.clientX - sx, dy = e.clientY - sy;
-    if (!dragging && Math.hypot(dx, dy) < 8) return;
-    if (!dragging) { dragging = true; el.classList.add('dragging'); const r = el.getBoundingClientRect(); ox = e.clientX - r.left; oy = e.clientY - r.top; }
-    el.style.position = 'fixed'; el.style.left = (e.clientX - ox) + 'px'; el.style.top = (e.clientY - oy) + 'px'; el.style.width = el.offsetWidth + 'px'; el.style.zIndex = 6;
-  };
-  const end = (e) => {
-    if (sx == null) return;
-    el.classList.remove('dragging');
-    const was = dragging; dragging = false; sx = null;
-    el.style.position = ''; el.style.left = ''; el.style.top = ''; el.style.width = ''; el.style.zIndex = '';
-    if (!was) return;
-    const clip = document.getElementById('boardClip');
-    const x = e.clientX, y = e.clientY;
-    if (clip) {
-      const r = clip.getBoundingClientRect();
-      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) { boardClip(it.id); return; }
-    }
-    const cols = document.querySelectorAll('#boardCols .bcol');
-    let dest = null;
-    cols.forEach((c) => { const r = c.getBoundingClientRect(); if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) dest = c.getAttribute('data-key'); });
-    if (dest) {
-      BOARD.moved[it.id] = dest;
-      if (BOARD.pins[it.id]) { /* pinned cards keep their pin and their new group */ }
-      boardSave(); boardRender();
-      return;
-    }
-    /* Dropped on the board surface: pin it here so auto-group will not move it. */
-    const wrap = document.getElementById('boardCols');
-    if (wrap) {
-      const r = wrap.getBoundingClientRect();
-      BOARD.pins[it.id] = { x: x - r.left + wrap.scrollLeft, y: y - r.top + wrap.scrollTop, t: Date.now() };
-      boardSave(); boardRender();
-    }
-  };
-  el.addEventListener('pointerdown', start);
-  el.addEventListener('pointermove', move);
-  el.addEventListener('pointerup', end);
-  el.addEventListener('pointercancel', end);
-}
-function boardRender() {
-  const wrap = document.getElementById('boardCols'), clipRow = document.getElementById('boardClipRow');
-  if (!wrap) return;
-  BOARD.items = boardItems();
-  const clusters = boardCluster(BOARD.items);
-  wrap.querySelectorAll('.bcol, .bcard.pinned-abs').forEach((n) => n.remove());
-  clusters.forEach((c) => {
-    const col = h('div', { class: 'bcol', 'data-key': c.key });
-    col.append(h('h3', { text: (c.fam ? c.fam : c.key).slice(0, 28) }));
-    const list = h('div', { class: 'blist' });
-    c.items.forEach((it) => {
-      const pin = BOARD.pins[it.id];
-      if (pin && pin.x != null && pin.y != null) return;
-      list.append(boardCardEl(it));
-    });
-    col.append(list);
-    wrap.append(col);
-  });
-  BOARD.items.forEach((it) => {
-    const pin = BOARD.pins[it.id];
-    if (!pin || pin.x == null || pin.y == null) return;
-    const el = boardCardEl(it);
-    el.classList.add('pinned-abs');
-    el.style.position = 'absolute';
-    el.style.left = pin.x + 'px';
-    el.style.top = pin.y + 'px';
-    el.style.width = 'min(78vw, 220px)';
-    el.style.zIndex = 3;
-    wrap.append(el);
-  });
-  if (clipRow) {
-    clipRow.textContent = '';
-    BOARD.clipped.forEach((id) => {
-      const it = BOARD.items.find((x) => x.id === id) || { id: id, title: id, kind: 'clip' };
-      const b = h('button', { type: 'button', class: 'bclip', text: String(it.title || id).slice(0, 48), 'data-id': id });
-      b.addEventListener('click', () => boardClip(id));
-      clipRow.append(b);
-    });
-    if (!BOARD.clipped.length) clipRow.append(h('div', { class: 'bb', text: 'Drag a card here, or tap clip. It stays.' }));
-  }
 }
 function boardOpen() {
   boardLoad();
@@ -4403,26 +4437,43 @@ function boardOpen() {
   try { closeArch(); } catch (e) {}
   BOARD.open = true;
   try { document.body.classList.add('board'); } catch (e) {}
-  let el = boardEl();
-  if (!el) return;
+  const el = boardEl(); if (!el) return;
   el.classList.add('open');
   boardWaitStart();
   requestAnimationFrame(() => {
-    try { boardRender(); } catch (e) {}
+    try { boardDraw(); boardTray(); } catch (e) {}
     boardWaitStop();
+    BOARD.armed = true;
   });
 }
 function boardStatus() {
   boardLoad();
-  const n = (BOARD.items && BOARD.items.length) || boardItems().length;
-  const g = (BOARD.clusters && BOARD.clusters.length) || 0;
-  return 'Whiteboard ' + (boardOn() ? 'on' : 'off') + ' · ' + n + ' cards · ' + g + ' groups from link strength · ' + BOARD.clipped.length + ' on the clipboard · ' + Object.keys(BOARD.pins).length + ' pinned. Seed, caitlyn and voice cards are references only.';
+  return 'Whiteboard ' + (boardOn() ? 'on' : 'off') + ' · ' + BOARD.paths.length + ' marks · expo colors and sizes, undo, clear';
 }
 function boardBind() {
+  const svg = boardSvg();
+  if (svg) {
+    svg.addEventListener('pointerdown', boardPtrDown);
+    svg.addEventListener('pointermove', boardPtrMove);
+    svg.addEventListener('pointerup', boardPtrUp);
+    svg.addEventListener('pointercancel', boardPtrUp);
+  }
   const btn = document.getElementById('boardBtn');
   if (btn) btn.addEventListener('click', () => { if (!boardOn()) tgSet('board', true); boardOpen(); });
   const cl = document.getElementById('boardClose');
   if (cl) cl.addEventListener('click', boardClose);
+  const tray = document.getElementById('boardTray');
+  if (tray) {
+    tray.addEventListener('click', (e) => {
+      const dot = e.target.closest && e.target.closest('.dot');
+      const sz = e.target.closest && e.target.closest('.sz');
+      const act = e.target.closest && e.target.closest('[data-act]');
+      if (dot) { BOARD.color = dot.getAttribute('data-c'); boardSave(); boardTray(); }
+      if (sz) { BOARD.size = +sz.getAttribute('data-s'); boardSave(); boardTray(); }
+      if (act && act.getAttribute('data-act') === 'undo') boardUndo();
+      if (act && act.getAttribute('data-act') === 'clear') boardClear();
+    });
+  }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && BOARD.open) { e.preventDefault(); boardClose(); } });
 }
 function boardSyncBtn() {
@@ -4431,7 +4482,7 @@ function boardSyncBtn() {
 }
 
 try { boardBind(); boardLoad(); boardSyncBtn(); } catch (e) {}
-try { Object.assign(window.Oroboro || (window.Oroboro = {}), { boardOpen: boardOpen, boardClose: boardClose, boardStatus: boardStatus, boardOn: boardOn, BOARD: BOARD }); } catch (e) {}
+try { Object.assign(window.Oroboro || (window.Oroboro = {}), { boardOpen: boardOpen, boardClose: boardClose, boardStatus: boardStatus, boardOn: boardOn, BOARD: BOARD, boardClear: boardClear, boardUndo: boardUndo, boardPush: boardPush }); } catch (e) {}
 
 
 const TUNE = { on: true, window: 20000, t0: Date.now(), snap: null, pending: null, history: [], i: 0, banned: {}, driftMul: 1, commitOff: 0.14, decay: 0, roamMs: 4000, plateMax: 0, lastScore: 0, lastMetrics: null };
