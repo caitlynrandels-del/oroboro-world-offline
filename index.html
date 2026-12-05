@@ -454,6 +454,11 @@ body.quiet #chatDock{right:auto;pointer-events:none}body.quiet #chatDock>*{point
     <div class="tb"><span class="tt">◌ Architect</span><span class="tag"></span>
       <button class="tbtn" data-act="close" aria-label="Close architect panel">✕</button></div>
     <div class="wb">
+      <div class="row" id="scrubWrap">
+        <label class="f" for="scrub" style="margin:0">Time</label>
+        <input type="range" id="scrub" min="0" max="1000" value="1000" step="1" aria-label="Move through time">
+        <span class="muted mono" id="scrubRead" aria-live="off"></span>
+      </div>
       <div class="grid" id="mini"></div>
       <p class="muted" style="margin-top:8px" id="miniNote"></p>
       <h4>Expand</h4>
@@ -735,7 +740,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.26-copyright', parent: '1867321' };
+const BUILD = { id: '2026-12-05.27-scrub-architect', parent: 'd8ad028' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -838,7 +843,7 @@ const TG = [
   { id: 'labels', n: 'Labels on the world', d: 'Text on the world view: names, counts, thoughts, readouts. Off (default): the world shows no text; tap a node for a brief label, open the Grouping lens or search to see names. Panels you open keep their text.', get: () => LBL.on, set: (v) => { LBL.on = !!v; try { lblApply(); } catch (e) { /* quiet */ } }, read: () => (LBL.on ? 'showing' : 'quiet · tap, lens or search') },
   { id: 'knowledge', n: 'Snowball knowledge', d: 'The seven agents combine repos, files, Library notes, ledger facts, composites and earlier insights into derived knowledge (Isolate → Reduce → Process → Reconcile → Recombine). Each derived item feeds later ones, so generations keep climbing. Her data only. Off: no new syntheses.', get: () => KNS.on, set: (v) => { KNS.on = !!v; }, read: () => { try { return KN.list.length + ' derived · max gen ' + KN.stats.maxGen + ' · ' + (KN.stats.syn ? Math.round(KN.stats.usedDerived / KN.stats.syn * 100) : 0) + '% on derived'; } catch (e) { return '—'; } } },
   { id: 'relabel', n: 'Relabeling', d: 'The system renames composites, derived knowledge and merged nodes when their meaning clearly shifts (threshold, hysteresis, rate limit; history kept). Never text on the idle screen, only a quiet pulse. Off: names stay.', get: () => RLS.on, set: (v) => { RLS.on = !!v; }, read: () => { try { const c = RL.counts; return (c.composite + c.knowledge + c.node) + ' renames'; } catch (e) { return '—'; } } },
-  { id: 'scrub', n: 'Time scrub', d: 'A thin bar along the bottom edge: drag it to move through time and see the world as it stood — nodes, links, composites and derived knowledge by when each was created. View only: nothing is changed, saved or synced while you look, and letting go returns to live. Off: the bar is gone.', get: () => SCRS.on, set: (v) => { SCRS.on = !!v; try { scrubUI(); } catch (e) { /* quiet */ } }, read: () => { try { return SCR.act ? 'viewing ' + scFmt(SCR.t) : SCRS.on ? 'ready · drag the bottom bar' : 'off'; } catch (e) { return '—'; } } },
+  { id: 'scrub', n: 'Time scrub', d: 'A slider in the Architect panel: drag it to move through time and see the world as it stood — nodes, links, composites and derived knowledge by when each was created. View only: nothing is changed, saved or synced while you look, and moving it to the far end returns to live. Off: the slider is gone.', get: () => SCRS.on, set: (v) => { SCRS.on = !!v; try { scrubUI(); } catch (e) { /* quiet */ } }, read: () => { try { return SCR.act ? 'viewing ' + scFmt(SCR.t) : SCRS.on ? 'ready · Architect slider' : 'off'; } catch (e) { return '—'; } } },
   { id: 'float', n: 'Float (nodes move)', d: 'File nodes are released from their fixed places. They move only with what the world already does: the concept nodes that point at them, synapse links (by weight and recency) and agent visits, through a tiny integrator with a soft bound. Display only: homes, data, links and saved state never change. Off: nodes sit at home.', get: () => FLS.on, set: (v) => { FLS.on = !!v; if (!FLS.on) FL.decay = true; }, read: () => (FLS.on ? FL.n + ' moving' : 'at home') },
 ];
 const TGI = {}; TG.forEach((t) => { TGI[t.id] = t; });
@@ -1413,7 +1418,7 @@ function addMsg(kind, text, o = {}, persist = true) {
 const sys = (t) => addMsg('s', t, {}, false);
 function typing(on) { let e = $('#typing'); if (on && !e) { e = h('div', { class: 'typing', id: 'typing', text: '◌ processing…' }); log.append(e); log.scrollTop = log.scrollHeight; } else if (!on && e) e.remove(); }
 
-const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego board grouping composites links labels knowledge relabel scrub float)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle', '/group  grouping rules for text and the overlay (open the lens on the hotbar to see it): /group level auto|repo|folder|file  ·  /group cap <n|auto>  ·  /group weights <focus> <signal> <size>  ·  /group space <n>  ·  /group fade <n>  ·  /group reset  ·  /composites [on|off]  parts acting as one whole', '/labels on|off  text on the world (off: quiet, tap or lens to see)   ·  /knowledge [query|on|off]  derived knowledge: count, max generation, latest insights   ·  /relabel on|off|log  automatic renaming', '/links [on|off]  (also /afterglow) links rest faint and ignite on activity', '/float [on|off]  release the file nodes to move with the world’s own dynamics (display only)', '/scrub [on|off|live|start|end|<n>%|<n>m|h|d ago|14:30]  move through time (view only): drag the thin bar along the bottom edge, or jump with a command; a tap or letting go returns to live',
+const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego board grouping composites links labels knowledge relabel scrub float)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle', '/group  grouping rules for text and the overlay (open the lens on the hotbar to see it): /group level auto|repo|folder|file  ·  /group cap <n|auto>  ·  /group weights <focus> <signal> <size>  ·  /group space <n>  ·  /group fade <n>  ·  /group reset  ·  /composites [on|off]  parts acting as one whole', '/labels on|off  text on the world (off: quiet, tap or lens to see)   ·  /knowledge [query|on|off]  derived knowledge: count, max generation, latest insights   ·  /relabel on|off|log  automatic renaming', '/links [on|off]  (also /afterglow) links rest faint and ignite on activity', '/float [on|off]  release the file nodes to move with the world’s own dynamics (display only)', '/scrub [on|off|live|start|end|<n>%|<n>m|h|d ago|14:30]  move through time (view only): drag the slider in the Architect panel, or jump with a command; moving it to the far end returns to live',
   '/sync [status|now|on|off]  keep this world in step across your devices (one secret gist in your GitHub)   ·  /sync token <token>  link this device once (kept only here)   ·  /sync gist <id>   ·  /sync forget  remove the token here',
   '/web <words>  look something up on the open web (Wikipedia, Wiktionary, Crossref, Open Library) and fold it into the world   ·  /search on|off|status  web lookups (the world also looks up new or unfamiliar terms by itself, gently rate-limited)',
   '/board  open the whiteboard   ·  /board on|off  toggle   ·  /sprite  stamp a sprite on the board', '/stage  state summary   ·  /cleanup  tidy ledger (keeps seeded and caitlyn/voice), thoughts, synapses, chat and boxes   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
@@ -6029,11 +6034,11 @@ try {
 } catch (e) { /* sync not present */ }
 /* ==========================================================================
    TIME SCRUB — move through time to see what was created when. View only.
-   A thin, unlabelled bar along the bottom edge. Drag it (or hold, or use the arrow keys) and the world is drawn as it stood at that
+   A slider in the Architect panel. Drag it (or use the arrow keys) and the world is drawn as it stood at that
    moment: concept nodes, links, composites and derived knowledge are filtered by their own creation time (`born` on nodes, `c` on
    links, the third member's `born` for a composite). Nothing is deleted, changed, saved or synced while it is on: the simulation, agents,
    growth, clean-up, roam and sync are paused, every write (localStorage + IndexedDB) is held back, and the data arrays are only swapped for
-   a filtered view for the length of one draw call. Release, tap, double-tap, /scrub live, or leaving the page returns to live.
+   a filtered view for the length of one draw call. Moving the slider to the far end, /scrub live, Escape, or leaving the page returns to live.
    Items with no usable creation time are treated as created at first load (stored once in box:scrub). Existing timestamps are never rewritten.
    ========================================================================== */
 BOXINFO.scrub = ['Time scrub (first-seen time)', 1]; BXALWAYS.add('scrub');
@@ -6084,47 +6089,32 @@ function scrubLive() { /* back to the live world: nothing was touched, so there 
   return was;
 }
 function scrubPaint(on) {
-  const u = SCV.ui; if (!u) return; const w = u.bar.getBoundingClientRect().width, tw = Math.max(1, w - 48), x = 24 + SCR.p * tw;
-  u.thumb.style.transform = 'translate(' + (x - 7).toFixed(1) + 'px,-50%)'; u.fill.style.width = (on ? x - 24 : tw).toFixed(1) + 'px';
-  u.bar.classList.toggle('on', !!on); u.bar.setAttribute('aria-valuenow', String(Math.round(SCR.p * 100)));
-  if (on) { const c = scCounts(); u.read.textContent = scFmt(SCR.t) + ' · ' + c.nodes.toLocaleString() + ' nodes · ' + c.links.toLocaleString() + ' links' + (c.totalDerived ? ' · ' + c.derived.toLocaleString() + ' insights' : ''); u.read.classList.add('on'); } else u.read.classList.remove('on');
+  const u = SCV.ui; if (!u) return;
+  const min = +u.bar.min || 0, max = +u.bar.max || 1000, p = Math.max(0, Math.min(1, SCR.p));
+  u.bar.value = String(Math.round(min + p * (max - min)));
+  u.bar.setAttribute('aria-valuenow', String(Math.round(p * 100)));
+  u.bar.classList.toggle('on', !!on);
+  if (on) { const c = scCounts(); u.read.textContent = scFmt(SCR.t) + ' · ' + c.nodes.toLocaleString() + ' nodes · ' + c.links.toLocaleString() + ' links' + (c.totalDerived ? ' · ' + c.derived.toLocaleString() + ' insights' : ''); } else u.read.textContent = '';
 }
 function scrubUI() {
   if (!SCV.ui) {
-    const st = document.createElement('style'); st.textContent = ':root{--scrS:max(0px,calc(36px - var(--sab)))}'
-      + 'body.scrOn :is(#chatDock,#clockHud,#resumeNote,#resumeTag,#hotbar,.mic,#spInterim,#spNote,#grpSheet,#cleanNote,#back,#jbHud,#jbBtn){translate:0 calc(-1 * var(--scrS))}'
-      + '#scrub{position:fixed;z-index:23;left:0;right:0;bottom:0;height:calc(var(--sab) + 8px + var(--scrS));min-height:44px;touch-action:none;cursor:ew-resize;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;outline:none}'
-      + '#scrub[hidden]{display:none}'
-      + '#scrub i{position:absolute;left:24px;bottom:calc(var(--sab) * .4 + 14px);height:3px;border-radius:2px;pointer-events:none}'
-      + '#scrub .tr{right:24px;background:rgba(0,212,255,.16);transition:background .3s,height .2s}#scrub .fl{width:calc(100% - 48px);background:rgba(0,212,255,.22);transition:background .3s}'
-      + '#scrub b{position:absolute;left:0;bottom:calc(var(--sab) * .4 + 15.5px);width:14px;height:14px;margin-bottom:-7px;border-radius:50%;background:#e8fbff;box-shadow:0 0 10px 2px rgba(0,212,255,.8);opacity:0;pointer-events:none;transition:opacity .25s}'
-      + '#scrub.on .tr{background:rgba(0,212,255,.3);height:4px}#scrub.on .fl{background:linear-gradient(90deg,rgba(123,44,191,.9),rgba(0,212,255,.95));height:4px}#scrub.on b{opacity:1}#scrub:focus-visible .tr{background:rgba(0,212,255,.5)}'
-      + '#scrubRead{position:fixed;z-index:24;left:50%;bottom:calc(var(--sab) + 8px + var(--scrS) + 24px);transform:translateX(-50%);max-width:94vw;overflow:hidden;text-overflow:ellipsis;padding:5px 12px;border-radius:12px;border:1px solid rgba(0,212,255,.35);background:rgba(13,5,24,.88);font:11px var(--mono);color:#cfefff;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .5s .45s,visibility 0s 1s}'
-      + '#scrubRead.on{opacity:1;visibility:visible;transition:opacity .12s,visibility 0s}'
+    const st = document.createElement('style'); st.textContent = '#scrubWrap{align-items:center;gap:10px;margin:0 0 12px;position:sticky;top:0;z-index:2;background:var(--glass);padding:8px 0 10px}'
+      + '#scrubWrap[hidden]{display:none}'
+      + '#scrubWrap .f{margin:0;flex:none}'
+      + '#scrub{flex:1;min-width:120px;width:auto;height:44px;margin:0;padding:0;border:0;background:transparent;box-shadow:none;accent-color:var(--cyan);touch-action:none}'
+      + '#scrubRead{flex:none;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}'
       + 'body.scrubbing #plates{display:none!important}';
     document.head.appendChild(st);
-    const bar = h('div', { id: 'scrub', role: 'slider', tabindex: '0', 'aria-label': 'Move through time', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '100' }), tr = h('i', { class: 'tr' }), fl = h('i', { class: 'fl' }), th = h('b'), rd = h('div', { id: 'scrubRead', 'aria-live': 'off' });
-    bar.append(tr, fl, th); document.body.append(bar, rd); SCV.ui = { bar, fill: fl, thumb: th, read: rd };
-    const posOf = (x) => { const r = bar.getBoundingClientRect(); return Math.max(0, Math.min(1, (x - (r.left + 24)) / Math.max(1, r.width - 48))); };
-    const end = (e) => { const d = SCV.drag; if (!d || (e && e.pointerId !== d.id)) return; clearTimeout(d.t); SCV.drag = null; try { bar.releasePointerCapture(d.id); } catch (x) { /* quiet */ } scrubLive(); };
-    bar.addEventListener('pointerdown', (e) => { try {
-      if (!SCRS.on) return; e.preventDefault(); try { bar.setPointerCapture(e.pointerId); } catch (x) { /* quiet */ }
-      const t = performance.now(); if (t - SCV.tap < 350) { SCV.tap = 0; SCV.drag = null; scrubLive(); return; } /* double-tap: live */
-      const d = { id: e.pointerId, x: e.clientX, x0: e.clientX, moved: false, t: 0 }; SCV.drag = d; d.t = setTimeout(() => { if (SCV.drag === d && !d.moved) { d.moved = true; scrubTo(posOf(d.x)); } }, 230);
-    } catch (x) { /* quiet */ } });
-    bar.addEventListener('pointermove', (e) => { try { const d = SCV.drag; if (!d || e.pointerId !== d.id) return; d.x = e.clientX; if (!d.moved && Math.abs(e.clientX - d.x0) < 6) return; d.moved = true; scrubTo(posOf(e.clientX)); } catch (x) { /* quiet */ } });
-    bar.addEventListener('pointerup', (e) => { try { const d = SCV.drag; if (d && !d.moved) SCV.tap = performance.now(); end(e); } catch (x) { /* quiet */ } });
-    bar.addEventListener('pointercancel', end); bar.addEventListener('lostpointercapture', end);
-    bar.addEventListener('keydown', (e) => { try {
-      if (!SCRS.on) return; const k = e.key; if (k === 'Escape' || k === 'Enter') { scrubLive(); return; }
-      const step = e.shiftKey ? 0.1 : 0.02; let p = SCR.act ? SCR.p : 1; if (k === 'ArrowLeft' || k === 'ArrowDown') p -= step; else if (k === 'ArrowRight' || k === 'ArrowUp') p += step; else if (k === 'Home') p = 0; else if (k === 'End') p = 1; else return;
-      e.preventDefault(); clearTimeout(SCV.key); scrubTo(p); SCV.key = setTimeout(() => { try { scrubLive(); } catch (x) { /* quiet */ } }, 1800);
-    } catch (x) { /* quiet */ } });
-    bar.addEventListener('blur', () => { try { if (!SCV.drag) scrubLive(); } catch (x) { /* quiet */ } });
+    const bar = $('#scrub'), rd = $('#scrubRead'), wrap = $('#scrubWrap'); if (!bar || !rd || !wrap) return;
+    SCV.ui = { bar, read: rd, wrap };
+    const posOf = () => { const min = +bar.min || 0, max = +bar.max || 1000; return Math.max(0, Math.min(1, (bar.valueAsNumber - min) / Math.max(1, max - min))); };
+    const slide = () => { if (!SCRS.on) return; const p = posOf(); if (p >= 0.999) scrubLive(); else scrubTo(p); };
+    bar.addEventListener('input', () => { try { slide(); } catch (x) { /* quiet */ } });
+    bar.addEventListener('change', () => { try { slide(); } catch (x) { /* quiet */ } });
     addEventListener('resize', () => { try { if (SCR.act) scrubPaint(true); } catch (x) { /* quiet */ } });
     document.addEventListener('keydown', (e) => { try { if (e.key === 'Escape' && SCR.act) scrubLive(); } catch (x) { /* quiet */ } });
   }
-  SCV.ui.bar.hidden = !SCRS.on; document.body.classList.toggle('scrOn', !!SCRS.on); if (!SCRS.on) scrubLive();
+  if (SCV.ui && SCV.ui.wrap) SCV.ui.wrap.hidden = !SCRS.on; if (!SCRS.on) scrubLive();
 }
 function scrubParse(a) { /* → {p} | {t} | null */
   a = a.trim().toLowerCase(); let m;
@@ -6137,14 +6127,14 @@ function scrubParse(a) { /* → {p} | {t} | null */
 }
 function scrubCmd(arg) {
   const a = String(arg || '').trim().toLowerCase();
-  if (a === 'on' || a === 'off') { tgSet('scrub', a === 'on'); return a === 'on' ? 'Time scrub on: drag the thin bar along the bottom edge to move through time. Tap it, or let go, to return to live.' : 'Time scrub off. The bar is gone and the world is live.'; }
+  if (a === 'on' || a === 'off') { tgSet('scrub', a === 'on'); return a === 'on' ? 'Time scrub on: drag the slider in the Architect panel to move through time. Move it to the far end to return to live.' : 'Time scrub off. The slider is gone and the world is live.'; }
   if (a === 'live' || a === 'now' || a === 'release' || a === 'stop') { const was = scrubLive(); return was ? 'Back to live.' : 'Already live.'; }
   if (!SCRS.on) return 'Time scrub is off. /scrub on turns it on.';
-  if (!a || a === 'status') { scBuild(); const c = scCounts(); return SCR.act ? 'Viewing ' + scFmt(SCR.t) + ' — ' + c.nodes + ' of ' + c.totalNodes + ' nodes, ' + c.links + ' links, ' + c.composites + ' composites. View only. /scrub live returns.' : 'Live. Drag the thin bar along the bottom edge to move through time, or /scrub <n>% · <n>m|h|d ago · 14:30 · start · end · live. /scrub off hides it.'; }
+  if (!a || a === 'status') { scBuild(); const c = scCounts(); return SCR.act ? 'Viewing ' + scFmt(SCR.t) + ' — ' + c.nodes + ' of ' + c.totalNodes + ' nodes, ' + c.links + ' links, ' + c.composites + ' composites. View only. /scrub live returns.' : 'Live. Drag the slider in the Architect panel to move through time, or /scrub <n>% · <n>m|h|d ago · 14:30 · start · end · live. /scrub off hides it.'; }
   scBuild(); if (!SCV.ev.length || SCV.ev.length < 2) return 'Nothing to scrub yet: the world has only just begun.';
   const r = scrubParse(a); if (!r) return 'Usage: /scrub [on|off|live|start|end|<n>%|<n>m|h|d ago|14:30]';
   scrubGo(r.p !== undefined ? scTimeAt(r.p) : r.t, true); const c = scCounts();
-  return 'Scrubbed to ' + scFmt(SCR.t) + ' — ' + c.nodes.toLocaleString() + ' of ' + c.totalNodes.toLocaleString() + ' nodes, ' + c.links.toLocaleString() + ' links, ' + c.composites + ' composites' + (c.totalDerived ? ', ' + c.derived.toLocaleString() + ' insights' : '') + '. View only: nothing is changed or saved. Back to live in 25 s, on a tap of the bar, or /scrub live.';
+  return 'Scrubbed to ' + scFmt(SCR.t) + ' — ' + c.nodes.toLocaleString() + ' of ' + c.totalNodes.toLocaleString() + ' nodes, ' + c.links.toLocaleString() + ' links, ' + c.composites + ' composites' + (c.totalDerived ? ', ' + c.derived.toLocaleString() + ' insights' : '') + '. View only: nothing is changed or saved. Back to live in 25 s, on the far end of the slider, or /scrub live.';
 }
 try { scrubUI(); } catch (e) { /* quiet */ }
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { scrub: { state: () => ({ on: SCRS.on, active: SCR.act, t: SCR.t, p: SCR.p, first: SCRB.first, counts: scCounts(), builds: SCV.builds, buildMs: SCV.buildMs, events: SCV.ev.length }), to: scrubTo, at: scrubGo, live: scrubLive, cmd: scrubCmd, build: scBuild, index: () => SCV, active: () => SCR.act } }); } catch (e) { /* quiet */ }
