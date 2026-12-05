@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.37-loops-allon",
-  "parent": "585a778",
-  "note": "Loops layer: a special analysis layer at the top reads every layer and traces closed loops (3 to 12 nodes) through concept, file and string links, drawn faintly as bracelets whose clasps snap shut in turn; repeated patterns are counted and shown in /insights and the Layers panel. Layers read each other (hidden ones too), tracked in a read grid. Everything on at load (allon master toggle; text-on-world switches and the microphone are the exceptions). Toggles loops, layerread, allon; /loops, /layer loops, /allon."
+  "id": "2026-12-05.38-lattice",
+  "parent": "b6db634",
+  "note": "Relational lattice: Caitlyn's RelationalLattice class and concept-alias mapper (names prefixed, logic intact) run continuously over the world. Concept words and file names are entities; layer, composite, folder, recombine, knowledge topic and loop pattern are membranes; aliases clasp different labels of one concept into one node. Strong repeated synapses become links and strings on the active layer (rate-limited, capped), membranes are an extra source for layer reading, synapses ride the train. Toggle lattice (on at load); /lattice, /lattice alias a=b; Lattice view in Architect; box lattice."
 }
