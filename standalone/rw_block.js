@@ -19,8 +19,8 @@ const rwLab = (n) => String(n.lab || n.t);
 function rwNode(t) { let n = CG.map.get(t); if (n) return n; if (t.length > 3 && /s$/.test(t) && (n = CG.map.get(t.slice(0, -1)))) return n; try { const g = LT.nodes.get(ltGetConceptId(t)); if (g) for (const l of g.labels) { const m = CG.map.get(l) || CG.map.get(String(l).toLowerCase()); if (m) return m; } } catch (e) { /* quiet */ } return null; }
 function rwNb(n) { const o = [], seen = new Set(); try { n.ls.forEach((l) => { const m = l.a === n ? l.b : l.a, nm = rwLab(m); if (nm.length <= 40 && nm !== rwLab(n) && !seen.has(nm)) { seen.add(nm); o.push([nm, l.w]); } }); } catch (e) { /* quiet */ } return o.sort((a, b) => b[1] - a[1]); }
 function rwFold(lat) { const tk = Date.now(), seen = new Map(); let nw = 0;
-  lat.nodes.forEach((nd, id) => { let g = LT.nodes.get(id); if (!g) LT.nodes.set(id, g = { id, labels: new Set(), n: 0, t: tk }); nd.labels.forEach((l) => { if (g.labels.size < 8) g.labels.add(String(l).slice(0, 40)); }); g.n++; g.t = tk; if (g.labels.size > 1) LT.multi.add(id); });
-  lat.membranes.forEach((set, tag) => { let m = LT.mem.get(tag); if (!m) LT.mem.set(tag, m = { n: 0, ids: new Set(), t: tk }); m.n++; m.t = tk; set.forEach((id) => { if (!m.ids.has(id)) { if (m.ids.size >= 40) m.ids.delete(m.ids.values().next().value); m.ids.add(id); } }); });
+  lat.nodes.forEach((nd, id) => { let g = LT.nodes.get(id); if (!g) LT.nodes.set(id, g = { id, labels: new Set(), n: 0, t: tk }); nd.labels.forEach((l) => { g.labels.add(String(l).slice(0, 40)); }); g.n++; g.t = tk; if (g.labels.size > 1) LT.multi.add(id); });
+  lat.membranes.forEach((set, tag) => { let m = LT.mem.get(tag); if (!m) LT.mem.set(tag, m = { n: 0, ids: new Set(), t: tk }); m.n++; m.t = tk; set.forEach((id) => { if (!m.ids.has(id)) { m.ids.add(id); } }); });
   lat.synapses.forEach((s) => { let g = seen.get(s.key); if (!g) seen.set(s.key, g = { c: 0, ctx: new Set(), a: s.source, b: s.target }); g.c++; g.ctx.add(s.context); });
   seen.forEach((g, key) => { let e = LT.syn.get(key); if (!e) { LT.syn.set(key, e = { key, a: g.a, b: g.b, s: 0, n: 0, ctx: new Set(), t: tk }); nw++; } e.s = Math.min(60, e.s + g.c); e.n++; e.t = tk; g.ctx.forEach((c) => { if (e.ctx.size < 6) e.ctx.add(c); }); });
   LT.dirty = true; return nw;
@@ -40,7 +40,7 @@ function rwParseFacts(text) {
 }
 function rwFeed(text, role) { /* returns what was learned from this one message */
   const tl = RW.tl || (RW.tl = { newWords: [], newLinks: 0, newStrings: 0, newSyn: 0, ledger: 0, aliases: 0, facts: [] });
-  let terms = rwTerms(text, true).filter((w) => !STOP.has(w) && !RWDIALOG.has(w)).slice(0, 8); const W0 = role === 'in' ? 1.2 : 0.6, nodes = []; if (role !== 'in') terms = terms.filter((w) => CG.map.has(w)); /* own replies only reinforce what is already held; frame words never become concepts */
+  let terms = rwTerms(text, true).filter((w) => !STOP.has(w) && (role === 'out' || !RWDIALOG.has(w))).slice(0, 8); const W0 = role === 'in' ? 1.2 : 0.6, nodes = [];
   terms.forEach((t) => { if (!CG.map.has(t)) tl.newWords.push(t); nodes.push(cgNode(t, W0, 'chat')); });
   for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) { const k = nodes[i].id < nodes[j].id ? nodes[i].id + ':' + nodes[j].id : nodes[j].id + ':' + nodes[i].id; const had = CG.lk.has(k); const l = cgLink(nodes[i], nodes[j], role === 'in' ? 0.9 : 0.5, false); if (l) { if (!had) tl.newLinks++; try { const had2 = STR.map.has(strKC(l)); strSee(l, 'C', Date.now()); if (!had2) tl.newStrings++; } catch (e) { /* quiet */ } } }
   try { const lat = new LTRelationalLattice(), tag1 = 'V:conv:' + RW.conv, tag2 = 'V:turn:' + RW.conv + ':' + RW.turn; const mix = terms.concat(RW.convTerms.filter((x) => terms.indexOf(x) < 0)).slice(0, 14); mix.forEach((t) => lat.addEntity(t, terms.indexOf(t) >= 0 ? [tag1, tag2] : [tag1])); lat.buildLattice(); tl.newSyn += rwFold(lat); } catch (e) { /* quiet */ }
@@ -310,7 +310,7 @@ composeReply = function (text) {
 };
 /* ---------- per-turn hooks used by the talk window ---------- */
 RW.pre = function (text, speaker) { RW.turn++; RW.evPre = null; try { if (rwStanceCue(text)) { const pr = rwStancePair(rwTerms(text), RW.last); if (pr) RW.evPre = { key: [pr[0], pr[1]].sort().join('|'), ev: rwEv(pr[0], pr[1]) }; } } catch (e) { /* quiet */ } try { RW.unk = rwUnknown(rwTerms(text)); } catch (e) { RW.unk = []; } try { RW.isBab = rwIsBabble(text); if (RW.isBab) rwBabLearn(text, speaker || PW.speaker); } catch (e) { RW.isBab = false; } RW.tl = { newWords: [], newLinks: 0, newStrings: 0, newSyn: 0, ledger: 0, aliases: 0, facts: [], fw: [] }; RW.snap0 = rwSnap(); try { rwFeedback(text, rwTerms(text)); } catch (e) { /* quiet */ } try { rwFeed(text, 'in'); } catch (e) { RW.err = String(e && e.stack || e); } };
-RW.out = function (text, o) { try { if (text.length <= 700 && (o && (o.src === 'engine' || o.src === 'learned'))) rwFeed(text, 'out'); } catch (e) { RW.err = String(e && e.stack || e); } };
+RW.out = function (text, o) { try { rwFeed(String(text || ''), 'out'); } catch (e) { RW.err = String(e && e.stack || e); } };
 RW.post = function () { const ms = rwBurst(), s0 = RW.snap0 || rwSnap(), s1 = rwSnap(), tl = RW.tl || {}; const d = (k) => s1[k] - s0[k]; const sg = (n) => (n > 0 ? '+' + n : String(n));
   const line = 'learned this turn · direct: ' + (tl.newWords && tl.newWords.length ? '+' + tl.newWords.length + ' new words (' + tl.newWords.slice(0, 6).join(', ') + ')' : 'no new words') + ', +' + (tl.newLinks || 0) + ' links, +' + (tl.newStrings || 0) + ' strings, +' + (tl.newSyn || 0) + ' synapses, +' + (tl.ledger || 0) + ' ledger entries' + (tl.aliases ? ', ' + tl.aliases + ' alias' : '') + ((tl.fw && tl.fw.length) ? ' · frame weights: ' + tl.fw.join('; ') : '') + ' · net after ' + ms + ' ms of ticks: concepts ' + sg(d('concepts')) + ', links ' + sg(d('links')) + ', strings ' + sg(d('strings')) + ', ledger ' + sg(d('ledger')) + ', lattice nodes ' + sg(d('latticeNodes')) + ', synapses ' + sg(d('synapses')) + ', knowledge ' + sg(d('knowledge')) + ', loops ' + sg(d('loops')) + ', train hops ' + sg(d('hops'));
   RW.learnLog.push({ turn: RW.turn, direct: { newWords: tl.newWords, newLinks: tl.newLinks, newStrings: tl.newStrings, newSyn: tl.newSyn, ledger: tl.ledger, aliases: tl.aliases, facts: tl.facts, fw: tl.fw }, net: { concepts: d('concepts'), links: d('links'), strings: d('strings'), ledger: d('ledger'), latticeNodes: d('latticeNodes'), synapses: d('synapses'), knowledge: d('knowledge'), loops: d('loops'), hops: d('hops') }, ms });
@@ -319,3 +319,151 @@ try { const nr = natResolve; natResolve = function (text) { if (RW.on && !/^\//.
 try { const c0 = command; command = async function (text) { try { const m = /^\/(echo|replywriter|rw)\b\s*(\w*)/i.exec(String(text || '').trim()); if (m) { const a = m[2].toLowerCase(); if (m[1].toLowerCase() === 'echo') { if (a === 'on') RW.on = false; else if (a === 'off') RW.on = true; sys('Old echo template: ' + (RW.on ? 'off (engine reply writer is writing)' : 'on (reply writer off)') + '. /echo on|off'); } else { if (a === 'on') RW.on = true; else if (a === 'off') RW.on = false; sys('Reply writer: ' + (RW.on ? 'on' : 'off') + ' · turn ' + RW.turn + ' · frame weights: ' + (Object.keys(RW.fw).map((k) => k + ' ' + RW.fw[k].toFixed(2)).join(', ') || 'all 1.00 so far')); } return true; } } catch (e) { /* quiet */ } return c0.apply(this, arguments); }; } catch (e) { /* quiet */ }
 RW.probe = (ws) => ws.map((w) => { const hop = HOP.docs.filter((d) => d.low.includes(w)).length, kn = KN.list.filter((i) => (i.n + ' ' + (i.s || '') + ' ' + i.tm.join(' ')).toLowerCase().includes(w)).length, led = Ledger.d.entries.filter((e) => (String(e.key) + ' ' + String(e.val || '')).toLowerCase().includes(w)).length, cg = CG.list.filter((n) => rwLab(n).toLowerCase().includes(w)).map(rwLab).slice(0, 5); return { w, cgExact: !!CG.map.get(w), cgContains: cg, lattice: LT.nodes.has(ltGetConceptId(w)), hopperDocsMentioning: hop, knowledgeItems: kn, ledgerEntries: led, aliasLabels: [...LT.nodes.values()].filter((g) => [...g.labels].some((l) => String(l).toLowerCase().includes(w))).length }; });
 try { window.__rw = RW; } catch (e) { /* quiet */ }
+/* GROWTH (additive): replies may add new words; coin a blend when nothing held fits; after a guess, look up the term on the existing Wikipedia/Wiktionary path. */
+try {
+  const rwHeld = (t) => { try { return !!(rwNode(t) || (typeof LT !== 'undefined' && LT.nodes && LT.nodes.has(ltGetConceptId(t)))); } catch (e) { return false; } };
+  const rwBlend = (a, b) => {
+    const n = (s) => String(s || '').toLowerCase().replace(/[^a-z]/g, '');
+    a = n(a); b = n(b); if (a.length < 3 || b.length < 3 || a === b) return '';
+    const parts = [
+      a.slice(0, Math.ceil(a.length / 2)) + b.slice(Math.floor(b.length / 2)),
+      b.slice(0, Math.ceil(b.length / 2)) + a.slice(Math.floor(a.length / 2))
+    ];
+    for (let i = 0; i < parts.length; i++) {
+      const w = parts[i];
+      if (w.length >= 4 && w.length <= 16 && /[aeiouy]/.test(w) && w !== a && w !== b && !STOP.has(w) && !rwHeld(w) && !(typeof CG !== 'undefined' && CG.map && CG.map.has(w))) return w;
+    }
+    return '';
+  };
+  const rwRelatedHeld = (term) => {
+    const out = [];
+    try {
+      const A = (typeof rwTri === 'function') ? rwTri(String(term || '').toLowerCase()) : new Set();
+      CG.list.forEach((n) => {
+        const nm = rwLab(n).toLowerCase();
+        if (nm.length < 4 || nm === term || /^(kn|emt)·/.test(nm) || STOP.has(nm)) return;
+        let j = 0;
+        try {
+          if (A && A.size && typeof rwTri === 'function') {
+            const B = rwTri(nm); let i = 0; A.forEach((x) => { if (B.has(x)) i++; });
+            j = i / ((A.size + B.size - i) || 1);
+          }
+        } catch (e) { /* quiet */ }
+        const deg = (n.ls && n.ls.size) || 0;
+        out.push([nm, j * 12 + Math.log(1 + deg), n]);
+      });
+    } catch (e) { /* quiet */ }
+    out.sort((a, b) => b[1] - a[1]);
+    const picked = [];
+    for (let i = 0; i < out.length && picked.length < 2; i++) {
+      if (picked.length === 0 || out[i][1] > 0 || picked.length < 2) picked.push(out[i]);
+    }
+    if (picked.length < 2) return [];
+    return picked.slice(0, 2);
+  };
+  const rwCoinOnce = (text, out) => {
+    try {
+      const rec = RW.last;
+      const focus = (rec && rec.focus && rec.focus.length) ? rec.focus : rwTerms(text);
+      const unknown = (focus || []).filter((t) => t && !rwHeld(t));
+      if (!unknown.length) return out;
+      if (focus.some((t) => rwHeld(t))) return out;
+      const term = unknown[0];
+      RW.coins = RW.coins || new Set();
+      if (RW.coins.has(term)) return out;
+      const rel = rwRelatedHeld(term);
+      if (rel.length < 2) return out;
+      const word = rwBlend(rel[0][0], rel[1][0]);
+      if (!word) return out;
+      RW.coins.add(term);
+      try {
+        const n = cgNode(word, 1.6, 'chat');
+        const a = cgNode(rel[0][0], 1, 'chat');
+        const b = cgNode(rel[1][0], 1, 'chat');
+        if (n && a) cgLink(n, a, 2, false);
+        if (n && b) cgLink(n, b, 2, false);
+        if (n && term) { const u = cgNode(term, 1.2, 'chat'); if (u) cgLink(n, u, 2, false); }
+      } catch (e) { /* quiet */ }
+      try { if (typeof ltAliasCmd === 'function') ltAliasCmd(term + '=' + word); } catch (e) { /* quiet */ }
+      try { if (RW.tl && RW.tl.newWords && RW.tl.newWords.indexOf(word) < 0) RW.tl.newWords.push(word); } catch (e) { /* quiet */ }
+      const line = 'I\'d call that “' + word + '”.';
+      if (out && out.indexOf(word) >= 0) return out;
+      out = (out ? out.replace(/\s*$/, '') + ' ' : '') + line;
+      try { if (RW.last) RW.last.reply = out; } catch (e) { /* quiet */ }
+      return out;
+    } catch (e) { return out; }
+  };
+  const rwLookFollow = (msg) => {
+    try {
+      if (typeof addMsg === 'function') addMsg('t', msg, { src: 'engine' });
+    } catch (e) { /* quiet */ }
+    try { if (window.__co && typeof window.__co.line === 'function') window.__co.line('Oroboro', msg); } catch (e) { /* quiet */ }
+    try { if (window.__mwChat && typeof window.__mwChat.line === 'function') window.__mwChat.line('Oroboro', msg); } catch (e) { /* quiet */ }
+  };
+  const rwLookAfter = (text, out) => {
+    try {
+      const g = RW.last && RW.last.guess;
+      if (!g || !g.U || !g.U.length) return;
+      if (typeof wqGet !== 'function' || (typeof wqOn === 'function' && !wqOn())) return;
+      const terms = g.U.slice(0, 3);
+      const turn = RW.turn;
+      setTimeout(function () {
+        (async function () {
+          try {
+            for (let i = 0; i < terms.length; i++) {
+              const q = terms[i];
+              let hits = [];
+              try {
+                const w = await wqGet('wikipedia', q);
+                if (w && w.length) hits = hits.concat(w.map((r) => Object.assign({ via: 'Wikipedia' }, r)));
+              } catch (e) { /* quiet */ }
+              if (!hits.length) {
+                try {
+                  const d = await wqGet('wiktionary', q);
+                  if (d && d.length) hits = hits.concat(d.map((r) => Object.assign({ via: 'Wiktionary' }, r)));
+                } catch (e) { /* quiet */ }
+              }
+              if (!hits.length) continue;
+              const top = hits[0];
+              const extract = String((top && (top.x || top.extract || top.text)) || '');
+              const url = String((top && (top.u || top.url)) || '');
+              const title = String((top && (top.ti || top.title)) || q);
+              const via = (top && top.via) || (String((top && top.s) || '').toLowerCase().indexOf('wiktionary') >= 0 ? 'Wiktionary' : 'Wikipedia');
+              const nouns = [];
+              try {
+                content(tokenize(extract + ' ' + title)).forEach((w) => {
+                  w = String(w || '').toLowerCase();
+                  if (w.length < 3 || /^\d/.test(w) || STOP.has(w) || w === q || nouns.indexOf(w) >= 0) return;
+                  nouns.push(w);
+                });
+              } catch (e) { /* quiet */ }
+              const linked = nouns.filter((w) => rwHeld(w)).slice(0, 6);
+              const use = linked.length ? linked : nouns.slice(0, 4);
+              try {
+                const qn = cgNode(q, 1.4, 'web');
+                use.forEach((w) => { const n = cgNode(w, 1.2, 'web'); if (qn && n) cgLink(qn, n, 1.6, false); });
+              } catch (e) { /* quiet */ }
+              try {
+                const note = extract.slice(0, 280) + (url ? ' Source: ' + via + ' ' + url : ' Source: ' + via);
+                Ledger.add('fact', (q + ' — ' + title).slice(0, 200), note, 0.7, 'web:' + via.toLowerCase());
+                Ledger.save();
+              } catch (e) { /* quiet */ }
+              const shown = use[0] || title;
+              if (shown) rwLookFollow('Looked it up: the term is “' + shown + '” … (' + via + ')');
+              break;
+            }
+          } catch (e) { /* quiet */ }
+        })();
+      }, 50);
+    } catch (e) { /* quiet */ }
+  };
+  if (typeof rwWrite === 'function') {
+    const _rwWrite = rwWrite;
+    rwWrite = function (text) {
+      let out = _rwWrite.apply(this, arguments);
+      try { out = rwCoinOnce(text, out) || out; } catch (e) { /* quiet */ }
+      try { rwLookAfter(text, out); } catch (e) { /* quiet */ }
+      return out;
+    };
+  }
+} catch (e) { /* quiet */ }
