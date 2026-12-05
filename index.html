@@ -636,7 +636,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.11-reply', parent: 'a80ac53' };
+const BUILD = { id: '2026-12-05.12-echo', parent: '92fe159' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -1145,139 +1145,77 @@ const prefs = store.get(K.prefs, {}); const savePrefs = () => store.set(K.prefs,
 const ST = () => T.stage;
 const repoLine = () => { const d = ghData(); const names = d.repos.slice(0, 5).map((r) => r.name).join(', '); return d.repos.length + ' public repos (' + (d.seed ? 'seed snapshot' : 'scanned ' + ago(d.t)) + '). Newest/key ones: ' + names; };
 const topTopic = () => { const t = Ledger.top('topic', 6).filter((e) => e.w >= 1.5); return t.length ? rnd(t).key : ''; };
-/* ---- Replies come from the world's own stores (ledger, library, phrases, Lego, mesh state)
-   recombined on the fly; optional on-device Gemini if a key is already in this browser (K.gkey).
-   No canned reply lists. Standing clinical guard only. ---- */
-const COMPOSE = { model: null, n: 0, prev: [], lastSrc: 'local', guard: /seizure|epilep|cancer|metast|\bdoses?\b|dosage|diagnos|treatment|clinical|medic(al|ation)|symptom|psilocin|drug/i };
-function composeHasGemini() { try { return !!(cfg.gOn && store.get(K.gkey, '')); } catch (e) { return false; } }
-function composePick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
-function composeSents(text) {
-  return String(text || '').replace(/\s+/g, ' ').split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter((x) => x.length > 12 && x.length < 280);
+/* ---- Reply echo from Caitlyn's original Live Co-Creation Engine
+   (caitlynrandels-del/Oroboro, first upload 2026-07-26: ⬇️-Download-Oroboro_For_My_Daughters.html).
+   X0 families, mf membership, Y0 kinship, and the "Anchored / semantic kinship" echo are ported as-is.
+   Node labels are read from this world's mesh, ledger, and Lego bricks instead of her canvas list.
+   Optional on-device Gemini if a key is already in this browser (K.gkey). Standing clinical guard only. ---- */
+const COMPOSE = { lastSrc: 'local', guard: /seizure|epilep|cancer|metast|\bdoses?\b|dosage|diagnos|treatment|clinical|medic(al|ation)|symptom|psilocin|drug/i };
+const X0 = { LOVE: ["love","heart","daughter","daughters","mom","mama","mommy","family","hug","care","hold","embrace"], MEMORY: ["remember","past","childhood","grief","loss","yesterday","memory","remembering","nostalgia","gone","miss"], HOPE: ["future","dream","light","tomorrow","hope","wish","bright","dawn","sunrise","begin","becoming"], PLACE: ["home","arvada","mountain","house","room","kitchen","garden","colorado","denver","bedroom","yard"], FEEL: ["sad","happy","lonely","grief","joy","fear","safe","angry","tired","anxious","calm","peace","ache"] };
+function mf(e) {
+  const t = String(e).toLowerCase(), n = t.split(/[^a-z0-9]+/).filter(Boolean);
+  for (const [r, l] of Object.entries(X0)) for (const u of l) if (t.includes(u) || n.includes(u) || n.some((o) => o.includes(u) || u.includes(o))) { if (t === u || t.includes(u) || n.includes(u)) return r; }
+  return null;
 }
-function composeCorpus() {
+function Y0(e, t) {
+  const n = String(e).toLowerCase(), r = String(t).toLowerCase();
+  if (n === r) return { related: false };
+  const l = mf(n), u = mf(r);
+  if (l && l === u) return { related: true, family: l, reason: "family:" + l };
+  const o = n.split(/[^a-z0-9]+/).filter((p) => p.length > 2), i = r.split(/[^a-z0-9]+/).filter((p) => p.length > 2), s = o.find((p) => i.includes(p));
+  if (s) return { related: true, reason: "word:" + s };
+  const c = new Set(n.replace(/[^a-z]/g, "").split("")), v = new Set(r.replace(/[^a-z]/g, "").split(""));
+  let m = 0; for (const p of c) if (v.has(p)) m++;
+  if (m >= 3 && n.length >= 3 && r.length >= 3 && n.length <= 16 && r.length <= 16 && n.indexOf(" ") < 0 && r.indexOf(" ") < 0) return { related: true, reason: "letters:" + m };
+  return { related: false };
+}
+function composeHasGemini() { try { return !!(cfg.gOn && store.get(K.gkey, '')); } catch (e) { return false; } }
+function oroLabels() {
   const out = [];
-  const push = (t) => { composeSents(t).forEach((s) => out.push(s)); };
-  try {
-    (Ledger.d.entries || []).forEach((e) => {
-      if (!e) return;
-      const blob = String((e.key || '') + '. ' + (e.val || '')).trim();
-      if (e.type === 'phrase' || e.type === 'taught' || e.type === 'fact' || e.src === 'caitlyn' || e.src === 'voice' || e.src === 'seed') push(blob);
-      else if (e.val && String(e.val).length > 20) push(String(e.val));
-    });
-  } catch (e) {}
-  try { (typeof CAITLYN_NOTES !== 'undefined' ? CAITLYN_NOTES : []).forEach((n) => push(n.t || n.text || '')); } catch (e) {}
-  try {
-    if (HOP && HOP.docs) HOP.docs.slice(0, 80).forEach((d) => push(d.title + '. ' + String(d.text || '').slice(0, 400)));
-  } catch (e) {}
-  try {
-    if (LEGO && LEGO.builds) LEGO.builds.slice(-20).forEach((b) => { if (b && b.label) push(b.label); if (b && b.text) push(b.text); });
-    if (LEGO && LEGO.bricks) LEGO.bricks.forEach((b) => { const lab = b && (b.tok || b.label || b.k); if (lab) out.push(String(lab)); });
-  } catch (e) {}
-  try {
-    if (W && W.th && W.th.length) W.th.slice(-12).forEach((t) => { if (t && t.text) push(t.text); });
-  } catch (e) {}
+  const push = (x) => { const t = String(x || '').trim(); if (t && t.length < 80) out.push(t); };
+  try { if (typeof CG !== 'undefined' && CG.list) CG.list.filter((n) => n && n.t).sort((a, b) => (b.w || 0) - (a.w || 0)).slice(0, 40).forEach((n) => push(n.t)); } catch (e) {}
+  try { (Ledger.d.entries || []).forEach((e) => { if (e && e.key && (e.type === 'phrase' || (String(e.key).length <= 24 && String(e.key).split(/\s+/).length <= 4))) push(e.key); }); } catch (e) {}
+  try { if (typeof LEGO !== 'undefined' && LEGO.bricks) LEGO.bricks.forEach((b, k) => push((b && (b.tok || b.label)) || k)); } catch (e) {}
+  try { if (typeof CAITLYN_NOTES !== 'undefined') CAITLYN_NOTES.forEach((n) => push(n.t || n.text || '')); } catch (e) {}
   return out;
 }
-function composeTrain(force) {
-  const rows = composeCorpus();
-  if (!force && COMPOSE.model && COMPOSE.n === rows.length) return COMPOSE.model;
-  const model = Object.create(null);
-  const add = (a, b, c) => { const k = a + '\t' + b; (model[k] || (model[k] = [])).push(c); };
-  rows.forEach((sent) => {
-    if (/[{}<>;=]|\bfunction\b|\bconst\b|=>|https?:/i.test(sent)) return;
-    if ((sent.match(/[a-z][A-Z]/g) || []).length > 2) return;
-    const toks = ['^'].concat(tokenize(sent).slice(0, 36)).concat(['$']);
-    if (toks.length < 3) return;
-    for (let i = 0; i < toks.length - 2; i++) add(toks[i], toks[i + 1], toks[i + 2]);
+function oroNeighbors(y) {
+  let prox = 0;
+  try {
+    const toks = String(y).toLowerCase().split(/[^a-z0-9]+/).filter((p) => p.length > 2);
+    if (typeof CG !== 'undefined' && CG.map) toks.forEach((tok) => { const n = CG.map.get(tok); if (n) prox += (n.ls && n.ls.size) || n.deg || n.n || 0; });
+    if (!prox && typeof NOS !== 'undefined' && NOS.links) prox = NOS.links;
+  } catch (e) {}
+  return prox;
+}
+function oroEcho(y) {
+  const labels = oroLabels();
+  let T = 0; const D = [];
+  labels.forEach((U) => {
+    const h = Y0(y, U);
+    if (h.related && (h.family || (h.reason && h.reason.indexOf("word:") === 0))) { T++; if (h.family) D.push(h.family); }
   });
-  COMPOSE.model = model; COMPOSE.n = rows.length;
-  return model;
+  const prox = oroNeighbors(y);
+  const _e = T > 0 ? (T + ' semantic kinship' + (T > 1 ? 's' : '') + (D.length ? (' [' + [...new Set(D)].join(', ') + ']') : '')) : 'no distant kin yet — first of its kind';
+  return "⟶ Anchored: '" + y + "' — linked to core + " + prox + " neighbors. " + _e + ".";
 }
-function composeWalk(seed, maxLen) {
-  const model = composeTrain();
-  const want = content(tokenize(seed || '')).slice(0, 8);
-  const keys = Object.keys(model);
-  if (!keys.length) return '';
-  let pool = keys.filter((k) => k.charAt(0) === '^');
-  if (want.length) {
-    const hit = keys.filter((k) => want.some((w) => k.indexOf(w) >= 0));
-    if (hit.length) pool = hit;
-  }
-  if (!pool.length) pool = keys;
-  const k = composePick(pool);
-  const sp = k.split('\t');
-  const out = [];
-  if (sp[0] && sp[0] !== '^') out.push(sp[0]);
-  if (sp[1] && sp[1] !== '$') out.push(sp[1]);
-  if (!out.length) return '';
-  for (let i = 0; i < (maxLen || 22); i++) {
-    const nxt = model[(out.length >= 2 ? out[out.length - 2] : '^') + '\t' + out[out.length - 1]] || model['^\t' + out[out.length - 1]];
-    if (!nxt || !nxt.length) break;
-    const w = composePick(nxt);
-    if (w === '$') break;
-    out.push(w);
-    if (out.length > 6 && Math.random() < 0.12) break;
-  }
-  let s = out.filter((w) => w !== '^' && w !== '$').join(' ').replace(/\s+/g, ' ').trim();
-  if (s) s = s.charAt(0).toUpperCase() + s.slice(1);
-  if (s && !/[.!?]$/.test(s)) s += '.';
-  return s;
-}
-function composeFrags(text) {
-  const toks = content(tokenize(text || ''));
-  const frags = [];
-  const take = (s, src) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); if (t.length > 8 && t.length < 240) frags.push({ t: t, src: src }); };
-  try {
-    (Ledger.d.entries || []).forEach((e) => {
-      if (!e) return;
-      const blob = String((e.key || '') + ' ' + (e.val || ''));
-      const et = tokenize(blob);
-      if (toks.length && !toks.some((w) => et.indexOf(w) >= 0)) return;
-      if (e.val) take(e.val, e.src || e.type);
-      else if (e.key) take(e.key, e.src || e.type);
-    });
-  } catch (e) {}
-  try {
-    const hop = (typeof hopSearch === 'function') ? hopSearch(text, 2) : [];
-    hop.forEach((h) => { if (h && h.s >= 3) take((h.title ? h.title + ': ' : '') + clip(h.text, 180), 'hopper'); });
-  } catch (e) {}
-  try {
-    if (LEGO && LEGO.builds) LEGO.builds.slice(-8).forEach((b) => { if (b && (b.label || b.text)) take(b.label || b.text, 'lego'); });
-  } catch (e) {}
-  return frags.slice(0, 6);
+function composeReply(text) {
+  const y = String(text || '').trim();
+  const med = COMPOSE.guard.test(y);
+  let out = oroEcho(y);
+  if (med) out = 'Speculative modeling only. No clinical claims, no dosing advice, nothing here is medical guidance — for anything real, ask a clinician. ' + out;
+  COMPOSE.lastSrc = 'local';
+  return { text: out, src: 'local', id: med ? 'med:gen' : 'compose' };
 }
 function composeFacts() {
   const f = {};
   try { f.stage = ST(); f.mood = (typeof moodWord === 'function') ? moodWord() : ''; f.energy = S.energy; f.delta = T.delta; } catch (e) {}
   try { if (typeof nosOn === 'function') { f.nos = nosOn(); f.nosLinks = (NOS && NOS.links) || 0; } } catch (e) {}
-  try { if (LEGO) { f.legoKept = LEGO.kept || 0; f.legoBricks = LEGO.bricks ? LEGO.bricks.size : 0; } } catch (e) {}
-  try { if (LS && LS.state) { f.hearMood = LS.state.mood; f.hearMusic = !!LS.state.music; } } catch (e) {}
+  try { if (typeof LEGO !== 'undefined' && LEGO) { f.legoKept = LEGO.kept || 0; f.legoBricks = LEGO.bricks ? LEGO.bricks.size : 0; } } catch (e) {}
   return f;
 }
-function composeReply(text) {
-  const raw = String(text || '').trim();
-  const med = COMPOSE.guard.test(raw);
-  const frags = med ? [] : composeFrags(raw);
-  let walk = '';
-  const seed = raw + (frags[0] ? (' ' + frags[0].t) : '');
-  for (let t = 0; t < 6; t++) {
-    walk = composeWalk(seed, 18 + (t % 3));
-    if (walk && walk.split(' ').length >= 4 && COMPOSE.prev.indexOf(walk) < 0) break;
-    walk = '';
-  }
-  const parts = [];
-  if (med) parts.push('Speculative modeling only. No clinical claims, no dosing advice, nothing here is medical guidance — for anything real, ask a clinician.');
-  if (walk) parts.push(walk);
-  else if (frags.length) parts.push(frags[0].t);
-  let out = parts.join(' ').replace(/\s+/g, ' ').replace(/\.\./g, '.').trim();
-  if (out.length > 520) out = out.slice(0, 517) + '…';
-  if (out) { COMPOSE.prev.push(out); if (COMPOSE.prev.length > 12) COMPOSE.prev = COMPOSE.prev.slice(-12); }
-  COMPOSE.lastSrc = (!walk && frags[0] && frags[0].src === 'hopper') ? 'hopper' : 'local';
-  return { text: out, src: COMPOSE.lastSrc, id: med ? 'med:gen' : 'compose', links: null };
-}
 function composeContext(extra) {
-  const f = composeFacts();
-  return (personaPrompt() + '\nLive world facts: ' + JSON.stringify(f) + (extra ? '\n' + extra : '')).slice(0, 6000);
+  return (personaPrompt() + '\nLive world facts: ' + JSON.stringify(composeFacts()) + (extra ? '\n' + extra : '')).slice(0, 6000);
 }
 async function geminiReply(text, extra) {
   const key = store.get(K.gkey, '');
@@ -1296,12 +1234,10 @@ async function geminiReply(text, extra) {
   });
   if (!r.ok) throw new Error('gemini ' + r.status);
   const j = await r.json();
-  const out = ((((j || {}).candidates || [])[0] || {}).content || {}).parts;
-  const txt = (out && out.map((p) => p.text || '').join(' ').trim()) || '';
+  const outp = ((((j || {}).candidates || [])[0] || {}).content || {}).parts;
+  const txt = (outp && outp.map((p) => p.text || '').join(' ').trim()) || '';
   if (!txt) throw new Error('empty gemini');
-  if (COMPOSE.guard.test(text) && !/speculative modeling only/i.test(txt)) {
-    return 'Speculative modeling only. No clinical claims. ' + txt;
-  }
+  if (COMPOSE.guard.test(text) && !/speculative modeling only/i.test(txt)) return 'Speculative modeling only. No clinical claims. ' + txt;
   GEM_HIST.push({ role: 'user', parts: [{ text: String(text || '').slice(0, 400) }] });
   GEM_HIST.push({ role: 'model', parts: [{ text: txt.slice(0, 800) }] });
   if (GEM_HIST.length > 12) GEM_HIST.splice(0, GEM_HIST.length - 12);
