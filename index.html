@@ -448,7 +448,7 @@ body.board #grpSheet,body.archopen #grpSheet,body.talk #grpSheet,body:not(.world
         <h4>Answer (in my voice · speculative persona)</h4><pre class="out" id="qAnswer">Not delivered yet. Finish the chapters.</pre>
         <details><summary>Numbers (from the digest)</summary><div><pre class="out" id="qNums"></pre></div></details>
         <p class="muted" id="qSrc" style="margin-top:8px"></p></div></details>
-      <details data-sec="tele"><summary>Full telemetry &amp; demos</summary><div>
+      <details data-sec="tele"><summary>Full telemetry & demos</summary><div>
       <h4>Pipeline · Isolate → Reduce → Process → Reconcile → Recombine → Observable</h4>
       <div class="pipe" id="pipe"></div>
       <h4>Telemetry</h4>
@@ -463,7 +463,7 @@ body.board #grpSheet,body.archopen #grpSheet,body.talk #grpSheet,body:not(.world
         <div class="row"><input type="number" id="dA" value="2" style="width:76px"><input type="number" id="dB" value="6" style="width:76px"><input type="number" id="dC" value="14" style="width:76px">
         <button class="btn sm" id="dStep">Step</button><button class="btn sm" id="dAll">All</button></div>
         <pre class="out" id="dOut">Press Step.</pre></div></details>
-      <details id="demo2"><summary>2 · State reduction &amp; delta</summary><div>
+      <details id="demo2"><summary>2 · State reduction & delta</summary><div>
         <p class="muted">Whole = f(all parts). Parts are processed independently, then recombined. Drift one part and watch delta Δ appear. With Smart drift on, this slider softly follows measured Δ (drag it to take over for a few seconds).</p>
         <div class="row"><button class="btn sm" id="rRoll">Re-roll parts</button><span class="muted">drift</span><input type="range" id="rDrift" min="0" max="100" value="0" style="flex:1;min-width:120px;height:34px"></div>
         <pre class="out" id="rOut"></pre></div></details>
@@ -510,7 +510,7 @@ body.board #grpSheet,body.archopen #grpSheet,body.talk #grpSheet,body:not(.world
         <button type="button" class="drift-sw" id="driftSwMesh" role="switch" aria-checked="true" aria-label="Smart drift" title="Smart drift — speculative modeling only"><i aria-hidden="true"></i></button>
         <div class="drift-copy muted"><strong style="color:var(--cyan)">Smart drift</strong> (speculative). On: walk scales with Δ, frustrated NaCl edges can escape, and the mesh gently reconciles toward the Nexus centroid when Δ passes the damper threshold. Off: original 0.06 random walk (none in orb mode). <span id="driftRead">Δ — · classic</span></div>
       </div></div></details>
-      <details data-sec="net"><summary>Search &amp; GitHub scan</summary><div><h4>Search (no backend · runs in this page)</h4>
+      <details data-sec="net"><summary>Search & GitHub scan</summary><div><h4>Search (no backend · runs in this page)</h4>
       <form class="row" id="sForm"><input type="search" id="sQ" placeholder="Search…" style="flex:1;min-width:150px;width:auto"><select id="sMode" style="width:auto"><option value="auto">auto</option><option value="own">my repos</option><option value="web">web</option><option value="all">all sources</option></select><button class="btn" type="submit">Search</button></form>
       <div id="sOut" style="margin-top:6px"></div>
       <h4>GitHub public repo scanner</h4>
@@ -529,12 +529,12 @@ body.board #grpSheet,body.archopen #grpSheet,body.talk #grpSheet,body:not(.world
       <div id="bxList"></div>
       <div class="row" style="margin-top:8px"><button class="btn sm" id="bxSave">Save now</button><button class="btn sm hot" id="bxResetAll">Reset all boxes</button><button class="btn sm" id="resetWorld">Reset world</button></div>
       </div></details>
-      <details data-sec="conn"><summary>Connectivity &amp; sources</summary><div>
+      <details data-sec="conn"><summary>Connectivity & sources</summary><div>
       
       <p class="muted" style="margin-bottom:6px">Sources: caitlynrandels-del only — GitHub API, raw files, her jsDelivr mirror and her Pages.</p>
       <div id="stList"></div>
       <div class="row" style="margin-top:8px"><button class="btn" id="diag">Run diagnostics</button><span class="muted" id="diagNote"></span></div>
-      <details><summary>CORS &amp; connectivity notes</summary><div class="muted" id="corsNotes"></div></details>
+      <details><summary>CORS & connectivity notes</summary><div class="muted" id="corsNotes"></div></details>
       </div></details>
       <details data-sec="cfg"><summary>Boot hook · reset</summary><div>
       <div style="display:none" aria-hidden="true"><h4>Gemini (not used)</h4>
@@ -805,6 +805,7 @@ const TG = [
   { id: 'grouping', n: 'Grouping overlay', d: 'The visual layer for the grouping rules: group outlines, counts and a ranking tint, plus live controls. It only appears while the Grouping lens on the hotbar is open. Off: the lens still tunes the rules, nothing is drawn.', get: () => GRPS.ov, set: (v) => { GRPS.ov = !!v; try { grpSave(); grpSheetSync(); } catch (e) { /* quiet */ } }, read: () => { try { return grpState(); } catch (e) { return '—'; } } },
   { id: 'composites', n: 'Composites', d: 'Parts that are kin (strong fresh links, close together, same file or repo, Lego builds) act as one whole: shared motion, pulse and links, one combined node when far. Endless build then grows outward from their edges and links composites to composites. Off: parts move and grow on their own.', get: () => CMPS.on, set: (v) => { CMPS.on = !!v; try { cmpToggled(); } catch (e) { /* quiet */ } }, read: () => { try { return cmpReadout(); } catch (e) { return '—'; } } },
   { id: 'links', n: 'Link afterglow', d: 'Connections rest faint and ignite only when something happens (a new link, an agent crossing it, a synthesis): one pulse along the line, then a soft afterglow that fades. Off: every link stays drawn at full strength.', get: () => LGS.on, set: (v) => { LGS.on = !!v; LGK = LGS.on ? 0.1 : 1; if (!LGS.on) LGE.length = 0; }, read: () => (LGS.on ? LGE.length + ' glowing' : 'always drawn') },
+  { id: 'sync', n: 'Sync across devices', d: 'Your world follows you between your devices through one secret gist in your own GitHub (link each device once with /sync token). Merges, never overwrites: no connection is ever removed. Off: this device keeps its own copy.', get: () => syOn(), set: (v) => syToggle(v), read: () => syRead() },
 ];
 const TGI = {}; TG.forEach((t) => { TGI[t.id] = t; });
 function tgOn(id) { try { const t = TGI[id]; return t ? !!t.get() : false; } catch (e) { return id !== 'speech'; } }
@@ -1378,6 +1379,7 @@ const sys = (t) => addMsg('s', t, {}, false);
 function typing(on) { let e = $('#typing'); if (on && !e) { e = h('div', { class: 'typing', id: 'typing', text: '◌ processing…' }); log.append(e); log.scrollTop = log.scrollHeight; } else if (!on && e) e.remove(); }
 
 const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego board grouping composites links)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle', '/group  grouping rules for text and the overlay (open the lens on the hotbar to see it): /group level auto|repo|folder|file  ·  /group cap <n|auto>  ·  /group weights <focus> <signal> <size>  ·  /group space <n>  ·  /group fade <n>  ·  /group reset  ·  /composites [on|off]  parts acting as one whole', '/links [on|off]  (also /afterglow) links rest faint and ignite on activity',
+  '/sync [status|now|on|off]  keep this world in step across your devices (one secret gist in your GitHub)   ·  /sync token <token>  link this device once (kept only here)   ·  /sync gist <id>   ·  /sync forget  remove the token here',
   '/board  open the whiteboard   ·  /board on|off  toggle   ·  /sprite  stamp a sprite on the board', '/stage  state summary   ·  /cleanup  tidy ledger (keeps seeded and caitlyn/voice), thoughts, synapses, chat and boxes   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
 
 /* ---- Natural command recognition: plain typed or spoken language maps to slash commands.
@@ -1576,6 +1578,7 @@ try { Object.assign(window.Oroboro || (window.Oroboro = {}), { natResolve: natRe
 
 async function handle(raw) {
   const text = raw.trim(); if (!text) return;
+  if (typeof syIntercept === 'function' && syIntercept(text)) return; /* /sync runs before the chat logs or learns the line, so a token never lands in chat or the ledger */
   addMsg('u', text); T.msgU++; T.lastMsg = now();
   let m = measure(text); const dec = m.decision; applyState(m); runPipeline(); pulse(); learnFrom(text, m, text.startsWith('/') ? 'recycle' : dec);
   if (text[0] !== '/') { try { if (nosOn()) nosIngest(text); } catch (e) { /* quiet */ } }
@@ -3921,7 +3924,7 @@ function plateTick(force) {
   const have = new Map();
   for (let i = 0; i < host.children.length; i++) have.set(host.children[i].dataset.k, host.children[i]);
   const keep = new Set();
-  const esc = (t) => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const esc = (t) => String(t || '').replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>');
   shown.forEach((it) => {
     keep.add(it.k);
     let el = have.get(it.k);
@@ -5263,6 +5266,210 @@ cmpWire();
 
 lodWire();
 worldInit();
+/* ==========================================================================
+   SYNC — the world's boxes follow Caitlyn across her devices through ONE secret gist in her own GitHub account
+   (file oroboro-world-state.json). Fully inert without a token: no timers, no network calls. The token lives only in
+   this browser's localStorage (/sync token …): never in the page, never in the repo, never shown on screen.
+   Merge, never overwrite: union by id, no connection is ever deleted or pruned here, max for counters and weights,
+   the newer box wins conflicting scalars. Reads and writes the same boxes the app already saves; no work in the frame loop.
+   ========================================================================== */
+var SY = { tokK: 'oro.sync.token', gidK: 'oro.sync.gist', file: 'oroboro-world-state.json', api: 'https://api.github.com',
+  on: !(TGB && TGB.sync === false), busy: null, booted: false, dead: false, hold: 0, etag: '', remote: null, rtext: '', pushSig: '',
+  sig: '', due: 0, lastPull: 0, lastPush: 0, lastVis: 0, merges: 0, pulls: 0, pushes: 0, note: '', iv: 0 };
+var SYIDS = ['progress', 'agents', 'synapses', 'thoughts', 'mesh', 'endless', 'speech', 'mind', 'ledger', 'chat', 'quest', 'roam', 'prefs', 'board', 'composites'];
+var SYMAX = 950000; /* the gist API returns file contents whole up to ~1 MB */
+function syTok() { try { return rawGet('oro.sync.token') || ''; } catch (e) { return ''; } }
+function syOn() { try { return !!(SY && SY.on && syTok()); } catch (e) { return false; } }
+function syRead() { try { if (!syTok()) return 'this device only · /sync token links it'; if (!SY.on) return 'paused'; return (SY.dead ? 'token needs renewing' : 'last sync ' + (SY.lastPull ? bxAgo(Math.max(SY.lastPull, SY.lastPush)) : '—')) + ' · ' + SY.merges + ' merges'; } catch (e) { return '—'; } }
+function syToggle(v) { try { SY.on = !!v; if (v && syTok()) { syBoot(); syKick('pull'); } } catch (e) { /* quiet */ } }
+const syLog = (...a) => { try { console.info('[sync]', ...a); } catch (e) { /* quiet */ } };
+const syJ = (x) => { try { return JSON.stringify(x); } catch (e) { return ''; } };
+const syObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+const syNum = (x) => typeof x === 'number' && isFinite(x);
+/* ---------- generic merge: numbers → max, arrays → union, objects → per key, other scalars → the newer side ---------- */
+function syUnion(a, b) { const out = Array.isArray(a) ? a.slice() : [], seen = new Set(out.map(syJ)); (Array.isArray(b) ? b : []).forEach((x) => { const k = syJ(x); if (!seen.has(k)) { seen.add(k); out.push(x); } }); return out; }
+function syDeep(a, b, bNewer, keepLocal) {
+  if (a === undefined || a === null) return b === undefined ? a : b; if (b === undefined || b === null) return a;
+  if (syNum(a) && syNum(b)) return Math.max(a, b);
+  if (Array.isArray(a) && Array.isArray(b)) return syUnion(a, b);
+  if (syObj(a) && syObj(b)) { const o = Object.assign({}, a); Object.keys(b).forEach((k) => { o[k] = keepLocal && keepLocal.has(k) && k in a ? a[k] : syDeep(a[k], b[k], bNewer); }); return o; }
+  return bNewer ? b : a;
+}
+function syOrB64(a, b) { try { if (!a) return b || ''; if (!b) return a; const x = u8of(a), y = u8of(b); if (x.length !== y.length) return a; for (let i = 0; i < x.length; i++) x[i] |= y[i]; return b64of(x); } catch (e) { return a; } }
+/* ---------- per-box merges (loc, rem, remote is newer, same world build) ---------- */
+const SYM = {
+  synapses(a, b, nw, same) { if (!same) return a; const m = new Map(), key = (r) => (r[0] < r[1] ? r[0] + ':' + r[1] : r[1] + ':' + r[0]);
+    [a, b].forEach((arr, side) => (Array.isArray(arr) ? arr : []).forEach((r) => { if (!Array.isArray(r) || !Number.isInteger(r[0]) || !Number.isInteger(r[1])) return; const k = key(r), o = m.get(k);
+      if (!o) m.set(k, r.slice()); else { o[2] = Math.max(+o[2] || 0, +r[2] || 0); o[4] = Math.max(+o[4] || 0, +r[4] || 0); if (o[3] == null && r[3] != null) o[3] = r[3]; } }));
+    return [...m.values()].sort((x, y) => (+x[4] || 0) - (+y[4] || 0)); },
+  agents(a, b, nw, same) { if (!same || !Array.isArray(b)) return a; if (!Array.isArray(a)) return b; const out = a.map((x) => Object.assign({}, x));
+    b.forEach((r) => { if (!r || typeof r.n !== 'string') return; const o = out.find((x) => x.n === r.n); if (!o) { out.push(r); return; }
+      const mm = new Map(Array.isArray(o.mem) ? o.mem : []); (Array.isArray(r.mem) ? r.mem : []).forEach((e) => { if (Array.isArray(e) && typeof e[0] === 'string' && syNum(e[1])) mm.set(e[0], Math.max(mm.get(e[0]) || 0, e[1])); });
+      o.mem = [...mm].sort((x, y) => y[1] - x[1]); o.reads = Math.max(+o.reads || 0, +r.reads || 0); o.buf = syUnion(o.buf, r.buf); });
+    return out; },
+  progress(a, b, nw, same) { if (!syObj(b)) return a; if (!syObj(a)) return same ? b : a;
+    const keep = new Set(['auto', 'built', 'cam']); if (!same) ['visited', 'off', 'qf', 'agents', 'links'].forEach((k) => keep.add(k)); else keep.add('visited');
+    const o = syDeep(a, b, nw, keep); if (syNum(a.born) && syNum(b.born)) o.born = Math.min(a.born, b.born); if (same) o.visited = syOrB64(a.visited, b.visited); return o; },
+  thoughts(a, b) { a = syObj(a) ? a : {}; b = syObj(b) ? b : {}; const th = syUnion(a.thoughts, b.thoughts).sort((x, y) => ((x && x.t) || 0) - ((y && y.t) || 0)); return { thoughts: th, liveLog: syUnion(a.liveLog, b.liveLog) }; },
+  mesh(a, b) { if (!syObj(b) || !Array.isArray(b.nodes)) return a; if (!syObj(a) || !Array.isArray(a.nodes)) return b;
+    const nodes = [], at = new Map(), lk = new Map(); const addN = (r) => { if (!Array.isArray(r) || typeof r[0] !== 'string') return -1; let i = at.get(r[0]);
+      if (i == null) { i = nodes.length; at.set(r[0], i); nodes.push(r.slice()); } else { const o = nodes[i]; o[1] = Math.max(+o[1] || 0, +r[1] || 0); if (syNum(r[2]) && syNum(o[2])) o[2] = Math.min(o[2], r[2]); o[3] = Math.max(+o[3] || 0, +r[3] || 0); } return i; };
+    [a, b].forEach((s) => { const map = s.nodes.map(addN); (s.links || []).forEach((l) => { if (!Array.isArray(l)) return; const x = map[l[0]], y = map[l[1]]; if (!(x >= 0) || !(y >= 0) || x === y) return; const k = x < y ? x + ':' + y : y + ':' + x, o = lk.get(k);
+      if (!o) lk.set(k, [x, y, +l[2] || 1, l[3] ? 1 : 0]); else { o[2] = Math.max(o[2], +l[2] || 0); o[3] = o[3] || (l[3] ? 1 : 0); } }); });
+    const o = Object.assign({}, a, { nodes, links: [...lk.values()] }); ['n', 'l', 'idc', 'grown'].forEach((k) => { if (syNum(b[k])) o[k] = Math.max(+a[k] || 0, b[k]); }); return o; },
+  endless(a, b) { if (!syObj(b)) return a; if (!syObj(a)) return b; return Object.assign({}, a, { stats: syDeep(a.stats, b.stats, false), id: Math.max(+a.id || 0, +b.id || 0) }); },
+  speech(a, b, nw) { if (!syObj(b)) return a; if (!syObj(a)) return Object.assign({}, b, { armed: false }); return Object.assign({}, a, { phrases: Math.max(+a.phrases || 0, +b.phrases || 0), last: nw && b.last ? b.last : a.last }); },
+  mind(a, b, nw) { if (!syObj(b)) return a; if (!syObj(a)) return b; const o = Object.assign({}, nw ? b : a); o.msgU = Math.max(+a.msgU || 0, +b.msgU || 0); o.msgT = Math.max(+a.msgT || 0, +b.msgT || 0);
+    const sp = [], seen = new Set(); [...(a.sponge || []), ...(b.sponge || [])].forEach((x) => { if (x && typeof x.text === 'string' && !seen.has(x.text)) { seen.add(x.text); sp.push(x); } }); o.sponge = sp.sort((x, y) => (x.t || 0) - (y.t || 0)); return o; },
+  ledger(a, b) { if (!syObj(b) || !Array.isArray(b.entries)) return a; if (!syObj(a) || !Array.isArray(a.entries)) return b; const m = new Map(); const out = [];
+    [a.entries, b.entries].forEach((arr) => arr.forEach((e) => { if (!e || typeof e.key !== 'string') return; const k = e.type + '|' + e.key, o = m.get(k);
+      if (!o) { const c = Object.assign({}, e); m.set(k, c); out.push(c); return; } const newer = (+e.t || 0) > (+o.t || 0); if (newer) { o.val = e.val; if (e.src) o.src = e.src; } o.w = Math.max(+o.w || 0, +e.w || 0); o.n = Math.max(+o.n || 0, +e.n || 0); o.t = Math.max(+o.t || 0, +e.t || 0); }));
+    return Object.assign({}, a, { entries: out }); },
+  chat(a, b) { if (!Array.isArray(b)) return a; if (!Array.isArray(a)) return b; const cnt = new Map(), out = a.slice(); a.forEach((x) => { const k = syJ([x && x.k, x && x.text]); cnt.set(k, (cnt.get(k) || 0) + 1); });
+    b.forEach((x) => { if (!x || typeof x.text !== 'string' || typeof x.k !== 'string') return; const k = syJ([x.k, x.text]), c = cnt.get(k) || 0; if (c > 0) cnt.set(k, c - 1); else out.push(x); }); return out; },
+  board(a, b) { if (!syObj(b) || !Array.isArray(b.paths)) return a; if (!syObj(a)) return b; return Object.assign({}, a, { paths: syUnion(a.paths, b.paths) }); },
+  composites(a, b) { if (!syObj(b)) return a; if (!syObj(a)) return b; return Object.assign({}, a, { stats: syDeep(a.stats, b.stats, false), hist: syUnion(a.hist, b.hist) }); },
+};
+function syMerge(id, a, b, nw, same) { try { if (b === undefined || b === null) return a; const f = SYM[id]; if (f) return f(a, b, nw, same); if (a === undefined || a === null) return b; return syDeep(a, b, nw); } catch (e) { return a; } }
+/* ---------- apply a merged box to the running world (in memory), then the app's own savers persist it ---------- */
+const SYA = {
+  synapses(d) { if (!W.ready || !Array.isArray(d)) return; let add = 0;
+    d.forEach((r) => { const a = r[0], b = r[1]; if (!Number.isInteger(a) || !Number.isInteger(b) || a === b || a < 0 || b < 0 || a >= W.F || b >= W.F) return; const k = a < b ? a + ':' + b : b + ':' + a; const l = linkKey.get(k), w = +r[2] || 1, t = +r[4] || now();
+      if (l) { l.w = Math.max(l.w, w); l.t = Math.max(l.t || 0, t); return; }
+      const n = { a, b, w, term: r[3], t, pulse: 1 }; L.push(n); linkKey.set(k, n); W.syn[a]++; W.syn[b]++; add++;
+      [a, b].forEach((i) => { const tm = n.term; let c = W.ci.get(tm); if (!c) W.ci.set(tm, (c = [])); if (!c.includes(i)) c.push(i); }); });
+    if (add) L.sort((x, y) => x.t - y.t); },
+  agents(d) { if (!W.ready || !Array.isArray(d)) return; d.forEach((r) => { const a = AG.find((x) => x.name === (r && r.n)); if (!a) return; (Array.isArray(r.mem) ? r.mem : []).forEach((e) => { if (Array.isArray(e) && typeof e[0] === 'string' && syNum(e[1])) a.mem.set(e[0], Math.max(a.mem.get(e[0]) || 0, e[1])); }); if (syNum(r.reads)) a.reads = Math.max(a.reads || 0, r.reads); }); },
+  progress(d, same) { if (!syObj(d)) return; ['life', 'reads', 'chunks', 'commits', 'buffers', 'recycles', 'recombines', 'live', 'answerShown'].forEach((k) => { if (syNum(d[k])) WS[k] = Math.max(+WS[k] || 0, d[k]); }); if (syNum(d.born)) WS.born = Math.min(WS.born || d.born, d.born);
+    if (same && W.ready) { try { if (d.visited) { const v = u8of(d.visited); if (v.length === W.F) for (let i = 0; i < v.length; i++) W.vis[i] |= v[i]; } } catch (e) { /* quiet */ } if (syObj(d.off)) WS.off = syDeep(WS.off, d.off, false); if (syObj(d.qf)) WS.qf = syDeep(WS.qf, d.qf, true); } },
+  thoughts(d) { if (!syObj(d)) return; if (Array.isArray(d.thoughts)) WS.thoughts.splice(0, WS.thoughts.length, ...d.thoughts); if (Array.isArray(d.liveLog)) WS.liveLog.splice(0, WS.liveLog.length, ...d.liveLog); },
+  mesh(d) { if (!syObj(d) || !Array.isArray(d.nodes)) return; const links = []; (d.links || []).forEach((l) => { const x = d.nodes[l[0]], y = d.nodes[l[1]]; const na = x && CG.map.get(x[0]), nb = y && CG.map.get(y[0]);
+      if (na && nb) { const k = na.id < nb.id ? na.id + ':' + nb.id : nb.id + ':' + na.id, o = CG.lk.get(k); if (o) { o.w = Math.max(o.w, +l[2] || 0); return; } } links.push(l); });
+    const add = cgRestore({ nodes: d.nodes, links }); d.nodes.forEach((r) => { const n = CG.map.get(r[0]); if (n && syNum(r[1])) n.w = Math.max(n.w, r[1]); }); if (syNum(d.idc)) CG.id = Math.max(CG.id, d.idc); if (add > 0) CG.nodeBudget = Math.max(CG.nodeBudget, CG.list.length * 1.1 + 20); },
+  endless(d) { if (!syObj(d)) return; if (syObj(d.stats)) Object.keys(CG.stats).forEach((k) => { if (syNum(d.stats[k])) CG.stats[k] = Math.max(CG.stats[k] || 0, d.stats[k]); }); if (syNum(d.id)) CG.id = Math.max(CG.id, d.id); },
+  speech(d) { if (!syObj(d)) return; if (syNum(d.phrases)) SP.phrases = Math.max(SP.phrases, d.phrases); if (typeof d.last === 'string') SP.last = d.last; },
+  mind(d, same, nw) { if (!syObj(d)) return; if (nw) bxMindApply(d); else { if (syNum(d.msgU)) T.msgU = Math.max(T.msgU, d.msgU); if (syNum(d.msgT)) T.msgT = Math.max(T.msgT, d.msgT); } },
+  ledger(d) { if (!syObj(d) || !Array.isArray(d.entries)) return; Ledger.d = d; Ledger.idx.clear(); Ledger.d.entries.forEach((e) => Ledger.idx.set(e.type + '|' + e.key, e)); Ledger.dirty = true; try { renderLedger(); } catch (e) { /* quiet */ } },
+  chat(d) { if (!Array.isArray(d)) return; chat.splice(0, chat.length, ...d.filter((m) => m && typeof m.text === 'string' && typeof m.k === 'string')); },
+  quest(d) { if (syObj(d)) Object.assign(Q, d); },
+  roam(d) { if (syObj(d)) Object.assign(R, d); },
+  prefs(d) { if (syObj(d)) Object.assign(prefs, d); },
+  board(d) { if (syObj(d) && Array.isArray(d.paths)) BOARD.paths = d.paths.map(boardNormItem).filter(Boolean); },
+  composites(d) { if (syObj(d) && syObj(d.stats)) Object.keys(CMP.stats).forEach((k) => { if (syNum(d.stats[k])) CMP.stats[k] = Math.max(CMP.stats[k] || 0, d.stats[k]); }); },
+};
+/* ---------- local boxes, packing, gist I/O ---------- */
+function syLocal() { try { bxFlush(); } catch (e) { /* quiet */ } const o = {}; SYIDS.forEach((id) => { const d = boxRead(id); if (d !== undefined && d !== null) o[id] = { at: (BXM[id] && BXM[id].savedAt) || Date.now(), d }; }); return o; }
+const syBuilt = (boxes) => { try { const p = boxes && boxes.progress && boxes.progress.d; return (p && typeof p.built === 'string' && p.built) || (W.ready && WS.built) || ''; } catch (e) { return ''; } };
+const SYWORLD = new Set(['synapses', 'agents']); /* file-index bound: only merged within the same world build */
+async function syGz(s) { const cs = new Blob([s]).stream().pipeThrough(new CompressionStream('gzip')); return b64of(new Uint8Array(await new Response(cs).arrayBuffer())); }
+async function syPack(boxes) {
+  const st = { oroSync: 1, app: 'oroboro-world', t: Date.now(), built: syBuilt(boxes), boxes };
+  let s = syJ(st); const big = () => new Blob([s]).size > SYMAX;
+  const z = async () => { if (new Blob([s]).size > 200000 && typeof CompressionStream === 'function') { try { s = syJ({ oroSync: 1, z: 'gzip', t: st.t, d: await syGz(syJ(st)) }); } catch (e) { /* keep plain */ } } };
+  await z(); if (!big()) return s;
+  /* too big: trim only derived data (live log, sponge, the mesh mirror that IndexedDB keeps in full), never synapses */
+  if (boxes.thoughts) boxes.thoughts = { at: boxes.thoughts.at, d: Object.assign({}, boxes.thoughts.d, { liveLog: [] }) };
+  if (boxes.mind) boxes.mind = { at: boxes.mind.at, d: Object.assign({}, boxes.mind.d, { sponge: [] }) };
+  s = syJ(st); await z(); if (!big()) return s;
+  if (boxes.mesh && boxes.mesh.d && Array.isArray(boxes.mesh.d.nodes)) { const d = boxes.mesh.d, keep = Math.floor(d.nodes.length / 2); boxes.mesh = { at: boxes.mesh.at, d: Object.assign({}, d, { nodes: d.nodes.slice(0, keep), links: (d.links || []).filter((l) => l[0] < keep && l[1] < keep) }) }; }
+  s = syJ(st); await z(); if (!big()) return s;
+  syLog('state is larger than the gist limit; skipped this push'); return null;
+}
+async function syUnpack(text) { try { let o = JSON.parse(text); if (o && o.z === 'gzip' && typeof o.d === 'string') o = JSON.parse(TD.decode(await gunz(u8of(o.d)))); return o && o.oroSync && syObj(o.boxes) ? o : null; } catch (e) { return null; } }
+async function syApi(path, opt) {
+  const tok = syTok(); if (!tok) throw new Error('no token');
+  const o = Object.assign({ cache: 'no-store' }, opt || {}); o.headers = Object.assign({ Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }, (opt && opt.headers) || {});
+  const r = await fetch(SY.api + path, o);
+  if (r.status === 401) { SY.dead = true; throw new Error('token rejected (401)'); }
+  if (r.status === 403 || r.status === 429) { SY.hold = Date.now() + 10 * 60000; throw new Error('rate limited or not allowed (' + r.status + ')'); }
+  return r;
+}
+async function syGist() { /* the gist id: stored → an existing gist holding the file → a new secret one */
+  let id = rawGet(SY.gidK); if (id) return id;
+  for (let page = 1; page <= 5; page++) { const r = await syApi('/gists?per_page=100&page=' + page); if (!r.ok) break; const a = await r.json(); if (!Array.isArray(a) || !a.length) break;
+    const g = a.find((x) => x && x.files && x.files[SY.file]); if (g) { rawSet(SY.gidK, g.id); return g.id; } if (a.length < 100) break; }
+  const body = await syPack(syLocal()); if (!body) return '';
+  const r = await syApi('/gists', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: syJ({ description: 'Oroboro World state (sync between my devices)', public: false, files: { [SY.file]: { content: body } } }) });
+  if (!r.ok) throw new Error('could not create the gist (' + r.status + ')'); const g = await r.json(); rawSet(SY.gidK, g.id); SY.etag = ''; SY.pushes++; SY.lastPush = Date.now(); syLog('created secret gist', g.id); return g.id;
+}
+async function syPull(id) { /* → remote state (cached on 304), or null */
+  const r = await syApi('/gists/' + id, { headers: SY.etag ? { 'If-None-Match': SY.etag } : {} });
+  if (r.status === 304) return SY.remote;
+  if (r.status === 404) { rawDel(SY.gidK); SY.etag = ''; SY.remote = null; throw new Error('gist not found; will look again'); }
+  if (!r.ok) throw new Error('pull failed (' + r.status + ')');
+  const g = await r.json(); const f = g && g.files && g.files[SY.file]; let text = f && f.content;
+  if (f && f.truncated && f.raw_url) { try { const rr = await fetch(f.raw_url, { cache: 'no-store' }); if (rr.ok) text = await rr.text(); } catch (e) { /* quiet */ } }
+  SY.etag = r.headers.get('ETag') || ''; SY.remote = text ? await syUnpack(text) : null; SY.lastPull = Date.now(); SY.pulls++; return SY.remote;
+}
+function syCombine(loc, rem) { /* → { boxes merged for the gist, changed: ids whose local data should take in the remote } */
+  const out = {}, changed = []; const rb = (rem && rem.boxes) || {}; const lb = syBuilt(loc), same = !!(rem && rem.built && lb && rem.built === lb);
+  new Set([...Object.keys(loc), ...Object.keys(rb)]).forEach((id) => { if (!SYIDS.includes(id)) return; const l = loc[id], r = rb[id];
+    if (!r) { out[id] = l; return; } if (!l) { out[id] = r; if (same || !SYWORLD.has(id)) changed.push([id, r.d, true]); return; }
+    const nw = (+r.at || 0) > (+l.at || 0); const d = syMerge(id, l.d, r.d, nw, same); out[id] = { at: Math.max(+l.at || 0, +r.at || 0), d };
+    if (syJ(d) !== syJ(l.d)) changed.push([id, d, nw]); });
+  return { boxes: out, changed, same };
+}
+const sySig = (boxes) => { const o = {}; Object.keys(boxes).sort().forEach((k) => { o[k] = boxes[k] && boxes[k].d; }); return syJ(o); };
+async function syRun(mode) { /* pull → merge into the running world → push the union. One at a time. */
+  if (!syOn() || SY.dead || Date.now() < SY.hold) return 'idle';
+  if (SY.busy) return SY.busy;
+  SY.busy = (async () => {
+    try {
+      const id = await syGist(); if (!id) return 'skipped';
+      const rem = await syPull(id); let loc = syLocal(); const c = syCombine(loc, rem);
+      if (c.changed.length) { c.changed.forEach(([bid, d, nw]) => { try { if (SYA[bid]) SYA[bid](d, c.same, nw); } catch (e) { syLog('apply', bid, e && e.message); } }); SY.merges++;
+        try { bxSaveAll(true); boardSave(); } catch (e) { /* quiet */ } loc = syLocal(); }
+      const out = syCombine(loc, rem).boxes; const sig = sySig(out);
+      if (rem && sig === sySig(rem.boxes)) { SY.pushSig = sig; return 'in step'; }
+      if (sig === SY.pushSig && mode !== 'now') return 'in step';
+      const body = await syPack(out); if (!body) return 'too big';
+      const r = await syApi('/gists/' + id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: syJ({ files: { [SY.file]: { content: body } } }) });
+      if (!r.ok) throw new Error('push failed (' + r.status + ')');
+      SY.pushSig = sig; SY.remote = await syUnpack(body); SY.etag = ''; SY.lastPush = Date.now(); SY.pushes++; return 'pushed';
+    } catch (e) { syLog(e && e.message ? e.message : e); return 'quiet'; } finally { setTimeout(() => { SY.busy = null; }, 0); }
+  })();
+  return SY.busy;
+}
+function syKick(mode) { try { if (syOn()) syRun(mode).catch(() => {}); } catch (e) { /* quiet */ } }
+function syLeave() { /* page going away: push what this device knows (merged with the last pull) without waiting on a pull */
+  try { if (!syOn() || SY.dead) return; const id = rawGet(SY.gidK); if (!id) return; const out = syCombine(syLocal(), SY.remote).boxes, sig = sySig(out); if (sig === SY.pushSig) return;
+    syPack(out).then((body) => { if (!body) return; const payload = syJ({ files: { [SY.file]: { content: body } } });
+      fetch(SY.api + '/gists/' + id, { method: 'PATCH', keepalive: payload.length < 63000, cache: 'no-store', headers: { Authorization: 'Bearer ' + syTok(), Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' }, body: payload }).then((r) => { if (r.ok) { SY.pushSig = sig; SY.lastPush = Date.now(); SY.pushes++; SY.etag = ''; } }).catch(() => {}); }).catch(() => {});
+  } catch (e) { /* quiet */ }
+}
+function sySigLocal() { try { return SYIDS.map((id) => (BXM[id] ? BXM[id].size : 0)).join(',') + '|' + L.length + '|' + CG.list.length + '|' + Ledger.size + '|' + chat.length; } catch (e) { return ''; } }
+function syBoot() { /* starts timers only once a token exists on this device */
+  if (SY.booted || !syTok()) return; SY.booted = true;
+  let waited = 0; const first = () => { if (W.ready || W.err || waited > 40) { syKick('pull'); return; } waited++; setTimeout(first, 1500); }; setTimeout(first, 1200);
+  SY.iv = setInterval(() => { try { if (!syOn() || document.hidden) return; const s = sySigLocal(); if (s !== SY.sig) { SY.sig = s; if (!SY.due) SY.due = Date.now() + 15000; }
+      if (SY.due && Date.now() >= SY.due && Date.now() - SY.lastPush > 45000) { SY.due = 0; syKick('push'); } } catch (e) { /* quiet */ } }, 5000);
+  document.addEventListener('visibilitychange', () => { try { if (!syOn()) return; if (document.hidden) syLeave(); else if (Date.now() - SY.lastVis > 10000) { SY.lastVis = Date.now(); syKick('pull'); } } catch (e) { /* quiet */ } });
+  addEventListener('pagehide', () => { try { syLeave(); } catch (e) { /* quiet */ } });
+}
+/* ---------- /sync commands (taken before the chat logs or learns anything, so a token never lands in chat or the ledger) ---------- */
+function syIntercept(text) {
+  try {
+    if (!/^\/sync(\s|$)/i.test(text)) return false;
+    const parts = text.trim().split(/\s+/).slice(1), w = (parts[0] || 'status').toLowerCase();
+    const say = (t) => { try { T.msgT++; addMsg('t', t, { src: 'rule' }); } catch (e) { /* quiet */ } };
+    const done = (p) => { Promise.resolve(p).then((r) => { const st = r === 'pushed' ? 'Synced — merged and saved to your gist.' : r === 'in step' ? 'Synced — this device and your gist are in step.' : r === 'too big' ? 'Sync skipped this round (the state is over the gist size limit).' : SY.dead ? 'Your token was refused by GitHub — make a new one and use /sync token again.' : r === 'idle' && !syOn() ? '' : 'Sync will try again shortly.'; if (st) say(st); }).catch(() => {}); };
+    addMsg('u', w === 'token' ? '/sync token ••••' : text.trim().slice(0, 80), {}, w !== 'token');
+    if (w === 'token') { const tok = (parts[1] || '').trim();
+      if (!/^(github_pat_|gh[pousr]_)[A-Za-z0-9_]{20,}$/.test(tok)) { say('That doesn’t look like a GitHub token. Use /sync token followed by a token that has Gists access (read and write).'); return true; }
+      rawSet(SY.tokK, tok); SY.on = true; SY.dead = false; SY.hold = 0; SY.etag = ''; try { tgSync(); tgRender(); } catch (e) { /* quiet */ } syBoot();
+      say('Token saved on this device only (never in the page or the repo). Syncing…'); done(syRun('now')); return true; }
+    if (w === 'gist') { const id = (parts[1] || '').trim(); if (!/^[0-9a-f]{20,40}$/i.test(id)) { say('Usage: /sync gist <gist id> — the long id at the end of the gist’s address.'); return true; } rawSet(SY.gidK, id); SY.etag = ''; SY.remote = null; say('Gist set.' + (syTok() ? ' Syncing…' : ' Add a token with /sync token to start.')); if (syTok()) done(syRun('now')); return true; }
+    if (w === 'on' || w === 'off') { tgSet('sync', w === 'on'); say('Sync: ' + (syOn() ? 'on — ' + syRead() : w === 'on' ? 'on, waiting for a token — /sync token <token>' : 'off — this device keeps its own copy')); return true; }
+    if (w === 'now') { if (!syTok()) { say('No token on this device yet — /sync token <token> links it.'); return true; } if (!SY.on) { say('Sync is off — /sync on first.'); return true; } SY.dead = false; SY.hold = 0; say('Syncing…'); done(syRun('now')); return true; }
+    if (w === 'forget') { rawDel(SY.tokK); SY.etag = ''; try { tgSync(); tgRender(); } catch (e) { /* quiet */ } say('Token removed from this device. Your world here stays as it is, and the gist stays in your GitHub. /sync token links it again.'); return true; }
+    const gid = rawGet(SY.gidK);
+    say(!syTok() ? 'Sync: this device only. Link it once with /sync token <token> (a GitHub token with Gists read and write). Then /sync now, /sync off, /sync on, /sync forget.'
+      : 'Sync: ' + (SY.on ? 'on' : 'off') + (SY.dead ? ' · token refused, add a new one' : '') + ' · gist ' + (gid ? gid.slice(0, 8) + '… (secret)' : 'not found yet') + ' · last pull ' + (SY.lastPull ? bxAgo(SY.lastPull) : '—') + ' · last push ' + (SY.lastPush ? bxAgo(SY.lastPush) : '—') + ' · ' + SY.merges + ' merges this visit.');
+    return true;
+  } catch (e) { return true; }
+}
+try { Object.assign(window.Oroboro || (window.Oroboro = {}), { sync: { status: () => ({ on: syOn(), linked: !!syTok(), gist: !!rawGet(SY.gidK), lastPull: SY.lastPull, lastPush: SY.lastPush, merges: SY.merges, pulls: SY.pulls, pushes: SY.pushes }), now: () => syRun('now'), merge: syMerge } }); } catch (e) { /* quiet */ }
+try { syBoot(); } catch (e) { /* quiet */ }
 })();
 </script>
 </body>
