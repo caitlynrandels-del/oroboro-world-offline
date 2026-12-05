@@ -5619,12 +5619,13 @@ function syDeep(a, b, bNewer, keepLocal) {
   if (syObj(a) && syObj(b)) { const o = Object.assign({}, a); Object.keys(b).forEach((k) => { o[k] = keepLocal && keepLocal.has(k) && k in a ? a[k] : syDeep(a[k], b[k], bNewer); }); return o; }
   return bNewer ? b : a;
 }
+const syEarliestC = (a, b) => { const x = +a, y = +b, hx = x > 1e11, hy = y > 1e11; return hx && hy ? Math.min(x, y) : hx ? x : hy ? y : undefined; };
 function syOrB64(a, b) { try { if (!a) return b || ''; if (!b) return a; const x = u8of(a), y = u8of(b); if (x.length !== y.length) return a; for (let i = 0; i < x.length; i++) x[i] |= y[i]; return b64of(x); } catch (e) { return a; } }
 /* ---------- per-box merges (loc, rem, remote is newer, same world build) ---------- */
 const SYM = {
   synapses(a, b, nw, same) { if (!same) return a; const m = new Map(), key = (r) => (r[0] < r[1] ? r[0] + ':' + r[1] : r[1] + ':' + r[0]);
     [a, b].forEach((arr, side) => (Array.isArray(arr) ? arr : []).forEach((r) => { if (!Array.isArray(r) || !Number.isInteger(r[0]) || !Number.isInteger(r[1])) return; const k = key(r), o = m.get(k);
-      if (!o) m.set(k, r.slice()); else { o[2] = Math.max(+o[2] || 0, +r[2] || 0); o[4] = Math.max(+o[4] || 0, +r[4] || 0); if (o[3] == null && r[3] != null) o[3] = r[3]; } }));
+      if (!o) m.set(k, r.slice()); else { o[2] = Math.max(+o[2] || 0, +r[2] || 0); o[4] = Math.max(+o[4] || 0, +r[4] || 0); if (o[3] == null && r[3] != null) o[3] = r[3]; const c = syEarliestC(o[5], r[5]); if (c != null) o[5] = c; } }));
     return [...m.values()].sort((x, y) => (+x[4] || 0) - (+y[4] || 0)); },
   agents(a, b, nw, same) { if (!same || !Array.isArray(b)) return a; if (!Array.isArray(a)) return b; const out = a.map((x) => Object.assign({}, x));
     b.forEach((r) => { if (!r || typeof r.n !== 'string') return; const o = out.find((x) => x.n === r.n); if (!o) { out.push(r); return; }
@@ -5639,7 +5640,7 @@ const SYM = {
     const nodes = [], at = new Map(), lk = new Map(); const addN = (r) => { if (!Array.isArray(r) || typeof r[0] !== 'string') return -1; let i = at.get(r[0]);
       if (i == null) { i = nodes.length; at.set(r[0], i); nodes.push(r.slice()); } else { const o = nodes[i]; o[1] = Math.max(+o[1] || 0, +r[1] || 0); if (syNum(r[2]) && syNum(o[2])) o[2] = Math.min(o[2], r[2]); o[3] = Math.max(+o[3] || 0, +r[3] || 0); } return i; };
     [a, b].forEach((s) => { const map = s.nodes.map(addN); (s.links || []).forEach((l) => { if (!Array.isArray(l)) return; const x = map[l[0]], y = map[l[1]]; if (!(x >= 0) || !(y >= 0) || x === y) return; const k = x < y ? x + ':' + y : y + ':' + x, o = lk.get(k);
-      if (!o) lk.set(k, [x, y, +l[2] || 1, l[3] ? 1 : 0]); else { o[2] = Math.max(o[2], +l[2] || 0); o[3] = o[3] || (l[3] ? 1 : 0); } }); });
+      if (!o) { const row = [x, y, +l[2] || 1, l[3] ? 1 : 0]; const c = syEarliestC(l[4]); if (c != null) row[4] = c; lk.set(k, row); } else { o[2] = Math.max(o[2], +l[2] || 0); o[3] = o[3] || (l[3] ? 1 : 0); const c = syEarliestC(o[4], l[4]); if (c != null) o[4] = c; } }); });
     const o = Object.assign({}, a, { nodes, links: [...lk.values()] }); ['n', 'l', 'idc', 'grown'].forEach((k) => { if (syNum(b[k])) o[k] = Math.max(+a[k] || 0, b[k]); }); return o; },
   endless(a, b) { if (!syObj(b)) return a; if (!syObj(a)) return b; return Object.assign({}, a, { stats: syDeep(a.stats, b.stats, false), id: Math.max(+a.id || 0, +b.id || 0) }); },
   speech(a, b, nw) { if (!syObj(b)) return a; if (!syObj(a)) return Object.assign({}, b, { armed: false }); return Object.assign({}, a, { phrases: Math.max(+a.phrases || 0, +b.phrases || 0), last: nw && b.last ? b.last : a.last }); },
@@ -5659,8 +5660,8 @@ function syMerge(id, a, b, nw, same) { try { if (b === undefined || b === null) 
 const SYA = {
   synapses(d) { if (!W.ready || !Array.isArray(d)) return; let add = 0;
     d.forEach((r) => { const a = r[0], b = r[1]; if (!Number.isInteger(a) || !Number.isInteger(b) || a === b || a < 0 || b < 0 || a >= W.F || b >= W.F) return; const k = a < b ? a + ':' + b : b + ':' + a; const l = linkKey.get(k), w = +r[2] || 1, t = +r[4] || now();
-      if (l) { l.w = Math.max(l.w, w); l.t = Math.max(l.t || 0, t); return; }
-      const n = { a, b, w, term: r[3], t, pulse: 1 }; L.push(n); linkKey.set(k, n); W.syn[a]++; W.syn[b]++; add++;
+      if (l) { l.w = Math.max(l.w, w); l.t = Math.max(l.t || 0, t); const c = syEarliestC(l.c, r[5]); if (c != null) l.c = c; return; }
+      const n = { a, b, w, term: r[3], t, pulse: 1, c: syEarliestC(r[5], t) }; L.push(n); linkKey.set(k, n); W.syn[a]++; W.syn[b]++; add++;
       [a, b].forEach((i) => { const tm = n.term; let c = W.ci.get(tm); if (!c) W.ci.set(tm, (c = [])); if (!c.includes(i)) c.push(i); }); });
     if (add) L.sort((x, y) => x.t - y.t); },
   agents(d) { if (!W.ready || !Array.isArray(d)) return; d.forEach((r) => { const a = AG.find((x) => x.name === (r && r.n)); if (!a) return; (Array.isArray(r.mem) ? r.mem : []).forEach((e) => { if (Array.isArray(e) && typeof e[0] === 'string' && syNum(e[1])) a.mem.set(e[0], Math.max(a.mem.get(e[0]) || 0, e[1])); }); if (syNum(r.reads)) a.reads = Math.max(a.reads || 0, r.reads); }); },
@@ -5668,7 +5669,7 @@ const SYA = {
     if (same && W.ready) { try { if (d.visited) { const v = u8of(d.visited); if (v.length === W.F) for (let i = 0; i < v.length; i++) W.vis[i] |= v[i]; } } catch (e) { /* quiet */ } if (syObj(d.off)) WS.off = syDeep(WS.off, d.off, false); if (syObj(d.qf)) WS.qf = syDeep(WS.qf, d.qf, true); } },
   thoughts(d) { if (!syObj(d)) return; if (Array.isArray(d.thoughts)) WS.thoughts.splice(0, WS.thoughts.length, ...d.thoughts); if (Array.isArray(d.liveLog)) WS.liveLog.splice(0, WS.liveLog.length, ...d.liveLog); },
   mesh(d) { if (!syObj(d) || !Array.isArray(d.nodes)) return; const links = []; (d.links || []).forEach((l) => { const x = d.nodes[l[0]], y = d.nodes[l[1]]; const na = x && CG.map.get(x[0]), nb = y && CG.map.get(y[0]);
-      if (na && nb) { const k = na.id < nb.id ? na.id + ':' + nb.id : nb.id + ':' + na.id, o = CG.lk.get(k); if (o) { o.w = Math.max(o.w, +l[2] || 0); return; } } links.push(l); });
+      if (na && nb) { const k = na.id < nb.id ? na.id + ':' + nb.id : nb.id + ':' + na.id, o = CG.lk.get(k); if (o) { o.w = Math.max(o.w, +l[2] || 0); const c = syEarliestC(o.c, l[4]); if (c != null) o.c = c; return; } } links.push(l); });
     const add = cgRestore({ nodes: d.nodes, links }); d.nodes.forEach((r) => { const n = CG.map.get(r[0]); if (n && syNum(r[1])) n.w = Math.max(n.w, r[1]); }); if (syNum(d.idc)) CG.id = Math.max(CG.id, d.idc); if (add > 0) CG.nodeBudget = Math.max(CG.nodeBudget, CG.list.length * 1.1 + 20); },
   endless(d) { if (!syObj(d)) return; if (syObj(d.stats)) Object.keys(CG.stats).forEach((k) => { if (syNum(d.stats[k])) CG.stats[k] = Math.max(CG.stats[k] || 0, d.stats[k]); }); if (syNum(d.id)) CG.id = Math.max(CG.id, d.id); },
   speech(d) { if (!syObj(d)) return; if (syNum(d.phrases)) SP.phrases = Math.max(SP.phrases, d.phrases); if (typeof d.last === 'string') SP.last = d.last; },
