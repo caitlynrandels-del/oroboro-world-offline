@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.42-mind",
-  "parent": "51dc991",
-  "note": "Mind window: a second floating geodesic, same consensus stamp as the art window, plus composeReply from that consensus (and recent talk or MIDI). Tokens pulse on the wireframe. Gemini path removed (no geminiReply, no key panel, leftover oro.gkey.v2 is deleted). No outside model; outbound AI hosts are blocked during generation and listed by /mind audit. Pip\u2019s engine is used automatically if window.__rw.on is present. Toggle mind on by default (oro:mindDefault1). /mind on|off|reset|audit. Wordless chrome."
+  "id": "2026-12-05.43-mindtalk",
+  "parent": "cc98598",
+  "note": "Mind window is a talk box: log, text and mic, Caitlyn/Oroboro lines from composeReply. Additive engine reply writer so replies come from the engine. Own replies may add and combine new words; unknown terms can be coined or looked up on Wikipedia/Wiktionary. Learned-data caps removed so the engine can grow organically. Geodesic render loop stopped; window chrome, drag, pinch, layout persist, mind toggle and outbound AI-host guard kept."
 }
