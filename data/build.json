@@ -1,0 +1,5 @@
+{
+  "id": "2026-12-05.3-cache",
+  "parent": "f89f133",
+  "note": "Visible build stamp + cache-bust. If the corner stamp does not match this id, the page is stale."
+}
