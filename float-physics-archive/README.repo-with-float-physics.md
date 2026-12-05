@@ -1,0 +1,110 @@
+# Oroboro World — endless build · speech · boxes
+
+Speculative modeling only. No clinical, medical, engineering or operational claims.
+
+**Live at https://ccrandels.com/**
+
+Oroboro World is a living space: a mesh of concept nodes and synapses, seven agents (Genesis, Nexus, Transcriber, Dictator, Levy, Oasis, Sponge) walking every file of the public repos, a chat, and a learning ledger.
+
+`index.html` is the whole app (about 340 KB). The world data lives beside it in `data/*.js` (47 small script shards, about 32 MB total) plus `data/hopper-knowledge.json`, the readable copy of the Library · Hopper knowledge (see below).
+
+The repository name is historical; it is kept as it is so existing links and the data mirrors below keep working.
+
+**Sources: caitlynrandels-del only.** The page talks to nothing else: GitHub's public API for her account, `raw.githubusercontent.com/caitlynrandels-del`, the jsDelivr mirror of her own repos (`cdn.jsdelivr.net/gh/caitlynrandels-del/…`), her GitHub Pages and her own domain `ccrandels.com`. No fonts, scripts, CDNs, search engines or AI APIs from anywhere else. A *Sources lock* toggle (on by default) enforces this inside the page's single network helper.
+
+## Open it
+- Live: https://ccrandels.com/ (HTTPS, so the mic works). It is served by GitHub Pages from `main` / (root); the `CNAME` file in the root holds the domain.
+- From disk: download the repo (Code → Download ZIP), unzip, open `index.html`. Everything works except the microphone (browsers don't allow speech recognition from `file://`; use `/say`).
+- `raw.githubusercontent.com` shows HTML as plain text, so it can't be used as a page link.
+
+## How it finds its data (nothing is forced, each step is optional)
+1. Data embedded in the page, if any.
+2. `data/NAME.js` next to `index.html`. It loads through plain `<script>` tags, so it works on GitHub Pages **and** from disk.
+3. Mirrors of this repo's `data/` folder (her domain, jsDelivr, GitHub Pages).
+
+If none is reachable the page stays in chat and mesh mode, and no error text is shown.
+
+## Endless build
+Nodes, synapses and structures keep growing while the page is open: agents turn what they read into concepts, a "dreaming" pass adds new vocabulary from the keyword index, composite `a·b` nodes and odd loops. There is no finish line (the quest opens a new cycle, the background roam starts a new pass).
+It regulates itself instead of stopping: the node budget follows measured frame health, the weakest and oldest nodes are merged into their strongest neighbour (Sponge/Oasis style), drawing uses LOD, and everything pauses while the tab is hidden.
+Switch: the **ENDLESS** pill (top left) with a live readout of nodes, links and growth rate. Also `/endless on|off`.
+
+## Speech (the Dictator feeds the Transcriber)
+1. Open the page over **HTTPS** (GitHub Pages) in Chrome, Edge or Safari.
+2. Tap the round **mic** button (bottom right). Allow the microphone when the browser asks.
+3. Speak. Interim words show next to the mic; each finished phrase becomes terms → nodes and synapses, linked to existing concepts and repo files, with a pulse, the ledger and the chat.
+It restarts itself when the browser ends a session. Tap again to turn off. The on/off choice is remembered, but listening only ever starts from your tap. No microphone, no support, or permission refused? The mic shows a calm note and **`/say some words`** does the same thing by typing.
+
+## Smart toggles
+Every feature is a switch like Smart Drift (`role="switch"`, 44px target, live readout, own box): **Drift · Endless · Speech · Persistence · Background mesh · Autopilot · Live pulls & repo scan · Repo search · Pulse · Telemetry · Mesh modes · Sources lock · Ledger learning · Library reading · Grouping overlay · Composites · Labels · Snowball knowledge · Relabeling · Float** (and NOS, Clock, Jukebox, Listening, Smart nameplates, Lego, Whiteboard).
+Open them in the architect panel (orb → *Toggles*), or `/toggles` and `/toggle <name> [on|off]`.
+
+## It remembers (boxes)
+State is kept in named, versioned boxes in this browser: `settings, toggles, agents, synapses, thoughts, camera, progress, mesh, endless, speech, mind, ledger, chat, quest, roam, prefs, board, grouping, composites, knowledge, relabel, float`. Each box has its own key, size and saved-at time and can be pruned, migrated or reset on its own, so one damaged box never loses the rest. The large mesh also keeps a full copy in IndexedDB.
+Saves happen after changes, every 15 s, and when the tab hides or closes. A full or blocked storage is handled quietly (oldest/weakest first). Open it again and it resumes: agents where they were, mesh and counters continuing from their totals.
+*Architect panel → Boxes* shows each box, with *Reset* per box, *Save now*, *Reset all boxes* and *Reset world*. Code: `Oroboro.boxes.put/get/list/reset`.
+
+## Quiet world (no text unless you ask)
+By default the world view shows **no text**: no names, counts, thoughts, readouts or toasts. Only icon buttons stay: the hotbar, the mic and the chat bubble.
+- **Tap** a node, repo, composite or agent for a brief label that fades. Tap a derived-knowledge glow to read its synthesized statement.
+- The **Grouping lens** on the hotbar shows every label under the current rules. **Search** (chat) pins the matching names for a moment.
+- The **tag** icon on the hotbar is the `labels` toggle: on brings back all names and readouts. Also `/labels on|off` or `/toggle labels`. Kept in `box:toggles`.
+- Panels you open (chat, board, system) keep their text.
+
+## Snowball knowledge (agents combine what they know)
+On a steady cadence (one agent about every 1.1 s, slower when frames drop) an agent picks two or three knowledge items and combines them into a **derived item**. The inputs are repos, files, Library notes, ledger facts, composites, an agent's memory and **earlier derived items**. The synthesis is deterministic and uses her own data only, with no outside AI:
+- **Isolate** each parent's terms, **Reduce** to its top terms, **Process** the shared ones, **Reconcile** (no shared term means no synthesis), and **Recombine** the shared terms with one distinct term from each parent.
+- Each derived item gets its parents, a **generation** (the parents' maximum + 1), a **confidence** and a short statement. You see the statement only when you tap the item or use `/knowledge`.
+- Derived items are inputs to later syntheses, so the generation keeps climbing.
+- Duplicates reinforce the existing item instead of making a new one. A size cap compacts the weakest, oldest and least-used items, but never the deepest generations.
+- Everything is kept in `box:knowledge` and continues after a reload.
+
+Roles:
+- **Genesis** grounds: it pairs a repo or Library note with the deepest insight.
+- **Nexus** links across domains: the two parents come from different kinds or repos.
+- **Transcriber** folds in ledger facts, Library notes and phrases.
+- **Dictator** ranks: it promotes the strongest by combining them, and demotes or prunes the weakest.
+- **Levy** weighs: it pairs a strong and a weak item and sets a weighted confidence.
+- **Oasis** gates: it commits only novel, coherent syntheses.
+- **Sponge** absorbs: it combines three parents at once and merges near-duplicates.
+
+On screen, with no text, each derived item is a glow that grows bigger and brighter by generation (cyan, then violet, magenta and gold, with rings from generation 3). It attaches outward on a composite's edge. At the moment of synthesis, lines run from the parents into the new item in the agent's colour.
+Commands: `/knowledge` reports the count, maximum generation, share built on derived parents, counts per agent and the latest insights. `/knowledge <word>` searches, and `/knowledge on|off` turns it on or off. The toggle is **Snowball knowledge**.
+
+## Relabeling
+Names follow meaning. The system recomputes the names of composites (from their current members), derived items (when they gain parents, their confidence shifts or later syntheses keep building on a different term) and merged nodes (from what they absorbed) out of their dominant terms.
+- A rename happens only when the new name clearly fits better (a threshold) and wins twice in a row (hysteresis).
+- It happens at most once per 30 s per item, with a global rate limit.
+- History is kept (old → new, time, reason) in `box:relabel` and on each derived item.
+- A rename only pulses the node. The new name shows on tap, in the lens or in search.
+- Toggle **Relabeling** (on by default), `/relabel on|off`, and `/relabel log` for the recent renames.
+
+## Float (nodes move)
+The nodes are released to move, as a **display layer only**. Every node keeps its home place; what you see is *home + a small offset* that lives in memory (typed arrays) and is never saved, synced or written back. Homes, ids, links, weights, `born`, `c`, knowledge and meaning are not touched, and the motion keeps running while you scrub (it is only display).
+- **Motion:** a slow flow field plus a little noise, **springs along links** (linked nodes sway together), **soft repulsion** (nodes keep apart), composites pull a little toward their centre and sway as one, and a **spring back toward home** so the structure and clusters stay recognisable. Each node has a **mass** from its size (bigger = heavier and slower) and starts with a small random velocity, so it settles with a little overshoot.
+- **Swipe through it:** moving the mouse across the world (or a finger swiping on it) pushes nearby nodes aside and passes on a little of its own momentum; they spring back. It uses passive pointer listeners only, so taps, camera drag, pinch, the time scrub bar and the hotbar work as before. Only a moving pointer pushes (a slow aim at a node does not), nodes right under the pointer are left alone, and nothing on a button or bar does anything.
+- **Cost:** only visible nodes are updated, a capped number per frame (fewer on a phone), and it backs off by itself when frames drop.
+- **Control:** the **Float** toggle (on by default; off settles every node home), `/float on|off`, `/float speed <0.2-3>` (kept in `box:float`).
+
+## Hotbar and the Grouping tool
+A small **hotbar** (bottom right, 44px icon buttons) holds quick tools: the Grouping lens, Labels (tag), the Whiteboard and Composites (hexagon). The **lens** is the Grouping tool: it is the only thing that opens the **overlay**, a visual layer over the world (group outlines at repo, folder or composite level, a chip around every label that passes the cap, tinted by ranking tier: magenta = you focused it, cyan = the system rates it significant, violet = size) plus a control sheet:
+- **Overlay** switch, **Grouping level** (Auto by zoom / Repo / Folder / File), **Label cap** (0 = auto), **Ranking priority** weights (Focus, Significance, Size), **Overlap spacing**, **Fade speed**, **Reset to defaults**.
+- The controls drive the same `lod*` rules that declutter text as you zoom, so nothing is duplicated. They persist in `box:grouping`. Nothing is drawn until you open the lens.
+- Chat: `/group` (status), `/group level auto|repo|folder|file`, `/group cap <n|auto>`, `/group weights <focus> <signal> <size>`, `/group space <n>`, `/group fade <n>`, `/group overlay on|off`, `/group reset`, and `/toggle grouping`.
+
+## Composites (parts acting as a greater whole)
+Concepts that are kin act as one unit. Kinship uses signals the world already computes: link weight and freshness, closeness in space, a shared file or repo, and Lego builds. A composite moves with a shared centroid, pulses when a member is hot, fresh or newly linked, and links to other composites. Far away it shows as one combined node (`⬡ name · size`). **Endless build grows outward from composites**: new nodes attach to a composite's outer edge, and composites bridge to nearby composites to make bigger structures, instead of only filling in the middle. Agents sometimes pick a composite as one target and recombine there.
+Switch: **Composites** (toggle, hexagon on the hotbar with a live count). Readout: composites, largest size, structures and outward growth per second. `/composites [on|off]`, `/toggle composites`. Box: `composites`.
+
+## Library · Hopper (speculative knowledge the agents carry)
+What the Hopper read, as data the app uses: pass 1 (metastasis literature), pass 2 (open game code, a history text, her GitHub as the operating manual), pass 3 (tick + storyteller layer, 13 chunk-vs-whole equivalence tests, archaeology-methods texts) and a sweep of two open textbooks for each of 143 majors (10 cross-discipline patterns, guide principles, suggested simulation parameters, sources with URLs). **Speculative modelling and literature synthesis only; cross-links to Oroboro are analogies and design ideas, never findings; no clinical claims.**
+- **Where it lives:** `data/hopperKnowledge.js` (gzip+base64 shard, loaded with the same loader as every other shard), `data/hopper-knowledge.json` (readable copy of the same data, about 200 KB), and an embedded core copy inside `index.html` (`#hopperKB`) used when the shard cannot be reached.
+- **What the app does with it:** seeds it into the learning ledger (entries with `src: hopper`, protected from pruning), seeds each agent's memory and the concept mesh with role-fitting terms, and has the agents read it one note at a time (switch: **Library reading**).
+- **Browse it:** the **LIBRARY** pill (top left; also in the top bar) or the architect panel → *Library · Hopper*: tabs for Guide, Insights, Parameters, Results, Archaeology, Sources and Majors, plus search. In chat: `/library [query]` (alias `/hopper`), or ask about a library topic.
+- **Rules it was built under:** open-access or publicly readable sources only, no shadow-library copies, no leaked or decompiled game code, and failed fetches are listed as failed rather than filled in. Levy weights are inherited software defaults, not literature constants.
+
+## Smart Drift
+The DRIFT pill and *Mesh controls → Smart drift*. Also `/mesh drift on|off`. On: drift scales with measured Δ. Off: the original classic walk.
+
+## Commands
+`/help` lists everything: `/say`, `/mic`, `/endless`, `/toggles`, `/toggle`, `/group`, `/composites`, `/labels`, `/knowledge`, `/relabel`, `/float`, `/boxes`, `/save`, `/own`, `/gh`, `/quest`, `/library`, `/mesh`, `/system`.

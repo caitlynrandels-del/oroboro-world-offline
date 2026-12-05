@@ -1,0 +1,19 @@
+st('H');
+if (!base) {
+  const W0 = await ev(`innerWidth`), H0 = await ev(`innerHeight`); const Y = Math.round(H0 * 0.45), X0 = Math.round(W0 * 0.2), X1 = Math.round(W0 * 0.8);
+  const metric = () => ev(`(()=>{const o=Oroboro.world, W=o.W; const x0=${X0}, x1=${X1}, y=${Y}; let sn=0,nn=0,sf=0,nf=0; for(let i=0;i<W.F;i++){ if(!(W.pz[i]>0)) continue; const px=W.px[i], py=W.py[i]; const cx=Math.min(x1,Math.max(x0,px)); const d=Math.hypot(px-cx,py-y); const m=Math.hypot(W.ox[i],W.oy[i],W.oz[i]); if(d<90){sn+=m;nn++} else if(d>260){sf+=m;nf++} } return {near:+(sn/Math.max(1,nn)).toFixed(3), far:+(sf/Math.max(1,nf)).toFixed(3), nn, nf, cam:o.CAM.pos.map(v=>+v.toFixed(2)), ptrs:Oroboro.float().ptrs}})()`);
+  await fly(700);
+  const base0 = []; for (let k = 0; k < 4; k++) { base0.push(await metric()); await b.delay(400); }
+  const bn = base0.reduce((a, c) => a + c.near, 0) / 4, bf = base0.reduce((a, c) => a + c.far, 0) / 4;
+  const sweep = async (steps, dur, y) => { if (mobile) { await b.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: X0, y, id: 1 }] }, b.S); for (let k = 1; k <= steps; k++) { await b.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: X0 + (X1 - X0) * k / steps, y, id: 1 }] }, b.S); await b.delay(dur / steps); } await b.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }, b.S); } else { for (let k = 0; k <= steps; k++) { await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: X0 + (X1 - X0) * k / steps, y, buttons: 0 }, b.S); await b.delay(dur / steps); } } };
+  let mid = null; const peak = { near: 0, far: 0 };
+  const sw = sweep(30, 700, Y); await b.delay(350); mid = await metric(); await sw; const after = await metric(); await b.delay(1500); const m15 = await metric(); await b.delay(3500); const m5 = await metric();
+  R.push = { baseline: { near: +bn.toFixed(3), far: +bf.toFixed(3) }, during: mid, afterSweep: after, plus1_5s: m15, plus5s: m5, camBefore: base0[3].cam, camAfter: after.cam };
+  ok('swipe pushes nodes near the path (near offsets ≥ 1.5× baseline and above far)', Math.max(mid.near, after.near) >= bn * 1.5 && Math.max(mid.near, after.near) > Math.max(mid.far, after.far) * 1.2, R.push);
+  ok('pushed nodes spring back (≤ 1.4× baseline after 5 s)', m5.near <= Math.max(bn * 1.4, bn + 0.4), R.push);
+  if (!mobile) ok('hover push does not move the camera', JSON.stringify(R.push.camBefore) === JSON.stringify(R.push.camAfter), R.push);
+  const ui = await ev(`(()=>{const r=document.getElementById('hotbar').getBoundingClientRect(); return {x0:r.x+4,x1:r.right-4,y:r.y+r.height/2}})()`);
+  let maxPtr = 0; if (!mobile) { for (let k = 0; k <= 12; k++) { await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: ui.x0 + (ui.x1 - ui.x0) * k / 12, y: ui.y, buttons: 0 }, b.S); await b.delay(25); maxPtr = Math.max(maxPtr, await ev(`Oroboro.float().ptrs`)); } R.uiPtrs = maxPtr; ok('moving over the hotbar tracks no pointer', maxPtr === 0, maxPtr); }
+  R.tapsAfter = [0, 0]; for (let k = 0; k < 3; k++) { await fly(120); const c = await ev(`(()=>{const o=Oroboro.world, W=o.W; o.CAM.focus=-1; let best=null; for(let i=0;i<W.F;i++){ if(W.pz[i]>0){ const r=(W.fr[i]||1)*W.ps[i]; const x=W.px[i], y=W.py[i]; if(r>=14 && x>60 && x<innerWidth-60 && y>120 && y<innerHeight-200){ if(!best || W.pz[i]<W.pz[best.i]) best={i,x,y}; } } } return best})()`); if (!c) continue; R.tapsAfter[1]++; await tap(c.x, c.y); if ((await ev(`Oroboro.world.CAM.focus`)) === c.i) R.tapsAfter[0]++; }
+  ok('taps still hit after a swipe', R.tapsAfter[1] >= 2 && R.tapsAfter[0] >= R.tapsAfter[1] - 1, R.tapsAfter);
+}
