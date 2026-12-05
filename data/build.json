@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.6-note",
-  "parent": "cf1262d",
-  "note": "Note from Caitlyn: Tell the launcher it can reassemble things like Legos."
+  "id": "2026-12-05.7-lego",
+  "parent": "55bf2f2",
+  "note": "Lego reassembly: bricks snap into composites; stale builds come apart. /lego, toggle on by default."
 }

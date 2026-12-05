@@ -179,6 +179,7 @@ body.world:not(.talk) #spInterim,body.world:not(.talk) #spNote{bottom:calc(var(-
 .plate .pm{color:rgba(160,255,245,.85);font:10px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.02em;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .plate.node{opacity:.88;padding:2px 6px;font-size:11px}
 body.archopen #plates,body.talk #plates{visibility:hidden}
+.plate.lego{border-color:rgba(255,183,3,.7);box-shadow:0 0 12px rgba(255,183,3,.25)}
 
 
 #cleanBtn{flex:none;min-height:44px;padding:0 12px;border-radius:22px;border:1px solid var(--line);background:rgba(13,5,24,.92);color:var(--ink);font:600 13px/1 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -635,7 +636,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.6-note', parent: 'cf1262d' };
+const BUILD = { id: '2026-12-05.7-lego', parent: '55bf2f2' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -689,7 +690,7 @@ const bootScan = () => !urlBootOff && (cfg.bScan ?? BOOT.scanRepos !== false);
    On = smart/adaptive; off = classic/plain, with no errors. Values live in box:toggles; cfg-backed ones are mirrored both ways. ---------- */
 BXS.hadSaved = !!(rawGet(BXK + 'chat') || rawGet(BXK + 'agents') || rawGet(BXK + 'mesh') || rawGet(BXK + 'ledger') || rawGet('oro.chat.v2') || rawGet('oro.world.v1'));
 const TGB = (() => { try { const b = boxRead('toggles'); return b && typeof b === 'object' ? b : null; } catch (e) { return null; } })();
-const TGX = Object.assign({ pulse: true, telemetry: true, meshmode: false, lock: true, learn: true, persist: true, hopper: true, nos: true, clock: true, jukebox: true, listen: true, cb: true, plates: true }, TGB ? ['pulse', 'telemetry', 'meshmode', 'lock', 'learn', 'persist', 'hopper', 'nos', 'clock', 'jukebox', 'listen', 'cb', 'plates'].reduce((o, k) => (typeof TGB[k] === 'boolean' ? (o[k] = TGB[k], o) : o), {}) : {});
+const TGX = Object.assign({ pulse: true, telemetry: true, meshmode: false, lock: true, learn: true, persist: true, hopper: true, nos: true, clock: true, jukebox: true, listen: true, cb: true, plates: true, lego: true }, TGB ? ['pulse', 'telemetry', 'meshmode', 'lock', 'learn', 'persist', 'hopper', 'nos', 'clock', 'jukebox', 'listen', 'cb', 'plates', 'lego'].reduce((o, k) => (typeof TGB[k] === 'boolean' ? (o[k] = TGB[k], o) : o), {}) : {});
 BXS.persist = TGX.persist !== false;
 if (TGB) { if (typeof TGB.drift === 'boolean') cfg.smartDrift = TGB.drift; if (typeof TGB.endless === 'boolean') cfg.endless = TGB.endless; if (typeof TGB.mesh === 'boolean') cfg.mesh = TGB.mesh; if (typeof TGB.speech === 'boolean') cfg.speech = TGB.speech; if (typeof TGB.live === 'boolean') cfg.bScan = TGB.live; if (typeof TGB.search === 'boolean') cfg.bSearch = TGB.search; }
 const TGAUTO = TGB && typeof TGB.autopilot === 'boolean' ? TGB.autopilot : null;
@@ -714,6 +715,7 @@ const TG = [
   { id: 'jukebox', n: 'Jukebox', d: 'Original generative music plus your own files; the world picks tracks by mood and ducks while you speak. Off: silent.', get: () => TGX.jukebox !== false, set: (v) => { TGX.jukebox = !!v; if (!v) try { jbPause(); } catch (e) { /* quiet */ } }, read: () => { try { return JB.playing ? 'playing' : 'paused'; } catch (e) { return '—'; } } },
   { id: 'listen', n: 'Listening sense', d: 'With the mic on, hear the room’s music as numbers (tempo, loudness, brightness, key → mood) so the world can follow it. Nothing recorded or sent. Off: speech only.', get: () => TGX.listen !== false, set: (v) => { TGX.listen = !!v; if (!v) try { lsStop(); } catch (e) { /* quiet */ } }, read: () => { try { return LS.on ? (LS.state.music ? '~' + LS.state.bpm + ' BPM · ' + LS.state.mood : 'no music') : 'idle'; } catch (e) { return '—'; } } },
   { id: 'plates', n: 'Smart nameplates', d: 'Floating labels over agents and nearby nodes: name, current thought or mood, energy, Δ and link count. Off: unmarked.', get: () => TGX.plates !== false, set: (v) => { TGX.plates = !!v; try { plateTick(true); } catch (e) { /* quiet */ } }, read: () => { try { return (window._plateN || 0) + ' showing'; } catch (e) { return '—'; } } },
+  { id: 'lego', n: 'Lego reassembly', d: 'Break concepts into typed bricks (subject, action, place, mood…) and snap compatible ones into new composite nodes — Isolate → Reduce → Recombine. Stale builds come apart. Never alters her seed, caitlyn or voice entries. Off: no snapping.', get: () => TGX.lego !== false, set: (v) => { TGX.lego = !!v; }, read: () => { try { return LEGO.snapped + ' snapped · ' + LEGO.kept + ' kept · ' + LEGO.bricks.size + ' bricks'; } catch (e) { return '—'; } } },
 ];
 const TGI = {}; TG.forEach((t) => { TGI[t.id] = t; });
 function tgOn(id) { try { const t = TGI[id]; return t ? !!t.get() : false; } catch (e) { return id !== 'speech'; } }
@@ -1210,7 +1212,7 @@ function addMsg(kind, text, o = {}, persist = true) {
 const sys = (t) => addMsg('s', t, {}, false);
 function typing(on) { let e = $('#typing'); if (on && !e) { e = h('div', { class: 'typing', id: 'typing', text: '◌ processing…' }); log.append(e); log.scrollTop = log.scrollHeight; } else if (!on && e) e.remove(); }
 
-const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/stage  state summary   ·  /cleanup  tidy ledger (keeps seeded and caitlyn/voice), thoughts, synapses, chat and boxes   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
+const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle', '/stage  state summary   ·  /cleanup  tidy ledger (keeps seeded and caitlyn/voice), thoughts, synapses, chat and boxes   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
 async function handle(raw) {
   const text = raw.trim(); if (!text) return;
   addMsg('u', text); T.msgU++; T.lastMsg = now();
@@ -1278,6 +1280,7 @@ async function command(text) {
     case '/wake': sysSay('Waking: probes, repo scan + own-work index per boot hook…'); wake(true); return true;
     case '/teach': { const p = arg.split(/\s*=>\s*/); if (p.length < 2 || !p[0] || !p[1]) { sysSay('Usage: /teach <trigger phrase> => <what I should say>'); return true; } Ledger.add('taught', p[0], p.slice(1).join(' => '), 3, 'teach'); Ledger.save(); renderLedger(); sysSay('Learned. When you say something like “' + p[0].slice(0, 60) + '”, I’ll answer that. (Ledger: ' + Ledger.size + ')'); return true; }
     case '/forget': { if (!arg) { sysSay('Usage: /forget <text>'); return true; } const q = arg.toLowerCase(); const hit = Ledger.d.entries.filter((e) => e.key.toLowerCase().includes(q) || e.val.toLowerCase().includes(q)); hit.forEach((e) => Ledger.remove(e)); Ledger.save(true); renderLedger(); sysSay('Removed ' + hit.length + ' ledger entr' + (hit.length === 1 ? 'y' : 'ies') + '.'); return true; }
+    case '/lego': return extCmd2(c, arg);
     case '/cleanup': case '/clean': { const r = worldCleanup('command'); return true; }
     case '/import': { const f = $('#ledFile'); if (f) { f.click(); sysSay('Pick a Ledger export (.json) — it merges locally on this device only; nothing is uploaded. Or paste JSON in /ledger.'); } return true; }
     case '/export': exportLedger(); sysSay('Ledger exported (' + Ledger.size + ' entries). If nothing downloaded, use Copy JSON in /ledger.'); return true;
@@ -3027,6 +3030,7 @@ const CB_ALLOW = { /* the only things it may do: the app's own local commands; n
   'jukebox.mood': (m) => jbMood(m), 'jukebox.pause': () => jbPause(), 'jukebox.next': () => jbNext(),
   'library.read': () => { HOP.lastT = 0; hopTick(); }, 'nos.budget': (n) => { NOS.budget = clamp(+n || 60, 10, 120); },
   'think': (t) => { const a = AG[(Math.random() * AG.length) | 0]; if (a) think(a, String(t).slice(0, 140), 'c'); },
+  'lego.snap': () => legoSnap(),
 };
 function cbRun(cmd, arg, why) {
   if (!cbOn() || !Object.prototype.hasOwnProperty.call(CB_ALLOW, cmd)) return false;
@@ -3046,6 +3050,7 @@ function cbTick() {
   const hr = new Date().getHours(); if (hr !== CB.hour) { CB.hour = hr; cbRun('think', 'It’s ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '. ' + (hr >= 22 || hr < 6 ? 'Night shift — slower, quieter.' : 'New hour, new layer.'), 'clock'); if ((hr >= 22 || hr < 6) && JB.playing) cbRun('jukebox.mood', 'calm', 'night'); }
   if (t > CB.nextStory) { CB.nextStory = t + 90000 + Math.random() * 90000; cbRun('library.read', '', 'storyteller beat'); if (hers) cbRun('think', 'Hearing ~' + st.bpm + ' BPM, ' + st.mood + '. Matching the room.', 'listening'); }
   if (!(typeof TUNE !== 'undefined' && TUNE.on)) { if (T.fps && T.fps < 24 && NOS.budget > 20) cbRun('nos.budget', 20, 'frame time high (' + Math.round(T.fps) + ' fps)'); else if (T.fps >= 50 && NOS.budget < 60) cbRun('nos.budget', 60, 'frames healthy'); }
+  if (legoOn()) cbRun('lego.snap', '', 'reassemble like Legos');
 }
 function extCmd2(c, arg) {
   const say = (t) => { T.msgT++; addMsg('t', t, { src: 'rule' }); return true; }; const a = String(arg || '').trim().toLowerCase();
@@ -3054,6 +3059,7 @@ function extCmd2(c, arg) {
   if (c === '/jukebox') { if (a === 'on' || a === 'off') { tgSet('jukebox', a === 'on'); if (a === 'off') jbPause(); return say('Jukebox ' + a + '.'); } return say(jbCmd(arg)); }
   if (c === '/listen') { if (a === 'off') return say(lsStop()); if (a === 'on') { lsStart().then(say); return true; } const s = LS.state; return say(LS.on ? (s.music ? 'Hearing ~' + s.bpm + ' BPM · energy ' + s.energy + ' · brightness ' + s.bright + (s.key ? ' · ' + s.key + ' ' + s.mode : '') + ' · ' + s.mood : 'Listening, but no steady music right now.') : 'Listening sense is off. /listen on (asks for the microphone), or it starts with the mic.'); }
   if (c === '/cb') { const p = a.split(/\s+/), head = p[0] || ''; if (head === 'tune') { const x = p[1] || 'status'; if (x === 'on' || x === 'off') { TUNE.on = x === 'on'; cbLog('tune  ' + x, 'command'); return say('self-tune ' + x); } return say(tuneStatus()); } if (a === 'off' || a === 'on') { TGX.cb = a === 'on'; tgSync(); return say('ok'); } return say(CB.log.length ? CB.log.slice(-20).join('\n') : '(empty)'); }
+  if (c === '/lego') { if (a === 'on' || a === 'off') { tgSet('lego', a === 'on'); return say('Lego reassembly ' + (legoOn() ? 'on' : 'off') + '.'); } return say(legoStatus()); }
   return false;
 }
 $('#jbBtn').onclick = () => { JB.playing ? jbPause() : jbPlay(); };
@@ -3131,7 +3137,7 @@ function plateTick(force) {
       cands.sort((a, b) => b.w - a.w || a.z - b.z);
       cands.slice(0, lim).forEach((c) => {
         if (c.x < -40 || c.y < -30 || c.x > VW.w + 40 || c.y > VW.h + 30) return;
-        items.push({ k: 'nd:' + c.n.t, kind: 'node', name: c.n.t, col: '#a0fff5', x: c.x, y: c.y, z: c.z, line: '', meta: (c.n.deg || c.n.n || 0) + ' links' });
+        items.push({ k: 'nd:' + c.n.t, kind: (c.n.lego ? 'lego' : 'node'), name: (c.n.lego ? ('▣ ' + c.n.t) : c.n.t), col: (c.n.lego ? '#ffb703' : '#a0fff5'), x: c.x, y: c.y, z: c.z, line: (c.n.lego ? 'built piece' : ''), meta: (c.n.lego ? 'lego · ' : '') + ((c.n.ls && c.n.ls.size) || c.n.deg || c.n.n || 0) + ' links' });
       });
     }
   } catch (e) { /* nodes */ }
@@ -3155,6 +3161,7 @@ function plateTick(force) {
     if (!el) { el = document.createElement('div'); el.className = 'plate' + (it.kind === 'node' ? ' node' : ''); el.dataset.k = it.k; host.appendChild(el); }
     el.style.left = Math.round(it.x) + 'px'; el.style.top = Math.round(it.y) + 'px'; el.style.borderColor = it.col || '';
     if (it.kind === 'node') el.textContent = it.name;
+    else if (it.kind === 'lego') { el.className = 'plate lego'; el.innerHTML = '<div class="pn" style="color:' + esc(it.col) + '">' + esc(it.name) + '</div><div class="pl">' + esc(it.line) + '</div><div class="pm">' + esc(it.meta) + '</div>'; }
     else el.innerHTML = '<div class="pn" style="color:' + esc(it.col) + '">' + esc(it.name) + '</div><div class="pl">' + esc(it.line) + '</div><div class="pm">' + esc(it.meta) + '</div>';
   });
   have.forEach((el, k) => { if (!keep.has(k)) el.remove(); });
@@ -3276,6 +3283,136 @@ try {
 
 
 /* ---- Self-tuning loop (hidden command block): hill-climb growth-and-connection, sandboxed, one change at a time. ---- */
+
+/* ---- Lego reassembly: Isolate → Reduce → Recombine. Bricks snap into composites; stale ones come apart.
+   Never alters or deletes seed / caitlyn / voice ledger entries; composites only reference them. ---- */
+function legoOn() { try { return TGX.lego !== false; } catch (e) { return true; } }
+const LEGO = { bricks: new Map(), builds: [], snapped: 0, taken: 0, kept: 0, pending: null };
+const LEGO_FIT = { subject: { action: 1, mood: 1, quality: 1 }, action: { subject: 1, object: 1, place: 1 }, place: { action: 1, subject: 1 }, mood: { subject: 1, action: 1, quality: 1 }, object: { action: 1, quality: 1 }, quality: { subject: 1, object: 1, mood: 1 } };
+const LEGO_ACTION = new Set('make build snap reassemble assemble combine recombine isolate reduce commit roam read think drive park talk hear listen add stamp touch bring go run start handle wish focus analyze connect link grow merge break take process reconcile'.split(' '));
+const LEGO_PLACE = new Set('mountain mountains colorado world mesh oasis nexus room drive screen library ledger box hopper github launcher park'.split(' '));
+const LEGO_MOOD = new Set('calm tense bright low curious charged energetic melancholy upbeat quiet wild horrible'.split(' '));
+function legoPortFor(tok) {
+  const t = String(tok || '').toLowerCase();
+  if (LEGO_MOOD.has(t)) return 'mood';
+  if (LEGO_ACTION.has(t) || /ing$|ize$|ise$/.test(t)) return 'action';
+  if (LEGO_PLACE.has(t)) return 'place';
+  if (/ous$|ful$|less$|ish$/.test(t)) return 'quality';
+  return t.length >= 6 ? 'subject' : 'object';
+}
+function legoBrick(tok, port, ref, src, w) {
+  tok = String(tok || '').toLowerCase().replace(/[^a-z0-9\-]/g, '').slice(0, 32);
+  if (tok.length < 3) return null;
+  const id = port + ':' + tok;
+  let b = LEGO.bricks.get(id);
+  if (b) { b.w = Math.min(8, b.w + (w || 1) * 0.3); if (ref && b.refs.length < 8 && !b.refs.some((r) => r.k === ref.k && r.type === ref.type)) b.refs.push(ref); return b; }
+  b = { i: id, tok: tok, port: port, w: w || 1, refs: ref ? [ref] : [], src: src || 'ledger', t: now() };
+  LEGO.bricks.set(id, b);
+  return b;
+}
+function legoHarvest() {
+  if (!legoOn()) return 0;
+  let n = 0;
+  const addToks = (text, ref, src, w) => {
+    try {
+      content(tokenize(String(text || ''))).filter((t) => t.length >= 3 && !/^\d/.test(t)).slice(0, 8).forEach((t) => { if (legoBrick(t, legoPortFor(t), ref, src, w)) n++; });
+    } catch (e) {}
+  };
+  try {
+    Ledger.d.entries.forEach((e) => {
+      if (!e || !e.key) return;
+      if (e.type !== 'phrase' && e.type !== 'topic' && e.type !== 'fact' && e.type !== 'taught') return;
+      const ref = { type: e.type, key: e.key, src: e.src || '', seed: !!e.seed };
+      addToks(e.key + ' ' + (e.val || ''), ref, e.src || 'ledger', Number(e.w) || 1);
+    });
+  } catch (e) {}
+  try { AG.forEach((a) => memTop(a, 8).forEach((t) => { if (legoBrick(t, legoPortFor(t), { type: 'memory', key: a.name, src: 'agent' }, 'memory', 1)) n++; })); } catch (e) {}
+  if (LEGO.bricks.size > 280) {
+    const arr = [...LEGO.bricks.values()].sort((a, b) => b.w - a.w).slice(0, 240);
+    LEGO.bricks = new Map(arr.map((b) => [b.i, b]));
+  }
+  return n;
+}
+function legoSnap() {
+  if (!legoOn()) return null;
+  legoHarvest();
+  const bricks = [...LEGO.bricks.values()];
+  if (bricks.length < 2) return null;
+  const pick = (used) => {
+    const pool = bricks.filter((b) => {
+      if (used.some((u) => u.i === b.i || u.tok === b.tok)) return false;
+      if (!used.length) return true;
+      const last = used[used.length - 1];
+      return !!(LEGO_FIT[last.port] && LEGO_FIT[last.port][b.port]);
+    });
+    if (!pool.length) return null;
+    pool.sort((a, b) => b.w - a.w);
+    const top = pool.slice(0, 14);
+    return top[(Math.random() * top.length) | 0];
+  };
+  const parts = [];
+  for (let t = 0; t < 10 && parts.length < 3; t++) { const b = pick(parts); if (!b) break; parts.push(b); }
+  if (parts.length < 2) return null;
+  const name = parts.map((p) => p.tok).join(' · ').slice(0, 40);
+  if (CG.map.has(name) || LEGO.builds.some((x) => x.name === name && x.live)) return null;
+  const terms = parts.map((p) => p.tok);
+  const links0 = CG.llist.length, syn0 = (typeof L !== 'undefined' ? L.length : 0);
+  const ns = cgIngest(terms, { src: 'lego', w: 1.3 });
+  const node = cgNode(name, 1.6, 'lego');
+  node.lego = 1; node.legoId = name;
+  ns.forEach((n) => { if (n && n !== node) cgLink(node, n, 1.2, false); });
+  try { if (typeof nosOn === 'function' && nosOn()) nosLink(terms, { src: 'lego', w: 1.2 }); } catch (e) {}
+  try { const a = AG[(Math.random() * AG.length) | 0]; if (a) think(a, 'Snapped a Lego: ' + name + ' (' + parts.map((p) => p.port).join('+') + ')', 'c'); } catch (e) {}
+  const build = { i: Math.random().toString(36).slice(2, 8), name: name, parts: parts.map((p) => ({ tok: p.tok, port: p.port, refs: (p.refs || []).slice(0, 4) })), t: Date.now(), links0: links0, syn0: syn0, live: true, pending: true, kept: false };
+  LEGO.builds.push(build); if (LEGO.builds.length > 40) LEGO.builds = LEGO.builds.slice(-40);
+  LEGO.snapped++; LEGO.pending = build;
+  return build;
+}
+function legoDropNode(term) {
+  const n = CG.map.get(term); if (!n || !(n.lego || n.src === 'lego')) return false;
+  try { [...n.ls].forEach(cgUnlink); } catch (e) {}
+  CG.map.delete(n.t);
+  const i = CG.list.indexOf(n);
+  if (i >= 0) { CG.list[i] = CG.list[CG.list.length - 1]; CG.list.pop(); }
+  CG.llist = CG.llist.filter((l) => CG.lk.get(l.k) === l);
+  return true;
+}
+function legoTakeApart(build, why) {
+  if (!build || !build.live) return false;
+  legoDropNode(build.name);
+  build.live = false; build.pending = false; build.kept = false; build.why = why || '';
+  LEGO.taken++;
+  try { if (AG[0]) think(AG[0], 'Took apart “' + build.name + '” — it stopped earning links.', 'u'); } catch (e) {}
+  return true;
+}
+function legoEval() {
+  const links = CG.llist.length, syn = (typeof L !== 'undefined' ? L.length : 0);
+  LEGO.builds.filter((b) => b.pending && b.live).forEach((b) => {
+    if (links > b.links0 || syn > b.syn0) {
+      b.pending = false; b.kept = true; LEGO.kept++;
+      cbLog('lego keep “' + b.name + '”', '+' + (links - b.links0) + ' links, +' + (syn - b.syn0) + ' synapses');
+    } else {
+      legoTakeApart(b, 'no link/synapse gain');
+      cbLog('lego revert “' + b.name + '”', 'no link or synapse gain');
+    }
+  });
+  if (LEGO.pending && !LEGO.pending.pending) LEGO.pending = null;
+  const t = Date.now();
+  LEGO.builds.forEach((x) => {
+    if (!x.live || x.pending) return;
+    const n = CG.map.get(x.name);
+    if (!n) { x.live = false; return; }
+    if (t - (n.last || x.t) > 180000 && n.ls.size < 2) { legoTakeApart(x, 'stale, few links'); cbLog('lego take apart “' + x.name + '”', 'stopped earning links'); }
+  });
+}
+function legoStatus() {
+  const live = LEGO.builds.filter((b) => b.live);
+  const last = LEGO.builds.slice(-6).map((b) => (b.live ? (b.kept ? 'kept' : (b.pending ? 'pending' : 'live')) : 'apart') + ' “' + b.name + '” [' + b.parts.map((p) => p.port).join('+') + ']');
+  return 'Lego reassembly: ' + (legoOn() ? 'on' : 'off') + ' · ' + LEGO.bricks.size + ' bricks · ' + LEGO.snapped + ' snapped · ' + LEGO.kept + ' kept · ' + LEGO.taken + ' taken apart · ' + live.length + ' live.\n' + (last.length ? ('Last builds: ' + last.join('; ')) : 'No builds yet.');
+}
+try { Object.assign(window.Oroboro || (window.Oroboro = {}), { lego: LEGO, legoSnap: legoSnap, legoEval: legoEval, legoStatus: legoStatus }); } catch (e) {}
+
+
 const TUNE = { on: true, window: 20000, t0: Date.now(), snap: null, pending: null, history: [], i: 0, banned: {}, driftMul: 1, commitOff: 0.14, decay: 0, roamMs: 4000, plateMax: 0, lastScore: 0, lastMetrics: null };
 let roamTimer = 0;
 function roamRetick() {
@@ -3383,6 +3520,7 @@ function tuneTick() {
   const nows = tuneSnap();
   const met = tuneScore(TUNE.snap, nows);
   TUNE.lastScore = met.score; TUNE.lastMetrics = met;
+  try { legoEval(); } catch (e) {}
   try { tuneDecayOnce(); } catch (e) {}
   if (TUNE.pending) {
     const p = TUNE.pending;
