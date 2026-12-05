@@ -491,6 +491,11 @@ body.quiet #chatDock{right:auto;pointer-events:none}body.quiet #chatDock>*{point
         <pre class="muted" id="trView" style="white-space:pre-wrap;font-family:var(--mono);font-size:11px;margin-top:6px"></pre>
         <pre class="muted" id="strView" style="white-space:pre-wrap;font-family:var(--mono);font-size:11px;margin-top:8px"></pre>
       </div></details>
+      <details data-sec="lattice"><summary>Lattice</summary><div>
+        <p class="muted">Read-only view. Words and file names that mean the same thing are clasped into one node (gold rings). Contexts bind nodes with synapses. /lattice alias a=b adds your own.</p>
+        <canvas id="ltCv" style="width:100%;height:120px;display:block;border-radius:8px"></canvas>
+        <pre class="muted" id="ltView" style="white-space:pre-wrap;font-family:var(--mono);font-size:11px;margin-top:6px"></pre>
+      </div></details>
       <details data-sec="tele"><summary>Full telemetry &amp; demos</summary><div>
       <h4>Pipeline · Isolate → Reduce → Process → Reconcile → Recombine → Observable</h4>
       <div class="pipe" id="pipe"></div>
@@ -760,7 +765,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.37-loops-allon', parent: '585a778' };
+const BUILD = { id: '2026-12-05.38-lattice', parent: 'b6db634' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -8100,6 +8105,215 @@ try { HELP.push('/loops on|off  closed loops found across the layers, drawn as b
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { loops: () => ({ on: LPS.on, n: LP.map.size, found: LP.found, cross: LP.cross, patterns: LP.pat.slice(0, 8).map((g) => ({ shape: lpNames(g.rep), seen: g.seen, loops: g.n })), shown: LP.show.length, ms: +LP.ms.toFixed(2) }), reads: () => ({ on: LXS.on, reads: LX.reads, links: Object.assign({}, LX.link), matrix: lxAgg(), last: LX.last, cargo: LX.cargo.slice() }), allon: () => ({ on: AOS.on, forced: AO.forced.slice(), already: AO.already.slice(), skipped: [...AO.skip], retry: AO.retry.slice() }) }); } catch (e) { /* quiet */ }
 try { setInterval(() => { try { lpTick(); } catch (e) { /* quiet */ } }, 200); setInterval(() => { try { lxScan(); } catch (e) { /* quiet */ } }, 400); setInterval(() => { try { lxRead(); } catch (e) { /* quiet */ } }, coarseW ? 2000 : 1200); } catch (e) { /* quiet */ }
 try { aoBoot(); } catch (e) { /* quiet */ }
+/* ==========================================================================
+   RELATIONAL LATTICE (build 38)
+   Caitlyn's RelationalLattice class and concept-alias mapper, embedded with her logic intact. Only the names carry an
+   "lt" prefix so nothing in the world clashes (RelationalLattice -> LTRelationalLattice, conceptAliases ->
+   ltConceptAliases, getConceptId -> ltGetConceptId). The alias map is built prototype-less, so words such as
+   "constructor" are plain words. Her four seeds (cat, gatto, dog, wolf) are the only built-in entries.
+   The world runs it continuously over its own content: entities are concept words and file names; membranes are
+   their contexts (the layer an item is on, its composite, its folder, a recombine, a knowledge topic, a loop pattern);
+   aliases clasp different labels of one concept into one node. Synapses become links and strings on the active layer.
+   Speculative modeling only.
+   ========================================================================== */
+var LTS = { on: !(TGB && TGB.lattice === false) };
+const LTCAPN = coarseW ? 1500 : 4000, LTCAPS = coarseW ? 800 : 2400, LTCAPM = coarseW ? 160 : 400, LTMADE = coarseW ? 120 : 300, LTALIAS = coarseW ? 600 : 1500, LTMAN = 200, LTE0 = coarseW ? 70 : 170, LTGAP = coarseW ? 4500 : 2500;
+/* ---- her code (names prefixed; logic unchanged) ---- */
+class LTRelationalLattice {
+  constructor() {
+    this.nodes = new Map();     // conceptId -> Node
+    this.membranes = new Map(); // membraneId -> Set of Node IDs
+    this.synapses = [];         // Edge connections with strength/type
+  }
+  addEntity(label, domainTags = []) {
+    const cId = ltGetConceptId(label);
+    if (!this.nodes.has(cId)) {
+      this.nodes.set(cId, { id: cId, labels: new Set([label]), links: new Set() });
+    } else {
+      this.nodes.get(cId).labels.add(label);
+    }
+    domainTags.forEach(tag => {
+      if (!this.membranes.has(tag)) this.membranes.set(tag, new Set());
+      this.membranes.get(tag).add(cId);
+    });
+  }
+  buildLattice() {
+    this.membranes.forEach((members, membraneTag) => {
+      const memberArray = Array.from(members);
+      for (let i = 0; i < memberArray.length; i++) {
+        for (let j = i + 1; j < memberArray.length; j++) {
+          this.createSynapse(memberArray[i], memberArray[j], membraneTag);
+        }
+      }
+    });
+  }
+  createSynapse(nodeA, nodeB, contextTag) {
+    const edgeKey = [nodeA, nodeB].sort().join('<->');
+    this.synapses.push({ key: edgeKey, source: nodeA, target: nodeB, context: contextTag });
+  }
+}
+const ltConceptAliases = Object.assign(Object.create(null), { 'cat': 'concept_feline', 'gatto': 'concept_feline', 'dog': 'concept_canine', 'wolf': 'concept_canine' });
+function ltGetConceptId(token) {
+  const normalized = token.toLowerCase().trim();
+  return ltConceptAliases[normalized] || normalized;
+}
+/* ---- the world's use of it ---- */
+const LTSEEDS = new Set(Object.keys(ltConceptAliases));
+const LT = { nodes: new Map(), mem: new Map(), syn: new Map(), made: new Map(), al: new Map(), pend: [], rlSeen: new Set(), multi: new Set(), clasped: new Set(), cargo: [], ci: 0, fi: 0, ai: 0, ki: 0, at: 0, tok: 2, tokT: performance.now(), E: LTE0, cycles: 0, ms: 0, saved: 0, dirty: false, links: { c: 0, f: 0, k: 0 }, reinf: 0, reads: 0, err: 0, boot: Date.now() };
+const ltNorm = (s) => String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40);
+function ltRes(id) { let k = 0; while (ltConceptAliases[id] && k++ < 6) id = ltConceptAliases[id]; return id; }
+function ltLearn(a0, b0, src) { /* a means b. Never overrides a seed. Returns 'ok' or the reason it was not added. */
+  const ar = ltNorm(a0), br = ltNorm(b0), a = ar.toLowerCase(), b = br.toLowerCase(); if (!a || !b) return 'empty'; if (a === b) return 'same'; if (LTSEEDS.has(a)) return 'seed';
+  const tb = ltRes(b); if (tb === a) return 'loop'; if (ltConceptAliases[a] === tb) return 'dupe';
+  if (src === 'man') { let m = 0; LT.al.forEach((v) => { if (v.s === 'man') m++; }); if (m >= LTMAN) return 'cap'; } else { if (LT.al.size >= LTALIAS) return 'cap'; if (src === 'merge' && CG.map.has(ar)) return 'live'; }
+  ltConceptAliases[a] = tb; LT.al.set(a, { t: tb, s: src, at: Date.now() });
+  LT.al.forEach((v, k) => { if (v.t === a) { v.t = tb; ltConceptAliases[k] = tb; } });
+  if (LT.pend.length < 200) LT.pend.push([ar, br]); LT.dirty = true; return 'ok';
+}
+function ltLearnStep() { /* grow the map from what the world already knows: relabels, merged words, knowledge names. Nothing is invented. */
+  try { RL.log.forEach((e) => { const k = e.k + '|' + e.t; if (LT.rlSeen.has(k)) return; LT.rlSeen.add(k); if (LT.rlSeen.size > 400) LT.rlSeen.delete(LT.rlSeen.values().next().value); if (e.o && e.n) ltLearn(e.o, e.n, 'relabel'); }); } catch (e) { /* quiet */ }
+  try { const a = CG.list, n = a.length; if (n) { const m = Math.min(n, 80); for (let q = 0; q < m; q++) { const nd = a[(LT.ai + q) % n]; if (!nd) continue; const cur = String(nd.lab || nd.t); (nd.al || []).forEach((x) => { ltLearn(x, cur, 'merge'); }); if (nd.lab && nd.lab !== nd.t) ltLearn(nd.t, nd.lab, /^kn·/.test(nd.t) ? 'knowledge' : 'relabel'); } LT.ai = (LT.ai + m) % n; } } catch (e) { /* quiet */ }
+  try { const a = KN.list, n = a.length; if (n) { const m = Math.min(n, 30); for (let q = 0; q < m; q++) { const it = a[(LT.ki + q) % n]; if (!it) continue; (it.h || []).forEach((h) => { if (h && h[1] && h[2]) ltLearn(h[1], h[2], 'knowledge'); if (h && h[1] && it.n) ltLearn(h[1], it.n, 'knowledge'); }); } LT.ki = (LT.ki + m) % n; } } catch (e) { /* quiet */ }
+}
+const ltGrp = (i) => { const p = String(W.fpath[i] || '').split('/'); p.pop(); return p.slice(0, 2).join('/') || 'root'; };
+function ltTagsC(n, kt, pt) { const t = [];
+  try { const u = lyA(lyNode(n)); if (u) t.push('L:' + u); } catch (e) { /* quiet */ }
+  if (n.cm && n.cm.id != null) t.push('C:' + n.cm.id); if (n.f && n.f.length && W.ready) t.push('G:' + ltGrp(n.f[0])); if (n.lego) t.push('X:' + String(n.legoId || 'lego').slice(0, 24));
+  const k = /^kn·(\d+)$/.exec(String(n.t)); if (k) t.push('K:' + k[1]); const kk = kt.get(String(n.t).toLowerCase()); if (kk) kk.forEach((x) => { if (t.indexOf(x) < 0) t.push(x); }); const pp = pt.get('c:' + n.t); if (pp) pp.forEach((x) => { if (t.indexOf(x) < 0) t.push(x); });
+  return t.slice(0, 6);
+}
+function ltTagsF(i, pt) { const t = ['G:' + ltGrp(i)];
+  try { const a = LP.fadj && LP.fadj.get(i); if (a && a[0] && a[0][1]) { const u = lyA(lyFL(a[0][1])); if (u) t.push('L:' + u); } } catch (e) { /* quiet */ }
+  const pp = pt.get('f:' + W.fpath[i]); if (pp) pp.forEach((x) => { if (t.indexOf(x) < 0) t.push(x); }); return t;
+}
+function ltCycle() {
+  const t0 = performance.now(); ltLearnStep(); const lat = new LTRelationalLattice(), ref = new Map(), E = LT.E, kt = new Map(), pt = new Map();
+  try { for (const it of KN.list) { (it.tm || []).slice(0, 6).forEach((w) => { w = String(w).toLowerCase(); let a = kt.get(w); if (!a) kt.set(w, a = []); if (a.length < 2) a.push('K:' + it.id); }); } } catch (e) { /* quiet */ }
+  try { LP.pat.slice(0, 24).forEach((g) => { const r = g.rep; if (!r || (r.sp !== 'c' && r.sp !== 'f')) return; r.keys.forEach((k) => { const key = r.sp + ':' + k; let a = pt.get(key); if (!a) pt.set(key, a = []); if (a.length < 2) a.push('P:' + g.sig); }); }); } catch (e) { /* quiet */ }
+  const rf = (id) => { let r = ref.get(id); if (!r) ref.set(id, r = { n: [], f: [], lab: '' }); return r; };
+  LT.pend.splice(0, 20).forEach((p) => { lat.addEntity(p[0], []); lat.addEntity(p[1], []); });
+  try { const list = CG.list, nC = list.length; if (nC) { const m = Math.min(nC, Math.ceil(E * 0.65)); for (let q = 0; q < m; q++) { const n = list[(LT.ci + q) % nC]; if (!n || CG.map.get(n.t) !== n) continue; const lab = String(n.lab || n.t); lat.addEntity(lab, ltTagsC(n, kt, pt)); const r = rf(ltGetConceptId(lab)); if (r.n.length < 3) r.n.push(n); r.lab = r.lab || lab; } LT.ci = (LT.ci + m) % nC; } } catch (e) { /* quiet */ }
+  try { if (W.ready && W.F > 0) { const m = Math.min(W.F, Math.ceil(E * 0.3)); for (let q = 0; q < m; q++) { const i = (LT.fi + q) % W.F; const lab = base(i); lat.addEntity(lab, ltTagsF(i, pt)); const r = rf(ltGetConceptId(lab)); if (r.f.length < 3) r.f.push(i); r.lab = r.lab || lab; } LT.fi = (LT.fi + m) % W.F; } } catch (e) { /* quiet */ }
+  lat.membranes.forEach((set) => { const cap = 16; if (set.size > cap) { let k = 0; for (const id of [...set]) { if (++k > cap) set.delete(id); } } });
+  lat.buildLattice();
+  const tk = Date.now(), seen = new Map();
+  lat.nodes.forEach((nd, id) => { let g = LT.nodes.get(id); if (!g) LT.nodes.set(id, g = { id, labels: new Set(), n: 0, t: tk }); nd.labels.forEach((l) => { if (g.labels.size < 8) g.labels.add(String(l).slice(0, 40)); }); g.n++; g.t = tk; if (g.labels.size > 1) LT.multi.add(id); });
+  lat.membranes.forEach((set, tag) => { let m = LT.mem.get(tag); if (!m) LT.mem.set(tag, m = { n: 0, ids: new Set(), t: tk }); m.n++; m.t = tk; set.forEach((id) => { if (!m.ids.has(id)) { if (m.ids.size >= 40) m.ids.delete(m.ids.values().next().value); m.ids.add(id); } }); });
+  lat.synapses.forEach((s) => { let g = seen.get(s.key); if (!g) seen.set(s.key, g = { c: 0, ctx: new Set(), a: s.source, b: s.target }); g.c++; g.ctx.add(s.context); });
+  seen.forEach((g, key) => { let e = LT.syn.get(key); if (!e) LT.syn.set(key, e = { key, a: g.a, b: g.b, s: 0, n: 0, ctx: new Set(), t: tk }); e.s = Math.min(60, e.s + g.c); e.n++; e.t = tk; g.ctx.forEach((c) => { if (e.ctx.size < 6) e.ctx.add(c); }); });
+  const top = [...seen.keys()].map((k) => LT.syn.get(k)).filter(Boolean).sort((x, y) => y.s - x.s).slice(0, 2); top.forEach((e) => { [e.a, e.b].forEach((id) => { const g = LT.nodes.get(id); const w = g ? trTerm([...g.labels][0]) : ''; if (w) { const i = LT.cargo.indexOf(w); if (i >= 0) LT.cargo.splice(i, 1); LT.cargo.push(w); } }); }); if (LT.cargo.length > 8) LT.cargo.splice(0, LT.cargo.length - 8);
+  const tn = performance.now(); LT.tok = Math.min(3, LT.tok + (tn - LT.tokT) / 1000 * (coarseW ? 0.25 : 0.5)); LT.tokT = tn;
+  ltClasp(); ltFeed(seen, ref); LT.cycles++; LT.dirty = true; if (LT.cycles % 20 === 0) ltPrune();
+  const dt = performance.now() - t0; LT.ms = LT.ms * 0.8 + dt * 0.2; if (dt > (coarseW ? 8 : 14)) LT.E = Math.max(30, Math.round(LT.E * 0.8)); else if (dt < (coarseW ? 3 : 6) && LT.E < LTE0 * 1.5) LT.E = Math.round(LT.E * 1.05) + 1;
+}
+const ltLive = (n) => !!n && CG.map.get(n.t) === n;
+function ltPulse(n) { try { if (RL.pulses.length < 12) RL.pulses.push({ n, t: performance.now() }); } catch (e) { /* quiet */ } }
+function ltClasp() { /* labels that mean one concept: the words that exist in the world are joined by a strong link */
+  let acts = coarseW ? 1 : 2;
+  for (const id of [...LT.multi]) { if (acts <= 0 || LT.tok < 1 || LT.made.size >= LTMADE) break; if (LT.clasped.has(id)) continue; const g = LT.nodes.get(id); if (!g) { LT.multi.delete(id); continue; }
+    const ns = []; g.labels.forEach((l) => { const n = CG.map.get(l); if (n && ns.indexOf(n) < 0 && ns.length < 4) ns.push(n); }); if (ns.length < 2) continue;
+    for (let j = 1; j < ns.length; j++) { if (CG.lk.has(pkC(ns[0], ns[j])) || ns[0].ls.size >= IX.maxDeg || ns[j].ls.size >= IX.maxDeg) continue; if (cgLink(ns[0], ns[j], 2, true)) { LT.links.k++; LT.tok -= 1; } }
+    ns.forEach(ltPulse); LT.clasped.add(id); acts--; if (LT.clasped.size > 2000) LT.clasped.delete(LT.clasped.values().next().value);
+  }
+}
+function ltFeed(seen, ref) { /* synapses become links (and so strings) on the active layer; rate-limited, capped, deduped by edgeKey */
+  let acts = coarseW ? 1 : 3; const cand = [...seen.keys()].map((k) => LT.syn.get(k)).filter((e) => e && (e.ctx.size >= 2 || e.n >= 3)).sort((x, y) => y.s - x.s);
+  for (const e of cand) { if (acts <= 0 || LT.tok < 0.3) break; const ra = ref.get(e.a), rb = ref.get(e.b); if (!ra || !rb) continue; const ma = LT.made.get(e.key);
+    const na = ra.n.find(ltLive), nb = rb.n.find(ltLive), fa = ra.f[0], fb = rb.f[0], w = 0.7 + 0.15 * Math.min(4, e.s);
+    if (ma) { if (e.s - ma.s >= 3 && LT.tok >= 0.3) { let ok = false; if (ma.k === 'c' && na && nb && na !== nb && CG.lk.has(pkC(na, nb))) { cgLink(na, nb, w, true); ok = true; } else if (ma.k === 'f' && fa != null && fb != null && fa !== fb) { const lo = fa < fb ? fa : fb, hi = fa < fb ? fb : fa; if (linkKey.has(lo + ':' + hi)) { addLink(lo, hi, clip(ra.lab, 16), w); ok = true; } } if (ok) { ma.s = e.s; ma.t = Date.now(); LT.reinf++; LT.tok -= 0.3; acts--; } } continue; }
+    if (LT.made.size >= LTMADE) break;
+    if (na && nb && na !== nb) { const ex = CG.lk.has(pkC(na, nb)); if (!ex && na.ls.size < IX.maxDeg && nb.ls.size < IX.maxDeg && LT.tok >= 1) { if (cgLink(na, nb, w, true)) { LT.made.set(e.key, { s: e.s, t: Date.now(), k: 'c' }); LT.links.c++; LT.tok -= 1; acts--; ltPulse(na); } } else if (ex) LT.made.set(e.key, { s: e.s, t: Date.now(), k: 'c' }); continue; }
+    if (fa != null && fb != null && fa !== fb && LT.tok >= 1) { const lo = fa < fb ? fa : fb, hi = fa < fb ? fb : fa; if (linkKey.has(lo + ':' + hi)) { LT.made.set(e.key, { s: e.s, t: Date.now(), k: 'f' }); continue; } if (L.length < linkCap() * 0.8 && addLink(lo, hi, clip(ra.lab, 16), w)) { LT.made.set(e.key, { s: e.s, t: Date.now(), k: 'f' }); LT.links.f++; LT.tok -= 1; acts--; } }
+  }
+}
+function ltPrune() {
+  if (LT.syn.size > LTCAPS) [...LT.syn.values()].sort((a, b) => (a.s + a.n * 0.5) - (b.s + b.n * 0.5) || a.t - b.t).slice(0, LT.syn.size - Math.round(LTCAPS * 0.85)).forEach((e) => { if (!LT.made.has(e.key)) LT.syn.delete(e.key); });
+  if (LT.nodes.size > LTCAPN) [...LT.nodes.values()].sort((a, b) => (a.labels.size * 5 + a.n) - (b.labels.size * 5 + b.n) || a.t - b.t).slice(0, LT.nodes.size - Math.round(LTCAPN * 0.85)).forEach((g) => { LT.nodes.delete(g.id); LT.multi.delete(g.id); });
+  if (LT.mem.size > LTCAPM) [...LT.mem.entries()].sort((a, b) => a[1].n - b[1].n || a[1].t - b[1].t).slice(0, LT.mem.size - Math.round(LTCAPM * 0.85)).forEach((p) => { LT.mem.delete(p[0]); });
+  if (LT.made.size > LTMADE) [...LT.made.entries()].sort((a, b) => a[1].t - b[1].t).slice(0, LT.made.size - LTMADE).forEach((p) => { LT.made.delete(p[0]); });
+}
+function ltTick() {
+  if (!LTS.on || document.hidden || SCR.act || !W.ready || !CG.list.length) return; const t = Date.now(); if (t - LT.at < LTGAP * (LT.ms > (coarseW ? 8 : 14) ? 2 : 1)) return; LT.at = t;
+  try { ltCycle(); } catch (e) { LT.err++; }
+  try { ltSave(false); } catch (e) { /* quiet */ }
+}
+/* ---- names, text ---- */
+function ltMemName(tag) {
+  const k = tag[0], r = tag.slice(2);
+  try { if (k === 'L') return 'layer ' + (lyNo(r) || '?'); if (k === 'C') { const c = CMP.byId.get(+r) || CMP.byId.get(r); return 'composite ' + String((c && (c.label || c.name)) || '#' + r).slice(0, 24); } if (k === 'G') return 'files ' + r; if (k === 'K') { const it = KN.byId.get(+r) || KN.byId.get(r); return 'knowledge ' + String((it && it.n) || '#' + r).slice(0, 24); } if (k === 'P') { const g = LP.patM.get(r); return 'loop ' + (g ? lpNames(g.rep).slice(0, 3).join('→') : r); } if (k === 'X') return 'recombine ' + r; } catch (e) { /* quiet */ }
+  return tag;
+}
+const ltName = (id) => { const g = LT.nodes.get(id); return g ? [...g.labels].slice(0, 3).join(' = ') : id; };
+function ltText(full) {
+  let learned = 0, added = 0; LT.al.forEach((v) => { if (v.s === 'man') added++; else learned++; });
+  const cl = [...LT.multi].map((id) => LT.nodes.get(id)).filter(Boolean).sort((a, b) => b.labels.size - a.labels.size || b.n - a.n), out = [];
+  out.push('Lattice: ' + (LTS.on ? 'on' : 'off') + ' · ' + LT.nodes.size + ' nodes (' + cl.length + ' clasped) · ' + LT.mem.size + ' membranes · ' + LT.syn.size + ' synapses · ' + (LTSEEDS.size + learned + added) + ' aliases (' + LTSEEDS.size + ' seed, ' + learned + ' learned, ' + added + ' added) · ' + LT.made.size + ' made into links (' + LT.links.c + ' concept, ' + LT.links.f + ' file, ' + LT.links.k + ' clasp) · ' + LT.reinf + ' strengthened · ' + LT.reads + ' layer reads · ' + LT.cycles + ' passes · ' + LT.ms.toFixed(2) + ' ms');
+  cl.slice(0, full ? 8 : 4).forEach((g) => out.push('clasped: ' + g.id + ' ← ' + [...g.labels].join(' · ')));
+  if (!cl.length) out.push('clasped: none yet (aliases are learned from relabels, merged words and knowledge names, or add one with /lattice alias a=b)');
+  [...LT.syn.values()].sort((a, b) => b.s - a.s).slice(0, full ? 5 : 2).forEach((e) => out.push('synapse: ' + ltName(e.a) + ' ↔ ' + ltName(e.b) + ' · strength ' + e.s.toFixed(0) + ' · seen ' + e.n + ' times · in ' + [...e.ctx].slice(0, 3).map(ltMemName).join(', ')));
+  if (full) [...LT.mem.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 4).forEach((p) => out.push('membrane: ' + ltMemName(p[0]) + ' · ' + p[1].ids.size + ' members seen'));
+  return out.join('\n');
+}
+function ltAliasCmd(body) {
+  const m = /^\s*(.+?)\s*=\s*(.+?)\s*$/.exec(body || ''); if (!m || m[2].indexOf('=') >= 0) return 'Usage: /lattice alias a=b (for example /lattice alias gatto=cat). a will be treated as another label for b.';
+  const r = ltLearn(m[1], m[2], 'man'), a = ltNorm(m[1]).toLowerCase(), b = ltNorm(m[2]).toLowerCase();
+  if (r === 'ok') { LT.at = 0; try { setTimeout(() => { try { if (LTS.on) { ltCycle(); } } catch (e) { /* quiet */ } }, 60); } catch (e) { /* quiet */ } try { ltSave(true); } catch (e) { /* quiet */ } return 'Clasped: "' + a + '" now counts as "' + b + '"' + (ltRes(b) !== b ? ' (node ' + ltRes(b) + ')' : '') + '. Both labels join one node; if both exist in the world they get a strong link.'; }
+  return { empty: 'Both sides need a word.', same: 'Those are the same word already.', seed: '"' + a + '" is one of the built-in seeds and cannot be changed.', loop: 'That would loop back on itself.', dupe: 'Already clasped that way.', cap: 'The alias list is full.', live: 'Skipped.' }[r] || 'Not added.';
+}
+function ltUnalias(a0) { const a = ltNorm(a0).toLowerCase(); const v = LT.al.get(a); if (!v) return LTSEEDS.has(a) ? '"' + a + '" is a built-in seed.' : 'No added alias called "' + a + '".'; if (v.s !== 'man') return '"' + a + '" was learned from the world, not added by hand.'; LT.al.delete(a); delete ltConceptAliases[a]; LT.dirty = true; return 'Removed the alias "' + a + '". Nodes already formed keep their labels.'; }
+/* ---- saving ---- */
+try { BOXINFO.lattice = ['Relational lattice (aliases, nodes, synapses)', 1]; BXALWAYS.add('lattice'); BXPRUNE.lattice = (d, t) => Object.assign({}, d, { syn: (d.syn || []).slice(0, t === 0 ? 200 : 60), nodes: (d.nodes || []).slice(0, t === 0 ? 300 : 100), made: (d.made || []).slice(0, t === 0 ? 100 : 30) }); } catch (e) { /* quiet */ }
+function ltSave(force) {
+  try { const t = Date.now(); if (SCR.act || (!LT.dirty && !force) || (!force && t - LT.saved < 30000) || (!LT.nodes.size && !LT.al.size)) return; LT.saved = t; LT.dirty = false;
+    const al = [...LT.al].sort((a, b) => (b[1].s === 'man') - (a[1].s === 'man') || b[1].at - a[1].at).slice(0, LTALIAS).map((p) => [p[0], p[1].t, p[1].s, p[1].at]);
+    const nodes = [...LT.nodes.values()].sort((a, b) => (b.labels.size * 5 + b.n) - (a.labels.size * 5 + a.n)).slice(0, coarseW ? 300 : 600).map((g) => [g.id, [...g.labels], g.n, g.t]);
+    const syn = [...LT.syn.values()].sort((a, b) => b.s - a.s).slice(0, coarseW ? 300 : 700).map((e) => [e.key, e.a, e.b, +e.s.toFixed(1), e.n, [...e.ctx], e.t]);
+    const made = [...LT.made].slice(-LTMADE).map((p) => [p[0], +p[1].s.toFixed(1), p[1].k, p[1].t]);
+    boxWrite('lattice', { v: 1, al, nodes, syn, made, links: LT.links, reinf: LT.reinf, reads: LT.reads, cycles: LT.cycles, t });
+  } catch (e) { /* quiet */ }
+}
+try { const b = boxRead('lattice'); if (b && typeof b === 'object') {
+  (Array.isArray(b.al) ? b.al : []).slice(0, LTALIAS).forEach((r) => { if (!Array.isArray(r)) return; const a = ltNorm(r[0]).toLowerCase(), t = ltNorm(r[1]).toLowerCase(); if (!a || !t || a === t || LTSEEDS.has(a)) return; ltConceptAliases[a] = t; LT.al.set(a, { t, s: String(r[2] || 'relabel').slice(0, 10), at: +r[3] || Date.now() }); });
+  (Array.isArray(b.nodes) ? b.nodes : []).slice(0, LTCAPN).forEach((r) => { if (!Array.isArray(r) || typeof r[0] !== 'string' || !Array.isArray(r[1])) return; const g = { id: r[0], labels: new Set(r[1].slice(0, 8).map((x) => String(x).slice(0, 40))), n: Math.max(1, r[2] | 0), t: +r[3] || Date.now() }; LT.nodes.set(g.id, g); if (g.labels.size > 1) LT.multi.add(g.id); });
+  (Array.isArray(b.syn) ? b.syn : []).slice(0, LTCAPS).forEach((r) => { if (!Array.isArray(r) || typeof r[0] !== 'string') return; LT.syn.set(r[0], { key: r[0], a: String(r[1]), b: String(r[2]), s: clamp(+r[3] || 1, 0, 60), n: Math.max(1, r[4] | 0), ctx: new Set(Array.isArray(r[5]) ? r[5].slice(0, 6).map(String) : []), t: +r[6] || Date.now() }); });
+  (Array.isArray(b.made) ? b.made : []).slice(0, LTMADE).forEach((r) => { if (Array.isArray(r) && typeof r[0] === 'string') LT.made.set(r[0], { s: +r[1] || 1, k: r[2] === 'f' ? 'f' : 'c', t: +r[3] || Date.now() }); });
+  if (b.links && typeof b.links === 'object') ['c', 'f', 'k'].forEach((k) => { if (Number.isFinite(b.links[k])) LT.links[k] = b.links[k]; }); LT.reinf = Math.max(0, b.reinf | 0); LT.reads = Math.max(0, b.reads | 0); LT.cycles = Math.max(0, b.cycles | 0);
+} } catch (e) { /* quiet */ }
+/* ---- wire in (wrappers only) ---- */
+function ltReadMem(last) { /* membranes are an extra source for layer reading: what the source layer's membrane holds is read as terms */
+  const S = last.s, m = LT.mem.get('L:' + S); if (!m || !m.ids.size) return; const ids = [...m.ids], terms = [];
+  for (let q = 0; q < 3; q++) { const g = LT.nodes.get(ids[(Math.random() * ids.length) | 0]); if (!g) continue; const w = trTerm(String([...g.labels][0] || '').split('·')[0]); if (w && terms.indexOf(w) < 0) terms.push(w); }
+  if (!terms.length) return; try { if (AG.length) remember(AG[(LX.k || 0) % AG.length], terms, 0.4); terms.forEach((x) => { const i = LX.cargo.indexOf(x); if (i >= 0) LX.cargo.splice(i, 1); LX.cargo.push(x); }); if (LX.cargo.length > 12) LX.cargo.splice(0, LX.cargo.length - 12); lxAdd(last.r, S, terms.length); } catch (e) { /* quiet */ }
+  last.terms = (last.terms || []).concat(terms).slice(0, 12); last.mem = terms.length; LT.reads++;
+}
+try { const x0 = lxRead; lxRead = function () { const p = LX.last; const r = x0.apply(this, arguments); try { if (LTS.on && LX.last && LX.last !== p) ltReadMem(LX.last); } catch (e) { /* quiet */ } return r; }; } catch (e) { /* quiet */ }
+try { const tc = trCollect; trCollect = function () { const nx = tc.apply(this, arguments); try { if (LTS.on) LT.cargo.slice(-2).forEach((t) => trPush(nx.terms, t, 8)); } catch (e) { /* quiet */ } return nx; }; } catch (e) { /* quiet */ }
+try { const k1 = knStatus; knStatus = function (q) { const r = k1.apply(this, arguments); try { if (LTS.on && LT.nodes.size && (!q || /lattice|clasp|membrane|synapse|alias/i.test(String(q)))) return r + '\n' + ltText(false); } catch (e) { /* quiet */ } return r; }; } catch (e) { /* quiet */ }
+try { const b0 = bxSaveAll; bxSaveAll = function () { b0.apply(this, arguments); try { ltSave(true); } catch (e) { /* quiet */ } }; } catch (e) { /* quiet */ }
+try { TG.push({ id: 'lattice', n: 'Relational lattice', d: 'Words and file names that mean the same thing are clasped into one node with several labels. Nodes that share a context (a layer, a composite, a folder, a recombine, a knowledge topic, a loop pattern) are bound by synapses, and strong repeated synapses become links and strings on the active layer. Layers read the membranes, and synapses ride the train. Nothing is drawn as text. Off: no lattice passes.', get: () => LTS.on, set: (v) => { LTS.on = !!v; }, read: () => (LTS.on ? LT.nodes.size + ' nodes · ' + LT.syn.size + ' synapses' : 'off') });
+  TGI.lattice = TG[TG.length - 1]; Object.assign(TGALIAS, { lattice: 'lattice', clasp: 'lattice', relational: 'lattice', synapses: 'lattice' }); tgRender(); } catch (e) { /* quiet */ }
+try { if (AOS.on && TGI.lattice) { if (TGI.lattice.get()) AO.already.push('lattice'); else { tgSet('lattice', true); if (TGI.lattice.get()) AO.forced.push('lattice'); else AO.retry.push('lattice'); } } } catch (e) { /* quiet */ }
+try { const c0 = command; command = async function (text) { try { const raw = String(text || '').trim(), m = /^\/(lattice|clasp)\b\s*(.*)$/i.exec(raw);
+      if (m) { const say = (t) => { try { T.msgT++; addMsg('t', t, { src: 'rule' }); } catch (e) { /* quiet */ } }, rest = m[2].trim();
+        if (/^(on|off)$/i.test(rest)) { tgSet('lattice', rest.toLowerCase() === 'on'); say(ltText(true) + '\n/lattice alias a=b · /lattice on|off'); return true; }
+        if (/^alias\b/i.test(rest)) { say(ltAliasCmd(rest.replace(/^alias\b/i, ''))); return true; }
+        if (/^unalias\b/i.test(rest)) { say(ltUnalias(rest.replace(/^unalias\b/i, ''))); return true; }
+        say(ltText(true) + '\n/lattice alias a=b adds a label · /lattice unalias a · /lattice on|off'); return true; } } catch (e) { /* quiet */ } return c0.apply(this, arguments); }; } catch (e) { /* quiet */ }
+try { HELP.push('/lattice  nodes, membranes, synapses and the top clasped nodes · /lattice alias a=b  say a is another label for b · /lattice on|off'); } catch (e) { /* quiet */ }
+/* ---- Architect view ---- */
+function ltPanel() {
+  try { const d = $('details[data-sec="lattice"]'); if (!d || !d.open) return; const v = $('#ltView'), cv = $('#ltCv'); if (v) v.textContent = ltText(true);
+    if (cv) { const dpr = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth || 300, H = 120, g = cv.getContext('2d'); if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(H * dpr); } g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, H);
+      const ns = [...LT.nodes.values()].sort((a, b) => (b.labels.size * 5 + b.n) - (a.labels.size * 5 + a.n)).slice(0, 24), P = new Map(), cx = w / 2, cy = H / 2, rx = w / 2 - 14, ry = H / 2 - 12;
+      ns.forEach((n, i) => { const a = i / Math.max(1, ns.length) * 6.283 - 1.57; P.set(n.id, [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]); });
+      let top = 1; LT.syn.forEach((e) => { if (P.has(e.a) && P.has(e.b) && e.s > top) top = e.s; });
+      g.lineWidth = 1; LT.syn.forEach((e) => { const p = P.get(e.a), q = P.get(e.b); if (!p || !q) return; g.strokeStyle = 'rgba(160,200,255,' + (0.06 + 0.5 * e.s / top).toFixed(3) + ')'; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); });
+      ns.forEach((n) => { const p = P.get(n.id), c = n.labels.size > 1; g.fillStyle = c ? 'rgba(255,210,120,0.95)' : 'rgba(190,220,255,0.8)'; g.beginPath(); g.arc(p[0], p[1], c ? 3.6 : 2.4, 0, 6.283); g.fill(); if (c) { g.strokeStyle = 'rgba(255,210,120,0.55)'; g.beginPath(); g.arc(p[0], p[1], 6.4, 0, 6.283); g.stroke(); } }); }
+  } catch (e) { /* quiet */ }
+}
+try { const d = $('details[data-sec="lattice"]'); if (d) d.addEventListener('toggle', () => { try { ltPanel(); } catch (e) { /* quiet */ } }); } catch (e) { /* quiet */ }
+try { Object.assign(window.Oroboro || (window.Oroboro = {}), { RelationalLattice: LTRelationalLattice, lattice: () => ({ on: LTS.on, nodes: LT.nodes.size, clasped: LT.multi.size, membranes: LT.mem.size, synapses: LT.syn.size, made: LT.made.size, links: Object.assign({}, LT.links), aliases: LT.al.size + LTSEEDS.size, reads: LT.reads, passes: LT.cycles, errors: LT.err, E: LT.E, ms: +LT.ms.toFixed(2), top: [...LT.syn.values()].sort((a, b) => b.s - a.s).slice(0, 5).map((e) => [ltName(e.a), ltName(e.b), e.s, e.n]) }) }); } catch (e) { /* quiet */ }
+try { setInterval(() => { try { ltTick(); } catch (e) { /* quiet */ } }, 1000); setInterval(() => { try { ltPanel(); } catch (e) { /* quiet */ } }, 2000); } catch (e) { /* quiet */ }
 })();
 </script>
 </body>
