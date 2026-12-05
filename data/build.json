@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.10-rules",
-  "parent": "990b7e1",
-  "note": "Standing logic-string rules; voice or text; command-block log."
+  "id": "2026-12-05.11-reply",
+  "parent": "a80ac53",
+  "note": "Strip canned chat scripts; replies recombine from the world stores."
 }
