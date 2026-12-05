@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.40-mirror",
-  "parent": "4245aca",
-  "note": "Art window is a second, read-only renderer of the same live world, mapped onto the geodesic: every node, link, afterglow, agent, knowledge snowball, relabel, composite, grouping ring, layer and scrub uses the same in-memory state and filters as the main view, plus MIDI, listening and a slight shared camera orbit. User-supplied video may play behind the wireframe (/art video <url>|file|off). Art toggle on by default (oro:artDefault1). Talk and Architect drag and resize; /art reset and /windows reset. Wordless chrome; no idle text."
+  "id": "2026-12-05.41-consensus",
+  "parent": "26b864d",
+  "note": "Art window stamps a consensus of the live world onto the geodesic. Oroboro.consensus() / worldSnapshot() gathers visible nodes, links, afterglow, agents, knowledge, relabel, composites, grouping, layers and the time scrub (same filters as the main view), plus MIDI and listening, at that moment; the window maps that object onto vertices and edges as brightness, hue and pulse. User-supplied video may play behind the wireframe (/art video <url>|file|off). Art toggle on by default (oro:artDefault1). Talk and Architect drag and resize; /art reset and /windows reset. Wordless chrome; no idle text."
 }
