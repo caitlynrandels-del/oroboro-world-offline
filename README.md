@@ -43,8 +43,14 @@ A floating window on the world view, in the same glass chrome as Talk and Archit
 The **Art window** toggle is on by default (`/toggle art`, also `artwindow`, `gallery`, `geodesic`). A one-time migration turns it on for anyone whose saved toggles still had it off; after that, the choice is kept. Talk and Architect can be dragged and resized the same way. `/art reset` restores the art window’s layout; `/windows reset` restores all three.
 
 
+## Mind window
+A second floating window, in the same glass chrome as the art window: the same drag pill, corner resize and pinch, with its layout saved in the `windows` box. It stamps the same live-world consensus onto a geodesic, and also asks `composeReply` (already in the page) to write a reply from a compact summary of that consensus, plus recent talk and MIDI. Generated tokens pulse on the wireframe; a short stream may appear only inside this window. No outside model is called. When Pip’s engine is present (`window.__rw.on`), it is used automatically through `composeReply`. `/mind audit` reports the reply source (`compose`, `learned`, or `engine`) and any blocked outbound calls.
+The **Mind window** toggle is on by default (`/toggle mind`). A one-time migration turns it on for anyone whose saved toggles still had it off. `/mind on|off|reset|audit`. `/windows reset` restores this layout too.
+
+The Gemini integration has been removed: there is no API-key panel, no `geminiReply`, and no on-device key store. A one-time cleanup deletes any leftover `oro.gkey.v2` from this browser. Replies come only from the local composer and the ledger. The mind window still blocks outbound calls to outside model hosts during generation; `/mind audit` lists any that were stopped.
+
 ## Smart toggles
-Every feature is a switch like Smart Drift (`role="switch"`, 44px target, live readout, own box): **Drift · Endless · Speech · Persistence · Background mesh · Autopilot · Live pulls & repo scan · Repo search · Pulse · Telemetry · Mesh modes · Sources lock · Ledger learning · Library reading · Grouping overlay · Composites · Labels · Snowball knowledge · Relabeling · Float** (and NOS, Clock, Jukebox, Listening, MIDI transcriber, Art window, Smart nameplates, Lego, Whiteboard).
+Every feature is a switch like Smart Drift (`role="switch"`, 44px target, live readout, own box): **Drift · Endless · Speech · Persistence · Background mesh · Autopilot · Live pulls & repo scan · Repo search · Pulse · Telemetry · Mesh modes · Sources lock · Ledger learning · Library reading · Grouping overlay · Composites · Labels · Snowball knowledge · Relabeling · Float** (and NOS, Clock, Jukebox, Listening, MIDI transcriber, Art window, Mind window, Smart nameplates, Lego, Whiteboard).
 Open them in the architect panel (orb → *Toggles*), or `/toggles` and `/toggle <name> [on|off]`.
 
 ## It remembers (boxes)
@@ -114,7 +120,7 @@ What the Hopper read, as data the app uses: pass 1 (metastasis literature), pass
 The DRIFT pill and *Mesh controls → Smart drift*. Also `/mesh drift on|off`. On: drift scales with measured Δ. Off: the original classic walk.
 
 ## Commands
-`/help` lists everything: `/say`, `/mic`, `/endless`, `/toggles`, `/toggle`, `/group`, `/composites`, `/labels`, `/knowledge`, `/relabel`, `/float`, `/midi`, `/art`, `/boxes`, `/save`, `/own`, `/gh`, `/quest`, `/library`, `/mesh`, `/system`.
+`/help` lists everything: `/say`, `/mic`, `/endless`, `/toggles`, `/toggle`, `/group`, `/composites`, `/labels`, `/knowledge`, `/relabel`, `/float`, `/midi`, `/art`, `/mind`, `/boxes`, `/save`, `/own`, `/gh`, `/quest`, `/library`, `/mesh`, `/system`.
 
 ## Copyright / License
 Copyright (c) 2026 Caitlyn Connor Randels. All rights reserved.

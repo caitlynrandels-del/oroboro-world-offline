@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.41-consensus",
-  "parent": "26b864d",
-  "note": "Art window stamps a consensus of the live world onto the geodesic. Oroboro.consensus() / worldSnapshot() gathers visible nodes, links, afterglow, agents, knowledge, relabel, composites, grouping, layers and the time scrub (same filters as the main view), plus MIDI and listening, at that moment; the window maps that object onto vertices and edges as brightness, hue and pulse. User-supplied video may play behind the wireframe (/art video <url>|file|off). Art toggle on by default (oro:artDefault1). Talk and Architect drag and resize; /art reset and /windows reset. Wordless chrome; no idle text."
+  "id": "2026-12-05.42-mind",
+  "parent": "51dc991",
+  "note": "Mind window: a second floating geodesic, same consensus stamp as the art window, plus composeReply from that consensus (and recent talk or MIDI). Tokens pulse on the wireframe. Gemini path removed (no geminiReply, no key panel, leftover oro.gkey.v2 is deleted). No outside model; outbound AI hosts are blocked during generation and listed by /mind audit. Pip\u2019s engine is used automatically if window.__rw.on is present. Toggle mind on by default (oro:mindDefault1). /mind on|off|reset|audit. Wordless chrome."
 }

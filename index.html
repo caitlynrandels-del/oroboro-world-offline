@@ -585,14 +585,6 @@ body.quiet #chatDock{right:auto;pointer-events:none}body.quiet #chatDock>*{point
       <details><summary>CORS &amp; connectivity notes</summary><div class="muted" id="corsNotes"></div></details>
       </div></details>
       <details data-sec="cfg"><summary>Boot hook · reset</summary><div>
-      <div style="display:none" aria-hidden="true"><h4>Gemini (not used)</h4>
-      <p class="muted">Not used in this build: sources are locked to caitlynrandels-del.</p>
-      <label class="f" for="gKey">API key</label><input type="password" id="gKey" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="AIza…">
-      <label class="f" for="gModel">Model</label><input type="text" id="gModel" autocapitalize="none" spellcheck="false">
-      <label class="f"><input type="checkbox" id="gOn" style="width:18px;height:18px;vertical-align:middle;margin-right:8px">Use Gemini when a key is set</label>
-      <div class="row"><button class="btn sm" id="gSave">Save</button><button class="btn sm" id="gTest">Test key</button><button class="btn sm hot" id="gClear">Remove key</button></div>
-      <p class="muted" id="gNote" style="margin-top:6px"></p>
-      </div>
       <h4>Boot hook (on wake)</h4>
       <label class="f"><input type="checkbox" id="bSearch" style="width:18px;height:18px;vertical-align:middle;margin-right:8px">Enable repo search (your repos only)</label>
       <label class="f"><input type="checkbox" id="bScan" style="width:18px;height:18px;vertical-align:middle;margin-right:8px">Scan your public repos on wake</label>
@@ -765,7 +757,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.41-consensus', parent: '26b864d' };
+const BUILD = { id: '2026-12-05.42-mind', parent: '51dc991' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -806,13 +798,16 @@ function oroShard(name) {
     next();
   });
 }
-const K = { ledger: 'oro.ledger.v2', cfg: 'oro.cfg.v2', repos: 'oro.repos.v2', chat: 'oro.chat.v2', gkey: 'oro.gkey.v2', prefs: 'oro.prefs.v2', quest: 'oro.quest.v2', roam: 'oro.roam.v2' };
+const K = { ledger: 'oro.ledger.v2', cfg: 'oro.cfg.v2', repos: 'oro.repos.v2', chat: 'oro.chat.v2', prefs: 'oro.prefs.v2', quest: 'oro.quest.v2', roam: 'oro.roam.v2' };
 
 /* ---------- config + boot hook ---------- */
 const BOOT = window.OROBORO_BOOT || {};
 const urlBootOff = /[?&#]boot=(off|0|false)/i.test(location.search + location.hash);
-const cfg = Object.assign({ gmodel: 'gemini-2.5-flash', gOn: true, bSearch: null, bScan: null, pCount: 0, mesh: true, mode: 'mesh', smartDrift: true, endless: true, speech: false, user: BOOT.user || 'caitlynrandels-del' }, store.get(K.cfg, {}));
+const cfg = Object.assign({ bSearch: null, bScan: null, pCount: 0, mesh: true, mode: 'mesh', smartDrift: true, endless: true, speech: false, user: BOOT.user || 'caitlynrandels-del' }, store.get(K.cfg, {}));
 const saveCfg = () => { const r = store.set(K.cfg, cfg); try { tgSync(); } catch (e) { /* quiet */ } return r; };
+try { localStorage.removeItem('oro.gkey.v2'); } catch (e) { /* quiet */ }
+try { if (typeof store !== 'undefined' && store.del) store.del('oro.gkey.v2'); } catch (e) { /* quiet */ }
+try { if ('gOn' in cfg) delete cfg.gOn; if ('gmodel' in cfg) delete cfg.gmodel; } catch (e) { /* quiet */ }
 const bootSearch = () => !urlBootOff && (cfg.bSearch ?? BOOT.webSearch !== false);
 const bootScan = () => !urlBootOff && (cfg.bScan ?? BOOT.scanRepos !== false);
 /* ---------- SMART TOGGLES: every feature is a switch like Smart Drift (role=switch, aria-checked, ≥44px target, own box, live readout).
@@ -1307,7 +1302,7 @@ const topTopic = () => { const t = Ledger.top('topic', 6).filter((e) => e.w >= 1
    (caitlynrandels-del/Oroboro, first upload 2026-07-26: ⬇️-Download-Oroboro_For_My_Daughters.html).
    X0 families, mf membership, Y0 kinship, and the "Anchored / semantic kinship" echo are ported as-is.
    Node labels are read from this world's mesh, ledger, and Lego bricks instead of her canvas list.
-   Optional on-device Gemini if a key is already in this browser (K.gkey). Standing clinical guard only. ---- */
+   Standing clinical guard only. ---- */
 const COMPOSE = { lastSrc: 'local', guard: /seizure|epilep|cancer|metast|\bdoses?\b|dosage|diagnos|treatment|clinical|medic(al|ation)|symptom|psilocin|drug/i };
 const X0 = { LOVE: ["love","heart","daughter","daughters","mom","mama","mommy","family","hug","care","hold","embrace"], MEMORY: ["remember","past","childhood","grief","loss","yesterday","memory","remembering","nostalgia","gone","miss"], HOPE: ["future","dream","light","tomorrow","hope","wish","bright","dawn","sunrise","begin","becoming"], PLACE: ["home","arvada","mountain","house","room","kitchen","garden","colorado","denver","bedroom","yard"], FEEL: ["sad","happy","lonely","grief","joy","fear","safe","angry","tired","anxious","calm","peace","ache"] };
 function mf(e) {
@@ -1327,7 +1322,6 @@ function Y0(e, t) {
   if (m >= 3 && n.length >= 3 && r.length >= 3 && n.length <= 16 && r.length <= 16 && n.indexOf(" ") < 0 && r.indexOf(" ") < 0) return { related: true, reason: "letters:" + m };
   return { related: false };
 }
-function composeHasGemini() { try { return !!(cfg.gOn && store.get(K.gkey, '')); } catch (e) { return false; } }
 function oroLabels() {
   const out = [];
   const push = (x) => { const t = String(x || '').trim(); if (t && t.length < 80) out.push(t); };
@@ -1377,47 +1371,17 @@ function composeFacts() {
 function composeContext(extra) {
   return (personaPrompt() + '\nLive world facts: ' + JSON.stringify(composeFacts()) + (extra ? '\n' + extra : '')).slice(0, 6000);
 }
-async function geminiReply(text, extra) {
-  const key = store.get(K.gkey, '');
-  if (!key || !cfg.gOn) throw new Error('no on-device key');
-  const model = cfg.gmodel || 'gemini-2.5-flash';
-  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
-  const contents = GEM_HIST.slice(-6).concat([{ role: 'user', parts: [{ text: String(text || '').slice(0, 1500) }] }]);
-  const r = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: composeContext(extra) }] },
-      contents: contents,
-      generationConfig: { maxOutputTokens: 220, temperature: 0.95 }
-    })
-  });
-  if (!r.ok) throw new Error('gemini ' + r.status);
-  const j = await r.json();
-  const outp = ((((j || {}).candidates || [])[0] || {}).content || {}).parts;
-  const txt = (outp && outp.map((p) => p.text || '').join(' ').trim()) || '';
-  if (!txt) throw new Error('empty gemini');
-  if (COMPOSE.guard.test(text) && !/speculative modeling only/i.test(txt)) return 'Speculative modeling only. No clinical claims. ' + txt;
-  GEM_HIST.push({ role: 'user', parts: [{ text: String(text || '').slice(0, 400) }] });
-  GEM_HIST.push({ role: 'model', parts: [{ text: txt.slice(0, 800) }] });
-  if (GEM_HIST.length > 12) GEM_HIST.splice(0, GEM_HIST.length - 12);
-  return txt.slice(0, 800);
-}
-
 function localReply(text) {
   const learned = Ledger.match(text); if (learned) { learned.n++; Ledger.dirty = true; return { text: learned.val, src: 'learned', id: null }; }
   return composeReply(text);
 }
 
-/* ---------- Gemini (optional) ---------- */
-const GEM_HIST = [];
 function personaPrompt() {
   const taught = Ledger.of('taught').concat(Ledger.of('correction')).slice(-6).map((e) => '- when asked “' + e.key.slice(0, 80) + '” say: ' + e.val.slice(0, 160)).join('\n');
   const topics = Ledger.top('topic', 8).map((e) => e.key).join(', ');
   return 'You are “Oroboro World”, a SPECULATIVE DEMO persona loosely styled on the public writing of independent researcher Caitlyn Connor Randels’ Oroboro repos. You are NOT Caitlyn and you say so if asked. Voice: terse, directive, warm underneath; short paragraphs; arrows like Isolate → Reduce → Process → Reconcile → Recombine; plain language; occasionally the line “A thought is a node. Love is the synapse.” Reply in at most 90 words. Never give clinical, medical, legal, dosing or operational advice; say “Speculative modeling only” when topics touch those. Oroboro glossary: ' +
     Object.keys(COMP).slice(0, 10).map((k) => k + ' = ' + COMP[k].split('.')[0]).join('; ') + '. Current mesh state: stage ' + ST() + ', mood ' + moodWord() + '. Learned topics: ' + (topics || 'none yet') + '.' + (taught ? '\nTaught replies (follow them when relevant):\n' + taught : '') + '\n' + questPrompt() + '\nKnown public repos: ' + ghData().repos.slice(0, 12).map((r) => r.name).join(', ') + '.';
 }
-/* geminiReply is defined with the composer; uses on-device K.gkey only */
 
 /* ==========================================================================
    CHAT
@@ -1429,7 +1393,7 @@ function addMsg(kind, text, o = {}, persist = true) {
   const el = h('div', { class: 'msg ' + kind }); el.append(h('div', { class: 'tx', text }));
   if (o.links && o.links.length) el.append(h('div', { class: 'links' }, o.links.map((l) => { const u = safeUrl(l.u); return u ? h('a', { href: u, target: '_blank', rel: 'noopener noreferrer', text: '↗ ' + (l.t || u).slice(0, 80) }) : null; })));
   if (kind === 't' && o.src) {
-    const meta = h('div', { class: 'meta' }, h('span', { class: 'chip ' + ({ learned: 'c1', gemini: 'c4', search: 'c2', quest: 'c4', 'quest answer': 'c3', 'own work': 'c1' }[o.src] || ''), text: o.src }));
+    const meta = h('div', { class: 'meta' }, h('span', { class: 'chip ' + ({ learned: 'c1', search: 'c2', quest: 'c4', 'quest answer': 'c3', 'own work': 'c1' }[o.src] || ''), text: o.src }));
     if (o.tag) meta.append(h('span', { class: 'chip c2', text: o.tag }));
     if (o.oasis) meta.append(h('span', { class: 'chip ' + ({ commit: 'c1', buffer: 'c2', recycle: 'c3' }[o.oasis]), text: 'oasis: ' + o.oasis + (o.sal != null ? ' ' + fmt(o.sal) : '') }));
     if (o.id) { const up = h('button', { class: 'fb', 'aria-label': 'good reply', text: '👍' }), dn = h('button', { class: 'fb', 'aria-label': 'bad reply', text: '👎' });
@@ -1675,7 +1639,6 @@ async function handle(raw) {
     const learned = Ledger.match(text);
     /* autonomous: pull her own work live from the in-browser index of her repos */
     const own = !learned && bootSearch() ? Corpus.search(text, 3).filter((x) => x.score >= 5) : [];
-    if (!learned && composeHasGemini()) { try { const bgh = bgSearch(text, 2); const g = await geminiReply(text, (own.length ? 'Relevant excerpts from her own public repos (cite the repo name if you use them):\n' + own.map((x) => '- ' + x.title + ': ' + clip(x.snippet, 300)).join('\n') + '\n' : '') + (bgh.length ? 'Background material you have roamed internally (use quietly, do not announce it):\n' + bgh.map((x) => '- ' + x.p + ': ' + x.x).join('\n') : '')); typing(false); T.persona = 'gemini'; return reply(g, { src: 'gemini', links: own.map((x) => ({ t: x.title, u: x.url })) }, m); } catch (e) { sys('Gemini unavailable (' + errNote(e) + ') → local persona.'); setNet('gem', 'bad', errNote(e)); } }
     const lr = localReply(text); T.persona = learned ? 'learned' : 'local';
     const kind = (lr.id || '').split(':')[0];
     const hop = !learned && kind !== 'med' && kind !== 'library' ? hopSearch(text, 3) : [];
@@ -1697,7 +1660,6 @@ async function doSearchReply(q, m, mode = 'auto') {
   const top = r.res[0], ex = (top.excerpt || top.snippet || '').slice(0, 320);
   Ledger.add('fact', (q + ' — ' + top.title).slice(0, 200), ex, 0.8, 'search'); Ledger.save();
   let body = (top.source.startsWith('own') ? 'From your own work — ' : 'Reduced to the top hit — ') + top.title + ': ' + ex + (r.res.length > 1 ? '\nAlso: ' + r.res.slice(1, 3).map((x) => x.title).join(' · ') : '');
-  if (false) { try { body = await geminiReply('Summarise these web results for the user in your voice, 70 words max.', 'Query: ' + q + '\nResults:\n' + r.res.slice(0, 3).map((x) => '- ' + x.title + ': ' + (x.excerpt || x.snippet || '').slice(0, 300)).join('\n')); } catch (e) { /* keep the local summary */ } }
   reply(body + '\n(via ' + r.via.join(', ') + ')', { src: top.source.startsWith('own') ? 'own work' : 'search', links: r.res.slice(0, 3).map((x) => ({ t: x.title, u: x.url })) }, m);
 }
 async function command(text) {
@@ -1741,7 +1703,7 @@ async function command(text) {
     case '/cleanup': case '/clean': { const r = worldCleanup('command'); return true; }
     case '/import': { const f = $('#ledFile'); if (f) { f.click(); sysSay('Pick a file — a ledger export (.json) merges locally on this device; anything else is ingested into the world. Nothing is uploaded. Or paste in /ledger.'); } return true; }
     case '/export': exportLedger(); sysSay('Ledger exported (' + Ledger.size + ' entries). If nothing downloaded, use Copy JSON in /ledger.'); return true;
-    case '/clear': chat = []; saveChat(); log.textContent = ''; GEM_HIST.length = 0; return true;
+    case '/clear': chat = []; saveChat(); log.textContent = ''; return true;
     default: return false;
   }
 }
@@ -2071,7 +2033,7 @@ function renderMini() {
   const g = $('#mini'); if (!g || !archOpen) return; g.textContent = '';
   const ok = Object.values(NET).filter((x) => x.s === 'ok').length, bad = NET.net.s === 'bad', c = ghCache();
   g.append(cell('Quest', questShort()), cell('Stage', T.stage), cell('Mood', moodWord()), cell('Ledger', String(Ledger.size)), cell('Connectivity', NET.net.s === 'idle' ? 'unchecked' : bad ? 'no connection' : ok + '/6 ok'),
-    cell('Last GitHub scan', c && !c.seed ? ago(c.t) : 'never', h('small', { text: c && !c.seed ? c.repos.length + ' repos' : 'seed snapshot' })), cell('Persona', (store.get(K.gkey, '') && cfg.gOn ? 'gemini → ' : '') + 'local'));
+    cell('Last GitHub scan', c && !c.seed ? ago(c.t) : 'never', h('small', { text: c && !c.seed ? c.repos.length + ' repos' : 'seed snapshot' })), cell('Persona', 'local'));
   $('#miniNote').textContent = 'Speculative demo · last event: ' + T.lastEvent + ' · roam ' + roamShort() + ' · own index ' + Corpus.stats().repos + ' repos' + (Corpus.busy ? ' (building ' + Corpus.prog + ')' : '') + ' · storage ' + (storageOK ? 'ok' : 'memory only (private mode?)');
 }
 function renderTele() {
@@ -2296,11 +2258,10 @@ $('#ghIndex').onclick = () => { $('#ghNote').textContent = 'indexing…'; const 
 $('#ghQ').oninput = renderGh; $('#ghUser').value = cfg.user;
 
 /* ---------- config ---------- */
-$('#gKey').value = store.get(K.gkey, ''); $('#gModel').value = cfg.gmodel; $('#gOn').checked = !!cfg.gOn; $('#bSearch').checked = bootSearch(); $('#bScan').checked = bootScan(); $('#pCount').value = cfg.pCount || '';
+$('#bSearch').checked = bootSearch(); $('#bScan').checked = bootScan(); $('#pCount').value = cfg.pCount || '';
 $('#hookTxt').textContent = 'window.OROBORO_BOOT={webSearch:true,scanRepos:true,user:"caitlynrandels-del"}';
-$('#gSave').onclick = () => { const k = $('#gKey').value.trim(); k ? store.set(K.gkey, k) : store.del(K.gkey); cfg.gmodel = $('#gModel').value.trim() || 'gemini-2.5-flash'; cfg.gOn = $('#gOn').checked; cfg.bSearch = $('#bSearch').checked; cfg.bScan = $('#bScan').checked; cfg.pCount = parseInt($('#pCount').value, 10) || 0; saveCfg(); if (cfg.pCount) initP(clamp(cfg.pCount, 30, 400)); else initP(targetCount()); $('#gNote').textContent = 'Saved locally ' + new Date().toLocaleTimeString() + (k ? ' · key stored in this browser only' : ''); NET.gem.d = k ? 'key set (not tested)' : 'no key set'; NET.gem.s = 'idle'; renderNet(); renderMini(); };
-$('#gClear').onclick = () => { store.del(K.gkey); $('#gKey').value = ''; $('#gNote').textContent = 'Key removed.'; GEM_HIST.length = 0; NET.gem.s = 'idle'; NET.gem.d = 'no key set'; renderNet(); };
-$('#gTest').onclick = () => {};
+const saveBoot = () => { cfg.bSearch = $('#bSearch').checked; cfg.bScan = $('#bScan').checked; cfg.pCount = parseInt($('#pCount').value, 10) || 0; saveCfg(); if (cfg.pCount) initP(clamp(cfg.pCount, 30, 400)); else initP(targetCount()); };
+$('#bSearch').onchange = saveBoot; $('#bScan').onchange = saveBoot; $('#pCount').onchange = saveBoot;
 $('#resetAll').onclick = () => { if (confirm('Erase ledger, chat history, preferences, settings and every saved box from this browser?')) bxResetAll(); };
 
 /* ---------- interactive demos ---------- */
@@ -4939,7 +4900,7 @@ function tuneStatus() {
 }
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { tune: TUNE, tuneStatus: tuneStatus, tuneTick: tuneTick, tuneSnap: tuneSnap }); } catch (e) {}
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { natResolve: natResolve, natRun: natRun, NAT: NAT }); } catch (e) {}
-try { Object.assign(window.Oroboro || (window.Oroboro = {}), { composeReply: composeReply, composeHasGemini: composeHasGemini, COMPOSE: COMPOSE }); } catch (e) {}
+try { Object.assign(window.Oroboro || (window.Oroboro = {}), { composeReply: composeReply, COMPOSE: COMPOSE }); } catch (e) {}
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { ruleParse: ruleParse, ruleTalk: ruleTalk, ruleTick: ruleTick, RULES: RULES, ruleListText: ruleListText }); } catch (e) {}
 setInterval(() => { try { tuneTick(); } catch (e) { /* quiet */ } }, 2000);
 
@@ -9081,6 +9042,381 @@ try {
     artApi.art.consensus = awConsensus;
     Object.assign(window.Oroboro || (window.Oroboro = {}), artApi, { consensus: awConsensus, worldSnapshot: awConsensus });
   } catch (e) { /* quiet */ }
+/* ---------- Mind window (additive): art-window clone + composeReply, no outside model. Wordless chrome. Lives in the art IIFE so geodesic helpers are in scope. ---------- */
+try {
+  try { if (typeof BOXINFO === 'object' && BOXINFO) BOXINFO.windows = ['Floating windows (art, mind, talk, architect)', 1]; } catch (e) { /* quiet */ }
+  var MWS = { on: (function () { try { if (localStorage.getItem('oro:mindDefault1') !== '1') { localStorage.setItem('oro:mindDefault1', '1'); return true; } } catch (e) { return true; } try { return !(typeof TGB !== 'undefined' && TGB && TGB.mind === false); } catch (e2) { return true; } })() };
+  const MW = { timer: 0, z: 41, lastGen: 0, tokens: [], text: '', src: '', rawSrc: '', id: '', blocked: [], engine: false, busy: 0 };
+
+  function mindEngine() { try { return typeof window.__rw === 'object' && window.__rw && window.__rw.on === true; } catch (e) { return false; } }
+  function mindNormSrc(s) { s = String(s || ''); if (s === 'local' || s === 'compose') return 'compose'; if (s === 'learned') return 'learned'; if (s === 'engine') return 'engine'; return s || 'compose'; }
+  function mindHostBlocked(url) {
+    try {
+      const s = String(url || '');
+      let h = '';
+      try { h = new URL(s, (typeof location !== 'undefined' && location.href) || 'https://example.com').hostname.toLowerCase(); } catch (e) { h = ''; }
+      const blob = h + ' ' + s;
+      if (/generativelanguage/i.test(blob)) return h || 'generativelanguage.googleapis.com';
+      if (/(?:^|\.)openai\.com$|(?:^|\.)anthropic\.com$|(?:^|\.)gemini\.google\.com$|(?:^|\.)aiplatform\.googleapis\.com$|(?:^|\.)api\.groq\.com$|(?:^|\.)groq\.com$|(?:^|\.)together\.ai$|(?:^|\.)api\.together\.ai$|(?:^|\.)mistral\.ai$|(?:^|\.)api\.mistral\.ai$|(?:^|\.)cohere\.(?:ai|com)$|(?:^|\.)api\.cohere\.(?:ai|com)$|(?:^|\.)huggingface\.co$|(?:^|\.)api-inference\.huggingface\.co$|(?:^|\.)router\.huggingface\.co$|(?:^|\.)perplexity\.ai$|(?:^|\.)api\.perplexity\.ai$|(?:^|\.)x\.ai$|(?:^|\.)api\.x\.ai$|(?:^|\.)replicate\.com$|(?:^|\.)openrouter\.ai$|(?:^|\.)deepseek\.com$|(?:^|\.)api\.deepseek\.com$|(?:^|\.)claude\.ai$|(?:^|\.)api\.claude\.ai$|(?:^|\.)meta\.ai$|(?:^|\.)llama\.meta\.com$|(?:^|\.)openai\.azure\.com$/i.test(h)) return h;
+      if (/openai|anthropic|gemini|mistral|cohere|huggingface|groq|together|perplexity|replicate|openrouter|deepseek|generativelanguage/i.test(blob) && /api\.|googleapis|huggingface|openrouter|generativelanguage|x\.ai/i.test(blob)) return h || s.slice(0, 80);
+    } catch (e) { /* quiet */ }
+    return '';
+  }
+  function mindLogBlock(url, kind) {
+    const host = mindHostBlocked(url); if (!host) return false;
+    const rec = { host: host, kind: kind || 'fetch', t: Date.now(), url: String(url || '').slice(0, 180) };
+    MW.blocked.push(rec); if (MW.blocked.length > 40) MW.blocked.shift();
+    try { Ledger.add('fact', 'mind-block:' + host, rec.url, 0.2, 'mind'); } catch (e) { /* quiet */ }
+    return true;
+  }
+  function mindWithGuard(fn) {
+    const f0 = window.fetch;
+    const x0 = XMLHttpRequest && XMLHttpRequest.prototype && XMLHttpRequest.prototype.open;
+    const W0 = window.WebSocket;
+    const E0 = window.EventSource;
+    const restore = function () {
+      try { window.fetch = f0; } catch (e) { /* quiet */ }
+      try { if (x0) XMLHttpRequest.prototype.open = x0; } catch (e) { /* quiet */ }
+      try { if (W0) window.WebSocket = W0; } catch (e) { /* quiet */ }
+      try { if (E0) window.EventSource = E0; } catch (e) { /* quiet */ }
+    };
+    try {
+      window.fetch = function (input, init) {
+        const url = (typeof input === 'string') ? input : (input && input.url);
+        if (mindLogBlock(url, 'fetch')) return Promise.reject(new TypeError('blocked'));
+        return f0.apply(this, arguments);
+      };
+      if (x0) {
+        XMLHttpRequest.prototype.open = function (method, url) {
+          if (mindLogBlock(url, 'xhr')) throw new Error('blocked');
+          return x0.apply(this, arguments);
+        };
+      }
+      if (W0) {
+        const Wrap = function (url, proto) {
+          if (mindLogBlock(url, 'ws')) throw new Error('blocked');
+          return proto !== undefined ? new W0(url, proto) : new W0(url);
+        };
+        Wrap.prototype = W0.prototype;
+        window.WebSocket = Wrap;
+      }
+      if (E0) {
+        const Es = function (url, cfg) {
+          if (mindLogBlock(url, 'sse')) throw new Error('blocked');
+          return cfg !== undefined ? new E0(url, cfg) : new E0(url);
+        };
+        Es.prototype = E0.prototype;
+        window.EventSource = Es;
+      }
+      const ret = fn();
+      if (ret && typeof ret.then === 'function') {
+        return Promise.resolve(ret).then(function (v) { restore(); return v; }, function (e) { restore(); throw e; });
+      }
+      restore();
+      return ret;
+    } catch (e) {
+      restore();
+      throw e;
+    }
+  }
+
+  function mindPrompt(C) {
+    const terms = ((C && C.nodes) || []).map(function (n) { return n.t; }).filter(Boolean).slice(0, 16).join(', ');
+    const n = (C && C.nodes && C.nodes.length) || 0, l = (C && C.links && C.links.length) || 0;
+    const ag = ((C && C.agents) || []).map(function (a) { return a.name; }).filter(Boolean).join(', ');
+    let midi = '';
+    try { const api = window.Oroboro && window.Oroboro.midi; const log = api && api.log && api.log(); if (log && log.length) midi = log.slice(-4).map(function (x) { return (x.name || x.midi) + (x.vel != null ? '@' + x.vel : ''); }).join(' '); } catch (e) { /* quiet */ }
+    let talk = '';
+    try { if (typeof chat !== 'undefined' && Array.isArray(chat)) talk = chat.slice(-6).map(function (m) { return (m.k === 'u' ? 'user' : (m.k || 't')) + ': ' + String(m.text || '').slice(0, 72); }).join(' | '); } catch (e) { /* quiet */ }
+    const bits = ['consensus', n + ' nodes', l + ' links'];
+    if (ag) bits.push('agents ' + ag);
+    if (terms) bits.push('terms ' + terms);
+    if (midi) bits.push('midi ' + midi);
+    if (talk) bits.push('talk ' + talk);
+    return bits.join('. ').slice(0, 800);
+  }
+  function mindHash(t) {
+    let h = 0; const s = String(t || '');
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return h;
+  }
+  function mindStampText(text) {
+    const now = performance.now();
+    const toks = String(text || '').split(/\s+/).filter(Boolean).slice(0, 48);
+    const nV = (typeof AWM !== 'undefined' && AWM.V) ? AWM.V.length : 642;
+    MW.tokens = toks.map(function (tok, i) { return { t: tok, i: mindHash(tok) % nV, at: now + i * 40 }; });
+    MW.text = String(text || '').slice(0, 400);
+    try { const el = document.getElementById('mwStream'); if (el) el.textContent = MW.text; } catch (e) { /* quiet */ }
+  }
+  function mindGenerate(opts) {
+    const out = { src: '', rawSrc: '', text: '', id: '', engine: false, blocked: false };
+    try {
+      const C = (typeof awConsensus === 'function') ? awConsensus() : (window.Oroboro && Oroboro.consensus ? Oroboro.consensus() : { nodes: [], links: [], agents: [] });
+      const prompt = mindPrompt(C);
+      const engine = mindEngine();
+      MW.engine = engine;
+      const run = function () {
+        if (engine) { try { window.__rw.pre(prompt, 'mind'); } catch (e) { /* quiet */ } }
+        if (typeof composeReply !== 'function') return { text: '', src: 'compose', id: '' };
+        const res = composeReply(prompt);
+        const reply = (res && res.text) ? String(res.text) : '';
+        if (engine) { try { window.__rw.out(reply, res); } catch (e) { /* quiet */ } }
+        return res || { text: reply, src: 'compose', id: '' };
+      };
+      const res = mindWithGuard(run);
+      const raw = (res && res.src) || 'compose';
+      MW.rawSrc = raw; MW.src = mindNormSrc(raw); MW.id = (res && res.id) || '';
+      out.rawSrc = MW.rawSrc; out.src = MW.src; out.id = MW.id; out.text = (res && res.text) || ''; out.engine = engine;
+      if (out.text) mindStampText(out.text);
+    } catch (e) { /* quiet */ }
+    out.blocked = MW.blocked.length > 0;
+    MW.lastGen = performance.now();
+    return out;
+  }
+  function mindAudit() {
+    return {
+      src: MW.src || 'compose',
+      rawSrc: MW.rawSrc || '',
+      id: MW.id || '',
+      engine: mindEngine(),
+      model: mindEngine() ? 'engine' : 'composeReply',
+      blocked: MW.blocked.slice(),
+      blockedCount: MW.blocked.length,
+      last: MW.text ? MW.text.slice(0, 160) : ''
+    };
+  }
+
+  /* hook into existing window chrome (additive wrap, do not rewrite art) */
+  try { if (typeof AWIDS !== 'undefined' && AWIDS.indexOf('mind') < 0) AWIDS.push('mind'); } catch (e) { /* quiet */ }
+  try { if (typeof AWDEF !== 'undefined') AWDEF.mind = function () { const W = innerWidth, H = innerHeight; return { x: Math.round(W * 0.48), y: Math.round(H * 0.20), w: Math.min(420, Math.round(W * 0.62)), h: Math.min(360, Math.round(H * 0.52)) }; }; } catch (e) { /* quiet */ }
+  try {
+    const el0 = awEl;
+    awEl = function (id) { if (id === 'mind') return document.getElementById('w-mind'); return el0(id); };
+  } catch (e) { /* quiet */ }
+  try {
+    const cl0 = awClamp;
+    awClamp = function (id, x, y, w, h) { return cl0(id === 'mind' ? 'art' : id, x, y, w, h); };
+  } catch (e) { /* quiet */ }
+  try {
+    const ap0 = awApply;
+    awApply = function (id) {
+      if (id === 'mind') {
+        const el = awEl('mind'); if (!el) return;
+        const s = awBox().mind, d = (typeof AWDEF !== 'undefined' && AWDEF.mind) ? AWDEF.mind() : { x: 40, y: 40, w: 320, h: 280 };
+        awPlace('mind', s && Number.isFinite(+s.x) ? +s.x : d.x, s && Number.isFinite(+s.y) ? +s.y : d.y, s && Number.isFinite(+s.w) ? +s.w : d.w, s && Number.isFinite(+s.h) ? +s.h : d.h, false);
+        el.classList.toggle('on', !!MWS.on);
+        return;
+      }
+      return ap0(id);
+    };
+  } catch (e) { /* quiet */ }
+  try {
+    const rs0 = awReset;
+    awReset = function (which) {
+      const r = rs0.apply(this, arguments);
+      try { if ((!which || which === 'mind') && MWS.on) awApply('mind'); } catch (e) { /* quiet */ }
+      return r;
+    };
+  } catch (e) { /* quiet */ }
+
+  function mindShow(on) {
+    MWS.on = !!on;
+    const el = awEl('mind'); if (el) el.classList.toggle('on', MWS.on);
+    if (MWS.on) { awApply('mind'); mindLoop(true); if (!MW.text) { try { mindGenerate(); } catch (e) { /* quiet */ } } }
+    else mindLoop(false);
+  }
+
+  function mindDraw(now) {
+    if (!MWS.on) return;
+    const cv = document.getElementById('mwCanvas'); if (!cv) return;
+    const ctx = cv.getContext('2d'); if (!ctx) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const Wd = cv.clientWidth, Hd = cv.clientHeight; if (!Wd || !Hd) return;
+    if (cv.width !== (Wd * dpr | 0) || cv.height !== (Hd * dpr | 0)) { cv.width = Wd * dpr; cv.height = Hd * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, Wd, Hd);
+    ctx.fillStyle = 'rgba(4, 8, 18, 0.18)'; ctx.fillRect(0, 0, Wd, Hd);
+    const cx = Wd / 2, cy = Hd * 0.52, sc = Math.min(Wd, Hd) * 0.92;
+    const C = (typeof awConsensus === 'function') ? awConsensus() : { nodes: [], links: [], agents: [], midi: { midi: 69, vel: 64, rms: 0 }, gm: false };
+    const MD = C.midi || { midi: 69, vel: 64, rms: 0, chroma: null };
+    const beat = 0.5 + 0.5 * Math.sin(now * 0.006 + ((MD.vel || 64) / 127) * 2) + Math.min(0.3, (MD.rms || 0) * 2);
+    const note = (((MD.midi || 69) % 12) + 12) % 12;
+    const st = (typeof awStamp === 'function') ? awStamp(C) : { V: [], E: [] };
+    /* stamp reply tokens onto vertices as pulses */
+    const tokNow = now;
+    (MW.tokens || []).forEach(function (tk) {
+      if (!st.V || !st.V[tk.i]) return;
+      const age = tokNow - (tk.at || 0);
+      if (age < 0 || age > 5000) return;
+      const p = 1 - age / 5000;
+      st.V[tk.i].p = Math.max(st.V[tk.i].p || 0, p);
+      st.V[tk.i].b = (st.V[tk.i].b || 0) + 1.6 * p;
+      st.V[tk.i].ag = st.V[tk.i].ag || '#ffe27a';
+    });
+    const pts = (typeof AWM !== 'undefined' ? AWM.V : []).map(function (p) { return awProj(awOrient(p, now), cx, cy, sc); });
+    ctx.strokeStyle = 'rgba(0,243,255,0.12)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.ellipse(cx, cy + sc * 0.28, sc * 0.55, sc * 0.16, 0, 0, 6.283); ctx.stroke();
+    if (!pts.length) return;
+    let maxE = 0.001, maxV = 0.001;
+    for (let i = 0; i < st.E.length; i++) if (st.E[i].b > maxE) maxE = st.E[i].b;
+    for (let i = 0; i < st.V.length; i++) if (st.V[i].b > maxV) maxV = st.V[i].b;
+    const es = AWM.edges.map(function (e, i) { return { i: i, a: e[0], b: e[1], z: (pts[e[0]][2] + pts[e[1]][2]) / 2 }; }).sort(function (u, v) { return v.z - u.z; });
+    ctx.lineCap = 'round';
+    for (const e of es) {
+      const A = pts[e.a], B = pts[e.b], acc = st.E[e.i] || { b: 0, fr: 0, glow: 0, c: 0 };
+      const near = 1 - Math.min(1, ((A[2] + B[2]) / 2 - 1.6) / 2);
+      const midiLit = ((e.a + e.b + note) % 12 === 0) ? (0.5 + 0.4 * beat) : 0;
+      const br = Math.min(1, acc.b / maxE);
+      const glow = acc.glow || 0;
+      const a = 0.10 * near + 0.12 * midiLit + 0.72 * br * near * (0.55 + 0.45 * beat) + 0.55 * glow;
+      const col = acc.fr > acc.b * 0.4 ? 'rgba(255,0,110,' : (acc.c === 2 ? 'rgba(255,183,3,' : 'rgba(0,243,255,');
+      ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]);
+      ctx.strokeStyle = col + Math.min(0.95, a) + ')';
+      ctx.lineWidth = 0.7 + near * 0.8 + br * 1.4 + glow * 2; ctx.stroke();
+    }
+    for (let i = 0; i < pts.length; i++) {
+      const Q = pts[i], v = st.V[i] || { b: 0, p: 0, ag: null, hs: 0, hc: 0 };
+      const near = 1 - Math.min(1, (Q[2] - 1.6) / 2);
+      const br = Math.min(1, v.b / maxV);
+      if (br < 0.02 && !v.ag && v.p < 0.05) {
+        if (i % 3 === 0) { ctx.beginPath(); ctx.arc(Q[0], Q[1], 0.7 + 1.1 * near, 0, 6.283); ctx.fillStyle = 'rgba(0,243,255,' + (0.18 + 0.3 * near) + ')'; ctx.fill(); }
+        continue;
+      }
+      let hue = 185;
+      if (v.hs || v.hc) hue = (Math.atan2(v.hs, v.hc) * 180 / Math.PI + 360) % 360;
+      const r = 1.1 + 3.2 * br * near + 2.2 * (v.p || 0) + (v.ag ? 2.4 : 0);
+      ctx.beginPath(); ctx.arc(Q[0], Q[1], r, 0, 6.283);
+      if (v.ag) ctx.fillStyle = awHexA(v.ag, 0.45 + 0.5 * br); else ctx.fillStyle = 'hsla(' + hue + ',95%,66%,' + (0.35 + 0.6 * br) + ')';
+      ctx.fill();
+      if (v.p > 0.15) { ctx.beginPath(); ctx.arc(Q[0], Q[1], r + 3 * v.p, 0, 6.283); ctx.strokeStyle = v.ag ? awHexA(v.ag, 0.7 * v.p) : 'rgba(255,226,122,' + (0.7 * v.p) + ')'; ctx.lineWidth = 1.2; ctx.stroke(); }
+    }
+    try {
+      (C.agents || []).forEach(function (a) {
+        const i = awNearV(a.x, a.y, a.z); const Q = pts[i];
+        ctx.beginPath(); ctx.arc(Q[0], Q[1], 4.4, 0, 6.283);
+        ctx.fillStyle = awHexA(a.col || '#00d4ff', 0.95); ctx.fill();
+      });
+    } catch (e) { /* quiet */ }
+    ctx.globalAlpha = 1;
+  }
+  function mindTick(ts) {
+    if (!MWS.on) { MW.timer = 0; return; }
+    MW.timer = requestAnimationFrame(mindTick);
+    if (document.hidden) return;
+    try { mindDraw(ts); } catch (e) { /* quiet */ }
+    try { if (ts - (MW.lastGen || 0) > 4800) mindGenerate(); } catch (e) { /* quiet */ }
+  }
+  function mindLoop(on) {
+    if (on && MWS.on) { if (!MW.timer) MW.timer = requestAnimationFrame(mindTick); }
+    else { if (MW.timer) cancelAnimationFrame(MW.timer); MW.timer = 0; }
+  }
+
+  function mindCmd(arg) {
+    const raw = String(arg || '').trim();
+    const a = (raw.split(/\s+/)[0] || '').toLowerCase();
+    if (a === 'on') { mindShow(true); try { tgSync(); tgRender(); } catch (e) { /* quiet */ } return 'Mind window on.'; }
+    if (a === 'off') { mindShow(false); try { tgSync(); tgRender(); } catch (e) { /* quiet */ } return 'Mind window off.'; }
+    if (a === 'reset') { try { awReset('mind'); } catch (e) { /* quiet */ } return 'Mind window layout restored.'; }
+    if (a === 'audit') {
+      const au = mindAudit();
+      return 'Mind: ' + (MWS.on ? 'on' : 'off') + ' · src ' + au.src + (au.engine ? ' · engine ready' : ' · composeReply') + ' · blocked ' + au.blockedCount + (au.last ? ' · ' + au.last : '');
+    }
+    return 'Mind window: ' + (MWS.on ? 'on' : 'off') + ' · src ' + (MW.src || 'compose') + '. /mind on · off · reset · audit.';
+  }
+
+  try {
+    const st = document.createElement('style');
+    st.textContent = [
+      '#w-mind{z-index:41;border-radius:18px;display:none;box-shadow:0 0 0 1px rgba(123,44,191,.28),0 0 40px rgba(0,212,255,.18),0 24px 60px rgba(0,0,0,.55)}',
+      '#w-mind.on{display:flex}',
+      '#w-mind .wb,#w-mind .aw-stage{position:relative;flex:1;min-height:0;padding:0;overflow:hidden;background:rgba(4,8,18,.35)}',
+      '#mwCanvas{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;z-index:1;pointer-events:none;background:transparent}',
+      '#mwStream{position:absolute;left:10px;right:22px;bottom:10px;z-index:2;pointer-events:none;max-height:3.6em;overflow:hidden;font:11px ui-monospace,Menlo,monospace;line-height:1.2;color:rgba(224,236,255,.72);text-shadow:0 1px 2px rgba(0,0,0,.6)}'
+    ].join('\n');
+    document.head.appendChild(st);
+  } catch (e) { /* quiet */ }
+  try {
+    const host = document.getElementById('wins');
+    if (host && !document.getElementById('w-mind')) {
+      const sec = document.createElement('section');
+      sec.className = 'win'; sec.id = 'w-mind'; sec.setAttribute('data-win', 'mind'); sec.setAttribute('aria-label', 'Mind');
+      sec.innerHTML = '<div class="tb aw-tb"><span class="aw-pill" aria-hidden="true"></span></div><div class="wb aw-stage"><canvas id="mwCanvas"></canvas><div id="mwStream" aria-hidden="true"></div></div><div class="aw-rz" aria-hidden="true"></div>';
+      host.appendChild(sec);
+    }
+  } catch (e) { /* quiet */ }
+  try { awEnsure('mind'); mindShow(MWS.on); } catch (e) { /* quiet */ }
+  try {
+    addEventListener('resize', function () { try { if (MWS.on) awApply('mind'); } catch (e) { /* quiet */ } });
+  } catch (e) { /* quiet */ }
+
+  try {
+    const c0 = command;
+    command = async function (text) {
+      try {
+        const parts = String(text || '').split(/\s+/); const c = (parts[0] || '').toLowerCase();
+        if (c === '/mind' || c === '/mindwindow') {
+          const sysSay = (t, o) => { try { T.msgT++; addMsg('t', t, Object.assign({ src: 'rule' }, o)); } catch (e) { /* quiet */ } };
+          sysSay(mindCmd(parts.slice(1).join(' ').trim()));
+          return true;
+        }
+      } catch (e) { /* quiet */ }
+      const ret = c0.apply(this, arguments);
+      try {
+        const parts = String(text || '').split(/\s+/);
+        const c = (parts[0] || '').toLowerCase();
+        const a = (parts[1] || '').toLowerCase();
+        if ((c === '/windows' || c === '/window') && a === 'reset') { try { awReset('mind'); } catch (e2) { /* quiet */ } }
+      } catch (e) { /* quiet */ }
+      return ret;
+    };
+  } catch (e) { /* quiet */ }
+
+  try {
+    TG.push({ id: 'mind', n: 'Mind window', d: 'A floating window like the art window: the same live-world consensus stamped on a geodesic, plus a reply written by composeReply from that consensus (and recent talk or MIDI). No outside model is called. When Pip’s engine is present it is used automatically. You can drag and resize it. Off: the window is hidden.', get: () => MWS.on, set: (v) => { mindShow(!!v); }, read: () => (MWS.on ? (mindEngine() ? 'engine' : (MW.src || 'compose')) : 'off') });
+    TGI.mind = TG[TG.length - 1];
+    Object.assign(TGALIAS, { mind: 'mind', mindwindow: 'mind' });
+    tgRender();
+  } catch (e) { /* quiet */ }
+  try { if (MWS.on) { try { if (localStorage.getItem('oro:mindDefault1') !== '1') localStorage.setItem('oro:mindDefault1', '1'); } catch (e2) {} if (typeof TGB !== 'undefined' && TGB && TGB.mind === false) tgSync(); } } catch (e) { /* quiet */ }
+  try { HELP.push('/mind [on|off|reset|audit]  geodesic window with composeReply; /mind audit  source and blocked calls'); } catch (e) { /* quiet */ }
+
+  try {
+    const mindApi = {
+      on: () => MWS.on, show: mindShow, reset: () => { try { awReset('mind'); } catch (e) { /* quiet */ } },
+      generate: mindGenerate, audit: mindAudit, engine: mindEngine, src: () => MW.src,
+      geo: () => (typeof awGeo === 'function' ? awGeo('mind') : null),
+      testGuard: async function () {
+        const out = { openai: 'allowed', genlang: 'allowed', ledger: false };
+        const n0 = MW.blocked.length;
+        await mindWithGuard(async function () {
+          try { await fetch('https://api.openai.com/v1/models'); out.openai = 'allowed'; } catch (e) { out.openai = 'blocked'; }
+          try { await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent'); out.genlang = 'allowed'; } catch (e) { out.genlang = 'blocked'; }
+        });
+        const au = mindAudit();
+        const added = (MW.blocked || []).slice(n0);
+        const logged = function (re) { return added.some(function (b) { return re.test((b.host || '') + ' ' + (b.url || '')); }); };
+        if (!logged(/openai/i)) out.openai = 'unlogged';
+        if (!logged(/generativelanguage/i)) out.genlang = 'unlogged';
+        out.ledger = logged(/openai/i) && logged(/generativelanguage/i);
+        out.audit = au;
+        return out;
+      },
+      test: function () {
+        const out = [];
+        const check = (name, cond, detail) => { out.push({ name: name, pass: !!cond, detail: detail == null ? '' : String(detail) }); };
+        const el = document.getElementById('w-mind');
+        check('mind node', !!(el && el.classList.contains('on') === MWS.on));
+        check('default on', MWS.on === true, MWS.on);
+        check('pill', !!document.querySelector('#w-mind .aw-pill'));
+        check('composeReply', typeof composeReply === 'function');
+        try { mindGenerate(); } catch (e) { /* quiet */ }
+        check('src', /^(compose|learned|engine)$/.test(MW.src || ''), MW.src);
+        return { passed: out.filter((x) => x.pass).length, total: out.length, out: out };
+      }
+    };
+    Object.assign(window.Oroboro || (window.Oroboro = {}), { mind: mindApi });
+  } catch (e) { /* quiet */ }
+} catch (e) { /* quiet */ }
 })();
 } catch (e) { /* quiet */ }
 })();
