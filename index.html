@@ -179,6 +179,8 @@ body.world:not(.talk) #spInterim,body.world:not(.talk) #spNote{bottom:calc(var(-
 .plate .pm{color:rgba(160,255,245,.85);font:10px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.02em;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .plate.node{opacity:.88;padding:2px 6px;font-size:11px}
 body.archopen #plates,body.talk #plates{visibility:hidden}
+.plate{transition:opacity .2s linear}
+.plate.compact .pl,.plate.compact .pm{display:none}
 .plate.lego{border-color:rgba(255,183,3,.7);box-shadow:0 0 12px rgba(255,183,3,.25)}
 
 
@@ -678,7 +680,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.19-sprite', parent: '5ed2f89' };
+const BUILD = { id: '2026-12-05.20-declutter', parent: '11cebe5' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -2638,13 +2640,13 @@ function drawPage(i, focus) {
   if (fs >= 4.2) { wx.fillStyle = 'rgba(224,224,255,.92)'; let n = 0; for (let k = k0; k < k1 && n < 220; k++, n++) wx.fillText(pg.lines[k], px + 0.4 * s, y1 + k * lh); }
   else { wx.fillStyle = 'rgba(200,200,255,.28)'; const cw = 0.0984 * s; let n = 0; for (let k = k0; k < k1 && n < 600; k++, n++) { const len = pg.lines[k].length; if (len) wx.fillRect(px + 0.4 * s, y1 + k * lh + lh * 0.2, Math.min(len * cw, wpx - 0.8 * s), Math.max(0.6, lh * 0.55)); } }
 }
-function drawThought(th, tn) {
-  const age = (tn - th.t) / 1000, life = th.kind === 'a' ? 16 : 10; if (age > life) return false;
+function drawThought(th, tn, show) {
+  const age = (tn - th.t) / 1000, life = th.kind === 'a' ? 16 : 10; if (age > life) return false; if (show === false) return true;
   const p = proj(th.x, th.y + age * 2.2, th.z, tmp); if (p[2] <= 0) return true;
   const a = Math.min(1, age / 0.6) * Math.min(1, (life - age) / 2.2) * (W.reading ? 0.38 : 1); const fs = clamp(5200 / p[2], coarseW ? 10 : 11, coarseW ? 15 : th.kind === 'a' ? 20 : 17);
   const maxw = Math.min(VW.w * 0.72, fs * 26); wx.font = (th.kind === 'a' ? '600 ' : '') + fs + 'px ' + "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif";
   const words = th.text.split(' '); const lines = []; let cur = ''; for (const w of words) { const t = cur ? cur + ' ' + w : w; if (wx.measureText(t).width > maxw && cur) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur);
-  const sh = lines.slice(0, 5); const lw = Math.max(...sh.map((l) => wx.measureText(l).width)); let x = clamp(p[0] - lw / 2, 8, VW.w - lw - 8), y = clamp(p[1] - sh.length * fs * 1.25 - 14, 8, VW.h - sh.length * fs * 1.3 - 8);
+  const sh = lines.slice(0, (typeof lodZoom === 'function' && lodZoom() < 2) ? 2 : 5); const lw = Math.max(...sh.map((l) => wx.measureText(l).width)); let x = clamp(p[0] - lw / 2, 8, VW.w - lw - 8), y = clamp(p[1] - sh.length * fs * 1.25 - 14, 8, VW.h - sh.length * fs * 1.3 - 8);
   wx.globalAlpha = a * 0.78; wx.fillStyle = 'rgba(8,4,20,.72)'; wx.fillRect(x - 7, y - 5, lw + 14, sh.length * fs * 1.25 + 8);
   wx.fillStyle = th.col; wx.fillRect(x - 7, y - 5, 2, sh.length * fs * 1.25 + 8);
   wx.globalAlpha = a; wx.fillStyle = th.kind === 'a' ? '#fff' : 'rgba(236,236,255,.95)'; wx.textBaseline = 'top'; sh.forEach((l, k) => wx.fillText(l, x, y + k * fs * 1.25));
@@ -2680,13 +2682,14 @@ function render(tn) {
   wx.globalAlpha = 1;
   for (let i = 0; i < F; i++) if (W.pz[i] > 0 && (W.hot[i] > 0.05 || W.syn[i] > 2)) { const r = Math.max(5, W.fr[i] * W.ps[i] * 4) * (0.6 + Math.min(1, W.hot[i] + W.syn[i] * 0.05)); wx.globalAlpha = clamp(0.25 + W.hot[i] * 0.6); wx.drawImage(glow(W.fri[i] === zi ? ZCOL : KCOL[W.fk[i]]), W.px[i] - r, W.py[i] - r, r * 2, r * 2); }
   wx.globalAlpha = 1;
+  try { lodBegin(); } catch (e) { /* quiet */ }
   // hub cores + labels
   W.hubs.forEach((hb) => { if (!hb.vis) return; const r = clamp(hb.rc * hb.ps * 0.16, 4, 46); const col = hsl(hb.hue, 90, 62); wx.globalAlpha = hb.rc * hb.ps > 900 ? 0.35 : 0.85; wx.drawImage(glow(hb.zip ? ZCOL : hb.fresh ? '#ffffff' : ['#00d4ff', '#7b2cbf', '#ff006e', '#00c9a7'][hb.ri % 4]), hb.px - r * 2, hb.py - r * 2, r * 4, r * 4); wx.globalAlpha = 1;
-    const R = hb.rc * hb.ps; if (R > 14 && hb.px > -200 && hb.px < w + 200) { const fs = clamp(R / 9, 9, 15); wx.font = fs + 'px ui-monospace,Menlo,Consolas,monospace'; wx.textBaseline = 'middle'; wx.globalAlpha = clamp(R / 120, 0.35, 0.85); wx.fillStyle = hb.zip ? ZCOL : col; wx.fillText((hb.zip ? '◉ ' : '') + hb.name + (R > 160 ? '  · ' + hb.n + ' files' : ''), hb.px + r * 1.6, hb.py); wx.globalAlpha = 1;
-      if (R > 260) { wx.font = '10px ui-monospace,Menlo,monospace'; wx.fillStyle = 'rgba(224,224,255,.55)'; hb.dirs.forEach((dh) => { proj(dh.x, dh.y, dh.z, tmp); if (tmp[2] > 0) wx.fillText(dh.name + '/ (' + dh.n + ')', tmp[0] + 4, tmp[1]); }); } } });
+    const R = hb.rc * hb.ps; if (R > 14 && hb.px > -200 && hb.px < w + 200) { const fs = clamp(R / 9, 9, 15); const z = lodZoom(); const txt = (hb.zip ? '◉ ' : '') + hb.name + ((z < 2 || R > 160) ? '  · ' + hb.n : ''); lodOffer('hub:' + hb.name, hb.px + r * 1.6, hb.py, txt, 80 + Math.sqrt(hb.n || 1) + R / 40, { fs: fs, fill: hb.zip ? ZCOL : col, a: clamp(R / 120, 0.45, 0.9) });
+      if (z >= 1 && R > 260) { hb.dirs.forEach((dh) => { proj(dh.x, dh.y, dh.z, tmp); if (tmp[2] > 0) lodOffer('dir:' + hb.name + '/' + dh.name, tmp[0] + 4, tmp[1], dh.name + '/ (' + dh.n + ')', 40 + (dh.n || 0) * 0.2, { fs: 10, fill: 'rgba(224,224,255,.7)', a: 0.7 }); }); } } });
   // file labels + pages when close
   const near = []; for (let i = 0; i < F; i++) if (W.pz[i] > 0 && W.ps[i] > 2.2) near.push(i);
-  if (near.length && near.length < 1600) { near.sort((a, b) => W.pz[a] - W.pz[b]); wx.font = '10px ui-monospace,Menlo,monospace'; wx.textBaseline = 'middle'; wx.fillStyle = 'rgba(224,224,255,.7)'; const occ = new Set(); near.slice(0, 70).forEach((i) => { if (W.ps[i] >= 26 || W.showing && W.showing.includes(i)) return; const key = Math.round(W.py[i] / 14) + ':' + Math.round(W.px[i] / 170); if (occ.has(key)) return; occ.add(key); wx.fillText(base(i), W.px[i] + Math.min(20, W.fr[i] * W.ps[i]) + 3, W.py[i]); }); }
+  if (near.length && near.length < 1600) { near.sort((a, b) => W.pz[a] - W.pz[b]); const close = lodZoom() >= 3; near.slice(0, 80).forEach((i) => { if (W.ps[i] >= 26 || W.showing && W.showing.includes(i)) return; if (!close && !lodKeep('f:' + i)) return; lodOffer('f:' + i, W.px[i] + Math.min(20, W.fr[i] * W.ps[i]) + 3, W.py[i], base(i), 20 + (W.syn[i] || 0) + (W.hot[i] || 0) * 8 + (W.ps[i] || 0), { fs: 10, fill: 'rgba(224,224,255,.85)', a: 0.85 }); }); }
   if (CAM.focus >= 0 && W.pz[CAM.focus] > 0 && W.ps[CAM.focus] > 2.2 && !near.includes(CAM.focus)) near.push(CAM.focus);
   const cand = near.filter((i) => W.ps[i] > 7).sort((a, b) => (Math.hypot(W.px[a] - w * 0.3, W.py[a] - h * 0.4) / W.ps[a]) - (Math.hypot(W.px[b] - w * 0.3, W.py[b] - h * 0.4) / W.ps[b]));
   if (cand.length && W.ps[cand[0]] > 14 && (CAM.focus < 0 || W.pz[CAM.focus] <= 0 || W.ps[CAM.focus] < 7)) CAM.focus = cand[0];
@@ -2699,9 +2702,9 @@ function render(tn) {
     if (a.beam && W.pz[a.file] > 0) { wx.strokeStyle = hexA(a.col, 0.35 + 0.3 * Math.sin(tn / 90)); wx.lineWidth = 1; wx.beginPath(); wx.moveTo(x, y); wx.lineTo(W.px[a.file], W.py[a.file]); wx.stroke(); }
     const r = clamp(3.2 * s, 5, 46); wx.drawImage(glow(a.col), x - r * 2, y - r * 2, r * 4, r * 4);
     if (a.mode === 'read' && a.stage >= 0) { const rr = r * 1.5; for (let k = 0; k < 6; k++) { wx.strokeStyle = k <= a.stage ? hexA(a.col, 0.9) : 'rgba(255,255,255,.14)'; wx.lineWidth = 2; wx.beginPath(); wx.arc(x, y, rr, -1.571 + k * 1.047 + 0.08, -1.571 + (k + 1) * 1.047 - 0.08); wx.stroke(); } }
-    if ((typeof platesOn === 'function' ? !platesOn() : true) && (r > 6 || CAM.follow === AG.indexOf(a))) { wx.font = '10px ui-monospace,Menlo,monospace'; wx.textBaseline = 'middle'; wx.fillStyle = hexA(a.col, 0.85); wx.fillText(a.name + (a.mode === 'read' && a.stage >= 0 ? ' · ' + STG[Math.min(5, a.stage)] : a.mode === 'travel' && a.why ? ' → ' + a.why : ''), x + r * 1.7, y - r * 1.2); } }); try { plateTick(); } catch (e) { /* quiet */ }
+    if ((typeof platesOn === 'function' ? !platesOn() : true) && (r > 6 || CAM.follow === AG.indexOf(a) || lodKeep('ag:' + a.name))) { const at = a.name + (a.mode === 'read' && a.stage >= 0 ? ' · ' + STG[Math.min(5, a.stage)] : a.mode === 'travel' && a.why ? ' → ' + a.why : ''); lodOffer('ag:' + a.name, x + r * 1.7, y - r * 1.2, at, 50 + (CAM.follow === AG.indexOf(a) ? 40 : 0), { fs: 10, fill: hexA(a.col, 0.9), a: 0.9 }); } }); try { lodFlush(wx); } catch (e) { /* quiet */ } try { plateTick(); } catch (e) { /* quiet */ }
   // thoughts
-  W.th = W.th.filter((th) => drawThought(th, tn));
+  { const tcap = (typeof lodThoughtCap === 'function' ? lodThoughtCap() : 4), t0 = Math.max(0, W.th.length - tcap); W.th = W.th.filter((th, i) => drawThought(th, tn, i >= t0)); }
   // first-run hint
   const ha = 1 - (tn - hintT) / 9000; if (ha > 0) { wx.globalAlpha = ha * 0.6; wx.font = '11px ui-monospace,Menlo,monospace'; wx.fillStyle = '#e0e0ff'; wx.textAlign = 'center'; wx.textBaseline = 'bottom'; wx.fillText(coarseW ? 'drag · pinch · two-finger pan · tap a node to read' : 'drag orbit · scroll zoom · right/shift-drag pan · click a node to read', w / 2, h - 12 - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0)); wx.textAlign = 'left'; wx.globalAlpha = 1; }
 }
@@ -2937,7 +2940,7 @@ function drawCG3D(w, h, tn) {
   wx.font = '10px ui-monospace,Menlo,monospace'; wx.textBaseline = 'middle';
   CG.top.slice(0, coarseW ? 10 : 18).concat(CG.list.slice(-6)).forEach((n) => { proj(n.x, n.y, n.z, CGA); if (CGA[2] <= 0 || CGA[0] < 0 || CGA[0] > w || CGA[1] < 0 || CGA[1] > h) return; const age = nowT - n.born;
     if (age < 6000) { const r = 18 * (1 - age / 6000) + 8; wx.globalAlpha = 0.9 * (1 - age / 6000); wx.drawImage(glow(n.src === 'voice' ? '#ff006e' : '#00d4ff'), CGA[0] - r, CGA[1] - r, r * 2, r * 2); wx.globalAlpha = 1; }
-    wx.fillStyle = n.src === 'voice' ? 'rgba(255,170,205,.95)' : 'rgba(210,235,255,.8)'; wx.fillText(n.t, CGA[0] + 7, CGA[1] - 6); });
+    lodOffer('nd:' + n.t, CGA[0] + 7, CGA[1] - 6, n.t, 30 + (n.w || 0) + (n.deg || n.ls && n.ls.size || 0) * 0.3, { fs: 10, fill: n.src === 'voice' ? 'rgba(255,170,205,.95)' : 'rgba(210,235,255,.9)', a: 0.88 }); });
   CG.ms = CG.ms * 0.9 + (performance.now() - t0) * 0.1; if (CG.ms > 8) CG.lod = Math.max(60, CG.lod * 0.9);
 }
 function drawCGMesh(k) { /* same graph on the 2D mesh canvas (chat + mesh mode) */
@@ -3825,10 +3828,10 @@ function plateTick(force) {
     }
   } catch (e) { /* nodes */ }
   items.sort((a, b) => a.z - b.z);
-  if (NP.hideSmall) { for (let i = items.length - 1; i >= 0; i--) { if (items[i].kind === 'node') items.splice(i, 1); } }
+  if (NP.hideSmall || (typeof lodZoom === 'function' && lodZoom() < 2)) { for (let i = items.length - 1; i >= 0; i--) { if ((items[i].kind === 'node' || items[i].kind === 'lego') && (typeof lodKeep !== 'function' || !lodKeep(items[i].k))) items.splice(i, 1); } }
   const cell = (NP.tight ? 130 : (coarseW ? 96 : 78));
   const cap = (typeof TUNE !== 'undefined' && TUNE.plateMax) ? TUNE.plateMax : (coarseW ? 8 : 14);
-  const max = NP.tight ? Math.min(cap, coarseW ? 4 : 6) : cap;
+  const max = Math.min(NP.tight ? Math.min(cap, coarseW ? 4 : 6) : cap, (typeof lodPlateCap === 'function' ? lodPlateCap() : 99));
   const occ = new Set(), shown = [];
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
@@ -3848,7 +3851,7 @@ function plateTick(force) {
     else if (it.kind === 'lego') { el.className = 'plate lego'; el.innerHTML = '<div class="pn" style="color:' + esc(it.col) + '">' + esc(it.name) + '</div><div class="pl">' + esc(it.line) + '</div><div class="pm">' + esc(it.meta) + '</div>'; }
     else el.innerHTML = '<div class="pn" style="color:' + esc(it.col) + '">' + esc(it.name) + '</div><div class="pl">' + esc(it.line) + '</div><div class="pm">' + esc(it.meta) + '</div>';
   });
-  have.forEach((el, k) => { if (!keep.has(k)) el.remove(); });
+  try { lodPlateFade(host, keep); } catch (e) { have.forEach((el, k) => { if (!keep.has(k)) el.remove(); }); }
   NP.n = shown.length; window._plateN = NP.n;
 }
 
@@ -4776,6 +4779,144 @@ try { SEED_REPOS.forEach(([n, d]) => { if (!Ledger.idx.has('repo|' + n)) Ledger.
 
 addEventListener('pagehide', () => saveW());
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveW(); });
+/* ---------- Zoom LOD for world-view text: when zoomed out, nearby labels combine into one group per cluster; a screen-space cap and overlap cull keep only the most important; they fade, never pop. The label she tapped, focused or searched always stays. ---------- */
+const LODT = { z: 0, cap: 12, cell: 160, items: [], fade: new Map(), pin: null, pinT: 0, named: new Map(), last: 0, n: 0, th: 0 };
+function lodZoom() { const d = (typeof CAM !== 'undefined' && CAM.d) || 5200; return d >= 3000 ? 0 : d >= 850 ? 1 : d >= 280 ? 2 : 3; }
+function lodCap() { const z = lodZoom(), phone = (typeof coarseW !== 'undefined' && coarseW) || (VW && VW.w < 640); return (phone ? [8, 10, 14, 18] : [12, 14, 18, 24])[z]; }
+function lodPlateCap() { const z = lodZoom(), phone = (typeof coarseW !== 'undefined' && coarseW) || (VW && VW.w < 640); return (phone ? [3, 5, 7, 8] : [4, 6, 8, 10])[z]; }
+function lodThoughtCap() { return [1, 2, 3, 4][lodZoom()]; }
+function lodKeep(key) {
+  if (!key) return false;
+  if (LODT.pin && key === LODT.pin && Date.now() - LODT.pinT < 22000) return true;
+  if (LODT.named.has(key) && Date.now() - LODT.named.get(key) < 18000) return true;
+  try { if (key.charAt(0) === 'f' && CAM.focus >= 0 && key === ('f:' + CAM.focus)) return true; } catch (e) {}
+  try { if (key.slice(0, 3) === 'ag:' && CAM.follow >= 0 && AG[CAM.follow] && key === ('ag:' + AG[CAM.follow].name)) return true; } catch (e) {}
+  return false;
+}
+function lodPin(key) { if (!key) return; LODT.pin = key; LODT.pinT = Date.now(); }
+function lodNamed(text) {
+  const raw = String(text || '').trim(); if (raw.length < 2) return; const low = raw.toLowerCase(), t = Date.now();
+  const pin = (k) => { LODT.named.set(k, t); };
+  try { if (W.ready) W.hubs.forEach((hb) => { const nm = String(hb.name || '').toLowerCase(); if (nm.length >= 3 && (low.indexOf(nm) >= 0 || (raw.length >= 3 && raw.length <= 24 && nm.indexOf(low) >= 0))) pin('hub:' + hb.name); }); } catch (e) {}
+  try { AG.forEach((a) => { const nm = String(a.name || '').toLowerCase(); if (nm.length >= 2 && low.indexOf(nm) >= 0) pin('ag:' + a.name); }); } catch (e) {}
+  try { const toks = String(low).split(/[^\w.]+/).filter((x) => x.length >= 3).slice(0, 8); toks.forEach((x) => { if (CG && CG.map && CG.map.has(x)) pin('nd:' + x); }); if (W.ready) { let m = 0; for (let i = 0; i < W.F && m < 6; i++) { const b = (typeof base === 'function' ? base(i) : '').toLowerCase(); if (b && toks.indexOf(b) >= 0) { pin('f:' + i); m++; } } } } catch (e) {}
+}
+function lodBegin() {
+  LODT.z = lodZoom(); LODT.cap = lodCap(); LODT.cell = [160, 108, 68, 48][LODT.z]; LODT.items = []; LODT.th = 0;
+}
+function lodOffer(key, x, y, text, pri, style) {
+  if (!(x > -80 && y > -50 && x < VW.w + 80 && y < VW.h + 50)) return;
+  const keep = lodKeep(key);
+  LODT.items.push({ k: key, x: x, y: y, text: String(text), pri: (keep ? 10000 : 0) + (pri || 0), keep: keep, style: style || {}, n: 1 });
+}
+function lodCluster() {
+  const z = LODT.z; if (z >= 2) return;
+  const cell = LODT.cell, buckets = new Map(), out = [];
+  const take = (k) => { let b = buckets.get(k); if (!b) { b = { k: k, x: 0, y: 0, text: '', pri: 0, keep: false, style: {}, n: 0, sx: 0, sy: 0 }; buckets.set(k, b); } return b; };
+  LODT.items.forEach((it) => {
+    if (it.keep || it.k.slice(0, 4) === 'hub:' || it.k.slice(0, 3) === 'ag:') { out.push(it); return; }
+    let gk = null;
+    if (it.k.slice(0, 2) === 'f:' && W.ready) {
+      const i = +it.k.slice(2), hb = W.hubs[W.fri[i]];
+      gk = z === 0 ? (hb ? 'hub:' + hb.name : null) : ('dir:' + (hb ? hb.name : '?') + '/' + String(W.fpath[i] || '').split('/')[0]);
+    } else if (it.k.slice(0, 4) === 'dir:') {
+      gk = z === 0 ? 'hub:' + it.k.slice(4).split('/')[0] : it.k;
+    } else if (it.k.slice(0, 3) === 'nd:') {
+      gk = 'cell:' + Math.round(it.x / cell) + ':' + Math.round(it.y / cell);
+    }
+    if (!gk) { out.push(it); return; }
+    const b = take(gk); b.n += it.n; b.sx += it.x; b.sy += it.y;
+    if (it.pri >= b.pri) { b.pri = it.pri; b.text = it.text; b.style = it.style; b.x = it.x; b.y = it.y; }
+  });
+  const have = new Map(out.map((it) => [it.k, it]));
+  buckets.forEach((b, k) => {
+    const e = have.get(k);
+    if (e) { e.n += b.n; e.pri = Math.max(e.pri, b.pri); return; }
+    if (k.slice(0, 5) === 'cell:') {
+      if (b.n > 1) b.text = b.text + ' · ' + b.n;
+      if (!b.x && b.n) { b.x = b.sx / b.n; b.y = b.sy / b.n; }
+    }
+    out.push(b);
+  });
+  LODT.items = out;
+}
+function lodCull() {
+  LODT.items.sort((a, b) => b.pri - a.pri || a.y - b.y);
+  const chosen = [], cap = LODT.cap, minX = LODT.cell * 0.72, minY = 16;
+  for (let i = 0; i < LODT.items.length; i++) {
+    const it = LODT.items[i];
+    if (!it.keep && chosen.length >= cap) continue;
+    let hit = false;
+    if (!it.keep) {
+      for (let j = 0; j < chosen.length; j++) {
+        const o = chosen[j];
+        if (Math.abs(o.x - it.x) < minX && Math.abs(o.y - it.y) < minY) { hit = true; break; }
+      }
+    }
+    if (!hit) chosen.push(it);
+  }
+  LODT.items = chosen;
+}
+function lodFlush(ctx) {
+  try { lodCluster(); lodCull(); } catch (e) { /* quiet */ }
+  const byK = new Map(); LODT.items.forEach((it) => byK.set(it.k, it));
+  const now = performance.now(); const dt = Math.min(0.08, (now - (LODT.last || now)) / 1000); LODT.last = now;
+  const rate = 6;
+  byK.forEach((it, k) => {
+    let f = LODT.fade.get(k);
+    if (!f) { f = { a: 0, x: it.x, y: it.y, text: it.text, style: it.style }; LODT.fade.set(k, f); }
+    f.x = it.x; f.y = it.y; f.text = it.text; f.style = it.style; f.want = 1;
+  });
+  LODT.fade.forEach((f, k) => {
+    if (!byK.has(k)) f.want = 0;
+    f.a += (((f.want ? 1 : 0) - f.a) * Math.min(1, dt * rate));
+    if (f.a < 0.03 && !f.want) LODT.fade.delete(k);
+  });
+  ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.lineJoin = 'round'; ctx.lineWidth = 3;
+  LODT.n = 0;
+  LODT.fade.forEach((f) => {
+    if (f.a < 0.03) return;
+    const st = f.style || {};
+    ctx.font = (st.fs || 10) + 'px ui-monospace,Menlo,Consolas,monospace';
+    ctx.globalAlpha = f.a * (st.a == null ? 0.9 : st.a);
+    ctx.strokeStyle = 'rgba(5,4,18,.82)'; ctx.strokeText(f.text, f.x, f.y);
+    ctx.fillStyle = st.fill || 'rgba(224,224,255,.92)'; ctx.fillText(f.text, f.x, f.y);
+    LODT.n++;
+  });
+  ctx.restore(); ctx.globalAlpha = 1; try { window._lodN = LODT.n; window._lodZ = LODT.z; } catch (e) {}
+}
+function lodPlateFade(host, keep) {
+  const compact = lodZoom() <= 1;
+  const now = performance.now(); const dt = Math.min(0.08, (now - (LODT.lastP || now)) / 1000); LODT.lastP = now;
+  if (!LODT.pfade) LODT.pfade = new Map();
+  [...host.children].forEach((el) => {
+    const k = el.dataset.k, want = keep.has(k);
+    let f = LODT.pfade.get(k); if (!f) { f = { a: 0 }; LODT.pfade.set(k, f); }
+    f.a += (((want ? 1 : 0) - f.a) * Math.min(1, dt * 6));
+    el.classList.toggle('compact', compact);
+    el.style.opacity = (f.a < 0.97 ? f.a.toFixed(2) : '');
+    if (!want && f.a < 0.04) { el.remove(); LODT.pfade.delete(k); }
+  });
+}
+function lodWire() {
+  try {
+    const t0 = tapAt;
+    tapAt = function (x, y, dbl) { const r = t0.apply(this, arguments); try { if (CAM.focus >= 0) lodPin('f:' + CAM.focus); } catch (e) {} return r; };
+  } catch (e) {}
+  try {
+    const h0 = handle;
+    handle = function (raw) { try { lodNamed(raw); } catch (e) {} return h0.apply(this, arguments); };
+  } catch (e) {}
+  try {
+    const hs = hopSearch;
+    hopSearch = function (q) { try { lodNamed(q); } catch (e) {} return hs.apply(this, arguments); };
+  } catch (e) {}
+  try {
+    Object.assign(window.Oroboro || (window.Oroboro = {}), { lod: () => ({ z: lodZoom(), cap: lodCap(), n: LODT.n, items: LODT.items.map((i) => ({ k: i.k, t: i.text, pri: i.pri })), fade: [...LODT.fade].filter((p) => p[1].a > 0.05).map(([k, f]) => ({ k: k, a: +f.a.toFixed(2), t: f.text })), pin: LODT.pin }) });
+  } catch (e) {}
+}
+
+lodWire();
 worldInit();
 })();
 </script>

@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.19-sprite",
-  "parent": "5ed2f89",
-  "note": "Pixel-sprite generator on the whiteboard; /sprite stamps one; Undo and Clear cover sprites too."
+  "id": "2026-12-05.20-declutter",
+  "parent": "11cebe5",
+  "note": "Zoom-based label LOD: far views combine nearby text into a few group labels; they split as you zoom in. Overlapping labels cull to the most important, fade instead of popping, and a tapped or searched label always stays."
 }
