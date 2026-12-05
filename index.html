@@ -463,7 +463,7 @@ body.quiet #chatDock{right:auto;pointer-events:none}body.quiet #chatDock>*{point
         <h4>Answer (in my voice · speculative persona)</h4><pre class="out" id="qAnswer">Not delivered yet. Finish the chapters.</pre>
         <details><summary>Numbers (from the digest)</summary><div><pre class="out" id="qNums"></pre></div></details>
         <p class="muted" id="qSrc" style="margin-top:8px"></p></div></details>
-      <details data-sec="tele"><summary>Full telemetry &amp; demos</summary><div>
+      <details data-sec="tele"><summary>Full telemetry & demos</summary><div>
       <h4>Pipeline · Isolate → Reduce → Process → Reconcile → Recombine → Observable</h4>
       <div class="pipe" id="pipe"></div>
       <h4>Telemetry</h4>
@@ -478,7 +478,7 @@ body.quiet #chatDock{right:auto;pointer-events:none}body.quiet #chatDock>*{point
         <div class="row"><input type="number" id="dA" value="2" style="width:76px"><input type="number" id="dB" value="6" style="width:76px"><input type="number" id="dC" value="14" style="width:76px">
         <button class="btn sm" id="dStep">Step</button><button class="btn sm" id="dAll">All</button></div>
         <pre class="out" id="dOut">Press Step.</pre></div></details>
-      <details id="demo2"><summary>2 · State reduction &amp; delta</summary><div>
+      <details id="demo2"><summary>2 · State reduction & delta</summary><div>
         <p class="muted">Whole = f(all parts). Parts are processed independently, then recombined. Drift one part and watch delta Δ appear. With Smart drift on, this slider softly follows measured Δ (drag it to take over for a few seconds).</p>
         <div class="row"><button class="btn sm" id="rRoll">Re-roll parts</button><span class="muted">drift</span><input type="range" id="rDrift" min="0" max="100" value="0" style="flex:1;min-width:120px;height:34px"></div>
         <pre class="out" id="rOut"></pre></div></details>
@@ -525,7 +525,7 @@ body.quiet #chatDock{right:auto;pointer-events:none}body.quiet #chatDock>*{point
         <button type="button" class="drift-sw" id="driftSwMesh" role="switch" aria-checked="true" aria-label="Smart drift" title="Smart drift — speculative modeling only"><i aria-hidden="true"></i></button>
         <div class="drift-copy muted"><strong style="color:var(--cyan)">Smart drift</strong> (speculative). On: walk scales with Δ, frustrated NaCl edges can escape, and the mesh gently reconciles toward the Nexus centroid when Δ passes the damper threshold. Off: original 0.06 random walk (none in orb mode). <span id="driftRead">Δ — · classic</span></div>
       </div></div></details>
-      <details data-sec="net"><summary>Search &amp; GitHub scan</summary><div><h4>Search (no backend · runs in this page)</h4>
+      <details data-sec="net"><summary>Search & GitHub scan</summary><div><h4>Search (no backend · runs in this page)</h4>
       <form class="row" id="sForm"><input type="search" id="sQ" placeholder="Search…" style="flex:1;min-width:150px;width:auto"><select id="sMode" style="width:auto"><option value="auto">auto</option><option value="own">my repos</option><option value="web">web</option><option value="all">all sources</option></select><button class="btn" type="submit">Search</button></form>
       <div id="sOut" style="margin-top:6px"></div>
       <h4>GitHub public repo scanner</h4>
@@ -544,12 +544,12 @@ body.quiet #chatDock{right:auto;pointer-events:none}body.quiet #chatDock>*{point
       <div id="bxList"></div>
       <div class="row" style="margin-top:8px"><button class="btn sm" id="bxSave">Save now</button><button class="btn sm hot" id="bxResetAll">Reset all boxes</button><button class="btn sm" id="resetWorld">Reset world</button></div>
       </div></details>
-      <details data-sec="conn"><summary>Connectivity &amp; sources</summary><div>
+      <details data-sec="conn"><summary>Connectivity & sources</summary><div>
       
       <p class="muted" style="margin-bottom:6px">Sources: caitlynrandels-del only — GitHub API, raw files, her jsDelivr mirror and her Pages.</p>
       <div id="stList"></div>
       <div class="row" style="margin-top:8px"><button class="btn" id="diag">Run diagnostics</button><span class="muted" id="diagNote"></span></div>
-      <details><summary>CORS &amp; connectivity notes</summary><div class="muted" id="corsNotes"></div></details>
+      <details><summary>CORS & connectivity notes</summary><div class="muted" id="corsNotes"></div></details>
       </div></details>
       <details data-sec="cfg"><summary>Boot hook · reset</summary><div>
       <div style="display:none" aria-hidden="true"><h4>Gemini (not used)</h4>
@@ -641,6 +641,8 @@ const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const lerp = (a, b, t) => a + (b - a) * t;
 const now = () => Date.now();
+var SCR = { act: false, t: 0, p: 1 }; /* time scrub: act = a past moment is being viewed (view only; writes are held back) */
+try { addEventListener('pagehide', () => { SCR.act = false; }); document.addEventListener('visibilitychange', () => { if (document.hidden) SCR.act = false; }); } catch (e) { /* quiet */ }
 const rnd = (a) => a[Math.floor(Math.random() * a.length)];
 function h(tag, props, ...kids) {
   const e = document.createElement(tag);
@@ -669,8 +671,8 @@ const BXM = {}, BXBAD = [], BXS = { persist: true, noSave: false, last: {}, resu
 const BXPRUNE = {};
 const BXALWAYS = new Set(['settings', 'toggles']);
 const rawGet = (k) => { try { return localStorage.getItem(k); } catch (e) { storageOK = false; return null; } };
-const rawSet = (k, s) => { try { localStorage.setItem(k, s); return true; } catch (e) { quotaHit = true; return false; } };
-const rawDel = (k) => { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } };
+const rawSet = (k, s) => { if (SCR.act) return true; /* scrubbing: nothing is written */ try { localStorage.setItem(k, s); return true; } catch (e) { quotaHit = true; return false; } };
+const rawDel = (k) => { if (SCR.act) return; try { localStorage.removeItem(k); } catch (e) { /* ignore */ } };
 function boxIndexSave() { try { const o = {}; for (const id in BXM) o[id] = { v: BXM[id].v, savedAt: BXM[id].savedAt, size: BXM[id].size, where: BXM[id].where }; rawSet(BXIDX, JSON.stringify(o)); } catch (e) { /* quiet */ } }
 function boxMigrate(id, env) { const cur = (BOXINFO[id] || [0, 1])[1]; if (env.v === cur) return env; if (!(env.v < cur)) throw new Error('newer box'); env.v = cur; return env; /* v0→v1 chain goes here */ }
 function boxRead(id) { /* → data, or undefined when absent/corrupt (corrupt boxes are dropped silently) */
@@ -799,6 +801,7 @@ BOXINFO.knowledge = ['Derived knowledge (snowball)', 1]; BOXINFO.relabel = ['Rel
 function lblQuiet() { return !LBL.on; }
 var LGS = { on: !(TGB && TGB.links === false) }, LGK = LGS.on ? 0.1 : 1, LGE = [], LGT = 0; /* link afterglow: faint at rest, ignite on activity */
 const ME = 'caitlynrandels-del';
+var SCRS = { on: !(TGB && TGB.scrub === false) }; /* time scrub toggle */
 const TG = [
   { id: 'drift', n: 'Smart Drift', d: 'Wander scales with Δ. Off: the classic fixed walk.', quick: 1, get: () => !!cfg.smartDrift, set: (v) => setSmartDrift(v), read: () => 'Δ ' + fmt(T.delta, 3) + ' · ' + (driftOn() ? driftLevel().toFixed(1) + '×' : 'classic') },
   { id: 'endless', n: 'Endless build', d: 'Nodes, synapses and structures keep growing while agents keep reading and remembering; the weakest are merged (Sponge). Off: growth only follows what you say and read.', quick: 1, get: () => cfg.endless !== false, set: (v) => { cfg.endless = !!v; saveCfg(); }, read: () => cgReadout() },
@@ -829,6 +832,7 @@ const TG = [
   { id: 'labels', n: 'Labels on the world', d: 'Text on the world view: names, counts, thoughts, readouts. Off (default): the world shows no text; tap a node for a brief label, open the Grouping lens or search to see names. Panels you open keep their text.', get: () => LBL.on, set: (v) => { LBL.on = !!v; try { lblApply(); } catch (e) { /* quiet */ } }, read: () => (LBL.on ? 'showing' : 'quiet · tap, lens or search') },
   { id: 'knowledge', n: 'Snowball knowledge', d: 'The seven agents combine repos, files, Library notes, ledger facts, composites and earlier insights into derived knowledge (Isolate → Reduce → Process → Reconcile → Recombine). Each derived item feeds later ones, so generations keep climbing. Her data only. Off: no new syntheses.', get: () => KNS.on, set: (v) => { KNS.on = !!v; }, read: () => { try { return KN.list.length + ' derived · max gen ' + KN.stats.maxGen + ' · ' + (KN.stats.syn ? Math.round(KN.stats.usedDerived / KN.stats.syn * 100) : 0) + '% on derived'; } catch (e) { return '—'; } } },
   { id: 'relabel', n: 'Relabeling', d: 'The system renames composites, derived knowledge and merged nodes when their meaning clearly shifts (threshold, hysteresis, rate limit; history kept). Never text on the idle screen, only a quiet pulse. Off: names stay.', get: () => RLS.on, set: (v) => { RLS.on = !!v; }, read: () => { try { const c = RL.counts; return (c.composite + c.knowledge + c.node) + ' renames'; } catch (e) { return '—'; } } },
+  { id: 'scrub', n: 'Time scrub', d: 'A thin bar along the bottom edge: drag it to move through time and see the world as it stood — nodes, links, composites and derived knowledge by when each was created. View only: nothing is changed, saved or synced while you look, and letting go returns to live. Off: the bar is gone.', get: () => SCRS.on, set: (v) => { SCRS.on = !!v; try { scrubUI(); } catch (e) { /* quiet */ } }, read: () => { try { return SCR.act ? 'viewing ' + scFmt(SCR.t) : SCRS.on ? 'ready · drag the bottom bar' : 'off'; } catch (e) { return '—'; } } },
 ];
 const TGI = {}; TG.forEach((t) => { TGI[t.id] = t; });
 function tgOn(id) { try { const t = TGI[id]; return t ? !!t.get() : false; } catch (e) { return id !== 'speech'; } }
@@ -1401,7 +1405,7 @@ function addMsg(kind, text, o = {}, persist = true) {
 const sys = (t) => addMsg('s', t, {}, false);
 function typing(on) { let e = $('#typing'); if (on && !e) { e = h('div', { class: 'typing', id: 'typing', text: '◌ processing…' }); log.append(e); log.scrollTop = log.scrollHeight; } else if (!on && e) e.remove(); }
 
-const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego board grouping composites links labels knowledge relabel)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle', '/group  grouping rules for text and the overlay (open the lens on the hotbar to see it): /group level auto|repo|folder|file  ·  /group cap <n|auto>  ·  /group weights <focus> <signal> <size>  ·  /group space <n>  ·  /group fade <n>  ·  /group reset  ·  /composites [on|off]  parts acting as one whole', '/labels on|off  text on the world (off: quiet, tap or lens to see)   ·  /knowledge [query|on|off]  derived knowledge: count, max generation, latest insights   ·  /relabel on|off|log  automatic renaming', '/links [on|off]  (also /afterglow) links rest faint and ignite on activity',
+const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego board grouping composites links labels knowledge relabel scrub)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle', '/group  grouping rules for text and the overlay (open the lens on the hotbar to see it): /group level auto|repo|folder|file  ·  /group cap <n|auto>  ·  /group weights <focus> <signal> <size>  ·  /group space <n>  ·  /group fade <n>  ·  /group reset  ·  /composites [on|off]  parts acting as one whole', '/labels on|off  text on the world (off: quiet, tap or lens to see)   ·  /knowledge [query|on|off]  derived knowledge: count, max generation, latest insights   ·  /relabel on|off|log  automatic renaming', '/links [on|off]  (also /afterglow) links rest faint and ignite on activity', '/scrub [on|off|live|start|end|<n>%|<n>m|h|d ago|14:30]  move through time (view only): drag the thin bar along the bottom edge, or jump with a command; a tap or letting go returns to live',
   '/sync [status|now|on|off]  keep this world in step across your devices (one secret gist in your GitHub)   ·  /sync token <token>  link this device once (kept only here)   ·  /sync gist <id>   ·  /sync forget  remove the token here',
   '/web <words>  look something up on the open web (Wikipedia, Wiktionary, Crossref, Open Library) and fold it into the world   ·  /search on|off|status  web lookups (the world also looks up new or unfamiliar terms by itself, gently rate-limited)',
   '/board  open the whiteboard   ·  /board on|off  toggle   ·  /sprite  stamp a sprite on the board', '/stage  state summary   ·  /cleanup  tidy ledger (keeps seeded and caitlyn/voice), thoughts, synapses, chat and boxes   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
@@ -1602,6 +1606,7 @@ try { Object.assign(window.Oroboro || (window.Oroboro = {}), { natResolve: natRe
 
 async function handle(raw) {
   const text = raw.trim(); if (!text) return;
+  try { if (SCR.act && !/^\/scrub(\s|$)/i.test(text)) scrubLive(); } catch (e) { /* quiet */ } /* typing anything returns to live first */
   if (typeof syIntercept === 'function' && syIntercept(text)) return; /* /sync runs before the chat logs or learns the line, so a token never lands in chat or the ledger */
   if (typeof wqIntercept === 'function' && wqIntercept(text)) return; /* /search on|off|status and /web <q>; other /search <q> continues below and also asks the web */
   addMsg('u', text); T.msgU++; T.lastMsg = now();
@@ -1678,6 +1683,7 @@ async function command(text) {
     case '/forget': { if (!arg) { sysSay('Usage: /forget <text>'); return true; } const q = arg.toLowerCase(); const hit = Ledger.d.entries.filter((e) => e.key.toLowerCase().includes(q) || e.val.toLowerCase().includes(q)); hit.forEach((e) => Ledger.remove(e)); Ledger.save(true); renderLedger(); sysSay('Removed ' + hit.length + ' ledger entr' + (hit.length === 1 ? 'y' : 'ies') + '.'); return true; }
     case '/lego': case '/rules': case '/rule': case '/board': case '/whiteboard': case '/clipboard': case '/sprite': return extCmd2(c, arg);
     case '/links': case '/afterglow': sysSay(lgCmd(arg)); return true;
+    case '/scrub': sysSay(scrubCmd(arg)); return true;
     case '/labels': case '/label': case '/knowledge': case '/kn': case '/insights': case '/relabel': sysSay(knCmd(c, arg)); return true;
     case '/group': case '/grouping': case '/composites': case '/composite': sysSay(grpCmd(c === '/composite' ? '/composites' : c, arg)); return true;
     case '/cleanup': case '/clean': { const r = worldCleanup('command'); return true; }
@@ -1816,6 +1822,7 @@ function roamSummary(f, text) {
   const first = text.split('\n').map((l) => l.trim()).find((l) => l.length > 25 && !/^[#\-=*`{}[\]]+$/.test(l)) || ''; return clip(first, 220);
 }
 function roamTick() {
+  if (SCR.act) return;
   if (!BG.ready || document.hidden) return;
   if (R.finished && !tgOn('endless')) return;
   if (R.finished && now() - R.finished > 30000) { R.pass = (R.pass || 0) + 1; R.done = {}; R.pos = {}; R.finished = 0; T.lastEvent = 'roam pass ' + (R.pass + 1); saveR(); }
@@ -1978,7 +1985,7 @@ function frame(ts) {
   for (let i = 0; i < n; i++) { const p = ps[i];
     p.x += p.vx * k; p.y += p.vy * k; if (p.x < 0 || p.x > V.w) { p.vx *= -1; p.x = clamp(p.x, 0, V.w); } if (p.y < 0 || p.y > V.h) { p.vy *= -1; p.y = clamp(p.y, 0, V.h); }
     cx.fillStyle = mode === 'polarity' ? (p.q > 0 ? 'hsla(190,100%,65%,.95)' : 'hsla(330,100%,62%,.95)') : 'hsla(' + hue + ',100%,70%,.9)'; cx.beginPath(); cx.arc(p.x, p.y, p.r + S.energy * 1.2, 0, 6.2832); cx.fill(); }
-  try { drawCGMesh(k); } catch (e) { /* quiet */ }
+  try { scrubRun(drawCGMesh, k); } catch (e) { /* quiet */ }
   cx.lineWidth = 1.5; for (const pl of V.pulses) { cx.strokeStyle = 'hsla(' + hue + ',100%,70%,' + (0.35 * (1 - pl.r / Math.max(V.w, V.h)) * pl.s).toFixed(3) + ')'; cx.beginPath(); cx.arc(pl.x, pl.y, pl.r, 0, 6.2832); cx.stroke(); }
 }
 cv.addEventListener('pointermove', (e) => { V.ptr.x = e.clientX; V.ptr.y = e.clientY; }, { passive: true });
@@ -2126,7 +2133,7 @@ function hopAgents() {
   try { think(AG[0], 'Hopper library loaded — ' + HOP.docs.length + ' speculative notes (passes 1–3 + 143 majors). I will read them one at a time.', 'c'); } catch (e) { /* quiet */ }
 }
 function hopTick() {
-  if (document.hidden || !HOP.docs.length || !tgOn('hopper')) return;
+  if (document.hidden || SCR.act || !HOP.docs.length || !tgOn('hopper')) return;
   hopAgents(); let a;
   try { if (!AG.length) return; } catch (e) { return; }
   const d = HOP.docs[HOPS.read % HOP.docs.length]; HOPS.read++; HOP.tickN++;
@@ -2310,7 +2317,7 @@ const W = { ready: false, err: '', man: null, F: 0, packs: new Map(), lru: [], p
 const WS = Object.assign({ v: 1, built: '', born: now(), life: 0, reads: 0, chunks: 0, commits: 0, buffers: 0, recycles: 0, recombines: 0, live: 0, liveLog: [], visited: '', off: {}, links: [], thoughts: [], agents: null, cam: null, qf: {}, auto: true, answerShown: 0 }, store.get(WK, {}));
 ['links', 'thoughts', 'liveLog'].forEach((k) => { if (!Array.isArray(WS[k])) WS[k] = []; }); if (WS.agents != null && !Array.isArray(WS.agents)) WS.agents = null; if (WS.cam && typeof WS.cam !== 'object') WS.cam = null; if (typeof WS.visited !== 'string') WS.visited = ''; ['off', 'qf'].forEach((k) => { if (!WS[k] || typeof WS[k] !== 'object') WS[k] = {}; }); ['life', 'reads', 'chunks', 'commits', 'buffers', 'recycles', 'recombines', 'live'].forEach((k) => { if (!Number.isFinite(WS[k])) WS[k] = 0; });
 const saveW = () => { if (!W.ready) return; WS.visited = b64of(W.vis); WS.agents = AG.map((a) => ({ n: a.name, p: [a.x, a.y, a.z].map((v) => Math.round(v)), f: a.file, mem: [...a.mem].sort((x, y) => y[1] - x[1]).slice(0, 40).map(([k, v]) => [k, +v.toFixed(2)]), buf: a.buf.slice(0, 8), reads: a.reads, last: a.last }));
-  WS.links = L.slice(-900).map((l) => [l.a, l.b, +l.w.toFixed(2), l.term, l.t]); WS.cam = { t: CAM.t.map((v) => +v.toFixed(1)), yaw: +CAM.yaw.toFixed(3), pitch: +CAM.pitch.toFixed(3), d: +CAM.d.toFixed(2) };
+  WS.links = L.slice(-900).map((l) => [l.a, l.b, +l.w.toFixed(2), l.term, l.t, l.c || l.t]); WS.cam = { t: CAM.t.map((v) => +v.toFixed(1)), yaw: +CAM.yaw.toFixed(3), pitch: +CAM.pitch.toFixed(3), d: +CAM.d.toFixed(2) };
   const ok = store.set(WK, WS); if (!ok) { WS.thoughts = WS.thoughts.slice(-10); WS.links = WS.links.slice(-400); store.set(WK, WS); } };
 function b64of(u8) { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s); }
 function u8of(b64) { const s = atob(b64); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
@@ -2392,12 +2399,12 @@ function lgLine(g, e, x1, y1, x2, y2, age) { /* one pulse along the line, then a
 }
 function lgPrune(t) { for (let i = LGE.length - 1; i >= 0; i--) if (t - LGE[i].t > LG_PULSE + LG_GLOW) LGE.splice(i, 1); }
 function lgDraw() { /* world view; called after the link layers */
-  if (!LGS.on || !LGE.length) return; const t = Date.now(); lgPrune(t); if (!LGE.length) return; wx.save(); wx.lineCap = 'round';
+  if (!LGS.on || !LGE.length || SCR.act) return; const t = Date.now(); lgPrune(t); if (!LGE.length) return; wx.save(); wx.lineCap = 'round';
   for (let i = 0; i < LGE.length; i++) { const e = LGE[i]; try { if (lgEnds(e)) lgLine(wx, e, LGA[0], LGA[1], LGB[0], LGB[1], t - e.t); } catch (er) { /* quiet */ } }
   wx.restore(); wx.globalAlpha = 1;
 }
 function lgDrawM() { /* background mesh view (mesh nodes only) */
-  if (!LGS.on || !LGE.length) return; const t = Date.now(); lgPrune(t); cx.save(); cx.lineCap = 'round';
+  if (!LGS.on || !LGE.length || SCR.act) return; const t = Date.now(); lgPrune(t); cx.save(); cx.lineCap = 'round';
   for (let i = 0; i < LGE.length; i++) { const e = LGE[i]; if (e.k === 'C') lgLine(cx, e, e.a.mx, e.a.my, e.b.mx, e.b.my, t - e.t); }
   cx.restore(); cx.globalAlpha = 1;
 }
@@ -2409,7 +2416,7 @@ const linkCap = () => { try { return Math.max(900, Math.min(14000, Math.floor(CG
 function addLink(a, b, term, w = 1) {
   if (a === b || a < 0 || b < 0) return null; const k = a < b ? a + ':' + b : b + ':' + a; let l = linkKey.get(k);
   if (l) { l.w = Math.min(9, l.w + w * 0.6); l.t = now(); l.pulse = 0; try { lgAdd('L', a, b, W.fri[a] !== W.fri[b] ? 1 : 0); } catch (e) { /* quiet */ } return l; }
-  l = { a, b, w, term, t: now(), pulse: 0 }; L.push(l); linkKey.set(k, l); W.syn[a]++; W.syn[b]++; try { lgAdd('L', a, b, W.fri[a] !== W.fri[b] ? 1 : 0); } catch (e) { /* quiet */ }
+  l = { a, b, w, term, t: now(), c: now(), pulse: 0 }; L.push(l); linkKey.set(k, l); W.syn[a]++; W.syn[b]++; try { lgAdd('L', a, b, W.fri[a] !== W.fri[b] ? 1 : 0); } catch (e) { /* quiet */ }
   const cap = linkCap(); if (L.length > cap) { L.sort((x, y) => x.w - y.w); const gone = L.splice(0, L.length - Math.floor(cap * 0.9)); gone.forEach((g) => { linkKey.delete(g.a < g.b ? g.a + ':' + g.b : g.b + ':' + g.a); W.syn[g.a]--; W.syn[g.b]--; }); L.sort((x, y) => x.t - y.t); }
   return l;
 }
@@ -2776,7 +2783,7 @@ function render(tn) {
   wx.lineWidth = 1; W.hubs.forEach((hb) => { if (!hb.vis) return; const R = hb.rc * hb.ps; if (R < 90 || (VW.q === 0 && R < 300)) return; wx.strokeStyle = hsl(hb.hue, 70, 60, Math.min(0.13, R / 4000)); wx.beginPath();
     hb.dirs.forEach((dh) => { proj(dh.x, dh.y, dh.z, tmp); if (tmp[2] <= 0) return; wx.moveTo(hb.px, hb.py); wx.lineTo(tmp[0], tmp[1]); if (R > 380) { const dx0 = tmp[0], dy0 = tmp[1]; hb.files.forEach((i) => { if (W.pz[i] > 0 && (W.fpath[i].split('/')[0] === dh.name)) { wx.moveTo(dx0, dy0); wx.lineTo(W.px[i], W.py[i]); } }); } }); wx.stroke(); });
   // synapses
-  const lsd = Math.max(1, Math.ceil(L.length / 1400)); for (let li = 0; li < L.length; li += lsd) { const l = L[li]; if (W.pz[l.a] <= 0 && W.pz[l.b] <= 0) continue; const pa = W.pz[l.a] > 0 ? [W.px[l.a], W.py[l.a]] : null, pb = W.pz[l.b] > 0 ? [W.px[l.b], W.py[l.b]] : null; let A = pa, B = pb;
+  const lsd = Math.max(1, Math.ceil(L.length / 1400)); for (let li = 0; li < L.length; li += lsd) { const l = L[li]; if (SCR.act && (l.c || l.t) > SCR.t) continue; if (W.pz[l.a] <= 0 && W.pz[l.b] <= 0) continue; const pa = W.pz[l.a] > 0 ? [W.px[l.a], W.py[l.a]] : null, pb = W.pz[l.b] > 0 ? [W.px[l.b], W.py[l.b]] : null; let A = pa, B = pb;
     if (!A) { proj(W.fx[l.a], W.fy[l.a], W.fz[l.a], tmp); if (tmp[2] <= 0) continue; A = [tmp[0], tmp[1]]; } if (!B) { proj(W.fx[l.b], W.fy[l.b], W.fz[l.b], tmp); if (tmp[2] <= 0) continue; B = [tmp[0], tmp[1]]; }
     const cross = W.fri[l.a] !== W.fri[l.b]; wx.strokeStyle = cross ? 'rgba(255,0,110,' + clamp(0.14 + l.w * 0.07, 0, 0.6) * LGK + ')' : 'rgba(0,212,255,' + clamp(0.12 + l.w * 0.06, 0, 0.5) * LGK + ')'; wx.lineWidth = Math.min(2.4, 0.6 + l.w * 0.25);
     wx.beginPath(); wx.moveTo(A[0], A[1]); wx.lineTo(B[0], B[1]); wx.stroke();
@@ -2803,16 +2810,16 @@ function render(tn) {
   if (CAM.focus >= 0 && W.pz[CAM.focus] > 0 && W.ps[CAM.focus] > 7) { cand.splice(cand.indexOf(CAM.focus), 1); cand.unshift(CAM.focus); }
   const show = (lblQuiet() ? cand.filter((i) => lodKeep('f:' + i)) : cand).slice(0, coarseW ? 1 : 2).reverse(); show.forEach((i, k) => drawPage(i, k === show.length - 1)); W.showing = show; W.reading = show.length > 0 && W.ps[show[show.length - 1]] * 0.2 * 0.82 >= 4.2;
   // agents
-  try { drawCG3D(w, h, tn); } catch (e) { /* quiet */ }
-  try { cmpDraw(w, h, tn); } catch (e) { /* quiet */ } try { knDraw(w, h, tn); } catch (e) { /* quiet */ } try { lgDraw(); } catch (e) { /* quiet */ } try { grpDraw(w, h, tn); } catch (e) { /* quiet */ }
-  AG.forEach((a) => { proj(a.x, a.y, a.z, tmp); if (tmp[2] <= 0) return; const x = tmp[0], y = tmp[1], s = tmp[3];
+  try { scrubRun(drawCG3D, w, h, tn); } catch (e) { /* quiet */ }
+  try { scrubRun(cmpDraw, w, h, tn); } catch (e) { /* quiet */ } try { scrubRun(knDraw, w, h, tn); } catch (e) { /* quiet */ } try { lgDraw(); } catch (e) { /* quiet */ } try { scrubRun(grpDraw, w, h, tn); } catch (e) { /* quiet */ }
+  (SCR.act ? [] : AG).forEach((a) => { proj(a.x, a.y, a.z, tmp); if (tmp[2] <= 0) return; const x = tmp[0], y = tmp[1], s = tmp[3];
     if (a.trail.length > 1) { wx.strokeStyle = hexA(a.col, 0.35); wx.lineWidth = 1.2; wx.beginPath(); let started = false; for (const p of a.trail) { proj(p[0], p[1], p[2], tmp); if (tmp[2] <= 0) { started = false; continue; } if (!started) { wx.moveTo(tmp[0], tmp[1]); started = true; } else wx.lineTo(tmp[0], tmp[1]); } wx.lineTo(x, y); wx.stroke(); }
     if (a.beam && W.pz[a.file] > 0) { wx.strokeStyle = hexA(a.col, 0.35 + 0.3 * Math.sin(tn / 90)); wx.lineWidth = 1; wx.beginPath(); wx.moveTo(x, y); wx.lineTo(W.px[a.file], W.py[a.file]); wx.stroke(); }
     const r = clamp(3.2 * s, 5, 46); wx.drawImage(glow(a.col), x - r * 2, y - r * 2, r * 4, r * 4);
     if (a.mode === 'read' && a.stage >= 0) { const rr = r * 1.5; for (let k = 0; k < 6; k++) { wx.strokeStyle = k <= a.stage ? hexA(a.col, 0.9) : 'rgba(255,255,255,.14)'; wx.lineWidth = 2; wx.beginPath(); wx.arc(x, y, rr, -1.571 + k * 1.047 + 0.08, -1.571 + (k + 1) * 1.047 - 0.08); wx.stroke(); } }
     if (((typeof platesOn === 'function' ? !platesOn() : true) || lblQuiet()) && (r > 6 || CAM.follow === AG.indexOf(a) || lodKeep('ag:' + a.name))) { const at = a.name + (a.mode === 'read' && a.stage >= 0 ? ' · ' + STG[Math.min(5, a.stage)] : a.mode === 'travel' && a.why ? ' → ' + a.why : ''); lodOffer('ag:' + a.name, x + r * 1.7, y - r * 1.2, at, 50 + (CAM.follow === AG.indexOf(a) ? 40 : 0), { fs: 10, fill: hexA(a.col, 0.9), a: 0.9 }); } }); try { lodFlush(wx); } catch (e) { /* quiet */ } try { plateTick(); } catch (e) { /* quiet */ }
   // thoughts
-  { const tcap = lblQuiet() ? 0 : (typeof lodThoughtCap === 'function' ? lodThoughtCap() : 4), t0 = Math.max(0, W.th.length - tcap); W.th = W.th.filter((th, i) => drawThought(th, tn, i >= t0)); }
+  { const tcap = lblQuiet() ? 0 : (typeof lodThoughtCap === 'function' ? lodThoughtCap() : 4), t0 = Math.max(0, W.th.length - tcap); if (!SCR.act) W.th = W.th.filter((th, i) => drawThought(th, tn, i >= t0)); }
   // first-run hint
   const ha = 1 - (tn - hintT) / 9000; if (ha > 0 && !lblQuiet()) { wx.globalAlpha = ha * 0.6; wx.font = '11px ui-monospace,Menlo,monospace'; wx.fillStyle = '#e0e0ff'; wx.textAlign = 'center'; wx.textBaseline = 'bottom'; wx.fillText(coarseW ? 'drag · pinch · two-finger pan · tap a node to read' : 'drag orbit · scroll zoom · right/shift-drag pan · click a node to read', w / 2, h - 12 - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0)); wx.textAlign = 'left'; wx.globalAlpha = 1; }
 }
@@ -2821,7 +2828,7 @@ function wframe(tn) {
   const dt = Math.min(0.1, (tn - VW.last) / 1000); VW.last = tn; VW.frames++;
   if (tn - VW.ft > 1000) { VW.fps = VW.frames * 1000 / (tn - VW.ft); T.fps = VW.fps; VW.frames = 0; VW.ft = tn; if (VW.fps < 26) { if (++VW.low > 2 && VW.q > 0) { VW.q--; VW.low = 0; } } else if (VW.fps > 50 && VW.q < 2) { if (++VW.low > 4) { VW.q++; VW.low = 0; } } else VW.low = 0; }
   if (!W.ready) return;
-  sim(dt); AG.forEach((a) => { if (tn - (a.tt || 0) > 120) { a.tt = tn; a.trail.push([a.x, a.y, a.z]); if (a.trail.length > 36) a.trail.shift(); } });
+  if (!SCR.act) sim(dt); (SCR.act ? [] : AG).forEach((a) => { if (tn - (a.tt || 0) > 120) { a.tt = tn; a.trail.push([a.x, a.y, a.z]); if (a.trail.length > 36) a.trail.shift(); } });
   autopilot(dt); render(tn);
 }
 
@@ -2885,12 +2892,12 @@ async function worldInit() {
     W.man = JSON.parse(TD.decode(manBytes)); layout();
     if (WS.built !== W.man.built) { WS.built = W.man.built; WS.visited = ''; WS.off = {}; WS.links = []; WS.agents = null; WS.qf = {}; }
     if (WS.visited) { try { const v = u8of(WS.visited); if (v.length === W.F) W.vis.set(v); } catch (e) { /* fresh */ } }
-    (WS.links || []).forEach(([a, b, w, term, t]) => { const l = addLink(a, b, term, w); if (l) { l.t = t; l.pulse = 1; l.w = w; } });
+    (WS.links || []).forEach(([a, b, w, term, t, c]) => { const l = addLink(a, b, term, w); if (l) { l.t = t; l.c = c > 1e11 ? c : t; l.pulse = 1; l.w = w; } });
     L.forEach((l) => [l.a, l.b].forEach((i) => { const t = l.term; let c = W.ci.get(t); if (!c) W.ci.set(t, (c = [])); if (!c.includes(i)) c.push(i); }));
     seed = 4242; makeAgents(); CAM.shot = performance.now() + 11000; CAM.shotKind = 'overview'; if (!WS.cam) { CAM.t = [0, 0, 0]; CAM.d = 5200; } W.ready = true; WB.classList.add('world'); try { applyMesh(); } catch (e3) {} ld.textContent = W.F.toLocaleString() + ' files · ' + (W.hubs.length - 1) + ' repos + bundle'; setTimeout(() => ld.classList.add('gone'), 1400);
     if (!WS.thoughts.length) think(AG[0], 'Everything’s in the box. Isolate → Reduce → Process → Reconcile → Recombine. Go.', 'c');
     else think(AG[0], 'Back. ' + WS.commits + ' commits, ' + L.length + ' synapses held while you were gone. Continue.', 'c');
-    setInterval(() => { if (W.ready) liveRepos(); }, 20000);
+    setInterval(() => { if (W.ready && !SCR.act) liveRepos(); }, 20000);
     setTimeout(() => { try { wake(false); } catch (e4) {} }, 0); window.Oroboro.world = { W, WS, AG, L: () => L, CAM, VW, tapAt, zoomAt, orbit, pan, camOverview, flyTo, think, livePull, save: saveW };
   } catch (e) { W.err = /current Safari|Decompression|unpack/.test(String(e&&e.message||e)) ? 'This browser can’t unpack the world yet — try a current Safari or Chrome. The orb still opens the panel.' : 'Using a quieter start; the world will fill in if the files are reachable.'; if (ld) { ld.textContent = ''; ld.classList.add('gone'); }
     try { setTimeout(() => { try { wake(false); } catch (e4) {} }, 0); sys(/current Safari|Decompression/.test(String(e && e.message || e)) ? 'This browser can’t unpack the 3D world yet (iOS 16.4+ / a current Chrome is needed), so you’re in chat and mesh mode: the mesh, the chat and Smart Drift all work.' : 'The 3D world’s data files aren’t next to this page right now, so you’re in chat and mesh mode: the mesh, the chat and Smart Drift all work. Keep index.html together with its data/ folder (or open the GitHub Pages link) to unpack the world.'); } catch (e2) { /* stay quiet */ } }
@@ -2921,10 +2928,10 @@ function cgNode(term, w, src, file) {
   try { if (typeof wqNew === 'function') wqNew(term, src); } catch (e) { /* quiet */ } /* web lookups: a brand-new term may be looked up later (never here) */
   CG.map.set(term, n); CG.list.push(n); CG.stats.born++; CG.rateN++; return n;
 }
-function cgLink(a, b, w, fr) {
+function cgLink(a, b, w, fr, c0) {
   if (!a || !b || a === b) return null; const k = a.id < b.id ? a.id + ':' + b.id : b.id + ':' + a.id; let l = CG.lk.get(k);
   if (l) { l.w = Math.min(12, l.w + w * 0.6); l.t = now(); return l; }
-  l = { a, b, w, t: now(), fr: !!fr, k }; CG.lk.set(k, l); CG.llist.push(l); a.ls.add(l); b.ls.add(l); try { boardFromLink(a, b, w); } catch (e) {} try { lgAdd('C', a, b, fr ? 1 : 0); } catch (e) { /* quiet */ } return l;
+  l = { a, b, w, t: now(), c: c0 > 0 ? c0 : now(), fr: !!fr, k }; CG.lk.set(k, l); CG.llist.push(l); a.ls.add(l); b.ls.add(l); try { boardFromLink(a, b, w); } catch (e) {} try { lgAdd('C', a, b, fr ? 1 : 0); } catch (e) { /* quiet */ } return l;
 }
 function cgUnlink(l) { CG.lk.delete(l.k); l.a.ls.delete(l); l.b.ls.delete(l); }
 const cgScore = (n, t) => (n.w + n.ls.size * 0.35) * Math.exp(-(t - n.last) / 240000);
@@ -2948,6 +2955,7 @@ function cgTrimLinks() {
 }
 function cgIngest(terms, o) {
   o = o || {}; const w = o.w || 1, ns = [];
+  if (SCR.act && !/^(voice|chat|typed)/.test(String(o.src || ''))) return ns; /* time scrub: background growth waits */
   terms.forEach((t) => { if (t && t.length >= 3) ns.push(cgNode(t, w, o.src || 'agent', o.file)); });
   for (let i = 1; i < ns.length; i++) cgLink(ns[i - 1], ns[i], w, false);
   if (ns.length > 3) cgLink(ns[0], ns[ns.length - 1], w * 0.6, false);
@@ -3005,7 +3013,7 @@ function cgGrowMesh(fps) { /* mesh particles grow too, within what the device ca
 }
 let cgLastTick = performance.now(), cgPerfT = 0, cgAccum = 0;
 function cgTick() {
-  if (document.hidden) { cgLastTick = performance.now(); return; } /* paused while the tab is hidden */
+  if (document.hidden || SCR.act) { cgLastTick = performance.now(); return; } /* paused while the tab is hidden */
   const t = performance.now(), dt = Math.min(1, (t - cgLastTick) / 1000); cgLastTick = t; CG.stats.life += dt;
   const fps = T.fps || 60;
   if (t - cgPerfT > 1000) { cgPerfT = t;
@@ -3025,6 +3033,7 @@ function cgTick() {
 }
 const cgDK = () => { try { return driftOn() ? driftLevel() : 1; } catch (e) { return 1; } };
 function cgPhys3(dt, nodes) {
+  if (SCR.act) return;
   const n = nodes.length; if (!n) return; const dk = cgDK(), batch = Math.min(n, 500); CG.pi = ((CG.pi || 0) + batch) % n;
   for (let q = 0; q < batch; q++) {
     const a = nodes[(CG.pi + q) % n]; let fx = 0, fy = 0, fz = 0;
@@ -3068,7 +3077,7 @@ function drawCGMesh(k) { /* same graph on the 2D mesh canvas (chat + mesh mode) 
 function cgSerialize(maxN) {
   const arr = CG.list.slice().sort((a, b) => b.w - a.w).slice(0, maxN), idx = new Map(); arr.forEach((n, i) => idx.set(n, i));
   const nodes = arr.map((n) => [n.t, +n.w.toFixed(2), n.born, n.last, n.src, Math.round(n.x), Math.round(n.y), Math.round(n.z), n.f, n.al, Math.round(n.ax), Math.round(n.ay), Math.round(n.az)]), links = [];
-  CG.llist.forEach((l) => { if (CG.lk.get(l.k) !== l) return; const a = idx.get(l.a), b = idx.get(l.b); if (a != null && b != null) links.push([a, b, +l.w.toFixed(2), l.fr ? 1 : 0]); });
+  CG.llist.forEach((l) => { if (CG.lk.get(l.k) !== l) return; const a = idx.get(l.a), b = idx.get(l.b); if (a != null && b != null) links.push([a, b, +l.w.toFixed(2), l.fr ? 1 : 0, l.c || 0]); });
   return { nodes, links };
 }
 function cgRestore(o) { /* merge-by-term, so the localStorage copy and the IndexedDB copy can both be applied safely */
@@ -3076,7 +3085,7 @@ function cgRestore(o) { /* merge-by-term, so the localStorage copy and the Index
   o.nodes.forEach((r) => { if (!Array.isArray(r) || typeof r[0] !== 'string') { made.push(null); return; } let n = CG.map.get(r[0]);
     if (!n) { n = cgMake(r[0], +r[1] || 1, r[4] || 'agent', +r[5] || 0, +r[6] || 0, +r[7] || 0, null); n.born = +r[2] || now(); n.last = +r[3] || now(); n.f = Array.isArray(r[8]) ? r[8].filter((x) => Number.isInteger(x)).slice(0, 3) : []; n.al = Array.isArray(r[9]) ? r[9].slice(0, 4) : []; n.ax = +r[10] || n.x; n.ay = +r[11] || n.y; n.az = +r[12] || n.z; CG.map.set(n.t, n); CG.list.push(n); }
     made.push(n); });
-  (o.links || []).forEach((r) => { if (!Array.isArray(r)) return; const a = made[r[0]], b = made[r[1]]; if (a && b) cgLink(a, b, +r[2] || 1, !!r[3]); });
+  (o.links || []).forEach((r) => { if (!Array.isArray(r)) return; const a = made[r[0]], b = made[r[1]]; if (a && b) { const lk = cgLink(a, b, +r[2] || 1, !!r[3], +r[4] > 1e11 ? +r[4] : Math.max(a.born || 0, b.born || 0)); if (lk && +r[4] > 1e11 && (!lk.c || +r[4] < lk.c)) lk.c = +r[4]; } });
   return CG.list.length - n0;
 }
 BXPRUNE.mesh = (d, t) => { const keep = t === 0 ? 150 : t === 1 ? 60 : 20; const nodes = (d.nodes || []).slice(0, keep); const links = (d.links || []).filter((l) => l[0] < keep && l[1] < keep); return Object.assign({}, d, { nodes, links }); };
@@ -3197,7 +3206,7 @@ const bxNum = (o) => { const r = {}; for (const k in o) if (typeof o[k] === 'num
 /* IndexedDB: room for the full concept graph; localStorage keeps a pruned mirror so nothing depends on it */
 let idbP = null;
 const idb = () => idbP || (idbP = new Promise((res) => { try { if (!window.indexedDB) return res(null); const r = indexedDB.open('oroboro-boxes', 1); r.onupgradeneeded = () => { try { r.result.createObjectStore('boxes'); } catch (e) { /* quiet */ } }; r.onsuccess = () => res(r.result); r.onerror = () => res(null); r.onblocked = () => res(null); } catch (e) { res(null); } }));
-const idbDo = async (mode, fn) => { try { const d = await idb(); if (!d) return undefined; return await new Promise((res) => { let out; const tx = d.transaction('boxes', mode); const rq = fn(tx.objectStore('boxes')); if (rq) rq.onsuccess = () => { out = rq.result; }; tx.oncomplete = () => res(mode === 'readonly' ? out : true); tx.onerror = tx.onabort = () => res(undefined); }); } catch (e) { return undefined; } };
+const idbDo = async (mode, fn) => { if (SCR.act && mode === 'readwrite') return undefined; try { const d = await idb(); if (!d) return undefined; return await new Promise((res) => { let out; const tx = d.transaction('boxes', mode); const rq = fn(tx.objectStore('boxes')); if (rq) rq.onsuccess = () => { out = rq.result; }; tx.oncomplete = () => res(mode === 'readonly' ? out : true); tx.onerror = tx.onabort = () => res(undefined); }); } catch (e) { return undefined; } };
 const idbPut = (k, v) => idbDo('readwrite', (s) => s.put(v, k));
 const idbGet = (k) => idbDo('readonly', (s) => s.get(k));
 const idbDel = (k) => idbDo('readwrite', (s) => (k ? s.delete(k) : s.clear()));
@@ -3951,7 +3960,7 @@ function plateTick(force) {
   const have = new Map();
   for (let i = 0; i < host.children.length; i++) have.set(host.children[i].dataset.k, host.children[i]);
   const keep = new Set();
-  const esc = (t) => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const esc = (t) => String(t || '').replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>');
   shown.forEach((it) => {
     keep.add(it.k);
     let el = have.get(it.k);
@@ -3984,6 +3993,7 @@ function cleanJunk(e) {
   return false;
 }
 function worldCleanup(why) {
+  if (SCR.act) return;
   const c = { ledgerDup: 0, ledgerJunk: 0, thoughts: 0, synapses: 0, chat: 0, boxes: 0, plates: 0, nodes: 0 };
   try {
     if (typeof Ledger !== 'undefined' && Ledger.d && Array.isArray(Ledger.d.entries)) {
@@ -4132,7 +4142,7 @@ function legoHarvest() {
   return n;
 }
 function legoSnap() {
-  if (!legoOn()) return null;
+  if (!legoOn() || SCR.act) return null;
   legoHarvest();
   const bricks = [...LEGO.bricks.values()];
   if (bricks.length < 2) return null;
@@ -5108,7 +5118,7 @@ function cmpDetect() {
 }
 function cmpTick() {
   try {
-    if (document.hidden || !cmpOn()) return;
+    if (document.hidden || SCR.act || !cmpOn()) return;
     const fps = T.fps || 60, tn = Date.now(); const gap = fps < 28 ? 9000 : CMP.ms > 12 ? 6000 : 2200; if (tn - CMP.lastDetect < gap) return;
     cmpDetect();
   } catch (e) { /* quiet */ }
@@ -5161,7 +5171,7 @@ function cmpMove(dt) {
 }
 function cmpDraw(w, h, tn) {
   if (!CMPS.on || !CMP.list.length) { if (CMP.hidZ) { CMP.hidZ = false; } return; }
-  const dt = Math.min(0.1, (tn - (CMP.t3 || tn)) / 1000) || 0.016; CMP.t3 = tn; cmpMove(dt);
+  const dt = Math.min(0.1, (tn - (CMP.t3 || tn)) / 1000) || 0.016; CMP.t3 = tn; if (!SCR.act) cmpMove(dt);
   const far = lodZoom() <= 1; const flip = far !== CMP.hidZ; CMP.hidZ = far;
   wx.save();
   CMP.list.forEach((c) => {
@@ -5442,7 +5452,7 @@ function knTurn(a) {
 }
 function knTick() {
   try {
-    if (document.hidden || !knOn()) return; const fps = T.fps || 60, t0 = performance.now();
+    if (document.hidden || SCR.act || !knOn()) return; const fps = T.fps || 60, t0 = performance.now();
     KN.tk = (KN.tk || 0) + 1; if (fps < 28 && KN.tk % 3) return; if (KN.ms > 6 && KN.tk % 2) return;
     if (!AG.length) return; const a = AG[KN.ai++ % AG.length]; knTurn(a);
     if (KN.tk % 4 === 0) knEnsure();
@@ -5545,7 +5555,7 @@ function rlNodes() { /* nodes whose dominant terms drift (Sponge merges fold nei
     const top = [...tw].sort((a, b) => b[1] - a[1]); if (!top.length) return; const cand = top[0][0] + (top[1] ? '·' + top[1][0] : ''); const cur = n.lab || n.t; const sc = (nm) => nm.split('·').reduce((s, t) => s + (tw.get(t.toLowerCase()) || 0), 0);
     rlTry('node', 'nd:' + n.t, cur, cand, sc(cur), sc(cand), 'absorbed ' + n.al.slice(-2).join(', '), (nm) => { n.lab = nm; RL.pulses.push({ n, t: performance.now() }); }, 1.15); });
 }
-setInterval(() => { try { if (!document.hidden) rlNodes(); } catch (e) { /* quiet */ } }, 5000);
+setInterval(() => { try { if (!document.hidden && !SCR.act) rlNodes(); } catch (e) { /* quiet */ } }, 5000);
 function rlStatus(arg) {
   const c = RL.counts; if (arg === 'log' || arg === 'history') { const L = RL.log.slice(-12).reverse(); return 'Recent renames (' + L.length + '):\n' + (L.length ? L.map((e) => '• ' + e.kind + ' “' + e.o + '” → “' + e.n + '” — ' + e.why + ' · ' + ago(e.t)).join('\n') : '• none yet'); }
   return 'Relabeling: ' + (rlOn() ? 'on' : 'off') + ' · ' + (c.composite + c.knowledge + c.node) + ' renames (composites ' + c.composite + ', knowledge ' + c.knowledge + ', nodes ' + c.node + '). Names change only when the new one clearly fits better twice in a row, at most once per 30 s per item. /relabel log shows the latest.';
@@ -5725,7 +5735,7 @@ function syCombine(loc, rem) { /* → { boxes merged for the gist, changed: ids 
 }
 const sySig = (boxes) => { const o = {}; Object.keys(boxes).sort().forEach((k) => { o[k] = boxes[k] && boxes[k].d; }); return syJ(o); };
 async function syRun(mode) { /* pull → merge into the running world → push the union. One at a time. */
-  if (!syOn() || SY.dead || Date.now() < SY.hold) return 'idle';
+  if (!syOn() || SY.dead || Date.now() < SY.hold || SCR.act) return 'idle';
   if (SY.busy) return SY.busy;
   SY.busy = (async () => {
     try {
@@ -5801,7 +5811,7 @@ try { if (typeof SYIDS !== 'undefined' && Array.isArray(SYIDS) && !SYIDS.include
 try { SYM.webcache = (a, b) => { if (!b || !b.q) return a; if (!a || !a.q) return b; const q = Object.assign({}, a.q); Object.keys(b.q).forEach((k) => { const x = q[k], y = b.q[k]; if (!x || (y && (+y.t || 0) > (+x.t || 0))) q[k] = y; }); return Object.assign({}, a, { q }); };
   SYA.webcache = (d) => { if (d && d.q) { WQ.cache = d; try { boxWrite('webcache', d); } catch (e) { /* quiet */ } } };
   const m0 = SYA.mesh; if (m0) SYA.mesh = function () { WQ.feeding = true; try { return m0.apply(this, arguments); } finally { WQ.feeding = false; } }; } catch (e) { /* sync not present */ }
-function wqOn() { try { return !!(WQ && WQ.on); } catch (e) { return false; } }
+function wqOn() { try { return !!(WQ && WQ.on) && !SCR.act; } catch (e) { return false; } }
 function wqSet(v) { try { WQ.on = !!v; if (v) wqPump(); } catch (e) { /* quiet */ } }
 const wqKey = (q) => String(q || '').toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 80);
 function wqDay() { const d = new Date().toISOString().slice(0, 10); let o = null; try { o = JSON.parse(rawGet(WQ.dayK) || 'null'); } catch (e) { o = null; } if (!o || o.d !== d) o = { d, n: 0 }; return o; }
@@ -5849,6 +5859,7 @@ async function wqGet(id, q) { /* one request, throttled by the pump; → results
 }
 /* ---------- feed: the same processing a typed line gets in handle(), minus the chat echo and the reply ---------- */
 function wqFeed(r, q) {
+  if (SCR.act) { setTimeout(() => { try { wqFeed(r, q); } catch (e) { /* quiet */ } }, 1500); return; } /* time scrub: a lookup that lands mid-view waits for live */
   const text = wqClean(r.ti && r.x && r.x.toLowerCase().indexOf(String(r.ti).toLowerCase()) < 0 ? r.ti + '. ' + r.x : r.x).slice(0, 300); if (!text) return;
   WQ.feeding = true;
   try {
@@ -5934,6 +5945,128 @@ try {
     return Object.assign({}, a, { log: syUnion(a.log, b.log).sort(byT), hist, counts: syDeep(a.counts, b.counts, nw) }); };
   SYA.relabel = (d) => { if (!syObj(d)) return; if (Array.isArray(d.log)) RL.log = d.log.filter((x) => x && typeof x.n === 'string').slice(-80); if (syObj(d.hist)) RL.hist = d.hist; if (syObj(d.counts)) Object.keys(d.counts).forEach((k) => { if (syNum(d.counts[k])) RL.counts[k] = Math.max(RL.counts[k] || 0, d.counts[k]); }); };
 } catch (e) { /* sync not present */ }
+/* ==========================================================================
+   TIME SCRUB — move through time to see what was created when. View only.
+   A thin, unlabelled bar along the bottom edge. Drag it (or hold, or use the arrow keys) and the world is drawn as it stood at that
+   moment: concept nodes, links, composites and derived knowledge are filtered by their own creation time (`born` on nodes, `c` on
+   links, the third member's `born` for a composite). Nothing is deleted, changed, saved or synced while it is on: the simulation, agents,
+   growth, clean-up, roam and sync are paused, every write (localStorage + IndexedDB) is held back, and the data arrays are only swapped for
+   a filtered view for the length of one draw call. Release, tap, double-tap, /scrub live, or leaving the page returns to live.
+   Items with no usable creation time are treated as created at first load (stored once in box:scrub). Existing timestamps are never rewritten.
+   ========================================================================== */
+BOXINFO.scrub = ['Time scrub (first-seen time)', 1]; BXALWAYS.add('scrub');
+const SCRB = (() => { let f = 0; try { const b = boxRead('scrub'); if (b && typeof b === 'object' && Number.isFinite(b.first) && b.first > 1e11) f = b.first; } catch (e) { /* quiet */ }
+  if (!f) { f = Date.now(); try { boxWrite('scrub', { first: f }); } catch (e) { /* quiet */ } } return { first: f }; })();
+const SCV = { kt: new Float64Array(0), vK: [], kK: -1, ver: '', nodes: [], nt: new Float64Array(0), links: [], lt: new Float64Array(0), cmps: [], ct: new Float64Array(0), ev: new Float64Array(0), kN: -1, kL: -1, kC: -1, vN: [], vL: [], vC: [], vCL: [], top: [], builds: 0, buildMs: 0, ui: null, timer: 0, hold: 0, key: 0, tap: 0, drag: null };
+const scTs = (v) => (typeof v === 'number' && isFinite(v) && v > 1e11 ? Math.min(v, Date.now()) : SCRB.first);
+const scUB = (a, t) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] <= t) lo = m + 1; else hi = m; } return lo; };
+function scVer() { return KN.list.length + '|' + KN.id + '|' + CG.list.length + '|' + CG.llist.length + '|' + CG.stats.born + '|' + CG.stats.merged + '|' + CG.id + '|' + CMP.list.length + '|' + CMP.links.length + '|' + L.length; }
+function scBuild(force) { /* cached: only re-sorts when the world has actually changed since the last scrub */
+  const ver = scVer(); if (!force && ver === SCV.ver) return; const t0 = performance.now(); SCV.ver = ver; SCV.builds++;
+  const ks = KN.list.slice().sort((a, b) => scTs(a.t) - scTs(b.t)); SCV.ks = ks; SCV.kt = Float64Array.from(ks, (k) => scTs(k.t));
+  const nts = (n) => { let t = scTs(n.born); if (n.kn != null) { const k = KN.byId.get(n.kn); if (k && k.t > 1e11) t = Math.min(t, scTs(k.t)); } return t; }; /* a derived-knowledge node is as old as the insight it shows */
+  const ns = CG.list.map((n) => [nts(n), n]).sort((a, b) => a[0] - b[0]); SCV.nodes = ns.map((x) => x[1]); SCV.nt = Float64Array.from(ns, (x) => x[0]);
+  const ls = []; CG.llist.forEach((l) => { if (CG.lk.get(l.k) !== l) return; const ta = nts(l.a), tb = nts(l.b); ls.push([Math.max(l.c ? scTs(l.c) : Math.max(ta, tb), ta, tb), l]); }); ls.sort((x, y) => x[0] - y[0]);
+  SCV.links = ls.map((x) => x[1]); SCV.lt = Float64Array.from(ls, (x) => x[0]);
+  const cs = CMP.list.map((c) => { const b = Array.from(c.m || []).map((n) => scTs(n.born)).sort((x, y) => x - y); return [b.length ? b[Math.min(2, b.length - 1)] : scTs(c.born), c]; }); cs.sort((x, y) => x[0] - y[0]);
+  SCV.cmps = cs.map((x) => x[1]); SCV.ct = Float64Array.from(cs, (x) => x[0]);
+  const lt = L.map((l) => scTs(l.c || l.t)); const ev = new Float64Array(SCV.nt.length + SCV.lt.length + SCV.ct.length + SCV.kt.length + lt.length); let o = 0;
+  ev.set(SCV.nt, o); o += SCV.nt.length; ev.set(SCV.lt, o); o += SCV.lt.length; ev.set(SCV.ct, o); o += SCV.ct.length; ev.set(SCV.kt, o); o += SCV.kt.length; ev.set(lt, o); ev.sort(); SCV.ev = ev;
+  SCV.kN = SCV.kL = SCV.kC = SCV.kK = -1; SCV.buildMs = performance.now() - t0;
+}
+function scTimeAt(p) { const e = SCV.ev, n = e.length; if (n < 2 || p >= 0.999) return Date.now(); return e[Math.max(0, Math.min(n - 1, Math.round(p * (n - 1))))]; }
+function scPosOf(t) { const e = SCV.ev, n = e.length; if (n < 2) return 1; if (t >= Date.now() - 500) return 1; return Math.max(0, Math.min(1, (Math.max(0, scUB(e, t) - 1)) / (n - 1))); }
+function scApply(t) { /* choose what is visible at time t; arrays are re-cut only when the visible count changes */
+  const kN = scUB(SCV.nt, t), kL = scUB(SCV.lt, t), kC = scUB(SCV.ct, t), kK = scUB(SCV.kt, t);
+  if (kN !== SCV.kN) { SCV.vN = SCV.nodes.slice(0, kN); SCV.kN = kN; const tp = CG.top.filter((n) => scTs(n.born) <= t); SCV.top = tp.length >= 12 ? tp : tp.concat(SCV.vN.slice(-12)); }
+  if (kK !== SCV.kK) { SCV.kK = kK; const s = new Set(SCV.ks.slice(0, kK)); SCV.vK = (KN.vis || []).filter((it) => s.has(it)); }
+  if (kL !== SCV.kL) { SCV.vL = SCV.links.slice(0, kL); SCV.kL = kL; }
+  if (kC !== SCV.kC) { SCV.vC = SCV.cmps.slice(0, kC); SCV.kC = kC; const s = new Set(SCV.vC); SCV.vCL = CMP.links.filter((e) => s.has(e.a) && s.has(e.b)); }
+}
+function scrubRun(fn, a, b, c) { /* draw one layer; while scrubbing it sees the filtered view, and the real arrays are put back straight after */
+  if (!SCR.act) return fn(a, b, c);
+  const l0 = CG.list, ll0 = CG.llist, t0 = CG.top, cl0 = CMP.list, cll0 = CMP.links, kv0 = KN.vis, kr0 = KN.rec;
+  try { scBuild(); scApply(SCR.t); CG.list = SCV.vN; CG.llist = SCV.vL; CG.top = SCV.top; CMP.list = SCV.vC; CMP.links = SCV.vCL; KN.vis = SCV.vK; KN.rec = []; return fn(a, b, c); }
+  finally { CG.list = l0; CG.llist = ll0; CG.top = t0; CMP.list = cl0; CMP.links = cll0; KN.vis = kv0; KN.rec = kr0; }
+}
+const scFmt = (t) => { try { const d = new Date(t), n = new Date(), tm = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); return d.toDateString() === n.toDateString() ? tm : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ', ' + tm; } catch (e) { return ''; } };
+function scCounts() { return { nodes: SCV.kN < 0 ? CG.list.length : SCV.kN, links: SCV.kL < 0 ? CG.llist.length : SCV.kL, composites: SCV.kC < 0 ? CMP.list.length : SCV.kC, derived: SCV.kK < 0 ? KN.list.length : SCV.kK, totalDerived: KN.list.length, totalNodes: CG.list.length, totalLinks: SCV.links.length || CG.llist.length, totalComposites: CMP.list.length }; }
+function scrubGo(t, held) { /* enter or move the scrub to time t */
+  if (!SCRS.on) return false; scBuild(); SCR.t = Math.max(SCV.ev.length ? SCV.ev[0] : 0, Math.min(t, Date.now())); SCR.p = scPosOf(SCR.t); SCR.act = true; document.body.classList.add('scrubbing'); scApply(SCR.t);
+  clearTimeout(SCV.hold); if (held) SCV.hold = setTimeout(() => { try { scrubLive(); } catch (e) { /* quiet */ } }, 25000);
+  scrubPaint(true); return true;
+}
+function scrubTo(p, held) { scBuild(); return scrubGo(scTimeAt(Math.max(0, Math.min(1, p))), held); }
+function scrubLive() { /* back to the live world: nothing was touched, so there is nothing to undo */
+  clearTimeout(SCV.hold); clearTimeout(SCV.key); const was = SCR.act; SCR.act = false; SCR.p = 1; document.body.classList.remove('scrubbing'); scrubPaint(false);
+  return was;
+}
+function scrubPaint(on) {
+  const u = SCV.ui; if (!u) return; const w = u.bar.getBoundingClientRect().width, tw = Math.max(1, w - 48), x = 24 + SCR.p * tw;
+  u.thumb.style.transform = 'translate(' + (x - 7).toFixed(1) + 'px,-50%)'; u.fill.style.width = (on ? x - 24 : tw).toFixed(1) + 'px';
+  u.bar.classList.toggle('on', !!on); u.bar.setAttribute('aria-valuenow', String(Math.round(SCR.p * 100)));
+  if (on) { const c = scCounts(); u.read.textContent = scFmt(SCR.t) + ' · ' + c.nodes.toLocaleString() + ' nodes · ' + c.links.toLocaleString() + ' links' + (c.totalDerived ? ' · ' + c.derived.toLocaleString() + ' insights' : ''); u.read.classList.add('on'); } else u.read.classList.remove('on');
+}
+function scrubUI() {
+  if (!SCV.ui) {
+    const st = document.createElement('style'); st.textContent = ':root{--scrS:max(0px,calc(36px - var(--sab)))}'
+      + 'body.scrOn :is(#chatDock,#clockHud,#resumeNote,#resumeTag,#hotbar,.mic,#spInterim,#spNote,#grpSheet,#cleanNote,#back,#jbHud,#jbBtn){translate:0 calc(-1 * var(--scrS))}'
+      + '#scrub{position:fixed;z-index:23;left:0;right:0;bottom:0;height:calc(var(--sab) + 8px + var(--scrS));min-height:44px;touch-action:none;cursor:ew-resize;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;outline:none}'
+      + '#scrub[hidden]{display:none}'
+      + '#scrub i{position:absolute;left:24px;bottom:calc(var(--sab) * .4 + 14px);height:3px;border-radius:2px;pointer-events:none}'
+      + '#scrub .tr{right:24px;background:rgba(0,212,255,.16);transition:background .3s,height .2s}#scrub .fl{width:calc(100% - 48px);background:rgba(0,212,255,.22);transition:background .3s}'
+      + '#scrub b{position:absolute;left:0;bottom:calc(var(--sab) * .4 + 15.5px);width:14px;height:14px;margin-bottom:-7px;border-radius:50%;background:#e8fbff;box-shadow:0 0 10px 2px rgba(0,212,255,.8);opacity:0;pointer-events:none;transition:opacity .25s}'
+      + '#scrub.on .tr{background:rgba(0,212,255,.3);height:4px}#scrub.on .fl{background:linear-gradient(90deg,rgba(123,44,191,.9),rgba(0,212,255,.95));height:4px}#scrub.on b{opacity:1}#scrub:focus-visible .tr{background:rgba(0,212,255,.5)}'
+      + '#scrubRead{position:fixed;z-index:24;left:50%;bottom:calc(var(--sab) + 8px + var(--scrS) + 24px);transform:translateX(-50%);max-width:94vw;overflow:hidden;text-overflow:ellipsis;padding:5px 12px;border-radius:12px;border:1px solid rgba(0,212,255,.35);background:rgba(13,5,24,.88);font:11px var(--mono);color:#cfefff;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .5s .45s,visibility 0s 1s}'
+      + '#scrubRead.on{opacity:1;visibility:visible;transition:opacity .12s,visibility 0s}'
+      + 'body.scrubbing #plates{display:none!important}';
+    document.head.appendChild(st);
+    const bar = h('div', { id: 'scrub', role: 'slider', tabindex: '0', 'aria-label': 'Move through time', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '100' }), tr = h('i', { class: 'tr' }), fl = h('i', { class: 'fl' }), th = h('b'), rd = h('div', { id: 'scrubRead', 'aria-live': 'off' });
+    bar.append(tr, fl, th); document.body.append(bar, rd); SCV.ui = { bar, fill: fl, thumb: th, read: rd };
+    const posOf = (x) => { const r = bar.getBoundingClientRect(); return Math.max(0, Math.min(1, (x - (r.left + 24)) / Math.max(1, r.width - 48))); };
+    const end = (e) => { const d = SCV.drag; if (!d || (e && e.pointerId !== d.id)) return; clearTimeout(d.t); SCV.drag = null; try { bar.releasePointerCapture(d.id); } catch (x) { /* quiet */ } scrubLive(); };
+    bar.addEventListener('pointerdown', (e) => { try {
+      if (!SCRS.on) return; e.preventDefault(); try { bar.setPointerCapture(e.pointerId); } catch (x) { /* quiet */ }
+      const t = performance.now(); if (t - SCV.tap < 350) { SCV.tap = 0; SCV.drag = null; scrubLive(); return; } /* double-tap: live */
+      const d = { id: e.pointerId, x: e.clientX, x0: e.clientX, moved: false, t: 0 }; SCV.drag = d; d.t = setTimeout(() => { if (SCV.drag === d && !d.moved) { d.moved = true; scrubTo(posOf(d.x)); } }, 230);
+    } catch (x) { /* quiet */ } });
+    bar.addEventListener('pointermove', (e) => { try { const d = SCV.drag; if (!d || e.pointerId !== d.id) return; d.x = e.clientX; if (!d.moved && Math.abs(e.clientX - d.x0) < 6) return; d.moved = true; scrubTo(posOf(e.clientX)); } catch (x) { /* quiet */ } });
+    bar.addEventListener('pointerup', (e) => { try { const d = SCV.drag; if (d && !d.moved) SCV.tap = performance.now(); end(e); } catch (x) { /* quiet */ } });
+    bar.addEventListener('pointercancel', end); bar.addEventListener('lostpointercapture', end);
+    bar.addEventListener('keydown', (e) => { try {
+      if (!SCRS.on) return; const k = e.key; if (k === 'Escape' || k === 'Enter') { scrubLive(); return; }
+      const step = e.shiftKey ? 0.1 : 0.02; let p = SCR.act ? SCR.p : 1; if (k === 'ArrowLeft' || k === 'ArrowDown') p -= step; else if (k === 'ArrowRight' || k === 'ArrowUp') p += step; else if (k === 'Home') p = 0; else if (k === 'End') p = 1; else return;
+      e.preventDefault(); clearTimeout(SCV.key); scrubTo(p); SCV.key = setTimeout(() => { try { scrubLive(); } catch (x) { /* quiet */ } }, 1800);
+    } catch (x) { /* quiet */ } });
+    bar.addEventListener('blur', () => { try { if (!SCV.drag) scrubLive(); } catch (x) { /* quiet */ } });
+    addEventListener('resize', () => { try { if (SCR.act) scrubPaint(true); } catch (x) { /* quiet */ } });
+    document.addEventListener('keydown', (e) => { try { if (e.key === 'Escape' && SCR.act) scrubLive(); } catch (x) { /* quiet */ } });
+  }
+  SCV.ui.bar.hidden = !SCRS.on; document.body.classList.toggle('scrOn', !!SCRS.on); if (!SCRS.on) scrubLive();
+}
+function scrubParse(a) { /* → {p} | {t} | null */
+  a = a.trim().toLowerCase(); let m;
+  if (a === 'start' || a === 'begin' || a === 'first' || a === 'beginning') return { p: 0 }; if (a === 'end' || a === 'last') return { p: 1 };
+  if ((m = a.match(/^(\d+(?:\.\d+)?)\s*%$/))) return { p: Math.min(100, +m[1]) / 100 };
+  if ((m = a.match(/^(\d+(?:\.\d+)?)\s*(s|sec|m|min|h|hr|d|day|days|hours?|minutes?|seconds?)?\s*(ago)?$/)) && (m[2] || m[3])) { const u = (m[2] || 'm')[0], mult = u === 's' ? 1e3 : u === 'm' ? 6e4 : u === 'h' ? 36e5 : 864e5; return { t: Date.now() - +m[1] * mult }; }
+  if ((m = a.match(/^(\d+(?:\.\d+)?)$/)) && +m[1] <= 100) return { p: +m[1] / 100 };
+  if ((m = a.match(/^(\d{1,2}):(\d{2})\s*(am|pm)?$/))) { let hh = +m[1] % 24; if (m[3] === 'pm' && hh < 12) hh += 12; if (m[3] === 'am' && hh === 12) hh = 0; const d = new Date(); d.setHours(hh, +m[2], 0, 0); let t = d.getTime(); if (t > Date.now()) t -= 864e5; return { t }; }
+  const t = Date.parse(a); if (isFinite(t)) return { t }; return null;
+}
+function scrubCmd(arg) {
+  const a = String(arg || '').trim().toLowerCase();
+  if (a === 'on' || a === 'off') { tgSet('scrub', a === 'on'); return a === 'on' ? 'Time scrub on: drag the thin bar along the bottom edge to move through time. Tap it, or let go, to return to live.' : 'Time scrub off. The bar is gone and the world is live.'; }
+  if (a === 'live' || a === 'now' || a === 'release' || a === 'stop') { const was = scrubLive(); return was ? 'Back to live.' : 'Already live.'; }
+  if (!SCRS.on) return 'Time scrub is off. /scrub on turns it on.';
+  if (!a || a === 'status') { scBuild(); const c = scCounts(); return SCR.act ? 'Viewing ' + scFmt(SCR.t) + ' — ' + c.nodes + ' of ' + c.totalNodes + ' nodes, ' + c.links + ' links, ' + c.composites + ' composites. View only. /scrub live returns.' : 'Live. Drag the thin bar along the bottom edge to move through time, or /scrub <n>% · <n>m|h|d ago · 14:30 · start · end · live. /scrub off hides it.'; }
+  scBuild(); if (!SCV.ev.length || SCV.ev.length < 2) return 'Nothing to scrub yet: the world has only just begun.';
+  const r = scrubParse(a); if (!r) return 'Usage: /scrub [on|off|live|start|end|<n>%|<n>m|h|d ago|14:30]';
+  scrubGo(r.p !== undefined ? scTimeAt(r.p) : r.t, true); const c = scCounts();
+  return 'Scrubbed to ' + scFmt(SCR.t) + ' — ' + c.nodes.toLocaleString() + ' of ' + c.totalNodes.toLocaleString() + ' nodes, ' + c.links.toLocaleString() + ' links, ' + c.composites + ' composites' + (c.totalDerived ? ', ' + c.derived.toLocaleString() + ' insights' : '') + '. View only: nothing is changed or saved. Back to live in 25 s, on a tap of the bar, or /scrub live.';
+}
+try { scrubUI(); } catch (e) { /* quiet */ }
+try { Object.assign(window.Oroboro || (window.Oroboro = {}), { scrub: { state: () => ({ on: SCRS.on, active: SCR.act, t: SCR.t, p: SCR.p, first: SCRB.first, counts: scCounts(), builds: SCV.builds, buildMs: SCV.buildMs, events: SCV.ev.length }), to: scrubTo, at: scrubGo, live: scrubLive, cmd: scrubCmd, build: scBuild, index: () => SCV, active: () => SCR.act } }); } catch (e) { /* quiet */ }
+try { window.oroScrubbing = () => !!SCR.act; } catch (e) { /* quiet */ }
 })();
 </script>
 </body>
