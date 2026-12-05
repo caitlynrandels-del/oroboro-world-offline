@@ -497,7 +497,7 @@ body.quiet #chatDock{right:auto;pointer-events:none}body.quiet #chatDock>*{point
         <canvas id="ltCv" style="width:100%;height:120px;display:block;border-radius:8px"></canvas>
         <pre class="muted" id="ltView" style="white-space:pre-wrap;font-family:var(--mono);font-size:11px;margin-top:6px"></pre>
       </div></details>
-      <details data-sec="tele"><summary>Full telemetry &amp; demos</summary><div>
+      <details data-sec="tele"><summary>Full telemetry & demos</summary><div>
       <h4>Pipeline · Isolate → Reduce → Process → Reconcile → Recombine → Observable</h4>
       <div class="pipe" id="pipe"></div>
       <h4>Telemetry</h4>
@@ -512,7 +512,7 @@ body.quiet #chatDock{right:auto;pointer-events:none}body.quiet #chatDock>*{point
         <div class="row"><input type="number" id="dA" value="2" style="width:76px"><input type="number" id="dB" value="6" style="width:76px"><input type="number" id="dC" value="14" style="width:76px">
         <button class="btn sm" id="dStep">Step</button><button class="btn sm" id="dAll">All</button></div>
         <pre class="out" id="dOut">Press Step.</pre></div></details>
-      <details id="demo2"><summary>2 · State reduction &amp; delta</summary><div>
+      <details id="demo2"><summary>2 · State reduction & delta</summary><div>
         <p class="muted">Whole = f(all parts). Parts are processed independently, then recombined. Drift one part and watch delta Δ appear. With Smart drift on, this slider softly follows measured Δ (drag it to take over for a few seconds).</p>
         <div class="row"><button class="btn sm" id="rRoll">Re-roll parts</button><span class="muted">drift</span><input type="range" id="rDrift" min="0" max="100" value="0" style="flex:1;min-width:120px;height:34px"></div>
         <pre class="out" id="rOut"></pre></div></details>
@@ -559,7 +559,7 @@ body.quiet #chatDock{right:auto;pointer-events:none}body.quiet #chatDock>*{point
         <button type="button" class="drift-sw" id="driftSwMesh" role="switch" aria-checked="true" aria-label="Smart drift" title="Smart drift — speculative modeling only"><i aria-hidden="true"></i></button>
         <div class="drift-copy muted"><strong style="color:var(--cyan)">Smart drift</strong> (speculative). On: walk scales with Δ, frustrated NaCl edges can escape, and the mesh gently reconciles toward the Nexus centroid when Δ passes the damper threshold. Off: original 0.06 random walk (none in orb mode). <span id="driftRead">Δ — · classic</span></div>
       </div></div></details>
-      <details data-sec="net"><summary>Search &amp; GitHub scan</summary><div><h4>Search (no backend · runs in this page)</h4>
+      <details data-sec="net"><summary>Search & GitHub scan</summary><div><h4>Search (no backend · runs in this page)</h4>
       <form class="row" id="sForm"><input type="search" id="sQ" placeholder="Search…" style="flex:1;min-width:150px;width:auto"><select id="sMode" style="width:auto"><option value="auto">auto</option><option value="own">my repos</option><option value="web">web</option><option value="all">all sources</option></select><button class="btn" type="submit">Search</button></form>
       <div id="sOut" style="margin-top:6px"></div>
       <h4>GitHub public repo scanner</h4>
@@ -578,12 +578,12 @@ body.quiet #chatDock{right:auto;pointer-events:none}body.quiet #chatDock>*{point
       <div id="bxList"></div>
       <div class="row" style="margin-top:8px"><button class="btn sm" id="bxSave">Save now</button><button class="btn sm hot" id="bxResetAll">Reset all boxes</button><button class="btn sm" id="resetWorld">Reset world</button></div>
       </div></details>
-      <details data-sec="conn"><summary>Connectivity &amp; sources</summary><div>
+      <details data-sec="conn"><summary>Connectivity & sources</summary><div>
       
       <p class="muted" style="margin-bottom:6px">Sources: caitlynrandels-del only — GitHub API, raw files, her jsDelivr mirror and her Pages.</p>
       <div id="stList"></div>
       <div class="row" style="margin-top:8px"><button class="btn" id="diag">Run diagnostics</button><span class="muted" id="diagNote"></span></div>
-      <details><summary>CORS &amp; connectivity notes</summary><div class="muted" id="corsNotes"></div></details>
+      <details><summary>CORS & connectivity notes</summary><div class="muted" id="corsNotes"></div></details>
       </div></details>
       <details data-sec="cfg"><summary>Boot hook · reset</summary><div>
       <div style="display:none" aria-hidden="true"><h4>Gemini (not used)</h4>
@@ -4015,7 +4015,7 @@ function plateTick(force) {
   const have = new Map();
   for (let i = 0; i < host.children.length; i++) have.set(host.children[i].dataset.k, host.children[i]);
   const keep = new Set();
-  const esc = (t) => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const esc = (t) => String(t || '').replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>');
   shown.forEach((it) => {
     keep.add(it.k);
     let el = have.get(it.k);
@@ -8682,7 +8682,127 @@ try { const nr = natResolve; natResolve = function (text) { if (RW.on && !/^\//.
 try { const c0 = command; command = async function (text) { try { const m = /^\/(echo|replywriter|rw)\b\s*(\w*)/i.exec(String(text || '').trim()); if (m) { const a = m[2].toLowerCase(); if (m[1].toLowerCase() === 'echo') { if (a === 'on') RW.on = false; else if (a === 'off') RW.on = true; sys('Old echo template: ' + (RW.on ? 'off (engine reply writer is writing)' : 'on (reply writer off)') + '. /echo on|off'); } else { if (a === 'on') RW.on = true; else if (a === 'off') RW.on = false; sys('Reply writer: ' + (RW.on ? 'on' : 'off') + ' · turn ' + RW.turn + ' · frame weights: ' + (Object.keys(RW.fw).map((k) => k + ' ' + RW.fw[k].toFixed(2)).join(', ') || 'all 1.00 so far')); } return true; } } catch (e) { /* quiet */ } return c0.apply(this, arguments); }; } catch (e) { /* quiet */ }
 RW.probe = (ws) => ws.map((w) => { const hop = HOP.docs.filter((d) => d.low.includes(w)).length, kn = KN.list.filter((i) => (i.n + ' ' + (i.s || '') + ' ' + i.tm.join(' ')).toLowerCase().includes(w)).length, led = Ledger.d.entries.filter((e) => (String(e.key) + ' ' + String(e.val || '')).toLowerCase().includes(w)).length, cg = CG.list.filter((n) => rwLab(n).toLowerCase().includes(w)).map(rwLab).slice(0, 5); return { w, cgExact: !!CG.map.get(w), cgContains: cg, lattice: LT.nodes.has(ltGetConceptId(w)), hopperDocsMentioning: hop, knowledgeItems: kn, ledgerEntries: led, aliasLabels: [...LT.nodes.values()].filter((g) => [...g.labels].some((l) => String(l).toLowerCase().includes(w))).length }; });
 try { window.__rw = RW; } catch (e) { /* quiet */ }
+
+
+/* CHAT-ONLY VIEW (additive). Hides the world chrome and talk-window decorations; the engine keeps running. */
+try {
+  const CO = { on: true, ready: false, busy: false };
+  try { window.__co = CO; } catch (e) { /* quiet */ }
+  try { document.documentElement.classList.add('co-only'); } catch (e) { /* quiet */ }
+  try { PW.speaker = 'Caitlyn'; } catch (e) { /* quiet */ }
+  const root = document.createElement('div');
+  root.id = 'coRoot';
+  root.innerHTML = '<div id="coLog" role="log" aria-live="polite"></div>' +
+    '<form id="coForm" autocomplete="off">' +
+    '<div id="coBar">' +
+    '<textarea id="coInp" rows="1" placeholder="Message…" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" aria-label="Message"></textarea>' +
+    '<button type="button" id="coMic" hidden aria-label="Voice">Mic</button>' +
+    '<button type="submit" id="coSend">Send</button>' +
+    '</div></form>';
+  document.body.appendChild(root);
+  const logEl = root.querySelector('#coLog');
+  const form = root.querySelector('#coForm');
+  const inpEl = root.querySelector('#coInp');
+  const mic = root.querySelector('#coMic');
+  const hasSpeech = (typeof spToggle === 'function' && typeof SRC_SR !== 'undefined' && SRC_SR);
+  if (hasSpeech) mic.hidden = false;
+  const line = (who, text) => {
+    try {
+      const t = String(text == null ? '' : text).replace(/^\s+/, '');
+      if (!t) return;
+      const d = document.createElement('div'); d.className = 'ln';
+      const w = document.createElement('div'); w.className = 'who'; w.textContent = who + ':';
+      const b = document.createElement('div'); b.className = 'tx'; b.textContent = t;
+      d.appendChild(w); d.appendChild(b);
+      logEl.appendChild(d);
+      logEl.scrollTop = logEl.scrollHeight;
+    } catch (e) { /* quiet */ }
+  };
+  CO.line = line;
+  try {
+    const am = addMsg;
+    addMsg = function (kind, text) {
+      const r = am.apply(this, arguments);
+      try {
+        if (CO.ready && (kind === 'u' || kind === 't')) line(kind === 'u' ? 'Caitlyn' : 'Oroboro', text);
+      } catch (e) { /* quiet */ }
+      return r;
+    };
+  } catch (e) { /* quiet */ }
+  const send = async (text) => {
+    text = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!text || CO.busy) return;
+    CO.busy = true;
+    try { PW.speaker = 'Caitlyn'; PW.busy = true; PW.posted = false; } catch (e) { /* quiet */ }
+    try { if (typeof RW !== 'undefined' && RW.pre) RW.pre(text, 'Caitlyn'); } catch (e) { /* quiet */ }
+    try { await handle(text); } catch (e) { /* quiet */ }
+    try { if (typeof PW !== 'undefined' && PW.finish) setTimeout(function () { try { PW.finish(); } catch (e) { /* quiet */ } }, 50); } catch (e) { /* quiet */ }
+    setTimeout(function () { CO.busy = false; }, 400);
+  };
+  CO.send = send;
+  form.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const v = inpEl.value;
+    inpEl.value = '';
+    inpEl.style.height = 'auto';
+    send(v);
+  });
+  inpEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
+  });
+  inpEl.addEventListener('input', () => { inpEl.style.height = 'auto'; inpEl.style.height = Math.min(120, inpEl.scrollHeight) + 'px'; });
+  if (hasSpeech) {
+    try {
+      const si = speechIngest;
+      speechIngest = function (text, via) {
+        try { if (CO.ready) { send(String(text || '').trim()); return { chat: true }; } } catch (e) { /* quiet */ }
+        return si.apply(this, arguments);
+      };
+    } catch (e) { /* quiet */ }
+    mic.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      try { spToggle(); } catch (e) { /* quiet */ }
+      try { mic.setAttribute('aria-checked', (typeof SP !== 'undefined' && SP.want && !SP.paused) ? 'true' : 'false'); } catch (e) { /* quiet */ }
+    });
+    setInterval(() => {
+      try { if (!mic.hidden) mic.setAttribute('aria-checked', (typeof SP !== 'undefined' && SP.want && !SP.paused) ? 'true' : 'false'); } catch (e) { /* quiet */ }
+    }, 400);
+  }
+  const layout = () => {
+    try {
+      const vv = window.visualViewport;
+      if (!vv) return;
+      root.style.top = vv.offsetTop + 'px';
+      root.style.height = vv.height + 'px';
+    } catch (e) { /* quiet */ }
+  };
+  try {
+    layout();
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', layout);
+      window.visualViewport.addEventListener('scroll', layout);
+    }
+    window.addEventListener('resize', layout);
+  } catch (e) { /* quiet */ }
+  CO.ready = true;
+} catch (e) { /* quiet */ }
 })();
 </script>
+
+<style id="coCss">
+html.co-only,html.co-only body{background:#0b0914!important;overflow:hidden}
+html.co-only body>*:not(#coRoot):not(script):not(style){visibility:hidden!important;pointer-events:none!important}
+html.co-only #pwPanel,html.co-only #pwPanel *{display:none!important}
+#coRoot{position:fixed;left:0;right:0;top:0;z-index:2147483646;display:flex;flex-direction:column;width:100%;height:100%;height:100dvh;background:#0b0914;color:#eceaf6;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%;text-size-adjust:100%;visibility:visible!important;pointer-events:auto!important}
+#coLog{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px 8px;padding-top:calc(16px + env(safe-area-inset-top,0px))}
+#coLog .ln{display:grid;grid-template-columns:8.2em 1fr;column-gap:.75em;margin:0 0 1em;white-space:pre-wrap;word-break:break-word}
+#coLog .who{font-weight:600;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#c9c4ea}
+#coLog .tx{min-width:0}
+#coBar{flex:0 0 auto;display:flex;gap:8px;align-items:flex-end;padding:8px 12px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,255,255,.12);background:#0b0914}
+#coInp{flex:1 1 auto;min-height:44px;max-height:120px;resize:none;font-size:16px;line-height:1.4;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:#161326;color:#fff;outline:none}
+#coSend,#coMic{flex:0 0 auto;min-width:44px;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:#2a2150;color:#fff;font-size:16px}
+#coMic[aria-checked="true"]{background:#3d2a88;border-color:#9b8cff}
+#coMic[hidden]{display:none}
+</style>
 </body>
 </html>
