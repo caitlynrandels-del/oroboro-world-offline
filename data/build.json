@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.29-greymatter",
-  "parent": "1866d75",
-  "note": "Grey matter display layer: a soft translucent grey density field drawn behind the nodes and links, thicker where they cluster and where they are more active or heavier. Display only; toggle greymatter (default on) and /greymatter on|off. Offscreen low-res canvas, a few paints a second, node count capped."
+  "id": "2026-12-05.30-updates",
+  "parent": "42aff82",
+  "note": "Updates window in the Architect panel: /updates (also /changes, /changelog, /history) lists recent repo commits, newest first, fetched in the browser from the GitHub commits API (unauthenticated, 100 per page, More up to five pages). Each row shows local date and time, the first line of the message, a short SHA linking to the commit, and a build mark when a build id appears in the message. Results are cached in a local box for about ten minutes. If the fetch fails, the cached list is shown, or nothing; no error text."
 }
