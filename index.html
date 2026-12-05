@@ -749,7 +749,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.32-physics-sync', parent: 'dc2afbe' };
+const BUILD = { id: '2026-12-05.33-mesh', parent: '48c6ea0' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -1697,6 +1697,8 @@ async function command(text) {
     case '/quest': questCmd(arg); return true;
     case '/say': case '/mic': case '/endless': case '/toggle': case '/toggles': case '/boxes': case '/save': return extCommand(c, arg);
     case '/stage': sysSay('Stage: ' + ST() + ' · mood ' + moodWord() + ' · energy ' + fmt(S.energy) + ' · valence ' + fmt(S.valence) + ' · tension ' + fmt(S.tension) + ' · coherence ' + fmt(S.coherence) + ' · Δ ' + fmt(T.delta, 3) + ' · damper threshold ' + fmt(T.thr) + ' · ledger ' + Ledger.size); return true;
+    case '/interact': case '/allmesh': sysSay(ixCmd(arg)); return true;
+    case '/mesh': { const w0 = arg.toLowerCase().split(/\s+/); if (w0[0] === 'web' || w0[0] === 'interact') { sysSay(ixCmd(w0[1] || '')); return true; } } /* anything else falls through to the existing /mesh below */
     case '/mesh': { const a = arg.toLowerCase();
       if (a === 'off') { cfg.mesh = false; saveCfg(); applyMesh(); sysSay('Mesh background off.'); } else if (a === 'on') { cfg.mesh = true; saveCfg(); applyMesh(); sysSay('Mesh background on.'); }
       else if (a === 'only') { meshOnly(true); } else if (['mesh', 'polarity', 'orb'].includes(a)) { setMode(a); sysSay('Mesh mode: ' + a + '.'); } else if (a === 'drift' || a === 'drift on' || a === 'on drift') { setSmartDrift(true); sysSay('Smart drift on — walk scales with Δ (speculative).'); } else if (a === 'drift off') { setSmartDrift(false); sysSay('Smart drift off — original mesh walk.'); } else openArch('mesh'); return true; }
@@ -6627,6 +6629,123 @@ try {
     } catch (e) { /* quiet */ }
   };
 } catch (e) { /* quiet */ }
+/* ==========================================================================
+   INTERACTION MESH (additive): every note interacts with every other, continuously and without end.
+   Concept nodes and file nodes are each sampled in pairs, round after round, through a full rotation of all pairs
+   (a stride coprime to the pair count walks every pair; pairs already linked are sampled exactly like the rest),
+   plus a share of 2-hop and shared-term pairs so related notes meet sooner. A pair's affinity comes from shared terms,
+   shared files, shared neighbours and co-activation (both hot together). Each pair keeps a decaying interaction score.
+   - Force: a faint pull between the two, always on (never zero), scaled by affinity and by the self-physics layer's
+     learned attraction coefficient. Only display velocities move; saved anchors, homes and meaning are untouched.
+   - Links: when a pair's score crosses an adaptive threshold a real link is made (cgLink / addLink), rate-limited and kept
+     below linkCap. Existing links keep being re-weighed by the same score, strengthening or weakening within bounds, so
+     they stay alive. The threshold adapts to keep link density healthy. Paused while a time scrub is held.
+   - After a sponge recombine the merged files are also linked to each other (up to 6), not only chained.
+   No text on the world screen, no model, no network.
+   ========================================================================== */
+var IXS = { on: !(TGB && TGB.interact === false) };
+BOXINFO.interact = ['Interaction mesh (adaptive threshold)', 1]; BXALWAYS.add('interact');
+const IX = { thc: 2.0, thf: 2.0, made: 0, madeC: 0, madeF: 0, str: 0, weak: 0, pairs: 0, pairsC: 0, pairsF: 0, tn: 0, et: 0, tc: 0, tf: 0, frame: 0, ms: 0, tok: 2, tokT: 0, epMade: 0, idle: 0,
+  sc: new Map(), sf: new Map(), tk: new WeakMap(), ft: new Map(), ftAt: 0, ftN: -1, dirty: false, saved: 0, rounds: 0, cyc: 0 };
+const ixGcd = (a, b) => { while (b) { const t = a % b; a = b; b = t; } return a; };
+function ixStride(M) { let K = Math.max(1, Math.floor(M * 0.6180339)); while (ixGcd(K, M) !== 1) K++; return K % M || 1; }
+function ixPairAt(p) { let i = Math.floor((1 + Math.sqrt(1 + 8 * p)) / 2); while (i * (i - 1) / 2 > p) i--; while ((i + 1) * i / 2 <= p) i++; return [i, p - i * (i - 1) / 2]; }
+function ixLoad() { try { const b = boxRead('interact'); if (!b || typeof b !== 'object') return; if (Number.isFinite(+b.thc)) IX.thc = clamp(+b.thc, 0.6, 6); if (Number.isFinite(+b.thf)) IX.thf = clamp(+b.thf, 0.6, 6); IX.made = Math.max(0, b.made | 0); IX.str = Math.max(0, b.str | 0); } catch (e) { /* quiet */ } }
+function ixSave(force) { try { const t = Date.now(); if (SCR.act || (!IX.dirty && !force) || (!force && t - IX.saved < 30000)) return; IX.saved = t; IX.dirty = false; boxWrite('interact', { thc: IX.thc, thf: IX.thf, made: IX.made, str: IX.str, t }); } catch (e) { /* quiet */ } }
+const ixHot = (n, t) => Math.exp(-(t - (n.last || 0)) / 15000);
+function ixTok(n) { let k = IX.tk.get(n); if (!k) { k = String(n.t || '').toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length >= 3).slice(0, 6); IX.tk.set(n, k); } return k; }
+function ixInter(a, b) { let c = 0; if (!a || !b || !a.length || !b.length) return 0; for (let i = 0; i < a.length; i++) if (b.indexOf(a[i]) >= 0) c++; return c; }
+const ixKeyC = (a, b) => (a.id < b.id ? a.id + ':' + b.id : b.id + ':' + a.id);
+function ixTh() { try { if (typeof SPH !== 'undefined' && typeof SPHS !== 'undefined' && SPHS.on) return SPH.trial || SPH.th; } catch (e) { /* quiet */ } return { att: 0.25, rep: 0.3 }; }
+function ixScore(map, key, aff, tn) { let o = map.get(key); const s = (o ? o.s * Math.exp(-(tn - o.t) / 900000) : 0) + aff; if (aff > 0.05 || o) { if (o) { o.s = s; o.t = tn; } else map.set(key, { s, t: tn }); } if (map.size > 8000) { let k = 0; for (const key2 of map.keys()) { map.delete(key2); if (++k > 1500) break; } } return s; }
+function ixGrant(tn) { const rate = coarseW ? 0.7 : 1.5; IX.tok = Math.min(3, IX.tok + (tn - (IX.tokT || tn)) / 1000 * rate); IX.tokT = tn; if (IX.tok >= 1) { IX.tok -= 1; return true; } return false; }
+function ixNewW(s) { return clamp(0.9 + 0.35 * s, 1, 3); }
+function ixReweigh(l, s, wmax) { const tgt = clamp(0.5 + 0.9 * Math.min(3, s), 0.35, wmax); let nw = l.w + (tgt - l.w) * 0.08; if (nw < l.w) { nw = Math.max(nw, l.w * 0.94, 0.4); IX.weak++; } else IX.str++; l.w = clamp(nw, 0.35, wmax); l.t = now(); IX.dirty = true; }
+/* concept pair */
+function ixConceptPair(a, b, tn, th, comp, nodesN) {
+  if (!a || !b || a === b || !a.ls || !b.ls) return; const t = Date.now(); const key = ixKeyC(a, b), lk = CG.lk.get(key);
+  let aff = 0.6 * Math.min(2, ixInter(ixTok(a), ixTok(b))) + 0.8 * Math.min(2, ixInter(a.f, b.f)) + 0.5 * Math.min(2, ixInter(a.al, b.al)) + 1.2 * ixHot(a, t) * ixHot(b, t);
+  const sm = a.ls.size <= b.ls.size ? a : b, bg = sm === a ? b : a; let com = 0, it = 0;
+  for (const l of sm.ls) { if (++it > 24) break; const o = l.a === sm ? l.b : l.a; if (o !== bg && CG.lk.has(ixKeyC(o, bg))) { com++; if (com >= 3) break; } }
+  aff += 0.3 * com; if (lk) aff += Math.min(3, lk.w) * 0.3;
+  const s = ixScore(IX.sc, key, aff, tn);
+  const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.hypot(dx, dy, dz) + 0.01, g = th.att * (0.15 + Math.min(2.5, aff + 0.4 * s)) * 0.12 * comp / (1 + d / 300), ux = dx / d * g, uy = dy / d * g, uz = dz / d * g;
+  if (Math.hypot(a.x - a.ax, a.y - a.ay, a.z - a.az) < 200) { a.vx += ux; a.vy += uy; a.vz += uz; }
+  if (Math.hypot(b.x - b.ax, b.y - b.ay, b.z - b.az) < 200) { b.vx -= ux; b.vy -= uy; b.vz -= uz; }
+  IX.pairsC++;
+  if (lk) { if (CG.lk.get(lk.k) === lk) ixReweigh(lk, s, 8); }
+  else if (s >= IX.thc && CG.llist.length < CG.nodeBudget * 2.4 * 0.8 && a.ls.size < IX.maxDeg && b.ls.size < IX.maxDeg && ixGrant(tn)) { const nl = cgLink(a, b, ixNewW(s), false); if (nl) { IX.made++; IX.madeC++; IX.epMade++; IX.dirty = true; } }
+}
+/* file pair */
+function ixFileTerms() { /* file -> up to 8 terms of the concept nodes that point at it, refreshed every few seconds */
+  const N = CG.list.length; if (IX.ftN === N && performance.now() - IX.ftAt < 6000) return; IX.ftAt = performance.now(); IX.ftN = N; const m = new Map();
+  for (let q = 0; q < N; q++) { const n = CG.list[q], f = n.f; if (!f || !f.length) continue; for (let k = 0; k < f.length; k++) { const i = f[k]; let a = m.get(i); if (!a) m.set(i, a = []); if (a.length < 8) a.push(n.t); } }
+  IX.ft = m;
+}
+function ixFilePair(i, j, tn, th, comp, dteW) {
+  if (i === j || !(i >= 0 && j >= 0 && i < W.F && j < W.F)) return; const t = Date.now(), F = W.F, lo = i < j ? i : j, hi = i < j ? j : i, key = lo * F + hi, ka = lo + ':' + hi, lk = linkKey.get(ka);
+  const ta = IX.ft.get(i), tb = IX.ft.get(j); let shared = null, sc = 0;
+  if (ta && tb) for (let q = 0; q < ta.length; q++) if (tb.indexOf(ta[q]) >= 0) { sc++; if (!shared) shared = ta[q]; }
+  let aff = 0.8 * Math.min(3, sc) + (W.fri[i] === W.fri[j] ? 0.25 : 0) + (W.fk[i] === W.fk[j] ? 0.1 : 0) + (W.hot[i] > 0.25 && W.hot[j] > 0.25 ? 1.2 * Math.min(1, Math.min(W.hot[i], W.hot[j])) : 0) + (lk ? Math.min(3, lk.w) * 0.3 : 0);
+  const s = ixScore(IX.sf, key, aff, tn);
+  if (FLS.on && FL.F === W.F && FL.ox === W.ox) {
+    const dx = W.fx[j] + W.ox[j] - W.fx[i] - W.ox[i], dy = W.fy[j] + W.oy[j] - W.fy[i] - W.oy[i], dz = W.fz[j] + W.oz[j] - W.fz[i] - W.oz[i], d = Math.hypot(dx, dy, dz) + 1e-3, g = th.att * (0.15 + Math.min(2.5, aff + 0.4 * s)) * 0.5 * dteW * comp / (1 + d / 150), ux = dx / d * g, uy = dy / d * g, uz = dz / d * g;
+    FL.vx[i] += ux; FL.vy[i] += uy; FL.vz[i] += uz; FL.vx[j] -= ux; FL.vy[j] -= uy; FL.vz[j] -= uz;
+    const ci = 3 * (FL.R[i] || 5), cj = 3 * (FL.R[j] || 5); let sp = Math.hypot(FL.vx[i], FL.vy[i], FL.vz[i]); if (sp > ci) { const k = ci / sp; FL.vx[i] *= k; FL.vy[i] *= k; FL.vz[i] *= k; } sp = Math.hypot(FL.vx[j], FL.vy[j], FL.vz[j]); if (sp > cj) { const k = cj / sp; FL.vx[j] *= k; FL.vy[j] *= k; FL.vz[j] *= k; }
+  }
+  IX.pairsF++;
+  if (lk) { if (linkKey.get(ka) === lk) ixReweigh(lk, s, 9); }
+  else if (s >= IX.thf && L.length < linkCap() * 0.8 && W.syn[i] < IX.maxDegF && W.syn[j] < IX.maxDegF && ixGrant(tn)) { const nl = addLink(lo, hi, shared || '·', ixNewW(s)); if (nl) { IX.made++; IX.madeF++; IX.epMade++; IX.dirty = true; } }
+}
+function ixEpoch(tn) {
+  IX.et = tn; IX.rounds++; const rc = CG.llist.length / Math.max(1, CG.nodeBudget * 2.4), rf = L.length / Math.max(1, linkCap());
+  const adj = (th, r) => (r < 0.45 ? th * 0.95 : r > 0.7 ? th * 1.08 : IX.epMade === 0 ? th * 0.97 : th); IX.thc = clamp(adj(IX.thc, rc), 0.6, 6); IX.thf = clamp(adj(IX.thf, rf), 0.6, 6); IX.epMade = 0; IX.dirty = true; ixSave(false);
+}
+function ixStep(tn) {
+  if (!IXS.on || SCR.act || document.hidden || !W.ready) { IX.tn = tn; return; }
+  const t0 = performance.now(), dt = clamp((tn - (IX.tn || tn)) / 1000, 0.001, 0.05); IX.tn = tn; IX.frame++; if (!IX.et) IX.et = tn;
+  const th = ixTh(), budget = coarseW ? 1.6 : 3.2, Pc = coarseW ? 70 : 180, Pf = coarseW ? 50 : 120, N = CG.list.length, nodes = CG.list;
+  IX.maxDeg = Math.max(6, 4 + 2 * (2 * CG.llist.length / Math.max(1, N))); IX.maxDegF = Math.max(6, 4 + 2 * (2 * L.length / Math.max(1, W.F)));
+  if (N >= 3) { const M = N * (N - 1) / 2, K = ixStride(M), comp = clamp(N / (2 * Pc), 1, 12); IX.tc = IX.tc % M;
+    for (let q = 0; q < Pc; q++) { let a, b;
+      if (q % 3 === 2) { const x = nodes[(Math.random() * N) | 0]; if (!x.ls.size) continue; let r = (Math.random() * x.ls.size) | 0, n1 = null; for (const l of x.ls) { if (r-- <= 0) { n1 = l.a === x ? l.b : l.a; break; } } if (!n1 || !n1.ls.size) continue; r = (Math.random() * n1.ls.size) | 0; let n2 = null; for (const l of n1.ls) { if (r-- <= 0) { n2 = l.a === n1 ? l.b : l.a; break; } } a = x; b = n2; }
+      else { const p = (IX.tc * K) % M; IX.tc++; const ij = ixPairAt(p); a = nodes[ij[0]]; b = nodes[ij[1]]; if (IX.tc >= M) { IX.tc = 0; IX.cyc++; } }
+      ixConceptPair(a, b, tn, th, comp, N); IX.pairs++; if (performance.now() - t0 > budget) break; } }
+  if (FLS.on && FL.F === W.F && FL.ox === W.ox && FL.n >= 3) { ixFileTerms(); const nF = FL.n, list = FL.list, M = nF * (nF - 1) / 2, K = ixStride(M), comp = clamp(nF / (2 * Pf), 1, 12), dteW = Math.min(0.1, dt * (typeof SPH !== 'undefined' ? SPH.stride || 1 : 1)); IX.tf = IX.tf % M;
+    for (let q = 0; q < Pf; q++) { let i, j;
+      if (q % 3 === 2) { i = list[(Math.random() * nF) | 0]; const ts = IX.ft.get(i); if (!ts || !ts.length) continue; const fl = W.ci && W.ci.get(ts[(Math.random() * ts.length) | 0]); if (!fl || !fl.length) continue; j = fl[(Math.random() * fl.length) | 0]; }
+      else { const p = (IX.tf * K) % M; IX.tf++; const ij = ixPairAt(p); i = list[ij[0]]; j = list[ij[1]]; if (IX.tf >= M) IX.tf = 0; }
+      ixFilePair(i, j, tn, th, comp, dteW); IX.pairs++; if (performance.now() - t0 > budget * 2) break; } }
+  IX.ms = IX.ms * 0.9 + (performance.now() - t0) * 0.1;
+  if (tn - IX.et >= 10000) ixEpoch(tn);
+}
+function ixGroup(files, term) { /* after a recombine: link the merged files to each other (up to 6), not only in a chain */
+  const u = []; files.forEach((f) => { if (Number.isInteger(f) && f >= 0 && f < W.F && !u.includes(f)) u.push(f); }); const g = u.slice(0, 6);
+  for (let x = 0; x < g.length; x++) for (let y = x + 1; y < g.length; y++) { const lo = Math.min(g[x], g[y]), hi = Math.max(g[x], g[y]); if (linkKey.has(lo + ':' + hi)) continue; if (L.length >= linkCap() * 0.8) return; addLink(lo, hi, term || '·', 0.7); IX.made++; IX.madeF++; }
+  IX.dirty = true;
+}
+function ixWire() {
+  try { const r0 = render; render = function (tn) { try { ixStep(tn); } catch (e) { /* quiet */ } return r0.apply(this, arguments); }; } catch (e) { /* quiet */ }
+  try { const b0 = bufferIt; bufferIt = function (a) {
+    let grp = null, t0 = '';
+    try { if (IXS.on && !SCR.act && a && a.buf && a.buf.length >= 7) { const buf = a.buf.concat([[a.file, (a.terms || []).slice(0, 4)]]), cnt = new Map(); buf.forEach(([, ts]) => ts.forEach((t) => cnt.set(t, (cnt.get(t) || 0) + 1))); const top = [...cnt].sort((x, y) => y[1] - x[1]); t0 = top[0] ? top[0][0] : 'it'; grp = buf.filter(([, ts]) => ts.includes(t0)).map(([f]) => f); } } catch (e) { grp = null; }
+    const r = b0.apply(this, arguments); try { if (grp && grp.length > 2) ixGroup(grp, t0); } catch (e) { /* quiet */ } return r; }; } catch (e) { /* quiet */ }
+}
+function ixText() {
+  const f = (x) => (Number.isFinite(x) ? x.toFixed(2) : '—'), th = ixTh();
+  return ['Interaction mesh: ' + (IXS.on ? 'on' : 'off'), 'pairs sampled ' + IX.pairs + ' (notes ' + IX.pairsC + ' · files ' + IX.pairsF + ') · full rotations ' + IX.cyc,
+    'links made ' + IX.made + ' (notes ' + IX.madeC + ' · files ' + IX.madeF + ') · strengthened ' + IX.str + ' · eased ' + IX.weak,
+    'link threshold notes ' + f(IX.thc) + ' · files ' + f(IX.thf) + ' · pull gain ' + f(th.att), 'scored pairs ' + (IX.sc.size + IX.sf.size) + ' · ' + f(IX.ms) + ' ms'].join('\n');
+}
+function ixCmd(arg) { const a = String(arg || '').trim().toLowerCase().split(/\s+/)[0]; if (a === 'on' || a === 'off') tgSet('interact', a === 'on'); return ixText() + '\n/interact on|off  (also /mesh web on|off)'; }
+try { ixLoad(); } catch (e) { /* quiet */ }
+try { TG.push({ id: 'interact', n: 'Interaction mesh', d: 'Every note interacts with every other, continuously: a faint pull between all pairs, scaled by shared terms, shared files and co-activation, through the self-physics coefficients. Pairs that keep interacting grow real links (rate-limited, within the link cap); existing links keep being re-weighed. Display forces only; saved homes never change. Off: no extra interaction.', get: () => IXS.on, set: (v) => { IXS.on = !!v; }, read: () => (IXS.on ? IX.made + ' made' : 'off') }); TGI.interact = TG[TG.length - 1]; Object.assign(TGALIAS, { interact: 'interact', interaction: 'interact', allpairs: 'interact', webmesh: 'interact' }); tgRender(); } catch (e) { /* quiet */ }
+try { HELP.push('/interact on|off  every note interacts with every other, continuously (also /mesh web on|off)'); } catch (e) { /* quiet */ }
+try { addEventListener('pagehide', () => { ixSave(true); }); } catch (e) { /* quiet */ }
+try { const box = $('details[data-sec="physics"] > div'); if (box && !$('#ixView')) { box.append(h('pre', { class: 'muted', id: 'ixView', style: 'white-space:pre-wrap;font-family:var(--mono);font-size:11px;margin-top:8px' })); } } catch (e) { /* quiet */ }
+try { setInterval(() => { try { ixSave(false); const d = $('details[data-sec="physics"]'), v = $('#ixView'); if (d && d.open && v) v.textContent = ixText(); } catch (e) { /* quiet */ } }, 2000); } catch (e) { /* quiet */ }
+try { Object.assign(window.Oroboro || (window.Oroboro = {}), { interact: () => ({ on: IXS.on, pairs: IX.pairs, pairsC: IX.pairsC, pairsF: IX.pairsF, made: IX.made, madeC: IX.madeC, madeF: IX.madeF, str: IX.str, weak: IX.weak, thc: IX.thc, thf: IX.thf, cyc: IX.cyc, scored: IX.sc.size + IX.sf.size, ms: +IX.ms.toFixed(2) }) }); } catch (e) { /* quiet */ }
+ixWire();
 })();
 </script>
 </body>
