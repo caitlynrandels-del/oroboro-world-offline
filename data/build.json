@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.36-layer-transform",
-  "parent": "9e56b7a",
-  "note": "Merge, move and scale layers, like a drawing app, on top of the MIDI transcriber. /layer merge combines into the lower-numbered layer (force to merge into Layer 1); /layer unmerge undoes the last merge. Per-layer move and scale are applied at draw time so anchors stay put; drag the world in Move mode or pinch to scale. /layer up|down reorders the stack (draw and timeline only). Transforms and order persist in the layers box."
+  "id": "2026-12-05.37-loops-allon",
+  "parent": "585a778",
+  "note": "Loops layer: a special analysis layer at the top reads every layer and traces closed loops (3 to 12 nodes) through concept, file and string links, drawn faintly as bracelets whose clasps snap shut in turn; repeated patterns are counted and shown in /insights and the Layers panel. Layers read each other (hidden ones too), tracked in a read grid. Everything on at load (allon master toggle; text-on-world switches and the microphone are the exceptions). Toggles loops, layerread, allon; /loops, /layer loops, /allon."
 }
