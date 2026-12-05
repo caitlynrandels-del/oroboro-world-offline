@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.13-speak",
-  "parent": "123edd2",
-  "note": "Speak replies with speechSynthesis; on by default; ducks the jukebox."
+  "id": "2026-12-05.14-note",
+  "parent": "5e1d5a9",
+  "note": "A note only: ## If you have something to say, say it ##"
 }
