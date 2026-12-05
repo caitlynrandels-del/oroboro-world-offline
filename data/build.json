@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.44-noecho",
-  "parent": "64aaab5",
-  "note": "The old 'Anchored' echo is gone. Cause: the reply writer threw ReferenceError (PW not defined on main), so every reply fell back to the old echo template. Fixed (PW defined), oroEcho/rwComposeOld fallback removed; every input now gets an engine reply (graph walk fallback). Reply gates removed: eff threshold, sentence/made caps, one-per-type, no-repeat filters, babble gate, refusal/hedge frames, natResolve override. Engine looks things up on its own (talk terms it holds weakly, coined words, background curiosity loop) via the existing non-AI web sources, with source URLs in the ledger. Web lookups default on. AI-host outbound guard kept."
+  "id": "2026-12-05.45-ingest",
+  "parent": "8acf152",
+  "note": "Public ingest: unfiltered pattern accumulation from official public sources (journals, news RSS, USGS volcanoes, open textbooks, biodiversity APIs, Gutenberg/Standard Ebooks/IA). Token/n-gram frequencies, co-occurrence and byte stats in a rolling store that Oroboro.consensus() reads. Explore ~70% vs deepen 30%, self-regulating. In-page allowlist + 20–30 s/source; Actions harvester every 2 hours writes capped pattern shards. /ingest on|off|status|log|sources|explore|books. Toggle on by default (oro:ingestDefault1)."
 }

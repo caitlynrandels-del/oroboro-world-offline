@@ -1,0 +1,9 @@
+{
+  "v": 1,
+  "updated": null,
+  "books": 0,
+  "extracts": 0,
+  "shards": [],
+  "latest": "data/books/latest.jsonl",
+  "cursor": { "gutenberg": 0, "standardebooks": 0, "archive": 0, "current": null, "offset": 0 }
+}

@@ -757,7 +757,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.44-noecho', parent: '64aaab5' };
+const BUILD = { id: '2026-12-05.45-ingest', parent: '8acf152' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -10138,6 +10138,574 @@ try {
   } catch (e) { /* quiet */ }
 } catch (e) { /* quiet */ }
 
+/* ---------- Public ingest (additive): unfiltered pattern accumulation from public sources. No curated selection. Wordless; no idle text. ---------- */
+try {
+(function () {
+  var IGS = { on: (function () { try { if (localStorage.getItem('oro:ingestDefault1') !== '1') { localStorage.setItem('oro:ingestDefault1', '1'); return true; } } catch (e) { return true; } try { return !(typeof TGB !== 'undefined' && TGB && TGB.ingest === false); } catch (e2) { return true; } })() };
+  var IG = {
+    explore: 70, wantExplore: 70, timer: 0, busy: 0, last: 0, log: [], blocked: 0,
+    docs: 0, bytes: 0, novelty: [], novelRate: 1, hold: {}, srcAt: {},
+    books: { read: 0, current: null, cursor: 0, offset: 0 },
+    feedSeen: {}, shardAt: 0, ua: 'OroboroWorld/2.0 (https://ccrandels.com/; ingest; mailto:oroboro@ccrandels.com)',
+    mailto: 'oroboro@ccrandels.com'
+  };
+  var CAP = { tok: 8000, ng: 8000, adj: 12000, src: 800, log: 80, box: 900000 };
+  var STORE = { v: 1, tok: Object.create(null), ng: Object.create(null), adj: Object.create(null), bytes: 0, bhist: null, ch: { az: 0, AZ: 0, d: 0, sp: 0, pu: 0, o: 0 }, sources: Object.create(null), docs: 0, scanned: 0 };
+
+  function igEmptyHist() { const a = new Array(256); for (let i = 0; i < 256; i++) a[i] = 0; return a; }
+  STORE.bhist = igEmptyHist();
+
+  try { if (typeof BOXINFO === 'object' && BOXINFO) BOXINFO.ingest = ['Public ingest (pattern store)', 1]; } catch (e) { /* quiet */ }
+  try { const d = boxRead('ingest'); if (d && typeof d === 'object') igLoadBox(d); } catch (e) { /* quiet */ }
+
+  function igLoadBox(d) {
+    try {
+      if (d.explore != null) IG.wantExplore = IG.explore = Math.max(0, Math.min(100, +d.explore || 70));
+      if (d.books && typeof d.books === 'object') Object.assign(IG.books, d.books);
+      if (d.feedSeen) IG.feedSeen = d.feedSeen;
+      if (Array.isArray(d.log)) IG.log = d.log.slice(-CAP.log);
+      if (d.store && d.store.v) {
+        STORE.tok = d.store.tok || STORE.tok;
+        STORE.ng = d.store.ng || STORE.ng;
+        STORE.adj = d.store.adj || STORE.adj;
+        STORE.bytes = +d.store.bytes || 0;
+        STORE.ch = d.store.ch || STORE.ch;
+        STORE.sources = d.store.sources || STORE.sources;
+        STORE.docs = +d.store.docs || 0;
+        STORE.scanned = +d.store.scanned || 0;
+        if (d.store.bhist && d.store.bhist.length === 256) STORE.bhist = d.store.bhist.slice();
+        IG.docs = STORE.docs; IG.bytes = STORE.scanned;
+      }
+    } catch (e) { /* quiet */ }
+  }
+  function igPersist() {
+    try {
+      const box = { v: 1, explore: IG.explore, books: IG.books, feedSeen: IG.feedSeen, log: IG.log.slice(-CAP.log), store: igCompactStore() };
+      let s = JSON.stringify(box);
+      if (s.length > CAP.box) { igPrune(0.7); box.store = igCompactStore(); s = JSON.stringify(box); }
+      boxWrite('ingest', box);
+    } catch (e) { /* quiet */ }
+  }
+  function igCompactStore() {
+    return { v: 1, tok: STORE.tok, ng: STORE.ng, adj: STORE.adj, bytes: STORE.bytes, bhist: STORE.bhist, ch: STORE.ch, sources: STORE.sources, docs: STORE.docs, scanned: STORE.scanned };
+  }
+
+  /* ----- explicit host allowlist (additive wrap of srcOK; existing lock for GitHub is unchanged) ----- */
+  var INGEST_HOSTS = new Set([
+    'api.openalex.org', 'api.crossref.org', 'www.ebi.ac.uk', 'www.europepmc.org', 'eutils.ncbi.nlm.nih.gov',
+    'export.arxiv.org', 'arxiv.org',
+    'en.wikipedia.org', 'en.wiktionary.org', 'en.wikinews.org', 'en.wikibooks.org', 'en.wikisource.org', 'api.wikimedia.org',
+    'api.gdeltproject.org', 'www.gdeltproject.org',
+    'volcanoes.usgs.gov', 'earthquake.usgs.gov', 'volcano.si.edu',
+    'api.gbif.org', 'api.catalogueoflife.org', 'api.checklistbank.org', 'www.catalogueoflife.org',
+    'api.inaturalist.org', 'eol.org', 'api.eol.org', 'rest.eol.org',
+    'gutendex.com', 'openlibrary.org', 'archive.org', 'www.archive.org', 'standardebooks.org',
+    'openstax.org', 'api.libretexts.org', 'bio.libretexts.org', 'chem.libretexts.org',
+    'gutenberg.pglaf.org', 'gutenberg.org', 'www.gutenberg.org', 'aleph.gutenberg.org'
+  ]);
+  try {
+    const srcOK0 = srcOK;
+    srcOK = function (u) {
+      try {
+        const x = new URL(String(u), (typeof location !== 'undefined' && location.href) || 'https://ccrandels.com/');
+        const h = x.hostname.toLowerCase();
+        if (x.protocol === 'https:' && INGEST_HOSTS.has(h)) return true;
+      } catch (e) { /* quiet */ }
+      return srcOK0(u);
+    };
+  } catch (e) { /* quiet */ }
+
+  const IG_SOURCES = [
+    { id: 'openalex', n: 'OpenAlex works', terms: 'Open scholarly graph; polite pool with mailto. CC0 metadata.', cors: true, every: 25000 },
+    { id: 'crossref', n: 'Crossref REST', terms: 'Work metadata; polite pool with mailto. Metadata used under Crossref terms.', cors: true, every: 25000 },
+    { id: 'europepmc', n: 'Europe PMC REST', terms: 'Open literature abstracts/metadata. EMBL-EBI terms.', cors: true, every: 25000 },
+    { id: 'ncbi', n: 'NCBI E-utilities (PubMed/PMC)', terms: 'Unkeyed use ≤ 3 req/s; this hook is much slower. NCBI terms.', cors: true, every: 30000 },
+    { id: 'arxiv', n: 'arXiv API', terms: 'Metadata and abstracts; arXiv API terms. In-page only if CORS allows; otherwise the harvester.', cors: false, every: 25000 },
+    { id: 'wikipedia', n: 'Wikipedia REST (random + related)', terms: 'CC BY-SA 4.0 text; credit Wikipedia. Action/REST origin=*.', cors: true, every: 22000 },
+    { id: 'wikinews', n: 'Wikinews', terms: 'CC BY 2.5 news text. Credit Wikinews.', cors: true, every: 28000 },
+    { id: 'gdelt', n: 'GDELT DOC 2.0 API', terms: 'Open; headline/summary/link/outlet/date only. GDELT terms.', cors: true, every: 28000 },
+    { id: 'usgs-volcano', n: 'USGS Volcano Hazards (HANS)', terms: 'US government public domain. volcanoes.usgs.gov public API/feeds.', cors: true, every: 30000 },
+    { id: 'usgs-quake', n: 'USGS earthquake GeoJSON', terms: 'US government public domain. earthquake.usgs.gov feeds.', cors: true, every: 30000 },
+    { id: 'gvp', n: 'Smithsonian Global Volcanism Program weekly reports', terms: 'Public RSS; harvested in Actions (usually no CORS). Attribution required.', cors: false, every: 60000 },
+    { id: 'openstax', n: 'OpenStax Biology 2e / Concepts of Biology', terms: 'CC-BY. Chapter/section streams, not a curated outline.', cors: false, every: 60000 },
+    { id: 'libretexts', n: 'LibreTexts Biology', terms: 'CC (varies by page; typically CC-BY-NC-SA). Attribution required.', cors: false, every: 60000 },
+    { id: 'wikibooks', n: 'Wikibooks', terms: 'CC BY-SA 4.0. Credit Wikibooks.', cors: true, every: 28000 },
+    { id: 'gbif', n: 'GBIF species API', terms: 'GBIF-sponsored public API; data often CC0/CC-BY. Credit GBIF.', cors: true, every: 25000 },
+    { id: 'col', n: 'Catalogue of Life', terms: 'Public checklist API (ChecklistBank). Credit Catalogue of Life.', cors: true, every: 28000 },
+    { id: 'inaturalist', n: 'iNaturalist taxa API', terms: 'Public reads, rate-limited. Credit iNaturalist. Do not scrape private content.', cors: true, every: 30000 },
+    { id: 'eol', n: 'Encyclopedia of Life', terms: 'Public API; licenses vary by page. Credit EOL.', cors: true, every: 30000 },
+    { id: 'gutendex', n: 'Project Gutenberg via Gutendex + official mirrors', terms: 'Gutendex catalog (JSON). Plain text from official mirrors only — do not crawl www.gutenberg.org HTML. Gutenberg terms permit mirroring.', cors: true, every: 25000 },
+    { id: 'standardebooks', n: 'Standard Ebooks (OPDS, CC0)', terms: 'CC0 public-domain typography. Bulk in the harvester; in-page reads extracted shards.', cors: false, every: 60000 },
+    { id: 'wikisource', n: 'Wikisource', terms: 'CC BY-SA 4.0. Credit Wikisource.', cors: true, every: 28000 },
+    { id: 'archive', n: 'Internet Archive public-domain texts', terms: 'advancedsearch + *_djvu.txt only when license is PD or CC. Polite rate in Actions.', cors: true, every: 30000 },
+    { id: 'openlibrary', n: 'Open Library', terms: 'Metadata and subject discovery only. No lending or borrowed books.', cors: true, every: 25000 },
+    { id: 'news-rss', n: 'Official public news RSS (NPR, BBC, PBS NewsHour, Science Daily, Phys.org, Nature news, Eos/AGU, AP if an official feed exists)', terms: 'Headline, summary, link, outlet and date only. Never full article text. No Google News or paywall scraping. Harvested in Actions (RSS usually lacks CORS).', cors: false, every: 60000 }
+  ];
+
+  /* ----- unfiltered pattern scan: every byte of the stream is folded in; no passage/term picking ----- */
+  function igTok(s) {
+    const out = [];
+    const t = String(s || '').toLowerCase();
+    let buf = '';
+    for (let i = 0; i < t.length; i++) {
+      const c = t.charCodeAt(i);
+      const ok = (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c === 39 || c === 45 || c > 127;
+      if (ok) buf += t.charAt(i);
+      else if (buf) { if (buf.length >= 1) out.push(buf); buf = ''; }
+    }
+    if (buf) out.push(buf);
+    return out;
+  }
+  function igAddCount(map, key, n, capHint) {
+    if (!key) return;
+    const k = String(key).slice(0, 48);
+    map[k] = (map[k] || 0) + (n || 1);
+  }
+  function igScan(text, src) {
+    const raw = String(text || '');
+    if (!raw) return { tokens: 0, bytes: 0 };
+    const bytes = raw.length;
+    STORE.bytes += bytes; STORE.scanned += bytes; IG.bytes = STORE.scanned;
+    for (let i = 0; i < raw.length; i++) {
+      const c = raw.charCodeAt(i);
+      const b = c & 255;
+      STORE.bhist[b] = (STORE.bhist[b] || 0) + 1;
+      if (c >= 97 && c <= 122) STORE.ch.az++;
+      else if (c >= 65 && c <= 90) STORE.ch.AZ++;
+      else if (c >= 48 && c <= 57) STORE.ch.d++;
+      else if (c === 32 || c === 9 || c === 10 || c === 13) STORE.ch.sp++;
+      else if (c < 128) STORE.ch.pu++;
+      else STORE.ch.o++;
+    }
+    const toks = igTok(raw);
+    for (let i = 0; i < toks.length; i++) {
+      igAddCount(STORE.tok, toks[i], 1);
+      if (i + 1 < toks.length) {
+        igAddCount(STORE.ng, toks[i] + ' ' + toks[i + 1], 1);
+        const a = toks[i], b = toks[i + 1];
+        const ek = a < b ? a + '|' + b : b + '|' + a;
+        igAddCount(STORE.adj, ek, 1);
+      }
+      if (i + 2 < toks.length) igAddCount(STORE.ng, toks[i] + ' ' + toks[i + 1] + ' ' + toks[i + 2], 1);
+    }
+    STORE.docs++; IG.docs = STORE.docs;
+    if (src && src.id) igCredit(src, bytes);
+    igPrune(1);
+    return { tokens: toks.length, bytes: bytes };
+  }
+  function igCredit(src, bytes) {
+    const id = String(src.id).slice(0, 120);
+    let s = STORE.sources[id];
+    if (!s) {
+      s = { id: id, n: (src.n || src.title || src.id || '').slice(0, 160), by: (src.by || src.authors || '').toString().slice(0, 120), year: src.year || '', url: (src.url || '').slice(0, 200), license: (src.license || '').slice(0, 80), kind: src.kind || src.source || '', bytes: 0, t: Date.now() };
+      STORE.sources[id] = s;
+    }
+    s.bytes += bytes; s.t = Date.now();
+    const keys = Object.keys(STORE.sources);
+    if (keys.length > CAP.src) {
+      keys.sort((a, b) => (STORE.sources[a].t || 0) - (STORE.sources[b].t || 0));
+      keys.slice(0, keys.length - CAP.src).forEach((k) => { delete STORE.sources[k]; });
+    }
+  }
+  function igPrune(factor) {
+    factor = factor == null ? 1 : factor;
+    const trim = function (map, cap) {
+      const ks = Object.keys(map);
+      if (ks.length <= cap && factor >= 1) return;
+      if (factor < 1) { for (let i = 0; i < ks.length; i++) { const v = map[ks[i]] * factor; if (v < 1) delete map[ks[i]]; else map[ks[i]] = v; } }
+      const ks2 = Object.keys(map);
+      if (ks2.length <= cap) return;
+      ks2.sort((a, b) => map[a] - map[b]);
+      const drop = ks2.length - cap;
+      for (let i = 0; i < drop; i++) delete map[ks2[i]];
+    };
+    if (factor < 1) {
+      STORE.bytes = Math.floor(STORE.bytes * factor);
+      for (let i = 0; i < 256; i++) STORE.bhist[i] = Math.floor((STORE.bhist[i] || 0) * factor);
+      Object.keys(STORE.ch).forEach((k) => { STORE.ch[k] = Math.floor((STORE.ch[k] || 0) * factor); });
+    }
+    trim(STORE.tok, CAP.tok); trim(STORE.ng, CAP.ng); trim(STORE.adj, CAP.adj);
+  }
+
+  function igKnown(term) {
+    try { if (typeof CG !== 'undefined' && CG.map && CG.map.has(term)) return true; } catch (e) { /* quiet */ }
+    try { if (typeof KN !== 'undefined' && KN.ti && KN.ti.has(term)) return true; } catch (e) { /* quiet */ }
+    if (IG.feedSeen[term]) return true;
+    return false;
+  }
+  function igNovelty(tokens) {
+    let neu = 0, n = 0;
+    (tokens || []).forEach((t) => { if (!t || t.length < 2) return; n++; if (!igKnown(t) && !STORE.tok[t]) neu++; });
+    const r = n ? neu / n : 1;
+    IG.novelty.push(r); if (IG.novelty.length > 40) IG.novelty.shift();
+    const avg = IG.novelty.reduce((a, b) => a + b, 0) / (IG.novelty.length || 1);
+    IG.novelRate = avg;
+    /* self-regulate explore when novelty drops — this is about what to fetch, not what to keep from a scan */
+    if (avg < 0.12 && IG.explore < 95) IG.explore = Math.min(95, IG.explore + 5);
+    else if (avg > 0.35 && IG.explore > IG.wantExplore) IG.explore = Math.max(IG.wantExplore, IG.explore - 3);
+    return r;
+  }
+  function igLog(msg) {
+    IG.log.push({ t: Date.now(), m: String(msg || '').slice(0, 200) });
+    if (IG.log.length > CAP.log) IG.log.shift();
+  }
+
+  /* ----- merge a harvester pattern batch (unfiltered counts) ----- */
+  function igMergeBatch(b, src) {
+    if (!b || typeof b !== 'object') return 0;
+    let n = 0;
+    const addMap = function (dst, srcMap) {
+      if (!srcMap) return;
+      Object.keys(srcMap).forEach((k) => { const v = +srcMap[k] || 0; if (!v) return; dst[k] = (dst[k] || 0) + v; n++; });
+    };
+    addMap(STORE.tok, b.tok || b.tokens);
+    addMap(STORE.ng, b.ng || b.ngrams);
+    addMap(STORE.adj, b.adj);
+    if (b.bhist && b.bhist.length === 256) for (let i = 0; i < 256; i++) STORE.bhist[i] = (STORE.bhist[i] || 0) + (b.bhist[i] || 0);
+    if (b.ch) Object.keys(STORE.ch).forEach((k) => { STORE.ch[k] += +b.ch[k] || 0; });
+    STORE.bytes += +b.bytes || 0; STORE.scanned += +b.bytes || 0; STORE.docs += +b.docs || 1;
+    IG.bytes = STORE.scanned; IG.docs = STORE.docs;
+    if (b.src || b.source || src) igCredit(b.src || b.source || src, +b.bytes || 0);
+    if (b.sources) Object.keys(b.sources).forEach((id) => { const s = b.sources[id]; if (s) igCredit(Object.assign({ id: id }, s), s.bytes || 0); });
+    igPrune(1);
+    return n;
+  }
+
+  /* ----- consensus / world: the layer reads the store; display snapshot is a size cap, not a meaning filter ----- */
+  function igSnapshot(limit) {
+    const lim = limit || 48;
+    const top = function (map, n) {
+      return Object.keys(map).map((k) => [k, map[k]]).sort((a, b) => b[1] - a[1]).slice(0, n);
+    };
+    const sources = Object.keys(STORE.sources).map((k) => STORE.sources[k]).sort((a, b) => (b.t || 0) - (a.t || 0)).slice(0, 24);
+    return {
+      docs: STORE.docs, scanned: STORE.scanned, bytes: STORE.bytes,
+      tokens: Object.keys(STORE.tok).length, ngrams: Object.keys(STORE.ng).length, edges: Object.keys(STORE.adj).length,
+      chars: Object.assign({}, STORE.ch),
+      topTokens: top(STORE.tok, lim), topNgrams: top(STORE.ng, Math.min(lim, 32)), topAdj: top(STORE.adj, Math.min(lim, 32)),
+      sources: sources, explore: IG.explore, novelRate: IG.novelRate,
+      books: { read: IG.books.read, current: IG.books.current, cursor: IG.books.cursor, offset: IG.books.offset },
+      on: IGS.on
+    };
+  }
+  try {
+    const prevC = (window.Oroboro && (Oroboro.consensus || Oroboro.worldSnapshot)) || null;
+    const wrapped = function () {
+      const C = prevC ? prevC() : {};
+      try { C.ingest = igSnapshot(40); } catch (e) { /* quiet */ }
+      return C;
+    };
+    const O = window.Oroboro || (window.Oroboro = {});
+    O.consensus = wrapped; O.worldSnapshot = wrapped;
+    try { if (O.art && O.art.consensus) O.art.consensus = wrapped; } catch (e) { /* quiet */ }
+  } catch (e) { /* quiet */ }
+  try {
+    if (typeof cgPoolInit === 'function') {
+      const p0 = cgPoolInit;
+      cgPoolInit = function () {
+        const r = p0.apply(this, arguments);
+        try {
+          /* fold every retained token into the growth pool (store is already size-capped, not meaning-filtered) */
+          const ks = Object.keys(STORE.tok);
+          if (typeof CG !== 'undefined' && CG && Array.isArray(CG.pool)) {
+            for (let i = 0; i < ks.length; i++) { const t = ks[i]; if (t && t.length >= 2 && CG.pool.indexOf(t) < 0) CG.pool.push(t); }
+          }
+        } catch (e) { /* quiet */ }
+        return r;
+      };
+    }
+  } catch (e) { /* quiet */ }
+
+  /* ----- fetch one URL through fetchT (srcOK allowlist already wrapped) ----- */
+  async function igGet(url, ms) {
+    const r = await fetchT(url, { headers: { 'User-Agent': IG.ua, 'Api-User-Agent': IG.ua }, credentials: 'omit', referrerPolicy: 'strict-origin-when-cross-origin' }, ms || 12000);
+    if (r.status === 429 || r.status >= 500) {
+      const ra = +r.headers.get('Retry-After');
+      throw Object.assign(new Error('backoff'), { _backoff: (ra > 0 ? ra * 1000 : 60000), _status: r.status });
+    }
+    if (!r.ok) throw new Error('http ' + r.status);
+    const ct = (r.headers.get('content-type') || '').toLowerCase();
+    const txt = await r.text();
+    return { text: txt, json: (/\bjson\b/.test(ct) || /^\s*[\{\[]/.test(txt)) ? (function () { try { return JSON.parse(txt); } catch (e) { return null; } })() : null, url: url };
+  }
+
+  function igExplore() { return Math.random() * 100 < IG.explore; }
+  function igRandomTerm() {
+    /* deepen: existing world terms; explore path does not use this */
+    const pool = [];
+    try { if (typeof CG !== 'undefined' && CG.list) CG.list.slice(-80).forEach((n) => { if (n && n.t) pool.push(n.t); }); } catch (e) { /* quiet */ }
+    try { if (typeof KN !== 'undefined' && KN.list) KN.list.slice(-40).forEach((it) => { (it.tm || []).forEach((t) => pool.push(t)); }); } catch (e) { /* quiet */ }
+    const ks = Object.keys(STORE.tok);
+    if (ks.length && Math.random() < 0.3) pool.push(ks[(Math.random() * ks.length) | 0]);
+    return pool.length ? pool[(Math.random() * pool.length) | 0] : '';
+  }
+
+  function igChaseNew(text) {
+    const toks = igTok(text).filter((t) => t.length >= 3 && !igKnown(t));
+    return toks.slice(0, 8);
+  }
+
+  /* starting points only — not a restriction on what may be fetched */
+  var IG_SEEDS = ['volcano', 'volcanology', 'magma', 'eruption', 'biology', 'zoology', 'kilauea', 'etna', 'stromboli', 'vesuvius', 'st helens'];
+
+  async function igPull(srcId) {
+    const explore = igExplore();
+    const q = explore ? '' : igRandomTerm();
+    let url = '', kind = srcId, attr = { id: srcId + ':' + Date.now(), kind: srcId, source: srcId };
+    if (srcId === 'openalex') {
+      url = explore
+        ? 'https://api.openalex.org/works?sample=8&per-page=8&mailto=' + encodeURIComponent(IG.mailto)
+        : 'https://api.openalex.org/works?search=' + encodeURIComponent(q || 'science') + '&per-page=8&mailto=' + encodeURIComponent(IG.mailto);
+    } else if (srcId === 'crossref') {
+      url = 'https://api.crossref.org/works?rows=8' + (explore ? '&query=' + encodeURIComponent('a') + '&offset=' + ((Math.random() * 8000) | 0) : '&query=' + encodeURIComponent(q || 'science')) + '&mailto=' + encodeURIComponent(IG.mailto);
+    } else if (srcId === 'europepmc') {
+      url = 'https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=' + encodeURIComponent(explore ? '*:*' : (q || 'biology')) + '&format=json&pageSize=8' + (explore ? '&cursorMark=*' : '');
+    } else if (srcId === 'ncbi') {
+      const term = explore ? (['life', 'earth', 'star', 'cell', 'ocean', 'mineral'][(Math.random() * 6) | 0] + ' AND (' + Date.now() + ')') : (q || 'volcano');
+      url = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=8&term=' + encodeURIComponent(explore ? 'all[sb]' : (q || 'biology')) + '&tool=OroboroWorld&email=' + encodeURIComponent(IG.mailto);
+    } else if (srcId === 'wikipedia') {
+      url = explore ? 'https://en.wikipedia.org/api/rest_v1/page/random/summary' : 'https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent((q || 'Earth').replace(/ /g, '_'));
+    } else if (srcId === 'wikinews') {
+      url = explore ? 'https://en.wikinews.org/api/rest_v1/page/random/summary' : 'https://en.wikinews.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=5&gsrsearch=' + encodeURIComponent(q || 'news') + '&prop=extracts&exintro=1&explaintext=1&exlimit=5';
+    } else if (srcId === 'gdelt') {
+      url = 'https://api.gdeltproject.org/api/v2/doc/doc?query=' + encodeURIComponent(explore ? 'sourceCountry:US' : (q || 'science')) + '&mode=ArtList&maxrecords=15&format=json&sort=DateDesc';
+    } else if (srcId === 'usgs-volcano') {
+      url = 'https://volcanoes.usgs.gov/hans-public/api/volcano/getVolcanoes';
+    } else if (srcId === 'usgs-quake') {
+      url = 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson';
+    } else if (srcId === 'gbif') {
+      url = explore
+        ? 'https://api.gbif.org/v1/species?offset=' + ((Math.random() * 200000) | 0) + '&limit=15'
+        : 'https://api.gbif.org/v1/species/search?q=' + encodeURIComponent(q || 'aves') + '&limit=15';
+    } else if (srcId === 'col') {
+      url = 'https://api.checklistbank.org/dataset/3LR/nameusage/search?q=' + encodeURIComponent(explore ? String.fromCharCode(97 + ((Math.random() * 26) | 0)) : (q || 'felidae')) + '&limit=15';
+    } else if (srcId === 'inaturalist') {
+      url = explore ? 'https://api.inaturalist.org/v1/taxa?rank=species&order_by=random&per_page=15' : 'https://api.inaturalist.org/v1/taxa?q=' + encodeURIComponent(q || 'mammal') + '&per_page=15';
+    } else if (srcId === 'eol') {
+      url = 'https://eol.org/api/search/1.0.json?q=' + encodeURIComponent(explore ? String.fromCharCode(97 + ((Math.random() * 26) | 0)) : (q || 'biology')) + '&page=1';
+    } else if (srcId === 'gutendex') {
+      url = explore ? 'https://gutendex.com/books?page=' + (1 + ((Math.random() * 400) | 0)) : 'https://gutendex.com/books?search=' + encodeURIComponent(q || 'the');
+    } else if (srcId === 'openlibrary') {
+      url = explore ? 'https://openlibrary.org/search.json?q=' + encodeURIComponent('subject:' + String.fromCharCode(97 + ((Math.random() * 26) | 0))) + '&limit=12' : 'https://openlibrary.org/search.json?q=' + encodeURIComponent(q || 'science') + '&limit=12';
+    } else if (srcId === 'wikibooks' || srcId === 'wikisource') {
+      const host = srcId === 'wikibooks' ? 'en.wikibooks.org' : 'en.wikisource.org';
+      url = explore ? 'https://' + host + '/api/rest_v1/page/random/summary' : 'https://' + host + '/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=5&gsrsearch=' + encodeURIComponent(q || 'biology') + '&prop=extracts&exintro=1&explaintext=1';
+    } else if (srcId === 'archive') {
+      url = 'https://archive.org/advancedsearch.php?q=' + encodeURIComponent((explore ? 'mediatype:texts AND (licenseurl:*publicdomain* OR licenseurl:*creativecommons*)' : ('mediatype:texts AND ' + (q || 'biology')))) + '&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=year&fl[]=licenseurl&output=json&rows=10';
+    } else {
+      return null;
+    }
+    const res = await igGet(url, 14000);
+    /* fold the entire response stream — no picking of passages or "key" terms */
+    const scanned = igScan(res.text, attr);
+    igNovelty(igTok(res.text));
+    igLog((explore ? 'explore' : 'deepen') + ' ' + srcId + ' · ' + scanned.bytes + 'b');
+    /* chase newly seen tokens as future fetches only (does not filter what was just scanned) */
+    if (explore) IG._chase = igChaseNew(res.text);
+    return scanned;
+  }
+
+  var IG_ROTATE = ['wikipedia', 'openalex', 'gdelt', 'gbif', 'crossref', 'usgs-quake', 'gutendex', 'europepmc', 'openlibrary', 'usgs-volcano', 'wikinews', 'inaturalist', 'ncbi', 'col', 'eol', 'wikibooks', 'wikisource', 'archive'];
+  var IG_IX = 0;
+
+  async function igStep() {
+    if (!IGS.on || IG.busy || document.hidden) return;
+    IG.busy = 1;
+    try {
+      const id = IG_ROTATE[IG_IX % IG_ROTATE.length]; IG_IX++;
+      const meta = IG_SOURCES.find((s) => s.id === id);
+      const last = IG.srcAt[id] || 0;
+      const gap = (meta && meta.every) || 25000;
+      if (Date.now() - last < gap) return;
+      if ((IG.hold[id] || 0) > Date.now()) return;
+      try {
+        await igPull(id);
+        IG.srcAt[id] = Date.now();
+        IG.hold[id] = 0;
+      } catch (e) {
+        const wait = (e && e._backoff) || (/CORS|Failed to fetch|not reachable/i.test(String(e && e.message || e)) ? 30 * 60000 : 120000);
+        IG.hold[id] = Date.now() + wait;
+        IG.blocked++;
+      }
+      igPersist();
+    } catch (e) { /* quiet */ }
+    finally { IG.busy = 0; }
+  }
+
+  function igLoop(on) {
+    if (IG.timer) { clearInterval(IG.timer); IG.timer = 0; }
+    if (on && IGS.on) {
+      IG.timer = setInterval(function () { try { igStep(); } catch (e) { /* quiet */ } }, 4000);
+      setTimeout(function () { try { igStep(); } catch (e) { /* quiet */ } }, 2400);
+    }
+  }
+  function igShow(on) {
+    IGS.on = !!on;
+    if (IGS.on) { igLoop(true); try { igLoadRemote(); } catch (e) { /* quiet */ } }
+    else igLoop(false);
+  }
+
+  /* ----- load harvester shards (own domain / jsDelivr — already allowed) and fold pattern batches ----- */
+  function igDataRoots() {
+    const roots = [];
+    try { if (typeof ORO_SRC !== 'undefined' && Array.isArray(ORO_SRC)) ORO_SRC.forEach((r) => roots.push(r)); } catch (e) { /* quiet */ }
+    try { roots.unshift((location.origin || '') + '/data/'); } catch (e) { /* quiet */ }
+    return roots;
+  }
+  async function igFetchPath(rel) {
+    const roots = igDataRoots();
+    for (let i = 0; i < roots.length; i++) {
+      try {
+        const url = roots[i] + rel.replace(/^data\//, '');
+        const r = await fetchT(url, { credentials: 'omit' }, 12000);
+        if (!r.ok) continue;
+        const buf = new Uint8Array(await r.arrayBuffer());
+        const gz = rel.slice(-3) === '.gz' || (buf.length > 2 && buf[0] === 0x1f && buf[1] === 0x8b);
+        if (gz && typeof gunz === 'function') {
+          const u8 = await gunz(buf);
+          return new TextDecoder().decode(u8);
+        }
+        return new TextDecoder().decode(buf);
+      } catch (e) { /* try next root */ }
+    }
+    return '';
+  }
+  async function igLoadRemote() {
+    try {
+      const idxTxt = await igFetchPath('ingest/index.json') || await igFetchPath('feed/index.json');
+      if (idxTxt) {
+        const idx = JSON.parse(idxTxt);
+        const shards = (idx && (idx.shards || idx.latest)) || [];
+        const list = Array.isArray(shards) ? shards : (idx.latest ? [idx.latest] : []);
+        /* also always try the rolling latest */
+        const more = ['ingest/latest.jsonl', 'ingest/latest.jsonl.gz', 'books/latest.jsonl', 'books/latest.jsonl.gz', 'feed/latest.jsonl'];
+        const paths = list.concat(more).filter((p, i, a) => p && a.indexOf(p) === i);
+        for (let i = 0; i < paths.length; i++) {
+          const rel = String(paths[i]).replace(/^data\//, '');
+          const txt = await igFetchPath(rel);
+          if (!txt) continue;
+          txt.split(/\n/).forEach((line) => {
+            line = line.trim(); if (!line) return;
+            try { igMergeBatch(JSON.parse(line)); } catch (e) { /* skip bad line */ }
+          });
+        }
+        if (idx.books) Object.assign(IG.books, idx.books);
+        if (idx.cursor) Object.assign(IG.books, { cursor: idx.cursor.gutenberg || IG.books.cursor, current: (idx.cursor && idx.cursor.current) || IG.books.current });
+        if (typeof idx.booksCount === 'number') IG.books.read = Math.max(IG.books.read, idx.booksCount);
+        if (typeof idx.books === 'number') IG.books.read = Math.max(IG.books.read, idx.books);
+        igLog('loaded harvester shards');
+        igPersist();
+      }
+    } catch (e) { /* quiet */ }
+  }
+
+  function igCmd(arg) {
+    const raw = String(arg || '').trim();
+    const parts = raw.split(/\s+/);
+    const a = (parts[0] || '').toLowerCase();
+    if (a === 'on') { igShow(true); try { tgSync(); tgRender(); } catch (e) { /* quiet */ } return 'Ingest on. Public streams are scanned as unfiltered pattern data.'; }
+    if (a === 'off') { igShow(false); try { tgSync(); tgRender(); } catch (e) { /* quiet */ } return 'Ingest off.'; }
+    if (a === 'explore') {
+      if (parts[1] != null && parts[1] !== '') {
+        const n = Math.max(0, Math.min(100, +parts[1]));
+        if (Number.isFinite(n)) { IG.wantExplore = IG.explore = n; igPersist(); }
+      }
+      return 'Explore ' + IG.explore + '% (target ' + IG.wantExplore + '%). The rest deepens already-held terms. This only chooses what to fetch, not what to keep from a scan. Novelty rate ' + (IG.novelRate * 100).toFixed(0) + '%.';
+    }
+    if (a === 'sources') {
+      return IG_SOURCES.map((s) => s.n + ' — ' + s.terms + (s.cors ? ' In-page.' : ' Harvester (or in-page if CORS allows).')).join('\n');
+    }
+    if (a === 'log') {
+      return (IG.log.slice(-16).map((x) => new Date(x.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ' ' + x.m).join('\n')) || 'No ingest log yet.';
+    }
+    if (a === 'books') {
+      const b = IG.books;
+      return 'Books scanned: ' + (b.read || 0) + (b.current ? ' · current ' + b.current : '') + ' · cursor ' + (b.cursor || 0) + ' · offset ' + (b.offset || 0) + ' · pattern tokens ' + Object.keys(STORE.tok).length + '.';
+    }
+    if (a === 'status' || !a) {
+      const sn = igSnapshot(8);
+      return 'Ingest: ' + (IGS.on ? 'on' : 'off') + ' · explore ' + IG.explore + '% · ' + sn.docs + ' streams · ' + sn.scanned + ' chars · ' + sn.tokens + ' tokens · ' + sn.ngrams + ' n-grams · ' + sn.edges + ' edges · books ' + (IG.books.read || 0) + ' · novelty ' + (IG.novelRate * 100).toFixed(0) + '%. /ingest on · off · status · log · sources · explore 0-100 · books.';
+    }
+    return igCmd('status');
+  }
+
+  const ingestApi = {
+    on: () => IGS.on,
+    show: igShow,
+    status: () => igSnapshot(24),
+    snapshot: igSnapshot,
+    store: () => igCompactStore(),
+    log: () => IG.log.slice(),
+    sources: () => IG_SOURCES.map((s) => ({ id: s.id, name: s.n, terms: s.terms, cors: !!s.cors, everyMs: s.every })),
+    explore: function (n) { if (n != null) { IG.wantExplore = IG.explore = Math.max(0, Math.min(100, +n)); igPersist(); } return IG.explore; },
+    books: () => Object.assign({}, IG.books),
+    scan: function (text, src) { return igScan(text, src || { id: 'manual', n: 'manual' }); },
+    merge: igMergeBatch,
+    admit: function (rec) {
+      /* test/helper: fold a record's raw text (or title+body) in full, with source-level attribution only */
+      rec = rec || {};
+      const text = [rec.text, rec.body, rec.title, rec.summary, rec.abstract, (rec.terms || []).join(' ')].filter(Boolean).join('\n');
+      const src = { id: rec.id || rec.doi || ('admit:' + Date.now()), n: rec.title || rec.n || '', by: Array.isArray(rec.authors) ? rec.authors.join(', ') : (rec.authors || rec.by || ''), year: rec.year || '', url: rec.url || '', license: rec.license || '', kind: rec.source || rec.kind || 'admit' };
+      const out = igScan(text, src);
+      igNovelty(igTok(text));
+      igPersist();
+      return out;
+    },
+    test: function () {
+      const probe = 'the quick brown fox jumps over the lazy dog. caldera magma mockpattern zyxingest.';
+      const before = (STORE.tok.mockpattern || 0);
+      ingestApi.admit({ id: 'test:mock-caldera', title: 'Mock Caldera Stream', authors: ['Ada Mock'], year: 2024, url: 'https://example.com/paper', license: 'CC-BY-4.0', source: 'openalex', text: probe });
+      const C = (window.Oroboro && Oroboro.consensus) ? Oroboro.consensus() : { ingest: igSnapshot() };
+      const srcOk = !!(C.ingest && (C.ingest.sources || []).some((s) => s.id === 'test:mock-caldera' || (s.n || '').indexOf('Mock Caldera') >= 0));
+      const hasTok = (STORE.tok.mockpattern || 0) > before;
+      const hasNg = !!(STORE.ng['quick brown'] || STORE.ng['lazy dog']);
+      const hasAdj = !!(STORE.adj['brown|fox'] || STORE.adj['fox|brown'] || STORE.adj['lazy|dog'] || STORE.adj['dog|lazy']);
+      const hasByte = STORE.bytes > 0 && STORE.bhist[116] > 0; /* 't' */
+      const out = [
+        { name: 'token folded', pass: hasTok, detail: String(STORE.tok.mockpattern || 0) },
+        { name: 'ngram folded', pass: hasNg, detail: '' },
+        { name: 'adjacency folded', pass: hasAdj, detail: '' },
+        { name: 'byte stats', pass: hasByte, detail: String(STORE.bytes) },
+        { name: 'source attribution', pass: srcOk, detail: srcOk ? 'test:mock-caldera' : '' },
+        { name: 'consensus reads store', pass: !!(C.ingest && C.ingest.tokens > 0), detail: C.ingest ? String(C.ingest.tokens) : 'no' }
+      ];
+      return { passed: out.filter((x) => x.pass).length, total: out.length, out: out };
+    }
+  };
+  try { Object.assign(window.Oroboro || (window.Oroboro = {}), { ingest: ingestApi }); } catch (e) { /* quiet */ }
+
+  try {
+    const c0 = command;
+    command = async function (text) {
+      try {
+        const parts = String(text || '').split(/\s+/); const c = (parts[0] || '').toLowerCase();
+        if (c === '/ingest') {
+          const sysSay = (t, o) => { try { T.msgT++; addMsg('t', t, Object.assign({ src: 'rule' }, o)); } catch (e) { /* quiet */ } };
+          sysSay(igCmd(parts.slice(1).join(' ').trim()));
+          return true;
+        }
+      } catch (e) { /* quiet */ }
+      return c0.apply(this, arguments);
+    };
+  } catch (e) { /* quiet */ }
+  try {
+    TG.push({ id: 'ingest', n: 'Public ingest', d: 'While the page is open, politely scan official public sources (journals, news feeds, volcano data, open textbooks, biodiversity, public-domain books) and fold every stream into a rolling pattern store: token and n-gram frequencies, co-occurrence, and byte statistics — unfiltered, so the world can make sense of it itself. The always-on harvester keeps going when no tab is open. Off: scanning stops; the store already here stays.', get: () => IGS.on, set: (v) => { igShow(!!v); }, read: () => (IGS.on ? (IG.docs + ' streams · ' + IG.explore + '% explore') : 'off') });
+    TGI.ingest = TG[TG.length - 1];
+    Object.assign(TGALIAS, { ingest: 'ingest', harvest: 'ingest', patterns: 'ingest' });
+    tgRender();
+  } catch (e) { /* quiet */ }
+  try { if (IGS.on) { try { if (localStorage.getItem('oro:ingestDefault1') !== '1') localStorage.setItem('oro:ingestDefault1', '1'); } catch (e2) {} if (typeof TGB !== 'undefined' && TGB && TGB.ingest === false) tgSync(); } } catch (e) { /* quiet */ }
+  try { HELP.push('/ingest [on|off|status|log|sources|explore 0-100|books]  public pattern ingest'); } catch (e) { /* quiet */ }
+
+  try {
+    if (IGS.on) {
+      if (document.readyState === 'complete') { setTimeout(function () { igShow(true); }, 1600); }
+      else addEventListener('load', function () { setTimeout(function () { igShow(true); }, 1600); });
+    }
+    document.addEventListener('visibilitychange', function () { try { if (!document.hidden && IGS.on) igLoop(true); if (document.hidden) igLoop(false); } catch (e) { /* quiet */ } });
+  } catch (e) { /* quiet */ }
+})();
+} catch (e) { /* quiet */ }
 })();
 </script>
 </body>

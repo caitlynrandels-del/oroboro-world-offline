@@ -10,7 +10,7 @@ Oroboro World is a living space: a mesh of concept nodes and synapses, seven age
 
 The repository name is historical; it is kept as it is so existing links and the data mirrors below keep working.
 
-**Sources: caitlynrandels-del only.** The page talks to nothing else: GitHub's public API for her account, `raw.githubusercontent.com/caitlynrandels-del`, the jsDelivr mirror of her own repos (`cdn.jsdelivr.net/gh/caitlynrandels-del/…`), her GitHub Pages and her own domain `ccrandels.com`. No fonts, scripts, CDNs, search engines or AI APIs from anywhere else. A *Sources lock* toggle (on by default) enforces this inside the page's single network helper.
+**Sources: caitlynrandels-del, plus an explicit public-ingest allowlist.** GitHub access stays locked to her account, `raw.githubusercontent.com/caitlynrandels-del`, the jsDelivr mirror of her own repos (`cdn.jsdelivr.net/gh/caitlynrandels-del/…`), her GitHub Pages and her own domain `ccrandels.com`. The ingest hook may also call the official public APIs listed under Public ingest (OpenAlex, Crossref, Europe PMC, NCBI, Wikipedia family, GDELT, USGS, GBIF and the other sources below). Those hosts are added to an allowlist in the existing network guard; the *Sources lock* toggle still applies to GitHub. No fonts, scripts, CDNs or AI APIs from anywhere else.
 
 ## Open it
 - Live: https://ccrandels.com/ (HTTPS, so the mic works). It is served by GitHub Pages from `main` / (root); the `CNAME` file in the root holds the domain.
@@ -49,8 +49,33 @@ The **Mind window** toggle is on by default (`/toggle mind`). A one-time migrati
 
 The Gemini integration has been removed: there is no API-key panel, no `geminiReply`, and no on-device key store. A one-time cleanup deletes any leftover `oro.gkey.v2` from this browser. Replies come only from the local composer and the ledger. The mind window still blocks outbound calls to outside model hosts during generation; `/mind audit` lists any that were stopped.
 
+## Public ingest
+While the page is open, a smart toggle **Public ingest** (on by default; `/toggle ingest`, `/ingest on|off`) politely scans official public sources whose terms allow it, and an always-on GitHub Actions harvester (`scripts/ingest.py`, every two hours) keeps scanning when no tab is open.
+Every stream is folded in as **unfiltered pattern data** — token and n-gram frequencies, co-occurrence / adjacency counts, and byte / character statistics — into one rolling pattern store. There is no curated list of “things to learn” and no passage picker; counts are pruned only to keep the store within a size cap. `Oroboro.consensus()` / `worldSnapshot()` reads that store so structure can emerge in the world itself. Attribution is kept at the source level (which journal item, feed, volcano bulletin or book was scanned, with license or terms).
+About 70% of fetches are exploration (Wikipedia random, OpenAlex samples, GBIF random taxa, latest GDELT headlines, new books and papers across fields); the rest deepen terms the world already holds. `/ingest explore 0-100` sets the ratio. When novelty (tokens not already in the world or the store) drops, explore rises on its own. Volcano, biology and zoology names are only starting points, not a limit.
+In the browser, each live source is asked at most once every 20–30 seconds, with backoff on 429/5xx, and scanning pauses while the tab is hidden. New hosts are on an explicit allowlist in the existing network guard; the Sources lock for GitHub is unchanged. No AI APIs are used.
+The harvester writes size-capped, compressed pattern shards under `data/ingest/` plus a source-level log under `data/feed/YYYY-MM.jsonl`. Project Gutenberg is read from official mirrors / the machine catalog (mirroring is permitted; www.gutenberg.org HTML is not crawled) and Standard Ebooks from their OPDS catalog, as many books per run as the runner can stream; Internet Archive public-domain / CC texts stay at a polite rate. Raw book text is discarded after the scan. The page loads those shards on boot. `/ingest status|log|sources|books`.
+
+Sources and terms (see also `/ingest sources`):
+- **OpenAlex** — scholarly works, polite pool with mailto; CC0 metadata.
+- **Crossref REST** — work metadata, polite pool with mailto.
+- **Europe PMC REST** — open literature; EMBL-EBI terms.
+- **NCBI E-utilities** (PubMed/PMC) — unkeyed use at most 3 requests/s; this hook is slower.
+- **arXiv API** — metadata and abstracts; harvested when the browser cannot reach it.
+- **Wikipedia / Wiktionary / Wikinews / Wikibooks / Wikisource** — CC BY-SA (Wikinews CC BY 2.5); credit the project.
+- **GDELT DOC 2.0** — open; headline/summary/link/outlet/date only.
+- **Official news RSS** (NPR, BBC, PBS NewsHour, Science Daily, Phys.org, Nature news, Eos/AGU; AP only if an official feed exists) — headline, summary, link, outlet and date only; no Google News or paywall scraping. Harvested in Actions.
+- **USGS Volcano Hazards (HANS)** and **USGS earthquake GeoJSON** — US government public domain.
+- **Smithsonian Global Volcanism Program** weekly reports RSS — public feed, harvested in Actions.
+- **OpenStax Biology** (CC-BY), **LibreTexts Biology** (CC; attribution), chapter streams via the harvester.
+- **GBIF**, **Catalogue of Life**, **iNaturalist** taxa (public, rate-limited), **Encyclopedia of Life** — credit the project; licenses vary, often CC0/CC-BY.
+- **Project Gutenberg** via Gutendex and official mirrors — mirroring permitted; do not crawl gutenberg.org HTML.
+- **Standard Ebooks** — CC0, OPDS / bulk.
+- **Internet Archive** public-domain and CC texts (`*_djvu.txt` only when the license is PD or CC), polite rate.
+- **Open Library** — metadata and subject discovery only; no lending or borrowed books.
+
 ## Smart toggles
-Every feature is a switch like Smart Drift (`role="switch"`, 44px target, live readout, own box): **Drift · Endless · Speech · Persistence · Background mesh · Autopilot · Live pulls & repo scan · Repo search · Pulse · Telemetry · Mesh modes · Sources lock · Ledger learning · Library reading · Grouping overlay · Composites · Labels · Snowball knowledge · Relabeling · Float** (and NOS, Clock, Jukebox, Listening, MIDI transcriber, Art window, Mind window, Smart nameplates, Lego, Whiteboard).
+Every feature is a switch like Smart Drift (`role="switch"`, 44px target, live readout, own box): **Drift · Endless · Speech · Persistence · Background mesh · Autopilot · Live pulls & repo scan · Repo search · Pulse · Telemetry · Mesh modes · Sources lock · Ledger learning · Library reading · Grouping overlay · Composites · Labels · Snowball knowledge · Relabeling · Float** (and NOS, Clock, Jukebox, Listening, MIDI transcriber, Art window, Mind window, Public ingest, Smart nameplates, Lego, Whiteboard).
 Open them in the architect panel (orb → *Toggles*), or `/toggles` and `/toggle <name> [on|off]`.
 
 ## It remembers (boxes)
@@ -120,7 +145,7 @@ What the Hopper read, as data the app uses: pass 1 (metastasis literature), pass
 The DRIFT pill and *Mesh controls → Smart drift*. Also `/mesh drift on|off`. On: drift scales with measured Δ. Off: the original classic walk.
 
 ## Commands
-`/help` lists everything: `/say`, `/mic`, `/endless`, `/toggles`, `/toggle`, `/group`, `/composites`, `/labels`, `/knowledge`, `/relabel`, `/float`, `/midi`, `/art`, `/mind`, `/boxes`, `/save`, `/own`, `/gh`, `/quest`, `/library`, `/mesh`, `/system`.
+`/help` lists everything: `/say`, `/mic`, `/endless`, `/toggles`, `/toggle`, `/group`, `/composites`, `/labels`, `/knowledge`, `/relabel`, `/float`, `/midi`, `/art`, `/mind`, `/ingest`, `/boxes`, `/save`, `/own`, `/gh`, `/quest`, `/library`, `/mesh`, `/system`.
 
 ## Copyright / License
 Copyright (c) 2026 Caitlyn Connor Randels. All rights reserved.

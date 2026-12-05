@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "updated": null,
+  "count": 0,
+  "books": 0,
+  "streams": 0,
+  "scanned": 0,
+  "shards": [],
+  "latest": "data/ingest/latest.jsonl.gz",
+  "cursor": { "gutenberg": 0, "standardebooks": 0, "archive": 0, "current": null, "offset": 0 },
+  "seen": [],
+  "sources": 0
+}
