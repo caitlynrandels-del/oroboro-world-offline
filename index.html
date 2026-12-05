@@ -1,3 +1,4 @@
+<!-- Copyright (c) 2026 Caitlyn Connor Randels. All rights reserved. Viewing and interacting with the site at https://ccrandels.com/ is permitted. Copying, modifying, redistributing, or reusing the code, design, data, or concepts (Oroboro, Orb logic, Unified System, RMF) without written permission is prohibited. -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,6 +8,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="author" content="Caitlyn Connor Randels">
+<meta name="copyright" content="Copyright (c) 2026 Caitlyn Connor Randels. All rights reserved.">
 <title>Oroboro World — Smart Drift · Hopper library</title>
 <!-- Drift edition: smart drift switch. Speculative modeling only. No clinical claims. -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2712%27 fill=%27%237b2cbf%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%276%27 fill=%27%2300d4ff%27/%3E%3C/svg%3E">
@@ -569,6 +572,7 @@ body.quiet #chatDock{right:auto;pointer-events:none}body.quiet #chatDock>*{point
       <h4>Danger zone</h4>
       <button class="btn hot" id="resetAll">Reset everything (ledger, chat, settings)</button>
       <p class="muted" style="margin-top:12px">A thought is a node. Love is the synapse.<br>Speculative modeling only. No clinical, medical, engineering, or operational claims.</p>
+      <p class="muted">Copyright (c) 2026 Caitlyn Connor Randels. All rights reserved. Viewing and interacting with this site is permitted; copying, modifying, redistributing, or reusing the code, design, data, or concepts without written permission is prohibited.</p>
     </div></details>
     </div>
   </section>
@@ -731,7 +735,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.25-float-default', parent: '68312c5' };
+const BUILD = { id: '2026-12-05.26-copyright', parent: '1867321' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
