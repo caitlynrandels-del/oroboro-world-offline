@@ -635,7 +635,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.4-cleanup', parent: '83392ca' };
+const BUILD = { id: '2026-12-05.5-tune', parent: 'd3a0aab' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -1436,7 +1436,7 @@ function bgSearch(q, n = 2) {
     if (s >= Math.min(2, toks.length)) hits.push({ s, p: f.p, x: clip(t.slice(Math.max(0, first - 60), first + 300), 360) }); });
   return hits.sort((a, b) => b.s - a.s).slice(0, n);
 }
-function roamStart() { bgLoad().then(() => { renderMini(); setInterval(roamTick, 4000); }); }
+function roamStart() { bgLoad().then(() => { renderMini(); roamRetick(); }); }
 
 /* ==========================================================================
    PARTICLE MESH — canvas, reacts to the mesh state and chat pulses
@@ -1465,7 +1465,7 @@ function driftLevel() {
     const d = Math.max(0, Number(T.delta) || 0);
     const ten = Math.max(0, Number(S.tension) || 0);
     if (!driftOn()) return 1; // "1×" = original coefficient scale
-    return 1.2 + Math.min(4, d * 18) + ten * 0.8;
+    return (1.2 + Math.min(4, d * 18) + ten * 0.8) * (typeof TUNE !== 'undefined' && TUNE.driftMul ? TUNE.driftMul : 1);
   } catch (e) { return 1; }
 }
 function setSmartDrift(on) {
@@ -2080,7 +2080,7 @@ function gate(a) {
   const sal = 0.3 * novelty + 0.3 * resonance + 0.25 * coherence + 0.15 * tension; T.salience = sal; T.delta = Math.abs(novelty - coherence) / 2;
   terms.forEach((t) => globalSeen.set(t, (globalSeen.get(t) || 0) + 1));
   const thr = T.thr; a.sal = sal;
-  if (sal >= (nosOn() ? Math.min(thr, REST_THR) - 0.14 : thr)) return 'commit'; if (sal >= thr - 0.14) return 'buffer'; return 'recycle';
+  if (sal >= (nosOn() ? Math.min(thr, REST_THR) - ((typeof TUNE !== 'undefined' && TUNE.commitOff) || 0.14) : thr)) return 'commit'; if (sal >= thr - 0.14) return 'buffer'; return 'recycle';
 }
 function commit(a, how) {
   try { cgAgent(a, 'commit'); } catch (e) { /* quiet */ }
@@ -3045,7 +3045,7 @@ function cbTick() {
   if (JB.playing && !jbList()[JB.track].user && t - CB.moodSince > 45000 && !jbList()[JB.track].mood.includes(mood)) cbRun('jukebox.mood', mood, 'mood has been ' + mood + ' for 45 s');
   const hr = new Date().getHours(); if (hr !== CB.hour) { CB.hour = hr; cbRun('think', 'It’s ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '. ' + (hr >= 22 || hr < 6 ? 'Night shift — slower, quieter.' : 'New hour, new layer.'), 'clock'); if ((hr >= 22 || hr < 6) && JB.playing) cbRun('jukebox.mood', 'calm', 'night'); }
   if (t > CB.nextStory) { CB.nextStory = t + 90000 + Math.random() * 90000; cbRun('library.read', '', 'storyteller beat'); if (hers) cbRun('think', 'Hearing ~' + st.bpm + ' BPM, ' + st.mood + '. Matching the room.', 'listening'); }
-  if (T.fps && T.fps < 24 && NOS.budget > 20) cbRun('nos.budget', 20, 'frame time high (' + Math.round(T.fps) + ' fps)'); else if (T.fps >= 50 && NOS.budget < 60) cbRun('nos.budget', 60, 'frames healthy');
+  if (!(typeof TUNE !== 'undefined' && TUNE.on)) { if (T.fps && T.fps < 24 && NOS.budget > 20) cbRun('nos.budget', 20, 'frame time high (' + Math.round(T.fps) + ' fps)'); else if (T.fps >= 50 && NOS.budget < 60) cbRun('nos.budget', 60, 'frames healthy'); }
 }
 function extCmd2(c, arg) {
   const say = (t) => { T.msgT++; addMsg('t', t, { src: 'rule' }); return true; }; const a = String(arg || '').trim().toLowerCase();
@@ -3053,7 +3053,7 @@ function extCmd2(c, arg) {
   if (c === '/clock') { if (a === 'on' || a === 'off') tgSet('clock', a === 'on'); clockTick(); return say('Clock ' + (tgOn('clock') ? 'on' : 'off') + ' · ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })); }
   if (c === '/jukebox') { if (a === 'on' || a === 'off') { tgSet('jukebox', a === 'on'); if (a === 'off') jbPause(); return say('Jukebox ' + a + '.'); } return say(jbCmd(arg)); }
   if (c === '/listen') { if (a === 'off') return say(lsStop()); if (a === 'on') { lsStart().then(say); return true; } const s = LS.state; return say(LS.on ? (s.music ? 'Hearing ~' + s.bpm + ' BPM · energy ' + s.energy + ' · brightness ' + s.bright + (s.key ? ' · ' + s.key + ' ' + s.mode : '') + ' · ' + s.mood : 'Listening, but no steady music right now.') : 'Listening sense is off. /listen on (asks for the microphone), or it starts with the mic.'); }
-  if (c === '/cb') { if (a === 'off' || a === 'on') { TGX.cb = a === 'on'; tgSync(); return say('ok'); } return say(CB.log.length ? CB.log.slice(-20).join('\n') : '(empty)'); }
+  if (c === '/cb') { const p = a.split(/\s+/), head = p[0] || ''; if (head === 'tune') { const x = p[1] || 'status'; if (x === 'on' || x === 'off') { TUNE.on = x === 'on'; cbLog('tune  ' + x, 'command'); return say('self-tune ' + x); } return say(tuneStatus()); } if (a === 'off' || a === 'on') { TGX.cb = a === 'on'; tgSync(); return say('ok'); } return say(CB.log.length ? CB.log.slice(-20).join('\n') : '(empty)'); }
   return false;
 }
 $('#jbBtn').onclick = () => { JB.playing ? jbPause() : jbPlay(); };
@@ -3137,7 +3137,8 @@ function plateTick(force) {
   } catch (e) { /* nodes */ }
   items.sort((a, b) => a.z - b.z);
   const cell = (NP.tight ? 130 : (coarseW ? 96 : 78));
-  const max = NP.tight ? (coarseW ? 4 : 6) : (coarseW ? 8 : 14);
+  const cap = (typeof TUNE !== 'undefined' && TUNE.plateMax) ? TUNE.plateMax : (coarseW ? 8 : 14);
+  const max = NP.tight ? Math.min(cap, coarseW ? 4 : 6) : cap;
   const occ = new Set(), shown = [];
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
@@ -3272,6 +3273,163 @@ try {
   window.BUILD = BUILD;
   window.Oroboro = Object.assign(window.Oroboro || {}, { cleanup: worldCleanup, build: BUILD, getChat: () => chat });
 } catch (e) { /* quiet */ }
+
+
+/* ---- Self-tuning loop (hidden command block): hill-climb growth-and-connection, sandboxed, one change at a time. ---- */
+const TUNE = { on: true, window: 20000, t0: Date.now(), snap: null, pending: null, history: [], i: 0, banned: {}, driftMul: 1, commitOff: 0.14, decay: 0, roamMs: 4000, plateMax: 0, lastScore: 0, lastMetrics: null };
+let roamTimer = 0;
+function roamRetick() {
+  try { if (roamTimer) clearInterval(roamTimer); roamTimer = setInterval(roamTick, clamp(TUNE.roamMs || 4000, 2000, 8000)); } catch (e) {}
+}
+const TUNE_KEYS = {
+  nosBudget: { min: 10, max: 90, step: 10, get: () => NOS.budget, set: (v) => { NOS.budget = clamp(v, 10, 90); } },
+  driftMul: { min: 0.6, max: 2.2, step: 0.2, get: () => TUNE.driftMul, set: (v) => { TUNE.driftMul = clamp(v, 0.6, 2.2); } },
+  commitOff: { min: 0.06, max: 0.22, step: 0.02, get: () => TUNE.commitOff, set: (v) => { TUNE.commitOff = clamp(v, 0.06, 0.22); } },
+  decay: { min: 0, max: 0.08, step: 0.02, get: () => TUNE.decay, set: (v) => { TUNE.decay = clamp(v, 0, 0.08); } },
+  roamMs: { min: 2000, max: 8000, step: 1000, get: () => TUNE.roamMs, set: (v) => { TUNE.roamMs = clamp(v, 2000, 8000); roamRetick(); } },
+  cleanEvery: { min: 120000, max: 900000, step: 60000, get: () => (typeof CLEAN !== 'undefined' ? CLEAN.every : 360000), set: (v) => { if (typeof CLEAN !== 'undefined') CLEAN.every = clamp(v, 120000, 900000); } },
+  plateMax: { min: 4, max: 14, step: 2, get: () => TUNE.plateMax || (coarseW ? 8 : 14), set: (v) => { TUNE.plateMax = clamp(v, 4, 14); try { plateTick(true); } catch (e) {} } },
+  nosOn: { min: 0, max: 1, step: 1, get: () => (typeof nosOn === 'function' && nosOn() ? 1 : 0), set: (v) => { try { tgSet('nos', !!v); } catch (e) {} } },
+  driftOn: { min: 0, max: 1, step: 1, get: () => (typeof driftOn === 'function' && driftOn() ? 1 : 0), set: (v) => { try { setSmartDrift(!!v); } catch (e) {} } },
+  endlessOn: { min: 0, max: 1, step: 1, get: () => (cfg.endless !== false ? 1 : 0), set: (v) => { try { tgSet('endless', !!v); } catch (e) {} } },
+  hopperOn: { min: 0, max: 1, step: 1, get: () => (TGX.hopper !== false ? 1 : 0), set: (v) => { try { tgSet('hopper', !!v); } catch (e) {} } },
+  learnOn: { min: 0, max: 1, step: 1, get: () => (TGX.learn !== false ? 1 : 0), set: (v) => { try { tgSet('learn', !!v); } catch (e) {} } },
+  platesOn: { min: 0, max: 1, step: 1, get: () => (typeof platesOn === 'function' && platesOn() ? 1 : 0), set: (v) => { try { tgSet('plates', !!v); } catch (e) {} } }
+};
+/* toggles the tuner may never turn off */
+const TUNE_KEEP_ON = { nosOn: 1, learnOn: 1, driftOn: 1, endlessOn: 1, hopperOn: 1 };
+function tuneSnap() {
+  const fps = T.fps || 0;
+  return {
+    t: Date.now(),
+    links: (typeof CG !== 'undefined' && CG.llist) ? CG.llist.length : 0,
+    syn: (typeof L !== 'undefined') ? L.length : 0,
+    nos: (typeof NOS !== 'undefined') ? NOS.links : 0,
+    led: (typeof Ledger !== 'undefined') ? Ledger.size : 0,
+    fps: fps,
+    frame: fps > 0 ? (1000 / fps) : 16.7,
+    delta: T.delta || 0,
+    clean: (typeof CLEAN !== 'undefined' && CLEAN.lastCounts) ? Object.assign({}, CLEAN.lastCounts) : {}
+  };
+}
+function tuneScore(a, b) {
+  const min = Math.max(0.15, (b.t - a.t) / 60000);
+  const lpm = (b.links - a.links) / min;
+  const synpm = (b.syn - a.syn) / min;
+  const nospm = (b.nos - a.nos) / min;
+  const ledpm = (b.led - a.led) / min;
+  let score = 0.28 * Math.max(0, lpm) + 0.28 * Math.max(0, synpm) + 0.16 * Math.max(0, nospm) + 0.1 * Math.max(0, ledpm) + 0.18 * Math.max(0, b.delta) * 80;
+  if (b.frame > 20) score -= (b.frame - 20) * 10;
+  if (b.fps && b.fps < 28) score -= (28 - b.fps) * 3;
+  return { score: score, lpm: lpm, synpm: synpm, nospm: nospm, ledpm: ledpm, frame: b.frame, fps: b.fps, delta: b.delta, links: b.links, syn: b.syn, led: b.led };
+}
+function tuneApply(key, value, why) {
+  const spec = TUNE_KEYS[key]; if (!spec) return false;
+  const from = spec.get();
+  const to = +clamp(value, spec.min, spec.max).toFixed(4);
+  if (to === from) return false;
+  try { spec.set(to); } catch (e) { cbLog('tune error ' + key, String(e && e.message || e)); return false; }
+  cbLog('tune  ' + key + ' ' + from + ' → ' + to, why);
+  TUNE.history.push({ t: Date.now(), key: key, from: from, to: to, why: why });
+  if (TUNE.history.length > 40) TUNE.history.shift();
+  return true;
+}
+function tuneFrameBad(a, b) {
+  if (!b) return false;
+  if (b.fps && b.fps < 26) return true;
+  if (b.frame > 24) return true;
+  if (a && b.frame - a.frame > 6) return true;
+  if (a && a.fps && b.fps && a.fps - b.fps > 10) return true;
+  return false;
+}
+function tunePick(metrics) {
+  const names = Object.keys(TUNE_KEYS);
+  const fpsBad = metrics && (metrics.fps && metrics.fps < 30 || metrics.frame > 22);
+  const preferDown = { nosBudget: fpsBad, driftMul: fpsBad, commitOff: !fpsBad, decay: !fpsBad, roamMs: !fpsBad, cleanEvery: !fpsBad, plateMax: fpsBad };
+  /* numeric knobs first; toggles only to turn ON when frames are healthy, or plates OFF when frames are bad */
+  const order = names.filter((k) => TUNE_KEYS[k].step !== 1).concat(names.filter((k) => TUNE_KEYS[k].step === 1));
+  for (let n = 0; n < order.length; n++) {
+    const key = order[(TUNE.i + n) % order.length];
+    const spec = TUNE_KEYS[key];
+    const cur = spec.get();
+    let dir = preferDown[key] ? -1 : 1;
+    if (spec.step === 1) {
+      if (TUNE_KEEP_ON[key] && cur === 1) continue;
+      if (key === 'platesOn' && !fpsBad && cur === 1) continue;
+      if (key !== 'platesOn' && fpsBad) continue;
+      dir = cur === 1 ? -1 : 1;
+      if (TUNE_KEEP_ON[key] && dir < 0) continue;
+    }
+    const ban = TUNE.banned[key + ':' + dir];
+    if (ban && Date.now() < ban) continue;
+    const next = clamp(cur + dir * spec.step, spec.min, spec.max);
+    if (next === cur) continue;
+    TUNE.i = (TUNE.i + n + 1) % order.length;
+    return { key: key, from: cur, to: next, dir: dir };
+  }
+  return null;
+}
+function tuneDecayOnce() {
+  if (!TUNE.decay || typeof L === 'undefined') return;
+  try {
+    L.forEach((l) => { l.w = Math.max(0.05, l.w * (1 - TUNE.decay)); });
+  } catch (e) {}
+}
+function tuneTick() {
+  if (!TUNE.on || !cbOn() || document.hidden) return;
+  const nowt = Date.now();
+  if (!TUNE.snap) { TUNE.snap = tuneSnap(); return; }
+  if (nowt - TUNE.snap.t < TUNE.window) return;
+  const nows = tuneSnap();
+  const met = tuneScore(TUNE.snap, nows);
+  TUNE.lastScore = met.score; TUNE.lastMetrics = met;
+  try { tuneDecayOnce(); } catch (e) {}
+  if (TUNE.pending) {
+    const p = TUNE.pending;
+    const worse = met.score < p.score0 * 0.97;
+    const frames = tuneFrameBad(p.snap, nows);
+    if (worse || frames) {
+      tuneApply(p.key, p.from, frames ? ('revert, frame time degraded (' + met.fps.toFixed(0) + ' fps, ' + met.frame.toFixed(1) + ' ms)') : ('revert, score ' + p.score0.toFixed(1) + ' → ' + met.score.toFixed(1)));
+      TUNE.banned[p.key + ':' + p.dir] = Date.now() + TUNE.window * 2;
+    } else {
+      cbLog('tune  keep ' + p.key + ' ' + p.to, 'score ' + p.score0.toFixed(1) + ' → ' + met.score.toFixed(1) + ' · ' + met.lpm.toFixed(0) + ' links/min');
+      TUNE.history.push({ t: Date.now(), key: p.key, from: p.from, to: p.to, why: 'keep', score: met.score });
+    }
+    TUNE.pending = null;
+    TUNE.snap = tuneSnap();
+    return;
+  }
+  if (tuneFrameBad(null, nows)) {
+    /* hard back-off: one safe shrink, no experiment */
+    const shrink = ['nosBudget', 'plateMax', 'roamMs'];
+    for (let i = 0; i < shrink.length; i++) {
+      const key = shrink[i];
+      const spec = TUNE_KEYS[key];
+      const cur = spec.get();
+      const to = key === 'roamMs' ? clamp(cur + spec.step, spec.min, spec.max) : clamp(cur - spec.step, spec.min, spec.max);
+      if (to !== cur && tuneApply(key, to, 'back off, frame time ' + met.frame.toFixed(1) + ' ms')) break;
+    }
+    TUNE.snap = tuneSnap();
+    return;
+  }
+  const pick = tunePick(met);
+  if (pick && tuneApply(pick.key, pick.to, 'explore growth-and-connection')) {
+    TUNE.pending = { key: pick.key, from: pick.from, to: pick.to, dir: pick.dir, score0: met.score, snap: nows };
+  }
+  TUNE.snap = tuneSnap();
+}
+function tuneStatus() {
+  const m = TUNE.lastMetrics;
+  const lines = ['self-tune: ' + (TUNE.on ? 'on' : 'off') + ' · window ' + Math.round(TUNE.window / 1000) + 's'];
+  if (m) lines.push('score ' + m.score.toFixed(1) + ' · ' + m.lpm.toFixed(0) + ' concept links/min · ' + m.synpm.toFixed(0) + ' synapses/min · Δ ' + (m.delta || 0).toFixed(3) + ' · ' + m.frame.toFixed(1) + ' ms/frame · ledger ' + m.led);
+  lines.push('NOS ' + NOS.budget + (typeof nosOn === 'function' && nosOn() ? '' : ' (off)') + ' · drift ×' + TUNE.driftMul.toFixed(1) + ' · commit-off ' + TUNE.commitOff + ' · decay ' + TUNE.decay + ' · roam ' + TUNE.roamMs + 'ms · cleanup ' + Math.round((typeof CLEAN !== 'undefined' ? CLEAN.every : 0) / 60000) + 'm · plates ' + (TUNE.plateMax || 'auto'));
+  if (TUNE.pending) lines.push('pending: ' + TUNE.pending.key + ' ' + TUNE.pending.from + ' → ' + TUNE.pending.to);
+  const last = TUNE.history.slice(-6).map((h) => h.key + ' ' + h.from + '→' + h.to + ' (' + h.why + ')');
+  if (last.length) lines.push('recent: ' + last.join('; '));
+  return lines.join('\n');
+}
+try { Object.assign(window.Oroboro || (window.Oroboro = {}), { tune: TUNE, tuneStatus: tuneStatus, tuneTick: tuneTick, tuneSnap: tuneSnap }); } catch (e) {}
+setInterval(() => { try { tuneTick(); } catch (e) { /* quiet */ } }, 2000);
 
 setInterval(cgTick, 250);
 setInterval(() => { try { hudRender(); if (archOpen) { tgRender(); boxesRender(); } if (BXL.resumed && Date.now() - BXL.resumeAt < 1500) resumeNote(); } catch (e) { /* quiet */ } }, 700);

@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.4-cleanup",
-  "parent": "83392ca",
-  "note": "Clean up button, /cleanup, and scheduled tidy. Seeded and caitlyn/voice ledger entries are never deleted."
+  "id": "2026-12-05.5-tune",
+  "parent": "d3a0aab",
+  "note": "Bounded self-tuning loop in the hidden command block. /cb tune on|off|status."
 }
