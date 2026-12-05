@@ -731,7 +731,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.24-float', parent: 'ad0cb5d' };
+const BUILD = { id: '2026-12-05.25-float-default', parent: '68312c5' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -799,7 +799,7 @@ var CMPS = { on: !(TGB && TGB.composites === false) };
 var LBL = { on: !!(TGB && TGB.labels === true) }; var KNS = { on: !(TGB && TGB.knowledge === false) }; var RLS = { on: !(TGB && TGB.relabel === false) };
 BOXINFO.knowledge = ['Derived knowledge (snowball)', 1]; BOXINFO.relabel = ['Relabel history', 1];
 /* float: nodes move as a display layer (home + offset, memory only) */
-var FLS = { on: !(TGB && TGB.float === false) };
+var FLS = { on: (() => { try { if (localStorage.getItem('oro:floatDefault2') !== '1') { localStorage.setItem('oro:floatDefault2', '1'); return true; } } catch (e) { return true; } return !(TGB && TGB.float === false); })() };
 function lblQuiet() { return !LBL.on; }
 var LGS = { on: !(TGB && TGB.links === false) }, LGK = LGS.on ? 0.1 : 1, LGE = [], LGT = 0; /* link afterglow: faint at rest, ignite on activity */
 const ME = 'caitlynrandels-del';
@@ -838,6 +838,7 @@ const TG = [
   { id: 'float', n: 'Float (nodes move)', d: 'File nodes are released from their fixed places. They move only with what the world already does: the concept nodes that point at them, synapse links (by weight and recency) and agent visits, through a tiny integrator with a soft bound. Display only: homes, data, links and saved state never change. Off: nodes sit at home.', get: () => FLS.on, set: (v) => { FLS.on = !!v; if (!FLS.on) FL.decay = true; }, read: () => (FLS.on ? FL.n + ' moving' : 'at home') },
 ];
 const TGI = {}; TG.forEach((t) => { TGI[t.id] = t; });
+try { if (localStorage.getItem('oro:floatDefault2') === '1' && FLS.on && TGB && TGB.float === false) tgSync(); } catch (e) { /* quiet */ }
 function tgOn(id) { try { const t = TGI[id]; return t ? !!t.get() : false; } catch (e) { return id !== 'speech'; } }
 function tgSync() { try { const o = {}; let bad = false; TG.forEach((t) => { try { o[t.id] = !!t.get(); } catch (e) { bad = true; } }); if (!bad) boxWrite('toggles', o); } catch (e) { /* quiet */ } }
 function tgSet(id, v) { const t = TGI[id]; if (!t) return false; try { t.set(!!v); } catch (e) { /* quiet */ } try { tgSync(); tgRender(); if (id === 'drift' || id === 'endless') hudRender(); } catch (e) { /* quiet */ } return true; }

@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.24-float",
-  "parent": "ad0cb5d",
-  "note": "Float: file nodes are released from their fixed places (display only; homes, data, links and saved state untouched). They move only with the world's own dynamics: concept nodes that point at them, synapse links by weight and recency, agent visits; tiny integrator with a soft bound. /float on|off. Also: derived-insight glows no longer turn gold or ring up (hue cycles, small soft glow, at most one faint ring on the 5 newest, 40/70 drawn); relabel pulse is a single faint neutral ring."
+  "id": "2026-12-05.25-float-default",
+  "parent": "68312c5",
+  "note": "One-time migration: Float on is the default. On first load after this build, oro:floatDefault2 is set and the toggles box is updated to float:true so the panel shows it on; after that, the user's choice is respected. Float: file nodes are released from their fixed places (display only; homes, data, links and saved state untouched). They move only with the world's own dynamics: concept nodes that point at them, synapse links by weight and recency, agent visits; tiny integrator with a soft bound. /float on|off. Also: derived-insight glows no longer turn gold or ring up (hue cycles, small soft glow, at most one faint ring on the 5 newest, 40/70 drawn); relabel pulse is a single faint neutral ring."
 }
