@@ -636,7 +636,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.7-lego', parent: '55bf2f2' };
+const BUILD = { id: '2026-12-05.8-nat', parent: 'be43e2f' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -1213,12 +1213,213 @@ const sys = (t) => addMsg('s', t, {}, false);
 function typing(on) { let e = $('#typing'); if (on && !e) { e = h('div', { class: 'typing', id: 'typing', text: '◌ processing…' }); log.append(e); log.scrollTop = log.scrollHeight; } else if (!on && e) e.remove(); }
 
 const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle', '/stage  state summary   ·  /cleanup  tidy ledger (keeps seeded and caitlyn/voice), thoughts, synapses, chat and boxes   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
+
+/* ---- Natural command recognition: plain typed or spoken language maps to slash commands.
+   Synonyms, token overlap, edit-distance, soundex/metaphone, and STT aliases (laundry→launcher). ---- */
+const NAT = { last: null, lastT: 0, HIGH: 0.72, MID: 0.52, log: [] };
+const NAT_ALIAS = {
+  laundry: 'launcher', launder: 'launcher', laundries: 'launcher', laundrys: 'launcher',
+  nose: 'nos', noz: 'nos', nosey: 'nos',
+  juke: 'jukebox', jukbox: 'jukebox', jukeboxes: 'jukebox',
+  toons: 'tunes', tune: 'tunes',
+  lekgo: 'lego', lagos: 'lego', lagows: 'lego', 'laygo': 'lego',
+  tidy: 'cleanup', tidying: 'cleanup',
+  musak: 'music', muzak: 'music',
+  clocke: 'clock', clok: 'clock',
+  board: 'whiteboard', whitebored: 'whiteboard',
+  hopper: 'library',
+  conexions: 'connections', connexion: 'connection'
+};
+function soundex(s) {
+  s = String(s || '').toUpperCase().replace(/[^A-Z]/g, ''); if (!s) return '';
+  const map = { B:1, F:1, P:1, V:1, C:2, G:2, J:2, K:2, Q:2, S:2, X:2, Z:2, D:3, T:3, L:4, M:5, N:5, R:6 };
+  let out = s[0], prev = map[s[0]];
+  for (let i = 1; i < s.length && out.length < 4; i++) { const n = map[s[i]]; if (n && n !== prev) out += n; if (s[i] !== 'H' && s[i] !== 'W') prev = n; }
+  return (out + '000').slice(0, 4);
+}
+function metaphone(s) {
+  s = String(s || '').toUpperCase().replace(/[^A-Z]/g, ''); if (!s) return '';
+  s = s.replace(/^KN|^GN|^PN|^AE|^WR/, (m) => m.slice(1)).replace(/^X/, 'S').replace(/^WH/, 'W');
+  let out = '';
+  for (let i = 0; i < s.length && out.length < 6; i++) {
+    const c = s[i], n = s[i + 1] || '';
+    if ('AEIOU'.includes(c)) { if (!i) out += 'A'; continue; }
+    if (c === n && c !== 'C') continue;
+    if (c === 'B' && n !== 'B') out += 'B';
+    else if (c === 'C') out += (n === 'H' || n === 'I' || n === 'E' || n === 'Y') ? 'X' : 'K';
+    else if (c === 'D') out += (n === 'G') ? 'J' : 'T';
+    else if (c === 'G') out += (n === 'H' && !'EIY'.includes(s[i + 2] || '')) ? '' : ('EIY'.includes(n) ? 'J' : 'K');
+    else if (c === 'H' && i && !'AEIOU'.includes(s[i - 1])) continue;
+    else if ('FJLMNR'.includes(c)) out += c;
+    else if (c === 'K' && s[i - 1] !== 'C') out += 'K';
+    else if (c === 'P') out += n === 'H' ? 'F' : 'P';
+    else if (c === 'Q') out += 'K';
+    else if (c === 'S') out += n === 'H' ? 'X' : 'S';
+    else if (c === 'T') out += n === 'H' ? '0' : 'T';
+    else if (c === 'V') out += 'F';
+    else if (c === 'W' || c === 'Y') { if ('AEIOU'.includes(n)) out += c; }
+    else if (c === 'X') out += 'KS';
+    else if (c === 'Z') out += 'S';
+  }
+  return out;
+}
+function editDist(a, b) {
+  a = String(a || ''); b = String(b || '');
+  const al = a.length, bl = b.length; if (!al) return bl; if (!bl) return al;
+  const m = new Array(al + 1);
+  for (let i = 0; i <= al; i++) { m[i] = new Array(bl + 1); m[i][0] = i; }
+  for (let j = 0; j <= bl; j++) m[0][j] = j;
+  for (let i = 1; i <= al; i++) for (let j = 1; j <= bl; j++)
+    m[i][j] = Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return m[al][bl];
+}
+function natCanon(w) {
+  w = String(w || '').toLowerCase().replace(/[^a-z0-9\-]/g, '');
+  if (NAT_ALIAS[w]) return NAT_ALIAS[w];
+  return w;
+}
+function natToks(text) { return content(tokenize(String(text || ''))).map(natCanon); }
+function natPhonEq(a, b) { a = natCanon(a); b = natCanon(b); if (!a || !b) return false; if (a === b) return true; if (soundex(a) === soundex(b) && a[0] === b[0]) return true; if (metaphone(a) && metaphone(a) === metaphone(b)) return true; if (Math.min(a.length, b.length) >= 4 && editDist(a, b) <= 1) return true; return false; }
+
+const NAT_CMDS = [
+  { id: 'jukebox-play', cmd: '/jukebox', arg: 'play', phrases: ['turn the music on', 'turn on the music', 'play something', 'play music', 'start the jukebox', 'put some music on', 'play a song', 'play some tunes', 'play some toons', 'start music', 'resume the music', 'play silken threads'], words: ['music', 'jukebox', 'tunes', 'song', 'play'] },
+  { id: 'jukebox-pause', cmd: '/jukebox', arg: 'pause', phrases: ['turn the music off', 'stop the music', 'pause the music', 'pause the jukebox', 'shut the music off', 'keep the jukebox off', 'stop playing music'], words: ['pause', 'stop', 'music', 'jukebox'] },
+  { id: 'jukebox-next', cmd: '/jukebox', arg: 'next', phrases: ['next song', 'skip this song', 'play the next one', 'next track'], words: ['next', 'skip', 'song', 'track'] },
+  { id: 'clock', cmd: '/clock', arg: '', phrases: ['what time is it', 'what time is it now', 'show the clock', 'tell me the time', 'current time', 'turn the clock on'], words: ['time', 'clock'] },
+  { id: 'cleanup', cmd: '/cleanup', arg: '', phrases: ['clean up', 'tidy up', 'tidy the world', 'clean the world', 'do a cleanup', 'please clean up', 'tell the launcher to clean up', 'tell the laundry to clean up'], words: ['cleanup', 'clean', 'tidy'] },
+  { id: 'lego', cmd: '/lego', arg: '', phrases: ['build legos', 'build legos', 'snap some legos', 'reassemble like legos', 'show lego status', 'make a lego', 'build with bricks'], words: ['lego', 'legos', 'bricks', 'reassemble', 'snap'] },
+  { id: 'lego-on', cmd: '/lego', arg: 'on', phrases: ['turn lego on', 'enable lego reassembly', 'start assembling legos'], words: ['lego', 'enable'] },
+  { id: 'listen-off', cmd: '/listen', arg: 'off', phrases: ['stop listening', 'stop listening to the room', 'turn listening off', 'dont listen', "don't listen"], words: ['listen', 'stop', 'hearing'] },
+  { id: 'listen-on', cmd: '/listen', arg: 'on', phrases: ['start listening', 'listen to the room', 'turn listening on', 'hear the music'], words: ['listen', 'hear', 'hearing'] },
+  { id: 'nos-on', cmd: '/nos', arg: 'on', phrases: ['make connections faster', 'turn nos on', 'turn the nos on', 'speed up synapses', 'instant synapses', 'connect faster', 'turn the nose on'], words: ['nos', 'connections', 'synapses', 'faster'] },
+  { id: 'nos-off', cmd: '/nos', arg: 'off', phrases: ['turn nos off', 'slow connections down', 'turn the nose off', 'disable nos'], words: ['nos', 'off'] },
+  { id: 'library', cmd: '/library', arg: '', phrases: ['open the library', 'show the library', 'open hopper', 'browse the hopper library', 'show hopper notes'], words: ['library', 'hopper'] },
+  { id: 'toggles', cmd: '/toggles', arg: '', phrases: ['show toggles', 'show the switches', 'list the toggles', 'open toggles'], words: ['toggles', 'switches'] },
+  { id: 'export', cmd: '/export', arg: '', phrases: ['export the ledger', 'download the ledger', 'export my ledger', 'save a ledger copy'], words: ['export', 'download', 'ledger'] },
+  { id: 'import', cmd: '/import', arg: '', phrases: ['import a ledger', 'import the ledger', 'restore a ledger', 'load a ledger file'], words: ['import', 'restore', 'ledger'] },
+  { id: 'endless-on', cmd: '/endless', arg: 'on', phrases: ['turn endless on', 'keep building forever', 'start endless build'], words: ['endless', 'forever'] },
+  { id: 'endless-off', cmd: '/endless', arg: 'off', phrases: ['turn endless off', 'stop endless build'], words: ['endless', 'stop'] },
+  { id: 'stage', cmd: '/stage', arg: '', phrases: ['whats the stage', "what's the stage", 'show the stage', 'status of the mesh', 'how are you'], words: ['stage', 'status', 'telemetry'] },
+  { id: 'system', cmd: '/system', arg: '', phrases: ['open the architect panel', 'open architect', 'open the system panel', 'show the orb panel'], words: ['architect', 'system', 'orb'] },
+  { id: 'save', cmd: '/save', arg: '', phrases: ['save everything', 'save now', 'save all boxes', 'save state'], words: ['save', 'boxes'] },
+  { id: 'mic-on', cmd: '/mic', arg: 'on', phrases: ['turn the mic on', 'start voice', 'listen to me', 'start the microphone'], words: ['mic', 'microphone', 'voice'] },
+  { id: 'mic-off', cmd: '/mic', arg: 'off', phrases: ['turn the mic off', 'stop voice', 'stop the microphone'], words: ['mic', 'microphone', 'voice'] },
+  { id: 'help', cmd: '/help', arg: '', phrases: ['what can you do', 'show commands', 'help me', 'list commands'], words: ['help', 'commands'] },
+  { id: 'ledger', cmd: '/ledger', arg: '', phrases: ['open the ledger', 'show the ledger', 'show my ledger'], words: ['ledger'] },
+  { id: 'quest', cmd: '/quest', arg: '', phrases: ['show the quest', 'whats the quest', "what's the quest", 'open the quest'], words: ['quest'] },
+  { id: 'cb-log', cmd: '/cb', arg: 'log', phrases: ['show the command log', 'show cb log', 'open the command block log'], words: ['command', 'log', 'cb'] },
+  { id: 'cb-tune', cmd: '/cb', arg: 'tune status', phrases: ['tune status', 'how is self tune', 'show self tune', 'tuning status'], words: ['tune', 'tuning'] },
+  { id: 'clear', cmd: '/clear', arg: '', phrases: ['clear the chat', 'clear chat history'], words: ['clear', 'chat'] },
+  { id: 'rules', cmd: '/rules', arg: '', phrases: ['what are my rules', 'show my rules', 'list the rules', 'show the logic rules'], words: ['rules'] },
+  { id: 'board', cmd: '/board', arg: '', phrases: ['show the whiteboard', 'open the board', 'open the whiteboard', 'show the clipboard', 'open clipboard'], words: ['whiteboard', 'board', 'clipboard'] }
+];
+
+function natPhraseScore(text, phrase) {
+  const raw = String(text || '').toLowerCase().replace(/[?!.]/g, ' ').replace(/\s+/g, ' ').trim();
+  const p = phrase.toLowerCase();
+  if (raw === p || raw.indexOf(p) >= 0) return raw === p ? 1 : 0.92;
+  const ta = natToks(raw), tb = natToks(p);
+  if (!ta.length || !tb.length) return 0;
+  let hit = 0;
+  tb.forEach((b) => { if (ta.some((a) => a === b || natPhonEq(a, b))) hit++; });
+  const overlap = hit / tb.length;
+  const ed = editDist(ta.join(' '), tb.join(' '));
+  const edn = 1 - Math.min(1, ed / Math.max(tb.join(' ').length, 1));
+  return Math.max(overlap * 0.85, edn * 0.7);
+}
+function natWordScore(text, words) {
+  const ta = natToks(text);
+  if (!ta.length || !words || !words.length) return 0;
+  let hit = 0;
+  words.forEach((w) => { const c = natCanon(w); if (ta.some((a) => a === c || natPhonEq(a, c))) hit++; });
+  return hit / words.length;
+}
+function natLearned(text) {
+  try {
+    const q = natToks(text).join(' ');
+    const pool = Ledger.d.entries.filter((e) => (e.type === 'taught' || e.type === 'correction') && e.src === 'caitlyn' && /^\/\w/.test(String(e.val || '')));
+    let best = null, bs = 0;
+    pool.forEach((e) => { const s = natPhraseScore(text, e.key); if (s > bs) { bs = s; best = e; } });
+    if (best && bs >= 0.6) {
+      const v = String(best.val).trim(); const sp = v.indexOf(' ');
+      return { id: 'learned', cmd: sp < 0 ? v : v.slice(0, sp), arg: sp < 0 ? '' : v.slice(sp + 1), score: Math.min(1, bs + 0.1), why: 'learned from you', alt: null, raw: text };
+    }
+  } catch (e) {}
+  return null;
+}
+function natResolve(text) {
+  const raw = String(text || '').replace(/\s+/g, ' ').trim(); if (!raw || raw[0] === '/') return null;
+  /* one-off "do X now" still matches the same catalog */
+  const learned = natLearned(raw);
+  const scored = NAT_CMDS.map((c) => {
+    let s = 0, how = '';
+    c.phrases.forEach((p) => { const v = natPhraseScore(raw, p); if (v > s) { s = v; how = 'phrase'; } });
+    const w = natWordScore(raw, c.words) * 0.7;
+    if (w > s) { s = w; how = 'words'; }
+    return { c: c, score: s, how: how };
+  }).sort((a, b) => b.score - a.score);
+  const top = scored[0], second = scored[1];
+  let hit = null;
+  if (top && top.score >= NAT.MID) {
+    hit = { id: top.c.id, cmd: top.c.cmd, arg: top.c.arg, score: top.score, why: top.how, alt: (second && second.score >= NAT.MID && second.score > top.score * 0.85 && second.c.id !== top.c.id) ? second.c : null, raw: raw };
+  }
+  if (learned && (!hit || learned.score >= hit.score)) return learned;
+  /* special arg fills */
+  if (hit && hit.id === 'jukebox-play' && /silken|silk/i.test(raw)) hit.arg = 'play silk';
+  if (hit && (hit.id === 'library') && /\b(?:about|for|on)\s+(.+)$/i.test(raw)) hit.arg = raw.replace(/^.*?\b(?:about|for|on)\s+/i, '').slice(0, 80);
+  return hit;
+}
+function natConfirm(hit, did) {
+  const name = (hit.cmd + (hit.arg ? ' ' + hit.arg : '')).trim();
+  let msg = did || ('Did ' + name + '.');
+  if (hit.score < NAT.HIGH && hit.alt) msg += ' If you meant “' + hit.alt.phrases[0] + '” (' + hit.alt.cmd + '), say so and I’ll remember.';
+  else if (hit.score < NAT.HIGH) msg += ' (best guess from what you said.)';
+  return msg;
+}
+async function natRun(hit, o) {
+  o = o || {};
+  const line = (hit.cmd + (hit.arg ? ' ' + hit.arg : '')).trim();
+  NAT.last = hit; NAT.lastT = Date.now();
+  try { await command(line); } catch (e) { try { T.msgT++; addMsg('t', 'I tried ' + line + ' but hit: ' + errNote(e), { src: 'rule' }); } catch (e2) {} return false; }
+  try { T.msgT++; addMsg('t', natConfirm(hit, o.did), { src: 'rule' }); } catch (e) {}
+  return true;
+}
+function natLearnCorrection(prev, nextText, nextCmd) {
+  if (!prev || !nextCmd) return;
+  try {
+    Ledger.add('taught', String(prev.raw).slice(0, 160), nextCmd, 3, 'caitlyn');
+    Ledger.save(true);
+    try { renderLedger(); } catch (e) {}
+  } catch (e) {}
+}
+function natMaybeLearn(text) {
+  const prev = NAT.last; if (!prev || Date.now() - NAT.lastT > 80000) return false;
+  const t = String(text || '');
+  const meant = t.match(/^(?:no,?\s*)?(?:i meant|no i meant|instead|no,? say|correction|actually)\s*[:\-]?\s*(.+)$/i);
+  if (meant) {
+    const inner = meant[1].trim();
+    const hit = inner[0] === '/' ? { cmd: inner.split(/\s+/)[0], arg: inner.split(/\s+/).slice(1).join(' '), raw: inner, score: 1 } : natResolve(inner);
+    if (hit) { natLearnCorrection(prev, inner, (hit.cmd + (hit.arg ? ' ' + hit.arg : '')).trim()); return hit; }
+  }
+  if (t[0] === '/' && prev.score < NAT.HIGH) {
+    natLearnCorrection(prev, t, t.trim());
+  }
+  return false;
+}
+try { Object.assign(window.Oroboro || (window.Oroboro = {}), { natResolve: natResolve, natRun: natRun }); } catch (e) {}
+
 async function handle(raw) {
   const text = raw.trim(); if (!text) return;
   addMsg('u', text); T.msgU++; T.lastMsg = now();
   let m = measure(text); const dec = m.decision; applyState(m); runPipeline(); pulse(); learnFrom(text, m, text.startsWith('/') ? 'recycle' : dec);
   if (text[0] !== '/') { try { if (nosOn()) nosIngest(text); } catch (e) { /* quiet */ } }
-  if (text[0] === '/') { const done = await command(text); if (done !== false) { lastUser = text; return; } }
+  if (text[0] === '/') { try { const learned = natMaybeLearn(text); } catch (e) {} const done = await command(text); if (done !== false) { lastUser = text; return; } }
+  try {
+    const meant = natMaybeLearn(text);
+    if (meant && meant.cmd) { await natRun(meant, { did: 'Got it — I’ll remember that wording.' }); lastUser = text; return; }
+    const hit = natResolve(text);
+    if (hit && hit.score >= NAT.MID) { await natRun(hit); lastUser = text; return; }
+  } catch (e) { /* fall through to conversation */ }
   const fix = text.match(/^(?:correction|fix|no,? say|instead say|you should say)\s*[:\-]?\s*(.+)$/i);
   if (fix && lastUser && !lastUser.startsWith('/')) { Ledger.add('correction', lastUser, fix[1], 3, 'correction'); Ledger.save(); renderLedger(); reply('Corrected. Next time “' + lastUser.slice(0, 60) + '” gets: ' + fix[1].slice(0, 120), { src: 'learned' }, m); return; }
   if (await questListen(text)) { lastUser = text; return; }
@@ -2696,6 +2897,15 @@ function speechIngest(text, via) {
   text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 400); if (!text) return null;
   const terms = spTerms(text); CG.stats.phrases++; SP.phrases++; SP.last = text.slice(0, 160); T.msgU++; T.lastMsg = now();
   addMsg('u', (via === 'voice' ? '🎙 ' : '/say ') + text);
+  try {
+    const hit = (typeof natResolve === 'function') && natResolve(text);
+    if (hit && hit.score >= NAT.MID) {
+      try { if (typeof nosOn === 'function' && nosOn()) nosIngest(text); } catch (e) {}
+      natRun(hit);
+      const m0 = measure(text); applyState(m0); runPipeline(); pulse(1.2);
+      return { command: true, hit: hit };
+    }
+  } catch (e) { /* fall through to transcribe path */ }
   const m = measure(text); applyState(m); runPipeline(); pulse(1.5); CG.boostUntil = Date.now() + 8000; /* only my own growth engine leans in; Δ, Damper and the Oasis gate follow their natural course */
   try { if (tgOn('learn')) learnFrom(text, m, m.decision); } catch (e) { /* quiet */ }
   let touched = 0, born0 = CG.stats.born, files = 0, syn = 0;
@@ -3567,6 +3777,7 @@ function tuneStatus() {
   return lines.join('\n');
 }
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { tune: TUNE, tuneStatus: tuneStatus, tuneTick: tuneTick, tuneSnap: tuneSnap }); } catch (e) {}
+try { Object.assign(window.Oroboro || (window.Oroboro = {}), { natResolve: natResolve, natRun: natRun, NAT: NAT }); } catch (e) {}
 setInterval(() => { try { tuneTick(); } catch (e) { /* quiet */ } }, 2000);
 
 setInterval(cgTick, 250);

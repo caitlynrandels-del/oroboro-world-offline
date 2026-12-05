@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.7-lego",
-  "parent": "55bf2f2",
-  "note": "Lego reassembly: bricks snap into composites; stale builds come apart. /lego, toggle on by default."
+  "id": "2026-12-05.8-nat",
+  "parent": "be43e2f",
+  "note": "Natural command recognition for typed and spoken language."
 }
