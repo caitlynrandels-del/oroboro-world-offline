@@ -749,7 +749,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.31-selfphysics', parent: 'f9d1f06' };
+const BUILD = { id: '2026-12-05.32-physics-sync', parent: 'dc2afbe' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -6603,6 +6603,30 @@ try { setInterval(() => { try { sphSave(false); const d = $('details[data-sec="p
 try { const d = $('details[data-sec="physics"]'); if (d) d.addEventListener('toggle', () => { const v = $('#sphView'); if (d.open && v) v.textContent = sphText(); }); } catch (e) { /* quiet */ }
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { physics: () => ({ on: SPHS.on, th: Object.assign({}, SPH.th), trial: SPH.trial && Object.assign({}, SPH.trial), ep: SPH.ep, acc: SPH.acc, rej: SPH.rej, step: SPH.step, last: SPH.last, co: SPH.co.size, n: SPH.n, ms: +SPH.ms.toFixed(2) }) }); } catch (e) { /* quiet */ }
 sphWire();
+try { if (typeof SYIDS !== 'undefined' && Array.isArray(SYIDS) && !SYIDS.includes('physics')) SYIDS.push('physics'); } catch (e) { /* quiet */ }
+try {
+  SYM.physics = (a, b, nw) => {
+    if (!b || !b.th) return a;
+    if (!a || !a.th) return b;
+    const ta = +a.t || 0, tb = +b.t || 0;
+    if (tb !== ta) return tb > ta ? b : a;
+    return nw ? b : a;
+  };
+  SYA.physics = (d) => {
+    if (!d || typeof d !== 'object' || !d.th) return;
+    try {
+      SPH.th = sphClampTh(d.th);
+      SPH.step = clamp(+d.step || 0.2, 0.03, 0.4);
+      SPH.ep = Math.max(0, d.ep | 0);
+      SPH.acc = Math.max(0, d.acc | 0);
+      SPH.rej = Math.max(0, d.rej | 0);
+      SPH.f = Number.isFinite(+d.f) ? +d.f : 0;
+      SPH.trial = null;
+      SPH.dirty = false;
+      boxWrite('physics', { th: SPH.th, step: SPH.step, ep: SPH.ep, acc: SPH.acc, rej: SPH.rej, f: SPH.f, t: +d.t || Date.now() });
+    } catch (e) { /* quiet */ }
+  };
+} catch (e) { /* quiet */ }
 })();
 </script>
 </body>
