@@ -825,6 +825,7 @@ const TG = [
   { id: 'composites', n: 'Composites', d: 'Parts that are kin (strong fresh links, close together, same file or repo, Lego builds) act as one whole: shared motion, pulse and links, one combined node when far. Endless build then grows outward from their edges and links composites to composites. Off: parts move and grow on their own.', get: () => CMPS.on, set: (v) => { CMPS.on = !!v; try { cmpToggled(); } catch (e) { /* quiet */ } }, read: () => { try { return cmpReadout(); } catch (e) { return '—'; } } },
   { id: 'links', n: 'Link afterglow', d: 'Connections rest faint and ignite only when something happens (a new link, an agent crossing it, a synthesis): one pulse along the line, then a soft afterglow that fades. Off: every link stays drawn at full strength.', get: () => LGS.on, set: (v) => { LGS.on = !!v; LGK = LGS.on ? 0.1 : 1; if (!LGS.on) LGE.length = 0; }, read: () => (LGS.on ? LGE.length + ' glowing' : 'always drawn') },
   { id: 'sync', n: 'Sync across devices', d: 'Your world follows you between your devices through one secret gist in your own GitHub (link each device once with /sync token). Merges, never overwrites: no connection is ever removed. Off: this device keeps its own copy.', get: () => syOn(), set: (v) => syToggle(v), read: () => syRead() },
+  { id: 'websearch', n: 'Web lookups', d: 'When a new or unfamiliar term enters the world (typed, spoken, or met by an agent) it is looked up on free public sources (Wikipedia, Wiktionary; Crossref and Open Library on /web) and fed in as raw text for the world to digest its own way. No AI model, no keys. At most 1 request a second and 300 a day, cached, never while hidden. Off: nothing is looked up.', get: () => wqOn(), set: (v) => wqSet(v), read: () => wqRead() },
   { id: 'labels', n: 'Labels on the world', d: 'Text on the world view: names, counts, thoughts, readouts. Off (default): the world shows no text; tap a node for a brief label, open the Grouping lens or search to see names. Panels you open keep their text.', get: () => LBL.on, set: (v) => { LBL.on = !!v; try { lblApply(); } catch (e) { /* quiet */ } }, read: () => (LBL.on ? 'showing' : 'quiet · tap, lens or search') },
   { id: 'knowledge', n: 'Snowball knowledge', d: 'The seven agents combine repos, files, Library notes, ledger facts, composites and earlier insights into derived knowledge (Isolate → Reduce → Process → Reconcile → Recombine). Each derived item feeds later ones, so generations keep climbing. Her data only. Off: no new syntheses.', get: () => KNS.on, set: (v) => { KNS.on = !!v; }, read: () => { try { return KN.list.length + ' derived · max gen ' + KN.stats.maxGen + ' · ' + (KN.stats.syn ? Math.round(KN.stats.usedDerived / KN.stats.syn * 100) : 0) + '% on derived'; } catch (e) { return '—'; } } },
   { id: 'relabel', n: 'Relabeling', d: 'The system renames composites, derived knowledge and merged nodes when their meaning clearly shifts (threshold, hysteresis, rate limit; history kept). Never text on the idle screen, only a quiet pulse. Off: names stay.', get: () => RLS.on, set: (v) => { RLS.on = !!v; }, read: () => { try { const c = RL.counts; return (c.composite + c.knowledge + c.node) + ' renames'; } catch (e) { return '—'; } } },
@@ -1402,6 +1403,7 @@ function typing(on) { let e = $('#typing'); if (on && !e) { e = h('div', { class
 
 const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego board grouping composites links labels knowledge relabel)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle', '/group  grouping rules for text and the overlay (open the lens on the hotbar to see it): /group level auto|repo|folder|file  ·  /group cap <n|auto>  ·  /group weights <focus> <signal> <size>  ·  /group space <n>  ·  /group fade <n>  ·  /group reset  ·  /composites [on|off]  parts acting as one whole', '/labels on|off  text on the world (off: quiet, tap or lens to see)   ·  /knowledge [query|on|off]  derived knowledge: count, max generation, latest insights   ·  /relabel on|off|log  automatic renaming', '/links [on|off]  (also /afterglow) links rest faint and ignite on activity',
   '/sync [status|now|on|off]  keep this world in step across your devices (one secret gist in your GitHub)   ·  /sync token <token>  link this device once (kept only here)   ·  /sync gist <id>   ·  /sync forget  remove the token here',
+  '/web <words>  look something up on the open web (Wikipedia, Wiktionary, Crossref, Open Library) and fold it into the world   ·  /search on|off|status  web lookups (the world also looks up new or unfamiliar terms by itself, gently rate-limited)',
   '/board  open the whiteboard   ·  /board on|off  toggle   ·  /sprite  stamp a sprite on the board', '/stage  state summary   ·  /cleanup  tidy ledger (keeps seeded and caitlyn/voice), thoughts, synapses, chat and boxes   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
 
 /* ---- Natural command recognition: plain typed or spoken language maps to slash commands.
@@ -1601,6 +1603,7 @@ try { Object.assign(window.Oroboro || (window.Oroboro = {}), { natResolve: natRe
 async function handle(raw) {
   const text = raw.trim(); if (!text) return;
   if (typeof syIntercept === 'function' && syIntercept(text)) return; /* /sync runs before the chat logs or learns the line, so a token never lands in chat or the ledger */
+  if (typeof wqIntercept === 'function' && wqIntercept(text)) return; /* /search on|off|status and /web <q>; other /search <q> continues below and also asks the web */
   addMsg('u', text); T.msgU++; T.lastMsg = now();
   let m = measure(text); const dec = m.decision; applyState(m); runPipeline(); pulse(); learnFrom(text, m, text.startsWith('/') ? 'recycle' : dec);
   if (text[0] !== '/') { try { if (nosOn()) nosIngest(text); } catch (e) { /* quiet */ } }
@@ -2915,6 +2918,7 @@ function cgNode(term, w, src, file) {
   term = String(term).slice(0, 40); let n = CG.map.get(term);
   if (n) { n.w = Math.min(60, n.w + w); n.last = now(); if (file != null && file >= 0 && !n.f.includes(file)) { n.f.push(file); if (n.f.length > 3) n.f.shift(); } return n; }
   const p = cgSpawnPos(file); n = cgMake(term, w, src, p[0], p[1], p[2], file);
+  try { if (typeof wqNew === 'function') wqNew(term, src); } catch (e) { /* quiet */ } /* web lookups: a brand-new term may be looked up later (never here) */
   CG.map.set(term, n); CG.list.push(n); CG.stats.born++; CG.rateN++; return n;
 }
 function cgLink(a, b, w, fr) {
@@ -5780,6 +5784,156 @@ function syIntercept(text) {
 }
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { sync: { status: () => ({ on: syOn(), linked: !!syTok(), gist: !!rawGet(SY.gidK), lastPull: SY.lastPull, lastPush: SY.lastPush, merges: SY.merges, pulls: SY.pulls, pushes: SY.pushes }), now: () => syRun('now'), merge: syMerge } }); } catch (e) { /* quiet */ }
 try { syBoot(); } catch (e) { /* quiet */ }
+/* ==========================================================================
+   WEB LOOKUPS — the world looks things up on its own, when it meets a term it doesn't know. No model, no keys:
+   results are fed in as raw text through the same steps typed input takes (measure → state → pipeline → learn →
+   instant synapses) and the world's own pattern engine makes of them what it will. Free public APIs only, each sends
+   CORS headers and allows browser use: Wikipedia + Wiktionary (Action/REST, origin=*, Api-User-Agent), Crossref and
+   Open Library (on /web and /search only). ≤ 1 request/s, daily cap, back-off on 429/5xx, nothing while hidden,
+   cached per query (box:webcache, synced) and never re-fetched for 3 days. Silent: no error UI, no new on-screen text.
+   ========================================================================== */
+BOXINFO.webcache = ['Web lookups (cache)', 1];
+var WQ = { t0: Date.now(), bw: 0, bn: 0, on: !(TGB && TGB.websearch === false), q: [], low: [], asked: new Set(), busy: false, timer: 0, lastReq: 0, lastAuto: 0, lastLow: 0, hold: {}, feeding: false,
+  cache: null, dayK: 'oro.web.day', cap: 300, ttl: 3 * 864e5, maxCache: 600, last: '', fed: 0, reqs: 0,
+  ua: 'OroboroWorld/2.0 (https://ccrandels.com/; a personal speculative art and modeling page)' };
+try { const c = boxRead('webcache'); WQ.cache = c && typeof c === 'object' && c.q && typeof c.q === 'object' ? c : { v: 1, q: {} }; } catch (e) { WQ.cache = { v: 1, q: {} }; }
+try { if (typeof SYIDS !== 'undefined' && Array.isArray(SYIDS) && !SYIDS.includes('webcache')) SYIDS.push('webcache'); } catch (e) { /* quiet */ }
+try { SYM.webcache = (a, b) => { if (!b || !b.q) return a; if (!a || !a.q) return b; const q = Object.assign({}, a.q); Object.keys(b.q).forEach((k) => { const x = q[k], y = b.q[k]; if (!x || (y && (+y.t || 0) > (+x.t || 0))) q[k] = y; }); return Object.assign({}, a, { q }); };
+  SYA.webcache = (d) => { if (d && d.q) { WQ.cache = d; try { boxWrite('webcache', d); } catch (e) { /* quiet */ } } };
+  const m0 = SYA.mesh; if (m0) SYA.mesh = function () { WQ.feeding = true; try { return m0.apply(this, arguments); } finally { WQ.feeding = false; } }; } catch (e) { /* sync not present */ }
+function wqOn() { try { return !!(WQ && WQ.on); } catch (e) { return false; } }
+function wqSet(v) { try { WQ.on = !!v; if (v) wqPump(); } catch (e) { /* quiet */ } }
+const wqKey = (q) => String(q || '').toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 80);
+function wqDay() { const d = new Date().toISOString().slice(0, 10); let o = null; try { o = JSON.parse(rawGet(WQ.dayK) || 'null'); } catch (e) { o = null; } if (!o || o.d !== d) o = { d, n: 0 }; return o; }
+function wqCount() { const o = wqDay(); o.n++; rawSet(WQ.dayK, JSON.stringify(o)); return o.n; }
+function wqRead() { try { return wqOn() ? wqDay().n + '/' + WQ.cap + ' today · ' + Object.keys(WQ.cache.q).length + ' cached' + (WQ.last ? ' · last: ' + WQ.last : '') : 'off'; } catch (e) { return '—'; } }
+function wqCached(k) { const e = WQ.cache.q[k]; return e && Date.now() - (+e.t || 0) < WQ.ttl ? e : null; }
+function wqStore(k, r) { WQ.cache.q[k] = { t: Date.now(), r }; const ks = Object.keys(WQ.cache.q); if (ks.length > WQ.maxCache) ks.sort((a, b) => WQ.cache.q[a].t - WQ.cache.q[b].t).slice(0, ks.length - WQ.maxCache).forEach((x) => delete WQ.cache.q[x]); try { boxWrite('webcache', WQ.cache); } catch (e) { /* quiet */ } }
+const wqWord = (t) => /^[a-z][a-z'-]{3,23}$/.test(t) && !STOP.has(t) && !WSTOP.has(t) && !SPSTOP.has(t) && !HER.has(t);
+/* called once per brand-new concept (one line in cgNode). Cheap: only files the term, never fetches here. */
+function wqNew(term, src) {
+  try { if (!WQ || !WQ.on || WQ.feeding) return; const t = String(term || '').toLowerCase(); if (!wqWord(t) || WQ.asked.has(t)) return;
+    if (Date.now() - WQ.t0 < 25000) return; /* boot: saved concepts are being restored, not met */
+    const hi = src === 'chat' || src === 'voice' || src === 'typed', w = Math.floor(performance.now() / 40);
+    if (w !== WQ.bw) { WQ.bw = w; WQ.bn = 0; } if (++WQ.bn > 12) { if (WQ.bn === 13) WQ.q = WQ.q.filter((j) => j.bw !== w); return; } /* a burst is a restore or a merge, not something said */
+    if (hi) { if (WQ.q.length < 12) { WQ.asked.add(t); WQ.q.push({ q: t, why: src, kind: 'term', bw: w }); wqPump(); } return; }
+    /* agents / generated growth: only terms with little data behind them (not in her repos' keyword index) */
+    let fl = null; try { fl = W.ready && W.kwi.get(t); } catch (e) { fl = null; } if (fl && fl.length >= 2) return;
+    if (WQ.low.length >= 20) WQ.low.shift(); WQ.low.push(t);
+  } catch (e) { /* quiet */ }
+}
+function wqAsk(q, why, kind) { const k = wqKey(q); if (!k) return false; WQ.asked.add(k); WQ.q.unshift({ q: k, why: why || 'command', kind: kind || 'query' }); wqPump(); return true; }
+/* ---------- sources ---------- */
+const wqClean = (s) => String(s || '').replace(/\s+/g, ' ').replace(/\[\d+\]/g, '').trim();
+const wqStrip = (html) => { try { return wqClean(new DOMParser().parseFromString(String(html || ''), 'text/html').body.textContent || ''); } catch (e) { return wqClean(String(html || '').replace(/<[^>]*>/g, ' ')); } };
+const wqSent = (s, n) => { const m = wqClean(s).match(/[^.!?]+[.!?]+/g); return (m ? m.slice(0, n || 2).join(' ') : wqClean(s)).slice(0, 300); };
+const WQSRC = {
+  wikipedia: { host: 'en.wikipedia.org', ua: true, url: (q) => 'https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=search&gsrlimit=2&gsrsearch=' + encodeURIComponent(q) + '&prop=extracts|info&inprop=url&exintro=1&explaintext=1&exsentences=2&exlimit=2&redirects=1',
+    parse: (j) => ((j && j.query && j.query.pages) || []).sort((a, b) => (a.index || 0) - (b.index || 0)).filter((p) => p && p.extract).slice(0, 2).map((p) => ({ s: 'wikipedia', ti: p.title, x: wqSent(p.extract, 2), u: p.fullurl || 'https://en.wikipedia.org/wiki/' + encodeURIComponent(p.title) })) },
+  wiktionary: { host: 'en.wiktionary.org', ua: true, url: (q) => 'https://en.wiktionary.org/api/rest_v1/page/definition/' + encodeURIComponent(q.replace(/ /g, '_')),
+    parse: (j, q) => { const en = (j && j.en) || []; const out = []; en.slice(0, 2).forEach((p) => { const d = p && p.definitions && p.definitions[0]; const x = d ? wqStrip(d.definition) : ''; if (x) out.push({ s: 'wiktionary', ti: q + ' (' + (p.partOfSpeech || 'word').toLowerCase() + ')', x: x.slice(0, 240), u: 'https://en.wiktionary.org/wiki/' + encodeURIComponent(q) }); }); return out; } },
+  crossref: { host: 'api.crossref.org', ua: false, url: (q) => 'https://api.crossref.org/works?rows=2&select=title,subject,container-title,DOI&query=' + encodeURIComponent(q),
+    parse: (j) => (((j && j.message && j.message.items) || []).slice(0, 2).map((it) => { const ti = wqClean((it.title || [])[0]); return ti ? { s: 'crossref', ti: ti.slice(0, 160), x: [ti, (it['container-title'] || [])[0], (it.subject || []).slice(0, 4).join(', ')].filter(Boolean).join('. ').slice(0, 280), u: it.DOI ? 'https://doi.org/' + it.DOI : '' } : null; }).filter(Boolean)) },
+  openlibrary: { host: 'openlibrary.org', ua: false, url: (q) => 'https://openlibrary.org/search.json?limit=2&fields=title,author_name,first_publish_year,subject,key&q=' + encodeURIComponent(q),
+    parse: (j) => (((j && j.docs) || []).slice(0, 2).map((d) => (d && d.title ? { s: 'openlibrary', ti: wqClean(d.title).slice(0, 160), x: [wqClean(d.title), (d.author_name || []).slice(0, 2).join(', '), (d.subject || []).slice(0, 5).join(', ')].filter(Boolean).join('. ').slice(0, 280), u: d.key ? 'https://openlibrary.org' + d.key : '' } : null)).filter(Boolean)) },
+};
+async function wqGet(id, q) { /* one request, throttled by the pump; → results array, or null when the source is resting */
+  const S = WQSRC[id]; if (!S) return []; if ((WQ.hold[S.host] || 0) > Date.now()) return null;
+  WQ.lastReq = Date.now(); WQ.reqs++; wqCount();
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null; const tm = ctl ? setTimeout(() => ctl.abort(), 9000) : 0;
+  try { const r = await fetch(S.url(q), { headers: S.ua ? { 'Api-User-Agent': WQ.ua } : {}, signal: ctl ? ctl.signal : undefined, credentials: 'omit', referrerPolicy: 'strict-origin-when-cross-origin' });
+    if (r.status === 429 || r.status >= 500) { const ra = +r.headers.get('Retry-After'); const prev = WQ.hold['b:' + S.host] || 30000; WQ.hold['b:' + S.host] = Math.min(36e5, prev * 2); WQ.hold[S.host] = Date.now() + (ra > 0 ? ra * 1000 : prev); return null; }
+    WQ.hold['b:' + S.host] = 30000; if (r.status === 404) return []; if (!r.ok) return [];
+    return S.parse(await r.json(), q) || [];
+  } catch (e) { return null; } finally { clearTimeout(tm); }
+}
+/* ---------- feed: the same processing a typed line gets in handle(), minus the chat echo and the reply ---------- */
+function wqFeed(r, q) {
+  const text = wqClean(r.ti && r.x && r.x.toLowerCase().indexOf(String(r.ti).toLowerCase()) < 0 ? r.ti + '. ' + r.x : r.x).slice(0, 300); if (!text) return;
+  WQ.feeding = true;
+  try {
+    const m = measure(text); applyState(m); runPipeline(); learnFrom(text, m, m.decision);
+    try { if (nosOn()) nosIngest(text); } catch (e) { /* quiet */ }
+    try { if (cgOn()) { const terms = content(tokenize(text)).filter((w) => w.length >= 3 && !/^\d/.test(w)).slice(0, 8); const ns = cgIngest(terms, { w: 1, src: 'web' }); ns.forEach((n) => { if (n && n.src !== 'caitlyn' && n.src !== 'voice') n.src = n.src || 'web'; });
+      const qn = CG.map.get(q) || cgNode(q, 1, 'web'); ns.slice(0, 3).forEach((n) => cgLink(qn, n, 1, false)); } } catch (e) { /* quiet */ }
+    try { Ledger.add('fact', (q + ' — ' + (r.ti || r.s)).slice(0, 200), text, 0.6, 'web:' + r.s); Ledger.save(); } catch (e) { /* quiet */ }
+    try { const nx = agByName('Nexus'); if (nx && nx.mem) content(tokenize(text)).slice(0, 5).forEach((t) => nx.mem.set(t, (nx.mem.get(t) || 0) + 0.5)); } catch (e) { /* quiet */ }
+    WQ.fed++; WQ.last = q + ' (' + r.s + ')';
+  } catch (e) { /* quiet */ } finally { WQ.feeding = false; }
+  try { bxDirty('mesh'); bxDirty('mind'); } catch (e) { /* quiet */ }
+}
+/* ---------- pump: one job at a time, ≥ 1 s apart, only while visible; auto lookups ≥ 8 s apart, agent ones ≥ 45 s ---------- */
+function wqPump() {
+  try { if (!WQ || WQ.busy) return; if (WQ.timer) { clearTimeout(WQ.timer); WQ.timer = 0; } const wait = Math.max(0, 1000 - (Date.now() - WQ.lastReq)); WQ.timer = setTimeout(() => { WQ.timer = 0; wqStep(); }, wait); } catch (e) { /* quiet */ }
+}
+async function wqStep() {
+  if (!wqOn() || WQ.busy || document.hidden) return; if (wqDay().n >= WQ.cap) return;
+  let job = null; const t = Date.now();
+  if (WQ.q.length && (WQ.q[0].kind === 'query' || t - WQ.lastAuto >= 8000)) job = WQ.q.shift();
+  else if (!WQ.q.length && WQ.low.length && t - WQ.lastLow >= 45000 && t - WQ.lastAuto >= 8000) { const term = WQ.low.pop(); if (!WQ.asked.has(term)) { WQ.asked.add(term); job = { q: term, why: 'agent', kind: 'term' }; WQ.lastLow = t; } }
+  if (!job) { if (WQ.q.length || WQ.low.length) { WQ.timer = setTimeout(() => { WQ.timer = 0; wqStep(); }, WQ.q.length ? 2000 : 15000); } return; }
+  WQ.busy = true;
+  try {
+    if (job.kind !== 'query') WQ.lastAuto = t;
+    const k = wqKey(job.q); let hit = wqCached(k);
+    if (!hit) { const plan = job.kind === 'query' ? ['wikipedia', 'crossref', 'openlibrary'] : ['wikipedia', 'wiktionary']; let res = [], rested = false, cut = false;
+      for (const id of plan) { if (job.kind !== 'query' && id === 'wiktionary' && res.length) break; if (wqDay().n >= WQ.cap) break;
+        const wait = 1000 - (Date.now() - WQ.lastReq); if (wait > 0) await new Promise((r) => setTimeout(r, wait)); if (document.hidden || !wqOn()) { cut = true; break; }
+        const r = await wqGet(id, k); if (r === null) { rested = true; continue; } res = res.concat(r); }
+      if (cut && !res.length) { WQ.q.unshift(job); return; } /* tab hidden mid-way: try again when visible, cache nothing */
+      if (!rested || res.length) wqStore(k, res); hit = { t: Date.now(), r: res, fresh: true }; }
+    (hit.r || []).forEach((r) => wqFeed(r, k));
+    if (job.done) try { job.done(hit.r || [], !hit.fresh); } catch (e) { /* quiet */ }
+  } catch (e) { /* quiet */ } finally { WQ.busy = false; if (WQ.q.length || WQ.low.length) wqPump(); }
+}
+document.addEventListener('visibilitychange', () => { try { if (!document.hidden && wqOn() && (WQ.q.length || WQ.low.length)) wqPump(); } catch (e) { /* quiet */ } });
+setInterval(() => { try { if (wqOn() && !document.hidden && WQ.low.length && !WQ.busy && !WQ.timer) wqPump(); } catch (e) { /* quiet */ } }, 30000);
+/* ---------- /search on|off|status and /web <q> (other /search <q> keeps its repo search and also asks the web) ---------- */
+function wqIntercept(text) {
+  try {
+    const mm = /^\/(search|web)(?:\s+([\s\S]*))?$/i.exec(text.trim()); if (!mm) return false; const c = mm[1].toLowerCase(), a = (mm[2] || '').trim(), w = a.toLowerCase();
+    const say = (t, o) => { try { T.msgT++; addMsg('t', t, Object.assign({ src: 'rule' }, o || {})); } catch (e) { /* quiet */ } };
+    if (w === 'on' || w === 'off' || w === 'status' || (c === 'web' && !a)) {
+      addMsg('u', text.trim().slice(0, 80));
+      if (w === 'on' || w === 'off') tgSet('websearch', w === 'on');
+      say('Web lookups: ' + (wqOn() ? 'on — ' + wqRead() + '. The world looks up new or unfamiliar terms on its own (Wikipedia, Wiktionary); /web <words> asks directly.' : 'off — nothing is looked up.'));
+      return true; }
+    if (c === 'search') { if (a && wqOn()) wqAsk(a, 'search', 'query'); return false; } /* the repo search runs as before */
+    addMsg('u', text.trim().slice(0, 200));
+    if (!wqOn()) { say('Web lookups are off — /search on turns them on.'); return true; }
+    if (wqDay().n >= WQ.cap) { say('That’s today’s share of lookups used up; I’ll pick it up tomorrow.'); return true; }
+    const k = wqKey(a); WQ.asked.add(k); WQ.q.unshift({ q: k, why: 'command', kind: 'query', done: (res, cached) => {
+      if (!res.length) { say('Looked for “' + k + '” — nothing came back yet.'); return; }
+      say('Read ' + res.length + (cached ? ' (remembered)' : '') + ': ' + res.map((r) => r.ti + ' [' + r.s + ']').join(' · ') + ' — folded into the world.', { src: 'web', links: res.filter((r) => r.u).slice(0, 4).map((r) => ({ t: r.ti, u: r.u })) }); } });
+    wqPump(); return true;
+  } catch (e) { return false; }
+}
+try { Object.assign(window.Oroboro || (window.Oroboro = {}), { web: { status: () => ({ on: wqOn(), today: wqDay().n, cap: WQ.cap, cached: Object.keys(WQ.cache.q).length, queued: WQ.q.length, low: WQ.low.length, busy: WQ.busy, timer: !!WQ.timer, reqs: WQ.reqs, fed: WQ.fed, last: WQ.last }), ask: (q) => wqAsk(q, 'api', 'query'), cache: () => WQ.cache } }); } catch (e) { /* quiet */ }
+/* ---------- sync: the snowball knowledge and relabel boxes travel too (additive merge, newer wins conflicts) ---------- */
+try {
+  ['knowledge', 'relabel'].forEach((id) => { if (typeof SYIDS !== 'undefined' && Array.isArray(SYIDS) && !SYIDS.includes(id)) SYIDS.push(id); });
+  const kSig = (tm) => (Array.isArray(tm) ? tm.slice(0, 4).slice().sort().join('|') : '');
+  SYM.knowledge = (a, b) => { /* items match by their term signature (ids are per device); a remote-only item gets a fresh id, parents remapped */
+    if (!syObj(b) || !Array.isArray(b.items)) return a; if (!syObj(a) || !Array.isArray(a.items)) return b;
+    const items = a.items.map((x) => (Array.isArray(x) ? x.slice() : x)), bySig = new Map(); let top = Math.max(+a.id || 0, ...items.map((x) => +x[0] || 0)); const remap = new Map(), fresh = [];
+    items.forEach((x) => { if (Array.isArray(x)) bySig.set(kSig(x[2]), x); });
+    b.items.forEach((y) => { if (!Array.isArray(y) || !Array.isArray(y[2])) return; const s = kSig(y[2]), x = bySig.get(s);
+      if (x) { remap.set(y[0], x[0]); const nw = (+y[7] || 0) > (+x[7] || 0); if (nw) { x[1] = y[1]; x[8] = y[8]; x[6] = y[6]; } x[5] = Math.max(+x[5] || 0, +y[5] || 0); x[9] = Math.max(+x[9] || 0, +y[9] || 0); x[7] = Math.max(+x[7] || 0, +y[7] || 0); x[10] = syUnion(x[10], y[10]); return; }
+      const z = y.slice(); remap.set(y[0], (z[0] = ++top)); items.push(z); fresh.push(z); bySig.set(s, z); });
+    fresh.forEach((x) => { if (Array.isArray(x[3])) x[3] = x[3].map((p) => (typeof p === 'number' && remap.has(p) ? remap.get(p) : p)); });
+    return Object.assign({}, a, { id: top, stats: syDeep(a.stats, b.stats, false), items }); };
+  SYA.knowledge = (d) => { if (!syObj(d) || !Array.isArray(d.items)) return; d.items.forEach((a) => { try {
+      if (!Array.isArray(a) || !Number.isFinite(a[0]) || typeof a[1] !== 'string' || !Array.isArray(a[2])) return; const tm = a[2].filter((x) => typeof x === 'string').slice(0, 6); if (!tm.length) return;
+      const have = KN.sig.get(knSig(tm)); if (have != null) { const it = KN.byId.get(have); if (it) it.c = Math.max(it.c, clamp(+a[5] || 0, 0.01, 0.99)); return; }
+      const id = KN.byId.has(a[0]) ? ++KN.id : a[0];
+      const it = { id, n: a[1], tm, p: Array.isArray(a[3]) ? a[3].slice(0, 6) : [], g: +a[4] || 1, c: clamp(+a[5] || 0.3, 0.01, 0.99), by: String(a[6] || ''), t: +a[7] || Date.now(), s: String(a[8] || ''), u: +a[9] || 0, h: Array.isArray(a[10]) ? a[10].slice(-4) : [], pt: Array.isArray(a[11]) ? a[11].slice(0, 6) : [] };
+      knPut(it); if (it.id > KN.id) KN.id = it.id; if (it.g > KN.stats.maxGen) KN.stats.maxGen = it.g; } catch (e) { /* quiet */ } });
+    if (syObj(d.stats)) Object.keys(KN.stats).forEach((k) => { if (syNum(d.stats[k]) && syNum(KN.stats[k])) KN.stats[k] = Math.max(KN.stats[k], d.stats[k]); }); };
+  SYM.relabel = (a, b, nw) => { if (!syObj(b)) return a; if (!syObj(a)) return b; const byT = (x, y) => ((x && x.t) || 0) - ((y && y.t) || 0);
+    const hist = Object.assign({}, a.hist || {}); Object.keys(b.hist || {}).forEach((k) => { hist[k] = syUnion(hist[k], b.hist[k]).sort((x, y) => ((x && x[0]) || 0) - ((y && y[0]) || 0)); });
+    return Object.assign({}, a, { log: syUnion(a.log, b.log).sort(byT), hist, counts: syDeep(a.counts, b.counts, nw) }); };
+  SYA.relabel = (d) => { if (!syObj(d)) return; if (Array.isArray(d.log)) RL.log = d.log.filter((x) => x && typeof x.n === 'string').slice(-80); if (syObj(d.hist)) RL.hist = d.hist; if (syObj(d.counts)) Object.keys(d.counts).forEach((k) => { if (syNum(d.counts[k])) RL.counts[k] = Math.max(RL.counts[k] || 0, d.counts[k]); }); };
+} catch (e) { /* sync not present */ }
 })();
 </script>
 </body>
