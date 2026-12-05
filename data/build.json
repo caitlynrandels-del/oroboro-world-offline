@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.38-lattice",
-  "parent": "b6db634",
-  "note": "Relational lattice: Caitlyn's RelationalLattice class and concept-alias mapper (names prefixed, logic intact) run continuously over the world. Concept words and file names are entities; layer, composite, folder, recombine, knowledge topic and loop pattern are membranes; aliases clasp different labels of one concept into one node. Strong repeated synapses become links and strings on the active layer (rate-limited, capped), membranes are an extra source for layer reading, synapses ride the train. Toggle lattice (on at load); /lattice, /lattice alias a=b; Lattice view in Architect; box lattice."
+  "id": "2026-12-05.39-artwindow",
+  "parent": "6f73606",
+  "note": "Art window: a floating, draggable, resizable geodesic (Epcot ball) on the world, drawn from live nodes, agents and notes. A user-supplied video may play behind the wireframe (/art video <url>|file|off); otherwise a faint rink outline. Toggle art is on by default (one-time oro:artDefault1 migration). Talk and Architect use the same drag, pinch and corner resize, with layouts saved in the windows box. /art on|off|reset; /windows reset restores original layouts. Wordless chrome; no idle text."
 }

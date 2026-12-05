@@ -765,7 +765,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.38-lattice', parent: 'b6db634' };
+const BUILD = { id: '2026-12-05.39-artwindow', parent: '6f73606' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -8314,6 +8314,399 @@ function ltPanel() {
 try { const d = $('details[data-sec="lattice"]'); if (d) d.addEventListener('toggle', () => { try { ltPanel(); } catch (e) { /* quiet */ } }); } catch (e) { /* quiet */ }
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { RelationalLattice: LTRelationalLattice, lattice: () => ({ on: LTS.on, nodes: LT.nodes.size, clasped: LT.multi.size, membranes: LT.mem.size, synapses: LT.syn.size, made: LT.made.size, links: Object.assign({}, LT.links), aliases: LT.al.size + LTSEEDS.size, reads: LT.reads, passes: LT.cycles, errors: LT.err, E: LT.E, ms: +LT.ms.toFixed(2), top: [...LT.syn.values()].sort((a, b) => b.s - a.s).slice(0, 5).map((e) => [ltName(e.a), ltName(e.b), e.s, e.n]) }) }); } catch (e) { /* quiet */ }
 try { setInterval(() => { try { ltTick(); } catch (e) { /* quiet */ } }, 1000); setInterval(() => { try { ltPanel(); } catch (e) { /* quiet */ } }, 2000); } catch (e) { /* quiet */ }
+/* ---------- Art window + floating Talk/Architect (additive hooks only). Wordless chrome; no idle text. ---------- */
+try {
+(function () {
+  try { if (typeof BOXINFO === 'object' && BOXINFO) BOXINFO.windows = ['Floating windows (art, talk, architect)', 1]; } catch (e) { /* quiet */ }
+  var AWS = { on: (function () { try { if (localStorage.getItem('oro:artDefault1') !== '1') { localStorage.setItem('oro:artDefault1', '1'); return true; } } catch (e) { return true; } try { return !(typeof TGB !== 'undefined' && TGB && TGB.art === false); } catch (e2) { return true; } })() };
+  const AW = { video: '', rec: 'https:', file: null, timer: 0, z: 40, last: 0 };
+  const AWIDS = ['art', 'talk', 'arch'];
+  const AWDEF = {
+    art: function () { const W = innerWidth, H = innerHeight; return { x: Math.round(W * 0.22), y: Math.round(H * 0.16), w: Math.min(420, Math.round(W * 0.62)), h: Math.min(360, Math.round(H * 0.52)) }; }
+  };
+  function awBox() { try { const d = boxRead('windows'); return d && typeof d === 'object' ? d : {}; } catch (e) { return {}; } }
+  function awSave(p) { try { const d = Object.assign(awBox(), p || {}); boxWrite('windows', d); } catch (e) { /* quiet */ } }
+  function awHost() { const w = document.getElementById('wins'); return w ? w.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight }; }
+  function awEl(id) { return id === 'art' ? document.getElementById('w-art') : id === 'talk' ? document.getElementById('w-talk') : document.getElementById('w-arch'); }
+  function awClamp(id, x, y, w, h) {
+    const ho = awHost(); const minW = id === 'art' ? 160 : 220, minH = id === 'art' ? 140 : 180;
+    w = Math.max(minW, Math.min(w, ho.width - 16)); h = Math.max(minH, Math.min(h, ho.height - 16));
+    x = Math.max(8, Math.min(x, ho.width - w - 8)); y = Math.max(8, Math.min(y, ho.height - h - 8));
+    return { x: x, y: y, w: w, h: h };
+  }
+  function awGeo(id) {
+    const el = awEl(id); if (!el) return null;
+    const ho = awHost(), r = el.getBoundingClientRect();
+    return { x: r.left - ho.left, y: r.top - ho.top, w: r.width, h: r.height };
+  }
+  function awFloated(id) { try { const d = awBox()[id]; return !!(d && Number.isFinite(+d.x) && Number.isFinite(+d.w)); } catch (e) { return false; } }
+  function awClearFloat(id) {
+    const el = awEl(id); if (!el) return;
+    el.classList.remove('aw-float');
+    el.style.left = el.style.top = el.style.width = el.style.height = el.style.right = el.style.bottom = el.style.transform = '';
+  }
+  function awPlace(id, x, y, w, h, persist) {
+    const el = awEl(id); if (!el) return null;
+    const g = awClamp(id, x, y, w, h);
+    el.classList.add('aw-float');
+    el.style.left = g.x + 'px'; el.style.top = g.y + 'px'; el.style.width = g.w + 'px'; el.style.height = g.h + 'px';
+    el.style.right = 'auto'; el.style.bottom = 'auto'; el.style.transform = 'none';
+    if (persist !== false) { const o = {}; o[id] = g; awSave(o); }
+    if (id === 'arch') { try { if (typeof scrim !== 'undefined' && scrim) scrim.classList.remove('on'); } catch (e) { /* quiet */ } }
+    return g;
+  }
+  function awApply(id) {
+    const el = awEl(id); if (!el) return;
+    if (id === 'art') {
+      const s = awBox().art, d = AWDEF.art();
+      awPlace('art', s && Number.isFinite(+s.x) ? +s.x : d.x, s && Number.isFinite(+s.y) ? +s.y : d.y, s && Number.isFinite(+s.w) ? +s.w : d.w, s && Number.isFinite(+s.h) ? +s.h : d.h, false);
+      el.classList.toggle('on', !!AWS.on);
+      return;
+    }
+    if (awFloated(id)) { const s = awBox()[id]; awPlace(id, +s.x, +s.y, +s.w, +s.h, false); }
+    else awClearFloat(id);
+  }
+  function awReset(which) {
+    const ids = which ? [which] : AWIDS;
+    const d = awBox();
+    ids.forEach((id) => { delete d[id]; awClearFloat(id); if (id === 'art' && AWS.on) awApply('art'); });
+    try { boxWrite('windows', d); } catch (e) { /* quiet */ }
+    if (!which || which === 'arch') { try { if (typeof archOpen !== 'undefined' && archOpen && typeof scrim !== 'undefined' && !awFloated('arch')) scrim.classList.add('on'); } catch (e) { /* quiet */ } }
+  }
+  function awFront(el) { AW.z = Math.min(80, (AW.z || 40) + 1); try { el.style.zIndex = String(AW.z); } catch (e) { /* quiet */ } }
+
+  /* ----- chrome: wordless pill + corner handle; reuse Architect's existing title bar ----- */
+  function awEnsure(id) {
+    const el = awEl(id); if (!el) return;
+    let tb = el.querySelector(':scope > .tb');
+    if (!tb) {
+      tb = document.createElement('div'); tb.className = 'tb aw-tb';
+      const p = document.createElement('span'); p.className = 'aw-pill'; p.setAttribute('aria-hidden', 'true'); tb.appendChild(p);
+      el.insertBefore(tb, el.firstChild);
+    } else tb.classList.add('aw-drag');
+    let rz = el.querySelector(':scope > .aw-rz');
+    if (!rz) { rz = document.createElement('div'); rz.className = 'aw-rz'; rz.setAttribute('aria-hidden', 'true'); el.appendChild(rz); }
+    awBindDrag(el, id, tb, rz);
+    if (id === 'art') awApply('art'); else if (awFloated(id)) awApply(id);
+  }
+  function awIgnore(t) {
+    if (!t || !t.closest) return false;
+    return !!(t.closest('textarea, input, select, button, a, .tbtn, [data-act], #scrub, #inp, #composer, #lyTL'));
+  }
+  function awBindDrag(el, id, tb, rz) {
+    const start = function (kind, ev) {
+      if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+      if (kind === 'drag' && awIgnore(ev.target)) return;
+      ev.preventDefault();
+      try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch (e) { /* quiet */ }
+      awFront(el);
+      const g = awGeo(id) || AWDEF.art();
+      const sx = ev.clientX, sy = ev.clientY;
+      const move = function (e2) {
+        e2.preventDefault();
+        const dx = e2.clientX - sx, dy = e2.clientY - sy;
+        if (kind === 'drag') awPlace(id, g.x + dx, g.y + dy, g.w, g.h, true);
+        else awPlace(id, g.x, g.y, g.w + dx, g.h + dy, true);
+      };
+      const up = function () { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+    };
+    tb.addEventListener('pointerdown', function (e) { start('drag', e); });
+    rz.addEventListener('pointerdown', function (e) { start('resize', e); });
+    let pinch = null;
+    el.addEventListener('touchstart', function (e) {
+      if (e.touches.length === 2) {
+        const a = e.touches[0], b = e.touches[1];
+        pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), g: awGeo(id) };
+      }
+    }, { passive: true });
+    el.addEventListener('touchmove', function (e) {
+      if (!pinch || e.touches.length !== 2 || !pinch.g) return;
+      e.preventDefault();
+      const a = e.touches[0], b = e.touches[1];
+      const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      const k = d / (pinch.d || 1), g = pinch.g;
+      const nw = g.w * k, nh = g.h * k;
+      awPlace(id, g.x + (g.w - nw) / 2, g.y + (g.h - nh) / 2, nw, nh, true);
+    }, { passive: false });
+    el.addEventListener('touchend', function (e) { if (e.touches.length < 2) pinch = null; });
+    el.addEventListener('pointerdown', function () { awFront(el); }, true);
+  }
+
+  /* ----- geodesic (Epcot / Spaceship Earth) ----- */
+  function awIco(freq) {
+    const t = (1 + Math.sqrt(5)) / 2, V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]];
+    const mid = new Map(); const key = (a, b) => (a < b ? a + ',' + b : b + ',' + a);
+    function midp(a, b) { const k = key(a, b); if (mid.has(k)) return mid.get(k); const p = [(V[a][0] + V[b][0]) / 2, (V[a][1] + V[b][1]) / 2, (V[a][2] + V[b][2]) / 2]; V.push(p); const i = V.length - 1; mid.set(k, i); return i; }
+    let faces = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+    for (let f = 0; f < freq; f++) { const nf = []; for (const [a, b, c] of faces) { const ab = midp(a, b), bc = midp(b, c), ca = midp(c, a); nf.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]); } faces = nf; }
+    for (const p of V) { const n = Math.hypot(p[0], p[1], p[2]) || 1; p[0] /= n; p[1] /= n; p[2] /= n; }
+    const edges = []; const seen = new Set();
+    for (const [a, b, c] of faces) for (const [i, j] of [[a, b], [b, c], [c, a]]) { const k = key(i, j); if (seen.has(k)) continue; seen.add(k); edges.push([i, j]); }
+    return { V: V, edges: edges };
+  }
+  const AWM = awIco(3);
+  function awRotY(p, a) { const c = Math.cos(a), s = Math.sin(a); return [p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c]; }
+  function awRotX(p, a) { const c = Math.cos(a), s = Math.sin(a); return [p[0], p[1] * c - p[2] * s, p[1] * s + p[2] * c]; }
+  function awProj(p, cx, cy, s) { const z = p[2] + 2.6; return [cx + p[0] * s / z, cy + p[1] * s / z, z]; }
+  function awPulse() {
+    const o = { n: 0, links: 0, midi: 69, vel: 64, rms: 0, ag: 0 };
+    try { if (typeof CG !== 'undefined' && CG.list) o.n = CG.list.length; } catch (e) { /* quiet */ }
+    try { if (typeof CG !== 'undefined' && CG.llist) o.links = CG.llist.length; } catch (e) { /* quiet */ }
+    try { if (typeof AG !== 'undefined' && AG && AG.length) o.ag = AG.length; } catch (e) { /* quiet */ }
+    try { const api = window.Oroboro && window.Oroboro.midi; const log = api && api.log && api.log(); if (log && log.length) { const n = log[log.length - 1]; o.midi = n.midi || 69; o.vel = n.vel || 64; } } catch (e) { /* quiet */ }
+    try { if (typeof LS !== 'undefined' && LS) o.rms = +LS.rms || 0; } catch (e) { /* quiet */ }
+    return o;
+  }
+  function awDraw(now) {
+    if (!AWS.on) return;
+    const cv = document.getElementById('awCanvas'); if (!cv) return;
+    const ctx = cv.getContext('2d'); if (!ctx) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+    if (cv.width !== (W * dpr | 0) || cv.height !== (H * dpr | 0)) { cv.width = W * dpr; cv.height = H * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const hasVid = !!AW.video;
+    ctx.clearRect(0, 0, W, H);
+    if (!hasVid) { ctx.fillStyle = 'rgba(4, 8, 18, 0.18)'; ctx.fillRect(0, 0, W, H); }
+    const P = awPulse();
+    const cx = W / 2, cy = H * 0.52, sc = Math.min(W, H) * 0.92;
+    const ay = now * 0.00035 + (P.midi - 69) * 0.02, ax = 0.35 + Math.sin(now * 0.0002) * 0.08;
+    const beat = 0.5 + 0.5 * Math.sin(now * 0.006 + (P.vel / 127) * 2) + Math.min(0.3, P.rms * 2);
+    const note = ((P.midi % 12) + 12) % 12;
+    const pts = AWM.V.map((p) => awProj(awRotY(awRotX(p, ax), ay), cx, cy, sc));
+    if (!hasVid) {
+      ctx.strokeStyle = 'rgba(0,243,255,0.14)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(cx, cy + sc * 0.28, sc * 0.55, sc * 0.16, 0, 0, 6.283); ctx.stroke();
+    }
+    const es = AWM.edges.map(([a, b]) => ({ a: a, b: b, z: (pts[a][2] + pts[b][2]) / 2 })).sort((u, v) => v.z - u.z);
+    for (const e of es) {
+      const A = pts[e.a], B = pts[e.b];
+      const lit = ((e.a + e.b + note) % 12 === 0) ? 0.95 : 0.35 + 0.35 * beat;
+      const near = 1 - Math.min(1, ((A[2] + B[2]) / 2 - 1.6) / 2);
+      ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]);
+      ctx.strokeStyle = 'rgba(0,243,255,' + ((0.16 + 0.75 * near) * lit) + ')';
+      ctx.lineWidth = 1 + near * 1.2; ctx.stroke();
+    }
+    const step = P.ag > 20 ? 3 : 4;
+    for (let i = 0; i < AWM.V.length; i += step) {
+      const Q = pts[i]; const near = 1 - Math.min(1, (Q[2] - 1.6) / 2);
+      ctx.beginPath(); ctx.arc(Q[0], Q[1], 0.8 + 1.6 * near, 0, 6.283);
+      ctx.fillStyle = 'rgba(0,243,255,' + (0.25 + 0.6 * near) + ')'; ctx.fill();
+    }
+  }
+  function awTick(ts) {
+    if (!AWS.on) { AW.timer = 0; return; }
+    AW.timer = requestAnimationFrame(awTick);
+    if (document.hidden) return;
+    try { awDraw(ts); } catch (e) { /* quiet */ }
+  }
+  function awLoop(on) {
+    if (on && AWS.on) { if (!AW.timer) AW.timer = requestAnimationFrame(awTick); }
+    else { if (AW.timer) cancelAnimationFrame(AW.timer); AW.timer = 0; }
+  }
+
+  /* ----- video layer (user-supplied only; never fetch a paid stream) ----- */
+  function awVidEl() { return document.getElementById('awVid'); }
+  function awFrameEl() { return document.getElementById('awFrame'); }
+  function awStopVideo() {
+    try { const v = awVidEl(); if (v) { v.pause(); v.removeAttribute('src'); v.load(); } } catch (e) { /* quiet */ }
+    try { const f = awFrameEl(); if (f) { f.removeAttribute('src'); f.style.display = 'none'; } } catch (e) { /* quiet */ }
+    try { const v = awVidEl(); if (v) v.style.display = 'none'; } catch (e) { /* quiet */ }
+    if (AW.file) { try { URL.revokeObjectURL(AW.file); } catch (e) { /* quiet */ } AW.file = null; }
+    AW.video = '';
+  }
+  function awEmbed(u) {
+    u = String(u || '').trim(); if (!u) return null;
+    let m = /(?:youtube\.com\/watch\?[^#]*v=|youtu\.be\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{6,})/i.exec(u);
+    if (m) return { type: 'iframe', src: 'https://www.youtube-nocookie.com/embed/' + m[1] + '?autoplay=1&mute=1&playsinline=1&rel=0' };
+    m = /(?:player\.)?vimeo\.com\/(?:video\/)?(\d+)/i.exec(u);
+    if (m) return { type: 'iframe', src: 'https://player.vimeo.com/video/' + m[1] + '?autoplay=1&muted=1' };
+    if (/\/embed\/|\/player\./i.test(u) && /^https?:\/\//i.test(u)) return { type: 'iframe', src: u };
+    if (/^https?:\/\//i.test(u) || /^blob:/i.test(u)) return { type: 'video', src: u };
+    return null;
+  }
+  function awPlay() {
+    try {
+      const v = awVidEl(); if (v && v.style.display !== 'none' && v.src) { v.muted = true; v.playsInline = true; const p = v.play(); if (p && p.catch) p.catch(function () {}); }
+    } catch (e) { /* quiet */ }
+  }
+  function awSetVideo(src, persist) {
+    awStopVideo();
+    const spec = awEmbed(src); if (!spec) return false;
+    AW.video = spec.src;
+    try {
+      if (spec.type === 'iframe') {
+        const f = awFrameEl(); if (!f) return false;
+        f.src = spec.src; f.style.display = 'block';
+      } else {
+        const v = awVidEl(); if (!v) return false;
+        v.muted = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.autoplay = true; v.loop = true;
+        v.src = spec.src; v.style.display = 'block';
+        v.onerror = function () { try { v.style.display = 'none'; v.removeAttribute('src'); } catch (e) { /* quiet */ } };
+        awPlay();
+      }
+    } catch (e) { /* quiet */ return false; }
+    if (persist && /^https?:/i.test(src) && !/^blob:/i.test(src)) awSave({ video: String(src).slice(0, 2000) });
+    else if (persist === false) { /* leave box */ }
+    return true;
+  }
+  function awPickFile() {
+    try {
+      let inp = document.getElementById('awFile');
+      if (!inp) {
+        inp = document.createElement('input'); inp.type = 'file'; inp.id = 'awFile'; inp.accept = 'video/*'; inp.style.display = 'none';
+        document.body.appendChild(inp);
+        inp.addEventListener('change', function () {
+          try {
+            const f = inp.files && inp.files[0]; if (!f) return;
+            const u = URL.createObjectURL(f); AW.file = u;
+            awSetVideo(u, false);
+          } catch (e) { /* quiet */ }
+        });
+      }
+      inp.value = ''; inp.click();
+    } catch (e) { /* quiet */ }
+  }
+  function awRestoreVideo() {
+    try { const u = awBox().video; if (u && /^https?:/i.test(u)) awSetVideo(u, false); } catch (e) { /* quiet */ }
+  }
+
+  function awShow(on) {
+    AWS.on = !!on;
+    const el = awEl('art'); if (el) el.classList.toggle('on', AWS.on);
+    if (AWS.on) { awApply('art'); awLoop(true); awPlay(); }
+    else { awLoop(false); try { const v = awVidEl(); if (v) v.pause(); } catch (e) { /* quiet */ } }
+  }
+
+  /* ----- commands ----- */
+  function awCmd(name, arg) {
+    const raw = String(arg || '').trim();
+    const parts = raw.split(/\s+/);
+    const a = (parts[0] || '').toLowerCase();
+    if (name === 'windows') {
+      if (a === 'reset') { awReset(); return 'Windows restored to their original layout.'; }
+      return 'Talk, Architect and the art window can be dragged and resized. /windows reset restores their original layout.';
+    }
+    if (a === 'on') { awShow(true); try { tgSync(); tgRender(); } catch (e) { /* quiet */ } return 'Art window on.'; }
+    if (a === 'off') { awShow(false); try { tgSync(); tgRender(); } catch (e) { /* quiet */ } return 'Art window off.'; }
+    if (a === 'reset') { awReset('art'); return 'Art window layout restored.'; }
+    if (a === 'video') {
+      const rest = raw.slice(a.length).trim();
+      const w = rest.split(/\s+/)[0] ? rest.split(/\s+/)[0].toLowerCase() : '';
+      if (!rest || w === 'off') { awStopVideo(); awSave({ video: '' }); return 'Video layer off. The rink outline is back.'; }
+      if (w === 'file') { awPickFile(); return 'Pick a video on this device. It stays only for this session.'; }
+      if (awSetVideo(rest, true)) return 'Video layer on.';
+      return 'That source could not be used.';
+    }
+    const st = AWS.on ? 'on' : 'off';
+    const vid = AW.video ? ' · video on' : ' · rink outline';
+    return 'Art window: ' + st + vid + '. /art on · off · reset · video <url> · video file · video off. /windows reset restores Talk and Architect too.';
+  }
+
+  /* ----- DOM: style, art window, hooks ----- */
+  try {
+    const st = document.createElement('style');
+    st.textContent = [
+      '#w-art{z-index:40;border-radius:18px;display:none;box-shadow:0 0 0 1px rgba(123,44,191,.28),0 0 40px rgba(0,212,255,.18),0 24px 60px rgba(0,0,0,.55)}',
+      '#w-art.on{display:flex}',
+      '#w-art .wb,#w-art .aw-stage{position:relative;flex:1;min-height:0;padding:0;overflow:hidden;background:rgba(4,8,18,.35)}',
+      '#awVid,#awFrame,#awCanvas{position:absolute;inset:0;width:100%;height:100%;border:0;display:none}',
+      '#awCanvas{display:block;z-index:1;pointer-events:none;background:transparent}',
+      '#awVid{object-fit:cover;z-index:0;background:#000}',
+      '#awFrame{z-index:0;background:#000}',
+      '.aw-tb{justify-content:center;min-height:36px;padding:6px 8px;cursor:grab}',
+      '.aw-tb:active,.aw-drag:active{cursor:grabbing}',
+      '.aw-pill{width:36px;height:5px;border-radius:99px;background:rgba(255,255,255,.35);display:block;margin:0 auto}',
+      '.aw-rz{position:absolute;right:2px;bottom:2px;width:22px;height:22px;cursor:nwse-resize;touch-action:none;z-index:3}',
+      '.aw-rz::before{content:"";position:absolute;right:5px;bottom:5px;width:10px;height:10px;border-right:2px solid rgba(0,243,255,.7);border-bottom:2px solid rgba(0,243,255,.7)}',
+      '.win.aw-float{right:auto;bottom:auto;transform:none!important;border-radius:16px}',
+      '#w-talk.aw-float{border:1px solid var(--line);box-shadow:0 0 0 1px rgba(123,44,191,.28),0 24px 60px rgba(0,0,0,.55);background:var(--glass);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2)}',
+      'body.world #w-talk.aw-float{top:auto}',
+      'body.world.talk #w-talk.aw-float{display:flex}'
+    ].join('\n');
+    document.head.appendChild(st);
+  } catch (e) { /* quiet */ }
+
+  try {
+    const host = document.getElementById('wins');
+    if (host && !document.getElementById('w-art')) {
+      const sec = document.createElement('section');
+      sec.className = 'win'; sec.id = 'w-art'; sec.setAttribute('data-win', 'art'); sec.setAttribute('aria-label', 'Art');
+      sec.innerHTML = '<div class="tb aw-tb"><span class="aw-pill" aria-hidden="true"></span></div><div class="wb aw-stage"><video id="awVid" muted playsinline loop autoplay></video><iframe id="awFrame" title="" allow="autoplay; encrypted-media" allowfullscreen></iframe><canvas id="awCanvas"></canvas></div><div class="aw-rz" aria-hidden="true"></div>';
+      host.appendChild(sec);
+    }
+  } catch (e) { /* quiet */ }
+
+  try { awEnsure('art'); awEnsure('talk'); awEnsure('arch'); } catch (e) { /* quiet */ }
+  try { awShow(AWS.on); awRestoreVideo(); } catch (e) { /* quiet */ }
+
+  try {
+    const o0 = openArch;
+    openArch = function () { const r = o0.apply(this, arguments); try { if (awFloated('arch')) { awApply('arch'); if (typeof scrim !== 'undefined' && scrim) scrim.classList.remove('on'); } } catch (e) { /* quiet */ } return r; };
+  } catch (e) { /* quiet */ }
+  try {
+    const c0 = closeArch;
+    closeArch = function () { const r = c0.apply(this, arguments); return r; };
+  } catch (e) { /* quiet */ }
+  try {
+    const t0 = openTalk;
+    openTalk = function () { const r = t0.apply(this, arguments); try { if (awFloated('talk')) awApply('talk'); } catch (e) { /* quiet */ } return r; };
+  } catch (e) { /* quiet */ }
+  try {
+    addEventListener('resize', function () { try { AWIDS.forEach((id) => { if (id === 'art' && AWS.on) awApply('art'); else if (awFloated(id)) awApply(id); }); } catch (e) { /* quiet */ } });
+  } catch (e) { /* quiet */ }
+  try {
+    ['pointerdown', 'touchstart', 'keydown'].forEach((ev) => document.addEventListener(ev, function () { try { if (AWS.on) awPlay(); } catch (e) { /* quiet */ } }, { capture: true, passive: true }));
+  } catch (e) { /* quiet */ }
+  try {
+    document.addEventListener('visibilitychange', function () { try { if (!document.hidden && AWS.on) awPlay(); } catch (e) { /* quiet */ } });
+  } catch (e) { /* quiet */ }
+
+  try {
+    const c0 = command;
+    command = async function (text) {
+      try {
+        const raw = String(text || '');
+        const parts = raw.split(/\s+/); const c = (parts[0] || '').toLowerCase();
+        if (c === '/art' || c === '/artwindow' || c === '/windows' || c === '/window') {
+          const sysSay = (t, o) => { try { T.msgT++; addMsg('t', t, Object.assign({ src: 'rule' }, o)); } catch (e) { /* quiet */ } };
+          sysSay(awCmd(c === '/windows' || c === '/window' ? 'windows' : 'art', parts.slice(1).join(' ').trim()));
+          return true;
+        }
+      } catch (e) { /* quiet */ }
+      return c0.apply(this, arguments);
+    };
+  } catch (e) { /* quiet */ }
+
+  try {
+    TG.push({ id: 'art', n: 'Art window', d: 'A floating window on the world: a wireframe geodesic (the Epcot ball) drawn from live nodes, agents and notes. You can drag and resize it. A video you supply can play behind the wireframe. Off: the window is hidden. Talk and Architect also drag and resize; /windows reset restores their original layout.', get: () => AWS.on, set: (v) => { awShow(!!v); }, read: () => (AWS.on ? (AW.video ? 'video' : 'on') : 'off') });
+    TGI.art = TG[TG.length - 1];
+    Object.assign(TGALIAS, { art: 'art', artwindow: 'art', gallery: 'art', geodesic: 'art' });
+    tgRender();
+  } catch (e) { /* quiet */ }
+  try { if (AWS.on) { try { if (localStorage.getItem('oro:artDefault1') !== '1') localStorage.setItem('oro:artDefault1', '1'); } catch (e2) {} if (typeof TGB !== 'undefined' && TGB && TGB.art === false) tgSync(); } } catch (e) { /* quiet */ }
+  try { HELP.push('/art [on|off|reset|video <url>|video file|video off]  floating geodesic window; /windows reset  restore Talk, Architect and art layouts'); } catch (e) { /* quiet */ }
+  try {
+    Object.assign(window.Oroboro || (window.Oroboro = {}), {
+      art: {
+        on: () => AWS.on, video: () => AW.video, geo: (id) => awGeo(id || 'art'), place: awPlace, reset: awReset, show: awShow,
+        mesh: () => ({ vertices: AWM.V.length, edges: AWM.edges.length }),
+        test: function () {
+          const out = [];
+          const check = (name, cond, detail) => { out.push({ name: name, pass: !!cond, detail: detail == null ? '' : String(detail) }); };
+          check('geodesic verts', AWM.V.length > 40, AWM.V.length);
+          check('geodesic edges', AWM.edges.length > 80, AWM.edges.length);
+          const el = awEl('art'); check('art node', !!(el && el.classList.contains('on') === AWS.on));
+          check('default on', AWS.on === true, AWS.on);
+          return { passed: out.filter((x) => x.pass).length, total: out.length, out: out };
+        }
+      },
+      windows: { geo: awGeo, place: awPlace, reset: awReset, floated: awFloated }
+    });
+  } catch (e) { /* quiet */ }
+})();
+} catch (e) { /* quiet */ }
 })();
 </script>
 </body>
