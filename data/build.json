@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.30-updates",
-  "parent": "42aff82",
-  "note": "Updates window in the Architect panel: /updates (also /changes, /changelog, /history) lists recent repo commits, newest first, fetched in the browser from the GitHub commits API (unauthenticated, 100 per page, More up to five pages). Each row shows local date and time, the first line of the message, a short SHA linking to the commit, and a build mark when a build id appears in the message. Results are cached in a local box for about ten minutes. If the fetch fails, the cached list is shown, or nothing; no error text."
+  "id": "2026-12-05.31-selfphysics",
+  "parent": "f9d1f06",
+  "note": "Self physics: an additive layer on the released file nodes where the world learns its own motion coefficients (attraction, repulsion, damping, inertia, mass gain) from link weight, recency, co-activation, age and crowding, adapting them over time and keeping them in the physics box. Display only. Toggle selfphysics (default on), /physics on|off|reset, read-only Physics view in the Architect panel."
 }
