@@ -480,6 +480,12 @@ body.quiet #chatDock{right:auto;pointer-events:none}body.quiet #chatDock>*{point
         <p class="muted">Read-only. The coefficients the world has learned for its own motion.</p>
         <pre class="muted" id="sphView" style="white-space:pre-wrap;font-family:var(--mono);font-size:11px;margin-top:6px"></pre>
       </div></details>
+      <details data-sec="layers"><summary>Layers</summary><div>
+        <p class="muted">Newest on top. Tap a layer to make it active; new things go on it. The eye and the slider change the display only. Layer 1 is sealed for authorship and stays live. The timeline fills in as layers are made; drag along it to scrub.</p>
+        <div id="lyList"></div>
+        <canvas id="lyTL" style="width:100%;height:60px;display:block;margin-top:8px;touch-action:none;border-radius:8px"></canvas>
+        <pre class="muted" id="lyView" style="white-space:pre-wrap;font-family:var(--mono);font-size:11px;margin-top:6px"></pre>
+      </div></details>
       <details data-sec="train"><summary>Train</summary><div>
         <p class="muted">Read-only. The engine loop: which car the token is in, what each hands to the next.</p>
         <pre class="muted" id="trView" style="white-space:pre-wrap;font-family:var(--mono);font-size:11px;margin-top:6px"></pre>
@@ -754,7 +760,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.34-train-strings', parent: '15c2037' };
+const BUILD = { id: '2026-12-05.35-layers', parent: '3c671f1' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -1723,6 +1729,8 @@ async function command(text) {
     case '/physics': case '/selfphysics': sysSay(sphCmd(arg)); return true;
     case '/train': case '/loop': sysSay(trCmd(arg)); return true;
     case '/strings': sysSay(strCmd(arg)); return true;
+    case '/layers': sysSay(lyCmd(arg, false)); return true;
+    case '/layer': sysSay(lyCmd(arg, true)); return true;
     case '/labels': case '/label': case '/knowledge': case '/kn': case '/insights': case '/relabel': sysSay(knCmd(c, arg)); return true;
     case '/group': case '/grouping': case '/composites': case '/composite': sysSay(grpCmd(c === '/composite' ? '/composites' : c, arg)); return true;
     case '/cleanup': case '/clean': { const r = worldCleanup('command'); return true; }
@@ -6961,6 +6969,279 @@ try { setInterval(() => { try { trTick(); } catch (e) { /* quiet */ } }, 250); s
 try { addEventListener('pagehide', () => { trSave(true); strSave(true); }); } catch (e) { /* quiet */ }
 try { setInterval(() => { try { const d = $('details[data-sec="train"]'), v = $('#trView'), sv = $('#strView'); if (d && d.open) { if (v) v.textContent = trText(); if (sv) sv.textContent = strText(); } } catch (e) { /* quiet */ } }, 1000); } catch (e) { /* quiet */ }
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { train: () => ({ on: TRS.on, car: TRC[TR.i].id, lap: TR.lap, e: +TR.e.toFixed(3), w: TR.w.map((x) => +x.toFixed(2)), o: TR.o.map((x) => +x.toFixed(2)), cargo: TR.cargo, ms: +TR.ms.toFixed(2) }), strings: () => ({ on: STRS.on, n: STR.map.size, live: STR.arr.length, fires: STR.fires, sl: STR.sl.size, made: STR.slMade, strong: STR.strong.length, th: STR.th, ms: +STR.ms.toFixed(2) }) }); } catch (e) { /* quiet */ }
+/* ==========================================================================
+   LAYERS (build 35) — like layers in a drawing app. Everything that existed when this build first ran is Layer 1,
+   sealed with its own timestamp (authorship only: it stays live and keeps interacting). New things go on the active
+   layer. Tags live in a side map keyed by id or link key, so no persisted format changes. Layers interact freely
+   (physics, mesh, train, strings); the eye and opacity are display only. The world also opens new layers on its own
+   at natural breaks (train laps with enough growth, or a shift in what is growing), with adaptive thresholds and a cap.
+   Speculative modeling only.
+   ========================================================================== */
+var LYS = { on: !(TGB && TGB.layers === false), auto: !(TGB && TGB.autolayer === false) };
+const LYMAX = 50, LYTAGCAP = coarseW ? 1500 : 3000, LYSTEP = coarseW ? 500 : 1500, LYBUD = coarseW ? 1.5 : 3;
+const LY = { ls: [], act: '', base: null, bg: new Set(), tags: new Map(), al: {}, hist: [], ad: { minItems: coarseW ? 120 : 200, laps: 6, div: 0.6, minDur: 15 * 60000 }, lastAuto: 0, relaxAt: 0, divM: null,
+  ver: 1, dver: 1, wm: new WeakMap(), fcw: new WeakMap(), dirty: false, saved: 0, boot: Date.now(), t0: 0, ms: 0, k: 1, ax: false, Lreal: null, sel: '',
+  pass: new Map(), pk: [1], hid: new Set(), cnt: {}, pub: {}, div: 0, recentN: 0, lastChk: 0, lastG: 0, why: '', sig: '' };
+const lyId = () => 'y' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const lyMT = (t) => { try { return new Date(t).toLocaleString('en-US', { timeZone: 'America/Denver', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' MT'; } catch (e) { return new Date(t).toISOString(); } };
+const lyMTs = (t) => { try { return new Date(t).toLocaleTimeString('en-US', { timeZone: 'America/Denver', hour: 'numeric', minute: '2-digit' }) + ' MT'; } catch (e) { return ''; } };
+function lyA(u) { let k = 0; while (u && LY.al[u] && k++ < 8) u = LY.al[u]; return u; }
+const lyGet = (u) => { for (const x of LY.ls) if (x.u === u) return x; return null; };
+const lyOrd = () => LY.ls.slice().sort((a, b) => (a.u === 'base' ? -1 : b.u === 'base' ? 1 : (a.s || 0) - (b.s || 0)));
+const lyNumOf = (u) => lyOrd().findIndex((x) => x.u === u) + 1;
+const lyByNum = (n) => lyOrd()[(n | 0) - 1] || null;
+function lyAt(t) { /* the layer that was active at time t */
+  const b = lyGet('base'); if (!b || !b.e || !(t >= b.e)) return 'base'; const h = LY.hist; if (!h.length) return LY.act || 'base';
+  if (t < h[0][0]) return lyA(h[0][1]); let lo = 0, hi = h.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (h[m][0] <= t) lo = m; else hi = m - 1; } return lyA(h[lo][1]);
+}
+function lyKey(key, born) { /* tag first; else born before the seal → Layer 1; else the layer active when it was born (and remember that) */
+  const g = LY.tags.get(key); if (g) { const u = lyA(g[0]); if (lyGet(u)) return u; }
+  const b = lyGet('base'); if (!b || !b.e) return 'base'; const bt = +born, ok = Number.isFinite(bt) && bt > 1e11;
+  if (ok && bt < b.e) return 'base';
+  let u = lyAt(ok ? bt : Date.now()); if (!lyGet(u) || u === 'base') u = LY.act && lyGet(LY.act) ? LY.act : 'base';
+  if (u !== 'base') { LY.tags.set(key, [u, Date.now()]); LY.dirty = true; } return u;
+}
+function lyObj(o, f) { if (!o || typeof o !== 'object') return 'base'; const c = LY.wm.get(o); if (c && c[1] === LY.ver) return c[0]; let u = 'base'; try { u = f(o); } catch (e) { /* quiet */ } LY.wm.set(o, [u, LY.ver]); return u; }
+const lyPair = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
+const lyNode = (n) => lyObj(n, (x) => lyKey('N:' + x.t, x.born));
+const lyCL = (l) => lyObj(l, (x) => lyKey('C:' + lyPair(String(x.a.t), String(x.b.t)), x.c || x.t));
+const lyFL = (l) => lyObj(l, (x) => lyKey('L:' + (x.a < x.b ? x.a + ':' + x.b : x.b + ':' + x.a), x.c || x.t));
+const lyKn = (it) => lyObj(it, (x) => lyKey('K:' + x.id, x.t));
+const lyLed = (e) => lyObj(e, (x) => (LY.bg.has(x.i) ? 'base' : lyKey('G:' + x.i, NaN)));
+const lyCmp = (c) => lyObj(c, (x) => { let m = null; for (const n of (x.m || [])) if (n && (!m || (n.born || 0) < (m.born || 0))) m = n; return m ? lyNode(m) : lyKey('P:' + x.id, x.born); });
+const lyStr = (s) => lyObj(s, (x) => (!x.l ? 'base' : x.kind === 'C' ? lyCL(x.l) : lyFL(x.l)));
+const lySl = (x) => lyObj(x, (y) => lyKey('S:' + lyPair(String(y.a), String(y.b)), y.born));
+const lyWords = (s) => String(s || '').toLowerCase().split(/[^a-z0-9\u00c0-\uffff]+/).filter((w) => w.length >= 3).slice(0, 3);
+/* ---- sweeps: counts per layer and the term mix of the active layer, in rotating slices ---- */
+const LYK = [
+  ['nodes', () => CG.list, lyNode, (n) => n.born, (n, f) => { lyWords(n.t).forEach(f); if (n.src) f('src:' + n.src); }],
+  ['clinks', () => CG.llist, lyCL, (l) => l.c || l.t, (l, f) => { f(lyWords(l.a.t)[0]); f(lyWords(l.b.t)[0]); }, (l) => CG.lk.get(l.k) === l],
+  ['flinks', () => L, lyFL, (l) => l.c || l.t, (l, f) => { try { f('r:' + W.fri[l.a]); f('r:' + W.fri[l.b]); } catch (e) { /* quiet */ } lyWords(l.term).forEach(f); }],
+  ['strings', () => STR.arr, lyStr, (s) => s.born, (s, f) => { (s.terms || []).slice(0, 2).forEach(f); }],
+  ['slinks', () => LY.slArr || [], lySl, (x) => x.born, null],
+  ['composites', () => CMP.list, lyCmp, null, null],
+  ['ledger', () => (Ledger.d ? Ledger.d.entries : []), lyLed, null, null],
+  ['knowledge', () => KN.list, lyKn, (it) => it.t, (it, f) => { (it.tm || []).slice(0, 3).forEach((w) => f(String(w).toLowerCase())); }],
+];
+const LYSW = LYK.map(() => ({ i: 0, arr: null, acc: new Map(), th: new Map(), rh: new Map(), rn: 0 }));
+function lySweep() {
+  const t0 = performance.now(), t = Date.now(), act = LY.act, rw = Math.max(5 * 60000, LY.ad.minDur / 2), ax = lyGet(act), since = ax ? ax.s || 0 : 0;
+  for (let k = 0; k < LYK.length; k++) {
+    const K = LYK[k], st = LYSW[k]; if (st.i === 0 || !st.arr) { try { st.arr = K[0] === 'slinks' ? (LY.slArr = [...STR.sl.values()]) : K[1](); } catch (e) { st.arr = []; } }
+    const arr = st.arr || [], end = Math.min(arr.length, st.i + LYSTEP);
+    for (let i = st.i; i < end; i++) { const x = arr[i]; if (!x) continue; if (K[5] && !K[5](x)) continue; const u = K[2](x); st.acc.set(u, (st.acc.get(u) || 0) + 1);
+      if (K[3]) { const b = +K[3](x); if (k === 0 && b > 1e11 && (!LY.t0 || b < LY.t0)) LY.t0 = b;
+        if (K[4] && u === act && act !== 'base') { const rec = b > 1e11 && b >= since && t - b < rw; const add = (w) => { if (!w) return; st.th.set(w, (st.th.get(w) || 0) + 1); if (rec) st.rh.set(w, (st.rh.get(w) || 0) + 1); }; try { K[4](x, add); } catch (e) { /* quiet */ } if (rec) st.rn++; } } }
+    st.i = end; if (st.i >= arr.length) { LY.cnt[K[0]] = st.acc; LY.pub[K[0]] = { th: st.th, rh: st.rh, rn: st.rn, act }; st.acc = new Map(); st.th = new Map(); st.rh = new Map(); st.rn = 0; st.i = 0; st.arr = null; }
+    if (performance.now() - t0 > LYBUD) break;
+  }
+  LY.ms = LY.ms * 0.9 + (performance.now() - t0) * 0.1;
+}
+const lyC = (u, kind) => { const m = LY.cnt[kind]; return m ? m.get(u) || 0 : 0; };
+const lyTot = (u) => ['nodes', 'clinks', 'flinks', 'composites', 'ledger', 'knowledge'].reduce((s, k) => s + lyC(u, k), 0);
+function lyCounts(u) { const o = {}; LYK.forEach((K) => { o[K[0]] = lyC(u, K[0]); }); return o; }
+function lyMix() { /* recent growth vs the rest of the active layer: 1 − cosine of their term mixes */
+  const th = new Map(), rh = new Map(); let rn = 0;
+  Object.keys(LY.pub).forEach((k) => { const p = LY.pub[k]; if (!p || p.act !== LY.act) return; p.th.forEach((v, w) => th.set(w, (th.get(w) || 0) + v)); p.rh.forEach((v, w) => rh.set(w, (rh.get(w) || 0) + v)); rn += p.rn; });
+  let dot = 0, na = 0, nb = 0, sa = 0, sb = 0; th.forEach((v, w) => { const r = rh.get(w) || 0, o = Math.max(0, v - r); sa += o; na += o * o; if (r) dot += o * r; }); rh.forEach((r) => { sb += r; nb += r * r; });
+  LY.recentN = rn; LY.th = th; LY.rh = rh; LY.div = sa < 20 || sb < 20 || !na || !nb ? 0 : clamp(1 - dot / Math.sqrt(na * nb), 0, 1); return LY.div;
+}
+const LYSTOP = new Set(['the', 'and', 'for', 'with', 'that', 'this', 'from', 'are', 'was', 'you', 'not', 'but', 'all', 'can', 'has', 'have', 'its', 'our', 'out', 'one', 'new', 'use', 'any', 'into', 'more', 'than', 'then', 'they', 'them', 'what', 'when', 'will', 'your', 'html', 'json', 'http', 'https', 'www', 'com']);
+function lyTop(m, k) { if (!m) return []; return [...m].filter(([w]) => w && w.length >= 3 && !/^(src|r):/.test(w) && !LYSTOP.has(w) && !/^\d+$/.test(w)).sort((a, b) => b[1] - a[1]).slice(0, k).map((x) => x[0]); }
+/* ---- seal, new, activate, merge ---- */
+function lySeal(x, t) { if (!x || x.u === 'base' || x.e) return; x.e = t; x.iso = new Date(t).toISOString(); x.mt = lyMT(t); x.c = lyCounts(x.u); if (x.u === LY.act) { lyMix(); x.top = lyTop(LY.th, 6); } if (x.auto && !x.named) { const tp = (x.top || []).slice(0, 2); x.nm = (tp.length ? tp.join(' · ') : 'Auto') + ' · ' + lyMTs(x.s); } x.t = t; }
+function lySealBase() {
+  if (lyGet('base')) return; const t = Date.now(); let t0 = 0; for (const n of CG.list) { const b = +n.born; if (b > 1e11 && (!t0 || b < t0)) t0 = b; } LY.t0 = t0 || LY.t0 || t - 3600000;
+  let cl = 0; CG.llist.forEach((l) => { if (CG.lk.get(l.k) === l) cl++; });
+  const counts = { nodes: CG.list.length, conceptLinks: cl, fileLinks: L.length, strings: STR.arr.length, stringLinks: STR.sl.size, composites: CMP.list.length, ledger: Ledger.d ? Ledger.d.entries.length : 0, knowledge: KN.list.length };
+  const top = CG.list.slice().sort((a, b) => b.w - a.w).slice(0, 40).map((n) => n.t); let topFiles = [];
+  try { if (W.ready && W.syn) topFiles = Array.from({ length: W.F }, (_, i) => i).sort((a, b) => W.syn[b] - W.syn[a]).slice(0, 20).map((i) => W.fpath[i]); } catch (e) { /* quiet */ }
+  const iso = new Date(t).toISOString(), mt = lyMT(t);
+  LY.base = { e: t, iso, mt, snap: { build: BUILD.id, at: iso, mt, counts, top, topFiles }, g: Ledger.d ? Ledger.d.entries.map((e) => e.i) : [] }; LY.bg = new Set(LY.base.g);
+  LY.ls.push({ u: 'base', nm: 'Layer 1', auto: false, named: true, s: LY.t0, e: t, iso, mt, vis: true, op: 1, t, top: top.slice(0, 8), g: [[t, counts.nodes + counts.conceptLinks + counts.fileLinks + counts.composites + counts.ledger + counts.knowledge]], c: counts, grp: 0 });
+  LY.ver++; lyNew(true, 'Layer 2', 'start', true); lySave(true);
+}
+function lyNew(auto, name, why, named) {
+  if (!lyGet('base')) return null; const t = Date.now(); const cur = lyGet(LY.act); if (cur) lySeal(cur, t);
+  const x = { u: lyId(), nm: name || (auto ? 'Auto · ' + lyMTs(t) : 'Layer ' + (LY.ls.length + 1)), auto: !!auto, named: !!(named || (!auto && name)) || !auto, s: t, e: 0, iso: '', mt: '', vis: true, op: 1, t, top: [], g: [], c: {}, grp: 0, lap0: TR.lap, why: why || '' };
+  if (auto && why === 'shift') { const tp = lyTop(LY.rh, 2); if (tp.length) { x.nm = tp.join(' · ') + ' · ' + lyMTs(t); x.named = false; } }
+  LY.ls.push(x); LY.act = x.u; LY.hist.push([t, x.u]); if (LY.hist.length > 400) LY.hist = LY.hist.slice(-400); LY.dirty = true; lyCap(); lyFxBuild(); lySave(true); return x;
+}
+function lySetActive(u) { const x = lyGet(u); if (!x || x.u === 'base' || x.u === LY.act) return x; const t = Date.now(); lySeal(lyGet(LY.act), t); x.e = 0; x.iso = ''; x.mt = ''; x.lap0 = TR.lap; x.t = t; LY.act = x.u; LY.hist.push([t, x.u]); LY.dirty = true; lySave(true); return x; }
+function lyCap() { /* past LYMAX, the oldest neighbouring auto layers fold into one group */
+  let guard = 0; while (LY.ls.length > LYMAX && guard++ < 20) { const o = lyOrd(); let i = -1; for (let j = 1; j < o.length - 1; j++) { const a = o[j], b = o[j + 1]; if (a.auto && b.auto && a.e && b.e && a.u !== LY.act && b.u !== LY.act) { i = j; break; } } if (i < 0) break; lyMerge(o[i], o[i + 1]); }
+}
+function lyMerge(a, b) {
+  a.e = Math.max(a.e || 0, b.e || 0); a.grp = (a.grp || 0) + (b.grp || 0) + 1; a.nm = String(a.nm).split(' + ')[0] + ' + ' + a.grp + ' more'; a.named = true; a.g = (a.g || []).concat(b.g || []).slice(-32); a.top = [...new Set((a.top || []).concat(b.top || []))].slice(0, 8);
+  const c = {}; new Set([...Object.keys(a.c || {}), ...Object.keys(b.c || {})]).forEach((k) => { c[k] = (+(a.c || {})[k] || 0) + (+(b.c || {})[k] || 0); }); a.c = c; a.iso = new Date(a.e).toISOString(); a.mt = lyMT(a.e); a.t = Date.now();
+  LY.al[b.u] = a.u; LY.ls = LY.ls.filter((x) => x !== b); LY.tags.forEach((v) => { if (v[0] === b.u) v[0] = a.u; }); LY.hist.forEach((h) => { if (h[1] === b.u) h[1] = a.u; }); LY.ver++; LY.dirty = true;
+}
+/* ---- automatic layers: a natural break in the world's own activity ---- */
+function lyAuto(t) {
+  const x = lyGet(LY.act); if (!x || x.u === 'base') return; const o = lyOrd(); if (o[o.length - 1] !== x) return;
+  const d = lyMix(); LY.divM = LY.divM == null ? d : LY.divM * 0.97 + d * 0.03; if (TR.lap < (x.lap0 || 0)) x.lap0 = TR.lap;
+  const A = LY.ad, items = lyTot(x.u), dur = t - x.s, laps = Math.max(0, TR.lap - (x.lap0 || 0));
+  if (t - Math.max(x.s, LY.lastAuto || 0) > 3 * 3600000 && t - LY.relaxAt > 3600000) { LY.relaxAt = t; A.minItems = Math.max(coarseW ? 40 : 60, A.minItems * 0.85); A.laps = Math.max(2, A.laps - 1); A.div = Math.max(0.35, A.div - 0.03); A.minDur = Math.max(5 * 60000, A.minDur * 0.9); LY.dirty = true; }
+  if (!LYS.on || !LYS.auto || dur < A.minDur || items < A.minItems) return;
+  const lapHit = TRS.on && laps >= A.laps, shift = LY.recentN >= 30 && d >= A.div && d >= (LY.divM || 0) + 0.12; if (!lapHit && !shift) return;
+  const gap = t - (LY.lastAuto || x.s); if (LY.lastAuto && gap < 20 * 60000) { A.minItems = Math.min(5000, A.minItems * 1.25); A.laps = Math.min(60, A.laps + 2); A.div = Math.min(0.95, A.div + 0.04); A.minDur = Math.min(6 * 3600000, A.minDur * 1.2); }
+  else if (gap > 2 * 3600000) { A.minItems = Math.max(coarseW ? 40 : 60, A.minItems * 0.92); A.div = Math.max(0.35, A.div - 0.02); }
+  LY.lastAuto = t; LY.why = shift ? 'shift ' + d.toFixed(2) : laps + ' laps'; lyNew(true, '', shift ? 'shift' : 'laps');
+}
+/* ---- display: hide and opacity only; data never changes ---- */
+function lyFxBuild() { LY.pass = new Map(); LY.pk = [1]; LY.hid = new Set(); if (LYS.on) LY.ls.forEach((x) => { const op = Number.isFinite(+x.op) ? +x.op : 1; if (x.vis === false || op <= 0.02) { LY.pass.set(x.u, -1); LY.hid.add(x.u); return; } const k = Math.max(0.25, Math.round(op * 4) / 4); if (k >= 1) return; let p = LY.pk.indexOf(k); if (p < 0) { LY.pk.push(k); p = LY.pk.length - 1; } LY.pass.set(x.u, p); }); LY.dver++; }
+const lyFx = () => LYS.on && (LY.pk.length > 1 || LY.hid.size > 0);
+function lyBucket(arr, f) {
+  if (!arr || !arr.length) return null; const t = performance.now(); const c = LY.fcw.get(arr); if (c && c.n === arr.length && c.dv === LY.dver && t - c.at < 800) return c.out;
+  const P = LY.pk.length, out = []; for (let i = 0; i < P; i++) out.push([]);
+  for (let i = 0; i < arr.length; i++) { const x = arr[i]; const u = f(x); const p = LY.pass.has(u) ? LY.pass.get(u) : 0; if (p >= 0) out[p].push(x); }
+  if (P > 1) out.flat = [].concat(...out); else out.flat = out[0]; LY.fcw.set(arr, { n: arr.length, dv: LY.dver, at: t, out }); return out;
+}
+function lyAxOn(ctx) { try { const d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'globalAlpha'); if (!d || !d.set || !ctx) return; Object.defineProperty(ctx, 'globalAlpha', { configurable: true, get() { return d.get.call(this) / (LY.k || 1); }, set(v) { d.set.call(this, Math.max(0, Math.min(1, +v)) * LY.k); } }); } catch (e) { /* quiet */ } }
+function lyAlpha(k) { if (k !== 1 && !LY.ax) { LY.ax = true; lyAxOn(wx); lyAxOn(cx); } LY.k = k; if (LY.ax) { try { wx.globalAlpha = 1; cx.globalAlpha = 1; } catch (e) { /* quiet */ } } }
+function lyGA() { try { return [wx.globalAlpha, cx.globalAlpha]; } catch (e) { return [1, 1]; } }
+function lyGAset(g) { LY.k = 1; try { wx.globalAlpha = g[0]; cx.globalAlpha = g[1]; } catch (e) { /* quiet */ } }
+function lyDrawFn(fn, a, b, c) {
+  const l0 = CG.list, ll0 = CG.llist, t0 = CG.top, cl0 = CMP.list, cll0 = CMP.links, kv0 = KN.vis, kr0 = KN.rec, ga = lyGA(); let out, extra = false;
+  const B = [lyBucket(l0, lyNode), lyBucket(ll0, lyCL), lyBucket(t0, lyNode), lyBucket(cl0, lyCmp), lyBucket(cll0, (e) => lyCmp(e.a)), lyBucket(kv0, lyKn), lyBucket(kr0, (r) => { const it = KN.byId.get(r.id); return it ? lyKn(it) : 'base'; })];
+  try { for (let p = 0; p < LY.pk.length; p++) { if (p > 0 && !B.some((x) => x && x[p].length)) continue; const g = (x, o) => (x ? x[p] : o);
+      CG.list = g(B[0], l0); CG.llist = g(B[1], ll0); CG.top = g(B[2], t0); CMP.list = g(B[3], cl0); CMP.links = g(B[4], cll0); KN.vis = g(B[5], kv0); KN.rec = g(B[6], kr0); if (p > 0) { extra = true; lyAlpha(LY.pk[p]); } const r = fn(a, b, c); if (p === 0) out = r; } }
+  finally { CG.list = l0; CG.llist = ll0; CG.top = t0; CMP.list = cl0; CMP.links = cll0; KN.vis = kv0; KN.rec = kr0; if (extra) lyGAset(ga); else LY.k = 1; }
+  return out;
+}
+function lyWire() {
+  try { const s0 = scrubRun; scrubRun = function (fn, a, b, c) { if (!lyFx() || typeof fn !== 'function') return s0.apply(this, arguments); return s0.call(this, function (a1, b1, c1) { return lyDrawFn(fn, a1, b1, c1); }, a, b, c); }; } catch (e) { /* quiet */ }
+  try { const d0 = strDraw; strDraw = function () { if (!lyFx() || !STR.strong.length) return d0.apply(this, arguments); const s0 = STR.strong, B = lyBucket(s0, lySl); if (!B) return d0.apply(this, arguments);
+      const ga = lyGA(); let extra = false; try { for (let p = 0; p < LY.pk.length; p++) { if (!B[p].length) continue; STR.strong = B[p]; if (p > 0) { extra = true; lyAlpha(LY.pk[p]); } d0.apply(this, arguments); } } finally { STR.strong = s0; if (extra) lyGAset(ga); else LY.k = 1; } }; } catch (e) { /* quiet */ }
+  /* file links: while drawing, the synapse list is the visible one; the steps that change links always see the real list */
+  const real = (f0) => function () { if (!LY.Lreal) return f0.apply(this, arguments); const vis = L; L = LY.Lreal; try { return f0.apply(this, arguments); } finally { LY.Lreal = L; L = vis; } };
+  try { flStep = real(flStep); } catch (e) { /* quiet */ } try { sphStep = real(sphStep); } catch (e) { /* quiet */ } try { ixStep = real(ixStep); } catch (e) { /* quiet */ }
+  try { const r0 = render; render = function (tn) {
+      if (!LYS.on || !LY.hid.size || LY.Lreal) return r0.apply(this, arguments); const B = lyBucket(L, lyFL); if (!B) return r0.apply(this, arguments);
+      const rl = L, vis = B.flat.slice(), n0 = vis.length; LY.Lreal = rl; L = vis;
+      try { return r0.apply(this, arguments); }
+      finally { const ff = L, re = LY.Lreal || rl; L = re; LY.Lreal = null; try { for (let i = n0; i < ff.length; i++) if (re.indexOf(ff[i]) < 0) re.push(ff[i]); if (ff.length < n0) { let j = 0; for (let i = 0; i < re.length; i++) { const l = re[i]; if (linkKey.get(l.a < l.b ? l.a + ':' + l.b : l.b + ':' + l.a) === l) re[j++] = l; } re.length = j; } } catch (e) { /* quiet */ } } }; } catch (e) { /* quiet */ }
+}
+/* ---- persistence + sync ---- */
+function lySer() { return { v: 1, act: LY.act, ls: LY.ls.map((x) => Object.assign({}, x)), base: LY.base, al: LY.al, hist: LY.hist.slice(-400), tags: [...LY.tags].sort((a, b) => b[1][1] - a[1][1]).slice(0, LYTAGCAP).map(([k, v]) => [k, v[0], v[1]]), ad: LY.ad, lastAuto: LY.lastAuto, divM: LY.divM, t0: LY.t0, t: Date.now() }; }
+function lyAdopt(d, keepAct) {
+  if (!d || typeof d !== 'object' || !Array.isArray(d.ls)) return false; const act = LY.act, old = LY.ls;
+  LY.ls = d.ls.filter((x) => x && typeof x.u === 'string').map((x) => Object.assign({ vis: true, op: 1, g: [], top: [], c: {} }, x)); LY.base = d.base && d.base.e ? d.base : LY.base; LY.bg = new Set((LY.base && LY.base.g) || []);
+  LY.al = d.al && typeof d.al === 'object' ? Object.assign({}, d.al) : {}; if (keepAct) old.forEach((x) => { if (!LY.al[x.u] && !LY.ls.some((y) => y.u === x.u)) LY.ls.push(x); }); LY.hist = Array.isArray(d.hist) ? d.hist.filter((h) => Array.isArray(h) && Number.isFinite(+h[0])).sort((a, b) => a[0] - b[0]) : [];
+  const tg = new Map(); (d.tags || []).forEach((r) => { if (Array.isArray(r) && typeof r[0] === 'string' && typeof r[1] === 'string') tg.set(r[0], [r[1], +r[2] || 0]); }); if (keepAct) LY.tags.forEach((v, k) => { const o = tg.get(k); if (!o || v[1] > o[1]) tg.set(k, v); }); LY.tags = tg;
+  if (d.ad && typeof d.ad === 'object') ['minItems', 'laps', 'div', 'minDur'].forEach((k) => { if (Number.isFinite(+d.ad[k])) LY.ad[k] = +d.ad[k]; });
+  LY.lastAuto = Math.max(LY.lastAuto || 0, +d.lastAuto || 0); if (Number.isFinite(+d.divM)) LY.divM = +d.divM; if (+d.t0 > 1e11) LY.t0 = LY.t0 ? Math.min(LY.t0, +d.t0) : +d.t0;
+  let a = keepAct && act ? lyA(act) : lyA(d.act); if (!lyGet(a) || a === 'base') { const o = lyOrd(); a = o.length > 1 ? o[o.length - 1].u : ''; } LY.act = a; const x = lyGet(a); if (x && x.e) { x.e = 0; x.iso = ''; x.mt = ''; }
+  LY.ver++; lyFxBuild(); return true;
+}
+function lySave(force) { try { const t = Date.now(); if (SCR.act || !LY.ls.length) return; if (!force && (!LY.dirty || t - LY.saved < 30000)) return; LY.saved = t; LY.dirty = false; boxWrite('layers', lySer()); } catch (e) { /* quiet */ } }
+try { BOXINFO.layers = ['Layers (authorship tags, sealed timestamps)', 1]; BXALWAYS.add('layers'); BXPRUNE.layers = (d, t) => Object.assign({}, d, { tags: t === 0 ? (d.tags || []).slice(0, 800) : t === 1 ? (d.tags || []).slice(0, 200) : [], hist: (d.hist || []).slice(-100) }); } catch (e) { /* quiet */ }
+try { const b = boxRead('layers'); if (b) lyAdopt(b, false); } catch (e) { /* quiet */ }
+try { if (typeof SYIDS !== 'undefined' && Array.isArray(SYIDS) && !SYIDS.includes('layers')) SYIDS.push('layers'); } catch (e) { /* quiet */ }
+try {
+  SYM.layers = (a, b, nw, same) => { /* union: layers by id (newest edit wins), tags by key (newest wins), Layer 1 keeps the earliest seal */
+    if (!b || !Array.isArray(b.ls)) return a; if (!a || !Array.isArray(a.ls)) return Object.assign({}, b, { act: '' });
+    const al = Object.assign({}, b.al || {}, a.al || {}), m = new Map(); a.ls.forEach((x) => m.set(x.u, x)); b.ls.forEach((x) => { const o = m.get(x.u); if (!o || (+x.t || 0) > (+o.t || 0)) m.set(x.u, x); });
+    const ba = a.base, bb = b.base; const base = ba && bb ? (bb.e < ba.e ? Object.assign({}, bb, { g: [...new Set((bb.g || []).concat(ba.g || []))] }) : Object.assign({}, ba, { g: [...new Set((ba.g || []).concat(bb.g || []))] })) : ba || bb || null;
+    const bl = m.get('base'); if (bl && base) m.set('base', Object.assign({}, bl, { e: base.e, iso: base.iso, mt: base.mt }));
+    const hs = new Map(); (a.hist || []).concat(b.hist || []).forEach((h) => { if (Array.isArray(h)) hs.set(h[0] + '|' + h[1], [+h[0], al[h[1]] || h[1]]); });
+    const tg = new Map(); (a.tags || []).concat(b.tags || []).forEach((r) => { if (!Array.isArray(r) || typeof r[0] !== 'string') return; if (!same && r[0].slice(0, 2) === 'L:') return; const o = tg.get(r[0]); if (!o || (+r[2] || 0) > (+o[2] || 0)) tg.set(r[0], [r[0], al[r[1]] || r[1], +r[2] || 0]); });
+    return { v: 1, act: a.act, ls: [...m.values()].filter((x) => !al[x.u]), base, al, hist: [...hs.values()].sort((x, y) => x[0] - y[0]).slice(-400), tags: [...tg.values()].sort((x, y) => y[2] - x[2]).slice(0, LYTAGCAP), ad: a.ad || b.ad, lastAuto: Math.max(+a.lastAuto || 0, +b.lastAuto || 0), divM: a.divM, t0: (() => { const m = Math.min(+a.t0 || Infinity, +b.t0 || Infinity); return Number.isFinite(m) ? m : 0; })(), t: Math.max(+a.t || 0, +b.t || 0) };
+  };
+  SYA.layers = (d) => { if (lyAdopt(d, true)) { lyCap(); LY.dirty = true; } };
+} catch (e) { /* quiet */ }
+try { const b0 = bxSaveAll; bxSaveAll = function () { b0.apply(this, arguments); try { lySave(true); } catch (e) { /* quiet */ } }; } catch (e) { /* quiet */ }
+/* ---- driver ---- */
+function lyTick() {
+  if (document.hidden || SCR.act) return; const t = Date.now();
+  if (!lyGet('base')) { if (t - LY.boot > (W.ready ? 9000 : 20000)) lySealBase(); return; }
+  lySweep();
+  if (t - LY.lastChk > 5000) { LY.lastChk = t; try { lyAuto(t); } catch (e) { /* quiet */ } if (LY.tags.size > LYTAGCAP * 1.5) { LY.tags = new Map([...LY.tags].sort((a, b) => b[1][1] - a[1][1]).slice(0, LYTAGCAP)); } }
+  if (t - LY.lastG > 120000) { LY.lastG = t; const x = lyGet(LY.act); if (x) { x.g = (x.g || []).concat([[t, lyTot(x.u)]]); if (x.g.length > 32) x.g = x.g.filter((_, i) => i % 2 === 1 || i === x.g.length - 1); LY.dirty = true; } }
+  lySave(false);
+}
+/* ---- text, commands, panel ---- */
+function lyLine(x) { const u = x.u, n = lyNumOf(u), c = lyCounts(u); const links = c.clinks + c.flinks;
+  return (u === LY.act ? '▸ ' : '  ') + n + ' · ' + x.nm + (x.auto && u !== 'base' ? ' · auto' : u === 'base' ? '' : ' · manual') + (x.vis === false ? ' · hidden' : '') + (+x.op < 0.98 ? ' · ' + Math.round(x.op * 100) + '%' : '')
+    + ' · ' + c.nodes + ' nodes · ' + links + ' links · ' + c.strings + ' strings · ' + c.composites + ' composites · ' + c.ledger + ' ledger · ' + c.knowledge + ' knowledge'
+    + (u === 'base' ? ' · sealed ' + (x.mt || '') : u === LY.act ? ' · active since ' + lyMT(x.s) : x.e ? ' · sealed ' + x.mt : ' · open'); }
+function lyText() {
+  if (!lyGet('base')) return 'Layers: Layer 1 seals itself a few seconds after the world loads.';
+  const A = LY.ad; return ['Layers: ' + (LYS.on ? 'on' : 'off') + ' · ' + LY.ls.length + ' layers · auto ' + (LYS.auto ? 'on' : 'off') + ' · newest on top'].concat(lyOrd().reverse().map(lyLine))
+    .concat(['Auto: a new layer opens after ≥ ' + Math.round(A.minDur / 60000) + ' min and ≥ ' + Math.round(A.minItems) + ' new items, at ' + A.laps + ' train laps or a growth shift ≥ ' + A.div.toFixed(2) + ' (now ' + LY.div.toFixed(2) + ')' + (LY.why ? ' · last: ' + LY.why : '') + ' · ' + LY.ms.toFixed(2) + ' ms']).join('\n');
+}
+function lyExport(n) {
+  const x = lyByNum(n); if (!x) return 'No layer ' + n + '.'; const u = x.u, t = Date.now(); const pick = (arr, f, m, ok) => { const o = []; for (const it of arr || []) { try { if ((!ok || ok(it)) && f(it) === u) o.push(m(it)); } catch (e) { /* quiet */ } } return o; };
+  const fp = (i) => ((W.fpath || [])[i] || i);
+  const data = { kind: 'oroboro-layer', copyright: 'Copyright (c) 2026 Caitlyn Connor Randels. All rights reserved.', note: 'Speculative modeling. Authorship record of one layer.', build: BUILD.id, exported: new Date(t).toISOString(), exportedMT: lyMT(t),
+    layer: { number: n, id: u, name: x.nm, auto: !!x.auto, start: x.s ? new Date(x.s).toISOString() : null, sealed: x.iso || null, sealedMT: x.mt || null, counts: lyCounts(u) }, frozen: u === 'base' && LY.base ? LY.base.snap : null,
+    items: { nodes: pick(CG.list, lyNode, (d) => [d.t, +(+d.w).toFixed(2), d.born]), conceptLinks: pick(CG.llist, lyCL, (l) => [l.a.t, l.b.t, +(+l.w).toFixed(2), l.c], (l) => CG.lk.get(l.k) === l), fileLinks: pick(L, lyFL, (l) => [fp(l.a), fp(l.b), +(+l.w).toFixed(2), l.c, l.term]),
+      strings: pick(STR.arr, lyStr, (s) => [strLabel(s), +(+s.e).toFixed(2), s.n, s.terms]), composites: pick(CMP.list, lyCmp, (c) => Array.from(c.m || []).slice(0, 12).map((m) => m.t)), ledger: pick(Ledger.d ? Ledger.d.entries : [], lyLed, (e) => [e.type, e.key, e.w, e.n]), knowledge: pick(KN.list, lyKn, (it) => [it.id, it.n, it.tm]) } };
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' })); a.download = 'oroboro-layer-' + n + '-' + new Date(t).toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.json'; document.body.appendChild(a); a.click(); setTimeout(() => { try { URL.revokeObjectURL(a.href); a.remove(); } catch (e) { /* quiet */ } }, 4000); } catch (e) { /* quiet */ }
+  const it = data.items; return 'Layer ' + n + ' exported as JSON: ' + it.nodes.length + ' nodes, ' + (it.conceptLinks.length + it.fileLinks.length) + ' links, ' + it.strings.length + ' strings, ' + it.composites.length + ' composites, ' + it.ledger.length + ' ledger, ' + it.knowledge.length + ' knowledge' + (data.frozen ? ' + the frozen snapshot from ' + data.frozen.mt : '') + '.';
+}
+const LYHELP = '/layers [on|off] · /layer new [name] · /layer <n> make active · /layer hide|show <n> · /layer opacity <n> <0-100> · /layer export <n> · /layer auto on|off';
+function lyMeta(x) { x.t = Date.now(); LY.dirty = true; lyFxBuild(); lySave(true); try { lyPanel(true); } catch (e) { /* quiet */ } }
+function lyCmd(arg, one) {
+  const s = String(arg || '').trim(), w = s.split(/\s+/), a = (w[0] || '').toLowerCase();
+  if (!one) { if (a === 'on' || a === 'off') tgSet('layers', a === 'on'); return lyText() + '\n' + LYHELP; }
+  if (!a || a === 'list') return lyText() + '\n' + LYHELP;
+  if (!lyGet('base')) return lyText();
+  if (a === 'new') { const nm = s.slice(3).trim().slice(0, 40); const prev = lyGet(LY.act), x = lyNew(false, nm, 'manual'); return x ? 'Layer ' + lyNumOf(x.u) + ' (' + x.nm + ') is active.' + (prev ? ' Layer ' + lyNumOf(prev.u) + ' sealed ' + prev.mt + '.' : '') : lyText(); }
+  if (a === 'auto') { const v = (w[1] || '').toLowerCase(); if (v === 'on' || v === 'off') tgSet('autolayer', v === 'on'); return 'Auto layers ' + (LYS.auto ? 'on' : 'off') + '. ' + LYHELP; }
+  const num = parseInt(w[1], 10), xn = lyByNum(num);
+  if (a === 'hide' || a === 'show') { if (!xn) return 'No layer ' + (w[1] || '') + '. ' + LYHELP; xn.vis = a === 'show'; lyMeta(xn); return 'Layer ' + num + ' ' + (xn.vis ? 'shown' : 'hidden') + ' (display only).'; }
+  if (a === 'opacity' || a === 'op') { if (!xn) return 'No layer ' + (w[1] || '') + '. ' + LYHELP; const p = clamp((parseFloat(w[2]) || 0) / 100, 0, 1); xn.op = p; lyMeta(xn); return 'Layer ' + num + ' opacity ' + Math.round(p * 100) + '% (display only).'; }
+  if (a === 'export') return lyExport(Number.isFinite(num) ? num : 1);
+  if (/^\d+$/.test(a)) { const x = lyByNum(+a); if (!x) return 'No layer ' + a + '. ' + LYHELP; if (x.u === 'base') return 'Layer 1 is sealed for authorship (' + (x.mt || '') + '). It stays live and keeps interacting; new things go on layer 2 or above.'; lySetActive(x.u); return 'Layer ' + a + ' (' + x.nm + ') is active; new things go on it.'; }
+  return LYHELP;
+}
+function lyTX(t, tA, tB, w) { const b = lyGet('base'), be = b && b.e ? b.e : tA, bw = w * 0.22; if (t <= be) return (Math.max(0, t - tA) / Math.max(1, be - tA)) * bw; return bw + ((t - be) / Math.max(1, tB - be)) * (w - bw); }
+function lyTXinv(x, tA, tB, w) { const b = lyGet('base'), be = b && b.e ? b.e : tA, bw = w * 0.22; if (x <= bw) return tA + (x / bw) * (be - tA); return be + ((x - bw) / Math.max(1, w - bw)) * (tB - be); }
+function lyTimeline() {
+  const cv0 = $('#lyTL'); if (!cv0) return; const o = lyOrd().reverse(), lh = 13, H = Math.max(40, Math.min(LYMAX, o.length) * lh + 16), dpr = Math.min(2, window.devicePixelRatio || 1), w = cv0.clientWidth || 300;
+  cv0.style.height = H + 'px'; if (cv0.width !== Math.round(w * dpr) || cv0.height !== Math.round(H * dpr)) { cv0.width = Math.round(w * dpr); cv0.height = Math.round(H * dpr); }
+  const g = cv0.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, H); const tB = Date.now(), tA = Math.min(LY.t0 || tB - 3600000, tB - 60000); LY.tl = { tA, tB, w, lh, o };
+  o.forEach((x, i) => { const y = 4 + i * lh, x0 = lyTX(x.u === 'base' ? tA : x.s, tA, tB, w), x1 = Math.max(x0 + 3, lyTX(x.e || tB, tA, tB, w)); const col = x.u === 'base' ? '255,183,3' : x.auto ? '200,170,255' : '0,212,255';
+    g.fillStyle = 'rgba(255,255,255,0.04)'; g.fillRect(0, y, w, lh - 3); g.fillStyle = 'rgba(' + col + ',' + (x.vis === false ? 0.12 : 0.18 + 0.3 * (Number.isFinite(+x.op) ? +x.op : 1)) + ')'; g.fillRect(x0, y, x1 - x0, lh - 3);
+    const gs = (x.g || []).filter((p) => Array.isArray(p)); if (gs.length > 1) { const mx = Math.max(1, ...gs.map((p) => +p[1] || 0)); g.strokeStyle = 'rgba(' + col + ',0.9)'; g.lineWidth = 1; g.beginPath(); gs.forEach((p, j) => { const px = clamp(lyTX(p[0], tA, tB, w), x0, x1), py = y + lh - 4 - ((+p[1] || 0) / mx) * (lh - 6); if (j) g.lineTo(px, py); else g.moveTo(px, py); }); g.stroke(); }
+    if (x.u === LY.act || x.u === LY.sel) { g.strokeStyle = 'rgba(' + col + ',1)'; g.lineWidth = 1; g.strokeRect(x0 + 0.5, y + 0.5, x1 - x0 - 1, lh - 4); } });
+  if (SCR.act) { const sx = lyTX(SCR.t, tA, tB, w); g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(sx - 0.5, 0, 1, H); }
+}
+function lyTLWire() {
+  const cv0 = $('#lyTL'); if (!cv0 || cv0.dataset.ly) return; cv0.dataset.ly = '1'; let st = null;
+  const pos = (e) => { const r = cv0.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  cv0.addEventListener('pointerdown', (e) => { try { st = { p: pos(e), drag: false }; cv0.setPointerCapture(e.pointerId); } catch (x) { /* quiet */ } });
+  cv0.addEventListener('pointermove', (e) => { try { if (!st || !LY.tl) return; const p = pos(e); if (!st.drag && Math.abs(p[0] - st.p[0]) < 6) return; st.drag = true; if (typeof scrubGo === 'function') scrubGo(lyTXinv(clamp(p[0], 0, LY.tl.w), LY.tl.tA, LY.tl.tB, LY.tl.w), true); lyTimeline(); } catch (x) { /* quiet */ } });
+  cv0.addEventListener('pointerup', (e) => { try { if (st && !st.drag && LY.tl) { const i = Math.floor((pos(e)[1] - 4) / LY.tl.lh), x = LY.tl.o[i]; if (x) { LY.sel = x.u; if (x.u !== 'base') lySetActive(x.u); lyPanel(true); } } } catch (x) { /* quiet */ } st = null; });
+  cv0.addEventListener('pointercancel', () => { st = null; });
+}
+function lyPanel(force) {
+  const d = $('details[data-sec="layers"]'), box = $('#lyList'); if (!d || !d.open || !box) return; lyTLWire(); lyTimeline(); const v = $('#lyView'); if (v) v.textContent = lyText().split('\n').slice(-1)[0];
+  if (box.contains(document.activeElement) && document.activeElement.type === 'range') return;
+  const o = lyOrd().reverse(); const sig = o.map((x) => x.u + x.nm + (x.vis === false) + x.op + (x.u === LY.act) + lyTot(x.u) + (x.mt || '')).join('|'); if (!force && sig === LY.sig) return; LY.sig = sig; box.textContent = '';
+  o.forEach((x) => { const n = lyNumOf(x.u), on = x.u === LY.act, c = lyCounts(x.u), r = document.createElement('div');
+    r.style.cssText = 'display:flex;align-items:center;gap:8px;padding:6px 8px;margin:4px 0;border-radius:10px;cursor:pointer;border:1px solid ' + (on ? 'var(--cyan)' : 'rgba(255,255,255,.12)') + ';background:' + (on ? 'rgba(0,212,255,.08)' : 'transparent') + ';opacity:' + (x.vis === false ? 0.55 : 1);
+    const eye = document.createElement('button'); eye.type = 'button'; eye.textContent = x.vis === false ? '○' : '◉'; eye.setAttribute('aria-label', (x.vis === false ? 'Show' : 'Hide') + ' layer ' + n); eye.style.cssText = 'min-width:34px;min-height:34px;padding:0;margin:0;flex:none';
+    eye.onclick = (e) => { e.stopPropagation(); x.vis = x.vis === false; lyMeta(x); };
+    const tx = document.createElement('div'); tx.style.cssText = 'flex:1;min-width:0;font-size:12px;line-height:1.35';
+    const nm = document.createElement('div'); nm.style.cssText = 'font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'; nm.textContent = n + ' · ' + x.nm + (on ? '  ▸ active' : '');
+    const sub = document.createElement('div'); sub.className = 'muted'; sub.style.cssText = 'font-size:11px'; sub.textContent = (x.u === 'base' ? 'sealed ' + (x.mt || '') : on ? 'since ' + lyMT(x.s) : x.e ? 'sealed ' + x.mt : 'open') + (x.u !== 'base' ? ' · ' + (x.auto ? 'auto' : 'manual') : '') + ' · ' + c.nodes + ' nodes · ' + (c.clinks + c.flinks) + ' links · ' + c.strings + ' strings · ' + c.composites + ' comp · ' + c.ledger + ' ledger · ' + c.knowledge + ' know';
+    tx.appendChild(nm); tx.appendChild(sub);
+    const sl = document.createElement('input'); sl.type = 'range'; sl.min = '0'; sl.max = '100'; sl.value = String(Math.round((Number.isFinite(+x.op) ? +x.op : 1) * 100)); sl.setAttribute('aria-label', 'Layer ' + n + ' opacity'); sl.style.cssText = 'width:72px;flex:none;margin:0';
+    sl.onclick = (e) => e.stopPropagation(); sl.oninput = (e) => { e.stopPropagation(); x.op = clamp((+sl.value || 0) / 100, 0, 1); x.t = Date.now(); LY.dirty = true; lyFxBuild(); }; sl.onchange = () => { lyMeta(x); };
+    r.onclick = () => { LY.sel = x.u; if (x.u !== 'base') lySetActive(x.u); lyPanel(true); };
+    r.appendChild(eye); r.appendChild(tx); r.appendChild(sl); box.appendChild(r); });
+}
+try { lyFxBuild(); lyWire(); } catch (e) { /* quiet */ }
+try { TG.push({ id: 'layers', n: 'Layers', d: 'Like layers in a drawing app. Everything from before this build is Layer 1, sealed with its timestamp; new things go on the active layer. Layers still interact. The eye and opacity are display only. Off: every layer drawn as normal (tags are kept).', get: () => LYS.on, set: (v) => { LYS.on = !!v; lyFxBuild(); }, read: () => (LYS.on ? LY.ls.length + ' layers' : 'off') });
+  TGI.layers = TG[TG.length - 1];
+  TG.push({ id: 'autolayer', n: 'Auto layers', d: 'The world opens a new layer on its own at a natural break: enough new growth over enough time, then a number of train laps or a shift in what is growing. Thresholds adapt; past ' + LYMAX + ' layers the oldest auto layers fold into groups.', get: () => LYS.auto, set: (v) => { LYS.auto = !!v; }, read: () => (LYS.auto ? 'on' : 'off') });
+  TGI.autolayer = TG[TG.length - 1]; Object.assign(TGALIAS, { layers: 'layers', autolayer: 'autolayer', autolayers: 'autolayer' }); tgRender(); } catch (e) { /* quiet */ }
+try { HELP.push('/layers  list layers · /layer new [name] · /layer <n> make active · /layer hide|show <n> · /layer opacity <n> <0-100> · /layer export <n> · /layer auto on|off'); } catch (e) { /* quiet */ }
+try { const d = $('details[data-sec="layers"]'); if (d) d.addEventListener('toggle', () => { try { lyPanel(true); } catch (e) { /* quiet */ } }); } catch (e) { /* quiet */ }
+try { setInterval(() => { try { lyTick(); } catch (e) { /* quiet */ } }, 400); setInterval(() => { try { lyPanel(false); } catch (e) { /* quiet */ } }, 1500); } catch (e) { /* quiet */ }
+try { Object.assign(window.Oroboro || (window.Oroboro = {}), { layers: () => ({ on: LYS.on, auto: LYS.auto, act: LY.act, n: LY.ls.length, layers: lyOrd().map((x) => ({ n: lyNumOf(x.u), u: x.u, nm: x.nm, auto: !!x.auto, s: x.s, e: x.e, sealed: x.iso, mt: x.mt, vis: x.vis !== false, op: x.op, counts: lyCounts(x.u) })), tags: LY.tags.size, ad: Object.assign({}, LY.ad), div: LY.div, ms: +LY.ms.toFixed(2) }) }); } catch (e) { /* quiet */ }
 })();
 </script>
 </body>
