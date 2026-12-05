@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.36-midi",
-  "parent": "98c9499",
-  "note": "MIDI transcriber: when the mic is on, the same stream also runs through a YIN pitch tracker and RMS meter in parallel with speech. Notes (name, MIDI number, duration, dynamics pp\u2013ff) enter the ledger, the Transcriber, listening chroma/key, and as text alongside the transcript. Toggle midi (default on; aliases mid, pitch, notes, pitchtrack). /midi on|off|log|export writes a .mid file. One shared getUserMedia; AudioContext resumes on a gesture; speech path unchanged; fails quietly."
+  "id": "2026-12-05.36-layer-transform",
+  "parent": "9e56b7a",
+  "note": "Merge, move and scale layers, like a drawing app, on top of the MIDI transcriber. /layer merge combines into the lower-numbered layer (force to merge into Layer 1); /layer unmerge undoes the last merge. Per-layer move and scale are applied at draw time so anchors stay put; drag the world in Move mode or pinch to scale. /layer up|down reorders the stack (draw and timeline only). Transforms and order persist in the layers box."
 }
