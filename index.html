@@ -180,6 +180,10 @@ body.world:not(.talk) #spInterim,body.world:not(.talk) #spNote{bottom:calc(var(-
 .plate.node{opacity:.88;padding:2px 6px;font-size:11px}
 body.archopen #plates,body.talk #plates{visibility:hidden}
 
+
+#cleanBtn{flex:none;min-height:44px;padding:0 12px;border-radius:22px;border:1px solid var(--line);background:rgba(13,5,24,.92);color:var(--ink);font:600 13px/1 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;-webkit-tap-highlight-color:transparent}
+#cleanNote{position:fixed;z-index:40;left:50%;bottom:calc(var(--sab) + 64px);transform:translateX(-50%) translateY(8px);max-width:min(92vw,420px);padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(13,5,24,.94);color:var(--ink);font:12px/1.35 ui-monospace,Menlo,monospace;display:none;pointer-events:none;text-align:center}
+#cleanNote.show{display:block;transform:translateX(-50%) translateY(0)}
 #buildStamp{position:fixed;z-index:16;top:calc(var(--sat) + 46px);right:calc(6px + var(--sar));font:10px/1.2 ui-monospace,Menlo,monospace;color:rgba(224,224,255,.55);letter-spacing:.04em;pointer-events:none;text-align:right;text-shadow:0 1px 3px #000}
 body.archopen #buildStamp{visibility:hidden}
 
@@ -315,6 +319,7 @@ body.archopen #driftHud,body.archopen #endlessHud,body.archopen #mic,body.archop
 <div id="clockHud"><span id="clockT"></span><span id="hearT"></span><button type="button" id="jbBtn" aria-label="Jukebox play or pause" title="Jukebox">♪</button></div>
 <div id="plates" aria-hidden="true"></div>
 <div id="chatDock" role="search" aria-label="Chat">
+  <button type="button" id="cleanBtn" aria-label="Clean up the world">Clean up</button>
   <button type="button" id="chatBtn" aria-label="Open chat">Chat</button>
   <input id="chatDockInp" type="text" enterkeyhint="send" placeholder="Say something…" autocomplete="off" autocapitalize="sentences" aria-label="Message">
 </div>
@@ -630,7 +635,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.3-cache', parent: 'f89f133' };
+const BUILD = { id: '2026-12-05.4-cleanup', parent: '83392ca' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -1205,7 +1210,7 @@ function addMsg(kind, text, o = {}, persist = true) {
 const sys = (t) => addMsg('s', t, {}, false);
 function typing(on) { let e = $('#typing'); if (on && !e) { e = h('div', { class: 'typing', id: 'typing', text: '◌ processing…' }); log.append(e); log.scrollTop = log.scrollHeight; } else if (!on && e) e.remove(); }
 
-const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/stage  state summary   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
+const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/stage  state summary   ·  /cleanup  tidy ledger (keeps seeded and caitlyn/voice), thoughts, synapses, chat and boxes   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
 async function handle(raw) {
   const text = raw.trim(); if (!text) return;
   addMsg('u', text); T.msgU++; T.lastMsg = now();
@@ -1273,6 +1278,7 @@ async function command(text) {
     case '/wake': sysSay('Waking: probes, repo scan + own-work index per boot hook…'); wake(true); return true;
     case '/teach': { const p = arg.split(/\s*=>\s*/); if (p.length < 2 || !p[0] || !p[1]) { sysSay('Usage: /teach <trigger phrase> => <what I should say>'); return true; } Ledger.add('taught', p[0], p.slice(1).join(' => '), 3, 'teach'); Ledger.save(); renderLedger(); sysSay('Learned. When you say something like “' + p[0].slice(0, 60) + '”, I’ll answer that. (Ledger: ' + Ledger.size + ')'); return true; }
     case '/forget': { if (!arg) { sysSay('Usage: /forget <text>'); return true; } const q = arg.toLowerCase(); const hit = Ledger.d.entries.filter((e) => e.key.toLowerCase().includes(q) || e.val.toLowerCase().includes(q)); hit.forEach((e) => Ledger.remove(e)); Ledger.save(true); renderLedger(); sysSay('Removed ' + hit.length + ' ledger entr' + (hit.length === 1 ? 'y' : 'ies') + '.'); return true; }
+    case '/cleanup': case '/clean': { const r = worldCleanup('command'); return true; }
     case '/import': { const f = $('#ledFile'); if (f) { f.click(); sysSay('Pick a Ledger export (.json) — it merges locally on this device only; nothing is uploaded. Or paste JSON in /ledger.'); } return true; }
     case '/export': exportLedger(); sysSay('Ledger exported (' + Ledger.size + ' entries). If nothing downloaded, use Copy JSON in /ledger.'); return true;
     case '/clear': chat = []; saveChat(); log.textContent = ''; GEM_HIST.length = 0; return true;
@@ -3153,6 +3159,119 @@ function plateTick(force) {
   have.forEach((el, k) => { if (!keep.has(k)) el.remove(); });
   NP.n = shown.length; window._plateN = NP.n;
 }
+
+
+/* ---- Clean up: tidy the world, never delete seeded or caitlyn/voice ledger entries. Reset everything stays separate. ---- */
+const CLEAN = { last: 0, every: 6 * 60 * 1000, capChat: 80, capThoughts: 24 };
+function cleanProtected(e) {
+  if (!e) return false;
+  if (e.seed) return true;
+  const src = String(e.src || '');
+  if (src === 'caitlyn' || src === 'voice') return true;
+  return false;
+}
+function cleanJunk(e) {
+  if (cleanProtected(e)) return false;
+  const key = String(e.key || '').trim();
+  if (!key) return true;
+  if (e.type === 'topic' && !String(e.val || '').trim() && (Number(e.n) || 0) <= 1 && (Number(e.w) || 0) < 1.2) return true;
+  return false;
+}
+function worldCleanup(why) {
+  const c = { ledgerDup: 0, ledgerJunk: 0, thoughts: 0, synapses: 0, chat: 0, boxes: 0, plates: 0, nodes: 0 };
+  try {
+    if (typeof Ledger !== 'undefined' && Ledger.d && Array.isArray(Ledger.d.entries)) {
+      const seen = new Map(), keep = [];
+      Ledger.d.entries.forEach((e) => {
+        const id = e.type + '|' + String(e.key || '').trim();
+        const prev = seen.get(id);
+        if (!prev) { seen.set(id, e); keep.push(e); return; }
+        c.ledgerDup++;
+        if (cleanProtected(e) && !cleanProtected(prev)) { const i = keep.indexOf(prev); keep[i] = e; seen.set(id, e); }
+        else { prev.n = Math.max(Number(prev.n) || 1, Number(e.n) || 1); prev.w = Math.max(Number(prev.w) || 0, Number(e.w) || 0); }
+      });
+      const keep2 = keep.filter((e) => { if (cleanJunk(e)) { c.ledgerJunk++; return false; } return true; });
+      if (keep2.length !== Ledger.d.entries.length) {
+        Ledger.d.entries = keep2; Ledger.idx.clear(); keep2.forEach((e) => Ledger.idx.set(e.type + '|' + e.key, e));
+        Ledger.dirty = true; Ledger.save(true);
+        try { renderLedger(); } catch (e) {}
+      }
+    }
+  } catch (e) {}
+  try {
+    if (W && W.th && W.th.length > CLEAN.capThoughts) { c.thoughts = W.th.length - CLEAN.capThoughts; W.th = W.th.slice(-CLEAN.capThoughts); }
+  } catch (e) {}
+  try {
+    if (typeof L !== 'undefined' && L.length) {
+      const cap = Math.floor((typeof linkCap === 'function' ? linkCap() : 900) * 0.85);
+      if (L.length > cap) {
+        L.sort((x, y) => x.w - y.w);
+        const gone = L.splice(0, L.length - cap);
+        gone.forEach((g) => { try { const k = g.a < g.b ? g.a + ':' + g.b : g.b + ':' + g.a; linkKey.delete(k); W.syn[g.a]--; W.syn[g.b]--; } catch (e) {} });
+        L.sort((x, y) => x.t - y.t);
+        c.synapses = gone.length;
+      }
+    }
+  } catch (e) {}
+  try {
+    if (Array.isArray(chat) && chat.length > CLEAN.capChat) {
+      c.chat = chat.length - CLEAN.capChat;
+      chat = chat.slice(-CLEAN.capChat);
+      saveChat();
+      try { const logEl = document.getElementById('log'); if (logEl) { logEl.textContent = ''; chat.forEach((m) => addMsg(m.k, m.text, m.o || {}, false)); } } catch (e) {}
+    }
+  } catch (e) {}
+  try {
+    if (typeof CG !== 'undefined' && CG.list && CG.list.length > (CG.nodeBudget || 400) * 1.15) {
+      const extra = Math.floor(CG.list.length - (CG.nodeBudget || 400));
+      if (extra > 0 && typeof cgHeavy === 'function') { c.nodes = extra; /* leave sponge/endless to merge; just mark for tighter labels */ }
+    }
+  } catch (e) {}
+  try {
+    if (typeof NP !== 'undefined') { NP.tight = 1; c.plates = NP.n || 0; try { plateTick(true); } catch (e) {} setTimeout(() => { NP.tight = 0; try { plateTick(true); } catch (e) {} }, 20000); }
+  } catch (e) {}
+  try {
+    if (typeof bxSaveAll === 'function') bxSaveAll(true);
+    if (typeof idbPut === 'function' && typeof boxRead === 'function') {
+      /* rewrite IDB mesh from the already-pruned snapshot so leftover records shrink */
+      const mesh = (typeof boxRead === 'function') ? boxRead('mesh') : null;
+      if (mesh) idbPut('mesh', { t: Date.now(), data: mesh });
+      c.boxes = 1;
+    }
+  } catch (e) {}
+  CLEAN.last = Date.now(); CLEAN.lastCounts = c;
+  const bits = [];
+  if (c.ledgerDup) bits.push(c.ledgerDup + ' duplicate ledger');
+  if (c.ledgerJunk) bits.push(c.ledgerJunk + ' empty/junk ledger');
+  if (c.thoughts) bits.push(c.thoughts + ' stale thoughts');
+  if (c.synapses) bits.push(c.synapses + ' weak synapses');
+  if (c.chat) bits.push(c.chat + ' old chat');
+  if (c.nodes) bits.push('nodes over budget (sponge will merge)');
+  bits.push('nameplates decluttered');
+  if (c.boxes) bits.push('boxes compacted');
+  const msg = bits.length ? ('Cleaned up: ' + bits.join(', ') + '.') : 'Already tidy — nothing to remove.';
+  try { showCleanNote(msg); } catch (e) {}
+  try { if (typeof sysSay === 'function') sysSay(msg); else if (typeof sys === 'function') sys(msg); } catch (e) {}
+  return { counts: c, msg: msg, why: why || 'manual' };
+}
+function showCleanNote(msg) {
+  let el = document.getElementById('cleanNote');
+  if (!el) { el = document.createElement('div'); el.id = 'cleanNote'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(showCleanNote.t); showCleanNote.t = setTimeout(() => el.classList.remove('show'), 6000);
+}
+function bindCleanup() {
+  const b = document.getElementById('cleanBtn');
+  if (b) b.addEventListener('click', (e) => { e.preventDefault(); worldCleanup('button'); });
+  setTimeout(() => { try { worldCleanup('auto-start'); } catch (e) {} }, 90000);
+  setInterval(() => { try { if (Date.now() - CLEAN.last >= CLEAN.every) worldCleanup('schedule'); } catch (e) {} }, 60000);
+}
+bindCleanup();
+try {
+  window.worldCleanup = worldCleanup;
+  window.BUILD = BUILD;
+  window.Oroboro = Object.assign(window.Oroboro || {}, { cleanup: worldCleanup, build: BUILD, getChat: () => chat });
+} catch (e) { /* quiet */ }
 
 setInterval(cgTick, 250);
 setInterval(() => { try { hudRender(); if (archOpen) { tgRender(); boxesRender(); } if (BXL.resumed && Date.now() - BXL.resumeAt < 1500) resumeNote(); } catch (e) { /* quiet */ } }, 700);
