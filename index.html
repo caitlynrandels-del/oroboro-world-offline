@@ -740,7 +740,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.28-import-any', parent: '8e20c24' };
+const BUILD = { id: '2026-12-05.29-greymatter', parent: '1866d75' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -813,6 +813,7 @@ function lblQuiet() { return !LBL.on; }
 var LGS = { on: !(TGB && TGB.links === false) }, LGK = LGS.on ? 0.1 : 1, LGE = [], LGT = 0; /* link afterglow: faint at rest, ignite on activity */
 const ME = 'caitlynrandels-del';
 var SCRS = { on: !(TGB && TGB.scrub === false) }; /* time scrub toggle */
+var GMS = { on: !(TGB && TGB.greymatter === false) }; /* grey matter display layer: default on */
 const TG = [
   { id: 'drift', n: 'Smart Drift', d: 'Wander scales with Δ. Off: the classic fixed walk.', quick: 1, get: () => !!cfg.smartDrift, set: (v) => setSmartDrift(v), read: () => 'Δ ' + fmt(T.delta, 3) + ' · ' + (driftOn() ? driftLevel().toFixed(1) + '×' : 'classic') },
   { id: 'endless', n: 'Endless build', d: 'Nodes, synapses and structures keep growing while agents keep reading and remembering; the weakest are merged (Sponge). Off: growth only follows what you say and read.', quick: 1, get: () => cfg.endless !== false, set: (v) => { cfg.endless = !!v; saveCfg(); }, read: () => cgReadout() },
@@ -845,6 +846,7 @@ const TG = [
   { id: 'relabel', n: 'Relabeling', d: 'The system renames composites, derived knowledge and merged nodes when their meaning clearly shifts (threshold, hysteresis, rate limit; history kept). Never text on the idle screen, only a quiet pulse. Off: names stay.', get: () => RLS.on, set: (v) => { RLS.on = !!v; }, read: () => { try { const c = RL.counts; return (c.composite + c.knowledge + c.node) + ' renames'; } catch (e) { return '—'; } } },
   { id: 'scrub', n: 'Time scrub', d: 'A slider in the Architect panel: drag it to move through time and see the world as it stood — nodes, links, composites and derived knowledge by when each was created. View only: nothing is changed, saved or synced while you look, and moving it to the far end returns to live. Off: the slider is gone.', get: () => SCRS.on, set: (v) => { SCRS.on = !!v; try { scrubUI(); } catch (e) { /* quiet */ } }, read: () => { try { return SCR.act ? 'viewing ' + scFmt(SCR.t) : SCRS.on ? 'ready · Architect slider' : 'off'; } catch (e) { return '—'; } } },
   { id: 'float', n: 'Float (nodes move)', d: 'File nodes are released from their fixed places. They move only with what the world already does: the concept nodes that point at them, synapse links (by weight and recency) and agent visits, through a tiny integrator with a soft bound. Display only: homes, data, links and saved state never change. Off: nodes sit at home.', get: () => FLS.on, set: (v) => { FLS.on = !!v; if (!FLS.on) FL.decay = true; }, read: () => (FLS.on ? FL.n + ' moving' : 'at home') },
+  { id: 'greymatter', n: 'Grey matter', d: 'A soft, translucent grey density field drawn behind the nodes and links: thicker and brighter where nodes cluster and where they are more active or heavier. Display only. Off: just the nodes and links.', get: () => GMS.on, set: (v) => { GMS.on = !!v; }, read: () => (GMS.on ? 'on' : 'off') },
 ];
 const TGI = {}; TG.forEach((t) => { TGI[t.id] = t; });
 try { if (localStorage.getItem('oro:floatDefault2') === '1' && FLS.on && TGB && TGB.float === false) tgSync(); } catch (e) { /* quiet */ }
@@ -1418,7 +1420,7 @@ function addMsg(kind, text, o = {}, persist = true) {
 const sys = (t) => addMsg('s', t, {}, false);
 function typing(on) { let e = $('#typing'); if (on && !e) { e = h('div', { class: 'typing', id: 'typing', text: '◌ processing…' }); log.append(e); log.scrollTop = log.scrollHeight; } else if (!on && e) e.remove(); }
 
-const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego board grouping composites links labels knowledge relabel scrub float)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle', '/group  grouping rules for text and the overlay (open the lens on the hotbar to see it): /group level auto|repo|folder|file  ·  /group cap <n|auto>  ·  /group weights <focus> <signal> <size>  ·  /group space <n>  ·  /group fade <n>  ·  /group reset  ·  /composites [on|off]  parts acting as one whole', '/labels on|off  text on the world (off: quiet, tap or lens to see)   ·  /knowledge [query|on|off]  derived knowledge: count, max generation, latest insights   ·  /relabel on|off|log  automatic renaming', '/links [on|off]  (also /afterglow) links rest faint and ignite on activity', '/float [on|off]  release the file nodes to move with the world’s own dynamics (display only)', '/scrub [on|off|live|start|end|<n>%|<n>m|h|d ago|14:30]  move through time (view only): drag the slider in the Architect panel, or jump with a command; moving it to the far end returns to live',
+const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego board grouping composites links labels knowledge relabel scrub float greymatter)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle', '/group  grouping rules for text and the overlay (open the lens on the hotbar to see it): /group level auto|repo|folder|file  ·  /group cap <n|auto>  ·  /group weights <focus> <signal> <size>  ·  /group space <n>  ·  /group fade <n>  ·  /group reset  ·  /composites [on|off]  parts acting as one whole', '/labels on|off  text on the world (off: quiet, tap or lens to see)   ·  /knowledge [query|on|off]  derived knowledge: count, max generation, latest insights   ·  /relabel on|off|log  automatic renaming', '/links [on|off]  (also /afterglow) links rest faint and ignite on activity', '/float [on|off]  release the file nodes to move with the world’s own dynamics (display only)', '/greymatter [on|off]  (also /grey) a soft grey density field behind the nodes and links (display only)', '/scrub [on|off|live|start|end|<n>%|<n>m|h|d ago|14:30]  move through time (view only): drag the slider in the Architect panel, or jump with a command; moving it to the far end returns to live',
   '/sync [status|now|on|off]  keep this world in step across your devices (one secret gist in your GitHub)   ·  /sync token <token>  link this device once (kept only here)   ·  /sync gist <id>   ·  /sync forget  remove the token here',
   '/web <words>  look something up on the open web (Wikipedia, Wiktionary, Crossref, Open Library) and fold it into the world   ·  /search on|off|status  web lookups (the world also looks up new or unfamiliar terms by itself, gently rate-limited)',
   '/board  open the whiteboard   ·  /board on|off  toggle   ·  /sprite  stamp a sprite on the board', '/stage  state summary   ·  /cleanup  tidy ledger (keeps seeded and caitlyn/voice), thoughts, synapses, chat and boxes   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
@@ -1698,6 +1700,7 @@ async function command(text) {
     case '/links': case '/afterglow': sysSay(lgCmd(arg)); return true;
     case '/scrub': sysSay(scrubCmd(arg)); return true;
     case '/float': case '/release': sysSay(flCmd(arg)); return true;
+    case '/greymatter': case '/grey': case '/graymatter': case '/gray': sysSay(gmCmd(arg)); return true;
     case '/labels': case '/label': case '/knowledge': case '/kn': case '/insights': case '/relabel': sysSay(knCmd(c, arg)); return true;
     case '/group': case '/grouping': case '/composites': case '/composite': sysSay(grpCmd(c === '/composite' ? '/composites' : c, arg)); return true;
     case '/cleanup': case '/clean': { const r = worldCleanup('command'); return true; }
@@ -2793,6 +2796,7 @@ function render(tn) {
     const s = CAM.f / zc; const x = w / 2 + (dx * CAM.right[0] + dy * CAM.right[1] + dz * CAM.right[2]) * s, y = h / 2 - (dx * CAM.up[0] + dy * CAM.up[1] + dz * CAM.up[2]) * s;
     if (x < -40 || y < -40 || x > w + 40 || y > h + 40) { W.pz[i] = -1; continue; } W.px[i] = x; W.py[i] = y; W.pz[i] = zc; W.ps[i] = s; }
   if (CAM.focus >= 0 && W.pz[CAM.focus] <= 0) { const i = CAM.focus; proj(W.fx[i] + W.ox[i], W.fy[i] + W.oy[i], W.fz[i] + W.oz[i], tmp); if (tmp[2] > 0.3) { W.px[i] = tmp[0]; W.py[i] = tmp[1]; W.pz[i] = tmp[2]; W.ps[i] = tmp[3]; } }
+  try { if (typeof gmDraw === 'function') scrubRun(gmDraw, w, h, tn); } catch (e) { /* quiet */ }
   // tree structure near the camera
   wx.lineWidth = 1; W.hubs.forEach((hb) => { if (!hb.vis) return; const R = hb.rc * hb.ps; if (R < 90 || (VW.q === 0 && R < 300)) return; wx.strokeStyle = hsl(hb.hue, 70, 60, Math.min(0.13, R / 4000)); wx.beginPath();
     hb.dirs.forEach((dh) => { proj(dh.x, dh.y, dh.z, tmp); if (tmp[2] <= 0) return; wx.moveTo(hb.px, hb.py); wx.lineTo(tmp[0], tmp[1]); if (R > 380) { const dx0 = tmp[0], dy0 = tmp[1]; hb.files.forEach((i) => { if (W.pz[i] > 0 && (W.fpath[i].split('/')[0] === dh.name)) { wx.moveTo(dx0, dy0); wx.lineTo(W.px[i], W.py[i]); } }); } }); wx.stroke(); });
@@ -6265,6 +6269,88 @@ try {
   }
 } catch (e) { /* quiet */ }
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { importFiles: impFiles }); } catch (e) { /* quiet */ }
+
+/* ==========================================================================
+   GREY MATTER — display-only density field behind the nodes and links.
+   Soft translucent grey (radial sprites on a reduced offscreen canvas, a few
+   paints a second, node count capped) so it stays light on a phone. Uses live
+   file positions (home + float offset), and existing weight / heat / synapse
+   counts. During time scrub it rides scrubRun like the other layers.
+   ========================================================================== */
+const GM = { cv: null, cx: null, sp: null, w: 0, h: 0, sw: 0, sh: 0, scale: 4, t: 0, n: 0, ms: 0 };
+function gmOn() { return !!GMS.on; }
+function gmSprite() {
+  if (GM.sp) return GM.sp;
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(176,176,182,0.58)'); gr.addColorStop(0.38, 'rgba(152,152,158,0.22)'); gr.addColorStop(1, 'rgba(120,120,128,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); GM.sp = c; return c;
+}
+function gmEnsure(w, h) {
+  const sc = coarseW ? 6 : 4, sw = Math.max(1, Math.ceil(w / sc)), sh = Math.max(1, Math.ceil(h / sc));
+  if (!GM.cv) { GM.cv = document.createElement('canvas'); GM.cx = GM.cv.getContext('2d', { alpha: true }); }
+  if (GM.sw !== sw || GM.sh !== sh) { GM.cv.width = sw; GM.cv.height = sh; GM.sw = sw; GM.sh = sh; GM.t = 0; }
+  GM.w = w; GM.h = h; GM.scale = sc;
+}
+function gmPaint(w, h) {
+  gmEnsure(w, h); const g = GM.cx, sc = GM.scale, sw = GM.sw, sh = GM.sh, spr = gmSprite(), cap = coarseW ? 260 : 500;
+  g.clearRect(0, 0, sw, sh); g.globalCompositeOperation = 'lighter';
+  let used = 0;
+  try {
+    if (W.ready && W.F) {
+      const F = W.F; let vis = 0; for (let i = 0; i < F; i++) if (W.pz[i] > 0) vis++;
+      const stride = Math.max(1, Math.ceil(vis / Math.max(1, cap * 0.7)));
+      for (let i = 0; i < F && used < cap; i++) {
+        if (W.pz[i] <= 0) continue; if (stride > 1 && (i % stride)) continue;
+        const wt = Math.min(2.2, 0.35 + (W.fr[i] || 1) * 0.08 + (W.hot[i] || 0) * 1.5 + Math.min(1, (W.syn[i] || 0) / 18));
+        const r = Math.max(4, Math.min(30, (9 + wt * 11) * Math.min(2.4, W.ps[i] || 1) / sc));
+        g.globalAlpha = Math.min(0.55, 0.12 + wt * 0.16);
+        g.drawImage(spr, W.px[i] / sc - r, W.py[i] / sc - r, r * 2, r * 2);
+        used++;
+      }
+    }
+  } catch (e) { /* quiet */ }
+  try {
+    const nodes = CG.list, remain = cap - used;
+    if (nodes && nodes.length && remain > 0) {
+      const stride = Math.max(1, Math.ceil(nodes.length / remain));
+      for (let i = 0; i < nodes.length && used < cap; i += stride) {
+        const n = nodes[i]; if (!n || n.hid) continue;
+        proj(n.x, n.y, n.z, tmp); if (tmp[2] <= 0 || tmp[0] < -40 || tmp[0] > w + 40 || tmp[1] < -40 || tmp[1] > h + 40) continue;
+        const rec = n.last ? Math.exp(-(Date.now() - n.last) / 180000) : 0.3;
+        const wt = Math.min(2.2, 0.4 + Math.sqrt(Math.max(0, n.w || 1)) * 0.25 + rec * 0.85 + Math.min(0.8, (n.ls && n.ls.size || 0) * 0.05));
+        const r = Math.max(4, Math.min(28, (8 + wt * 10) * Math.min(2.4, tmp[3] || 1) / sc));
+        g.globalAlpha = Math.min(0.55, 0.11 + wt * 0.15);
+        g.drawImage(spr, tmp[0] / sc - r, tmp[1] / sc - r, r * 2, r * 2);
+        used++;
+      }
+    }
+  } catch (e) { /* quiet */ }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; GM.n = used;
+}
+function gmDraw(w, h, tn) {
+  if (!GMS.on || !w || !h) return;
+  const nowT = performance.now(), wait = coarseW ? 280 : 200;
+  if (!GM.cv || nowT - GM.t > wait || GM.w !== w || GM.h !== h) {
+    const t0 = performance.now();
+    try { gmPaint(w, h); } catch (e) { return; }
+    GM.t = nowT; GM.ms = GM.ms * 0.8 + (performance.now() - t0) * 0.2;
+  }
+  try {
+    wx.save(); wx.globalAlpha = 0.82; wx.globalCompositeOperation = 'source-over';
+    try { if (!coarseW) wx.filter = 'blur(1.6px)'; } catch (e) { /* quiet */ }
+    wx.drawImage(GM.cv, 0, 0, w, h);
+    try { wx.filter = 'none'; } catch (e) { /* quiet */ }
+    wx.restore(); wx.globalAlpha = 1;
+  } catch (e) { try { wx.restore(); } catch (x) { /* quiet */ } wx.globalAlpha = 1; }
+}
+function gmCmd(arg) {
+  const a = String(arg || '').trim().toLowerCase().split(/\s+/);
+  if (a[0] === 'on' || a[0] === 'off') tgSet('greymatter', a[0] === 'on');
+  return 'Grey matter: ' + (GMS.on ? 'on — a soft grey field behind the nodes and links, thicker where they cluster and where they are more active' : 'off') + '. Display only. /greymatter on|off.';
+}
+try { Object.assign(TGALIAS, { grey: 'greymatter', gray: 'greymatter', graymatter: 'greymatter' }); } catch (e) { /* quiet */ }
+try { Object.assign(window.Oroboro || (window.Oroboro = {}), { greymatter: () => ({ on: gmOn(), n: GM.n, ms: +GM.ms.toFixed(2), scale: GM.scale }) }); } catch (e) { /* quiet */ }
 })();
 </script>
 </body>
