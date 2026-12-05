@@ -760,7 +760,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.36-midi', parent: '98c9499' };
+const BUILD = { id: '2026-12-05.36-layer-transform', parent: '9e56b7a' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -7639,6 +7639,189 @@ try {
   } catch (e) { /* quiet */ }
 })();
 } catch (e) { /* quiet */ }
+/* ==========================================================================
+   LAYER TRANSFORM (build 36) — merge, move, scale and stack order, like a drawing app.
+   Offsets and uniform scale are applied at draw time; saved anchors and homes never change.
+   Concept physics and the interaction mesh see the transformed positions so moved layers still interact.
+   Merge retags in the side map only; underlying items are never deleted; Layer 1's frozen snapshot stays as it was.
+   Speculative modeling only.
+   ========================================================================== */
+LY.undo = LY.undo || []; LY.mv = false; LY.xfOn = 0; LY.xfs = []; LY.holdPhys = false; LY.confirm = ''; LY.bar = null;
+function lyStk() { const a = LY.ls.slice(); a.forEach((x, i) => { if (!Number.isFinite(+x.ord)) x.ord = x.u === 'base' ? 0 : (x.s || (i + 1)); }); a.sort((p, q) => (+p.ord || 0) - (+q.ord || 0) || (p.s || 0) - (q.s || 0)); return a; }
+const lyNo = (u) => lyStk().findIndex((x) => x.u === u) + 1;
+const lyBn = (n) => lyStk()[(n | 0) - 1] || null;
+function lyFix() { const o = lyOrd(); o.forEach((x, i) => { if (!Number.isFinite(+x.ord)) x.ord = i; if (!Number.isFinite(+x.tx)) x.tx = 0; if (!Number.isFinite(+x.ty)) x.ty = 0; if (!Number.isFinite(+x.tz)) x.tz = 0; if (!Number.isFinite(+x.sc)) x.sc = 1; if (!Array.isArray(x.mh)) x.mh = x.mh ? x.mh : []; }); }
+function lyXfAny() { for (const x of LY.ls) if ((+x.tx || 0) || (+x.ty || 0) || (+x.tz || 0) || Math.abs((Number.isFinite(+x.sc) ? +x.sc : 1) - 1) > 0.001) return true; return false; }
+function lyStackOn() { const t = lyOrd(), s = lyStk(); if (t.length !== s.length) return true; for (let i = 0; i < t.length; i++) if (t[i] !== s[i]) return true; return false; }
+function lyCen(x, force) { if (!x || (!force && Number.isFinite(+x.cx) && Number.isFinite(+x.cy))) return; let sx = 0, sy = 0, sz = 0, n = 0; try { for (const nd of CG.list) if (lyNode(nd) === x.u) { sx += nd.x; sy += nd.y; sz += nd.z; n++; } } catch (e) { /* quiet */ } x.cx = n ? sx / n : 0; x.cy = n ? sy / n : 0; x.cz = n ? sz / n : 0; }
+function lyXfApply() {
+  if (LY.xfOn++) return; LY.xfs = []; if (!lyXfAny()) return;
+  const list = CG.list; if (!list || !list.length) return;
+  for (let i = 0; i < list.length; i++) { const n = list[i], u = lyNode(n), x = lyGet(u); if (!x) continue; const s = clamp(Number.isFinite(+x.sc) ? +x.sc : 1, 0.2, 5), tx = +x.tx || 0, ty = +x.ty || 0, tz = +x.tz || 0; if (!tx && !ty && !tz && Math.abs(s - 1) < 0.001) continue;
+    const cx = Number.isFinite(+x.cx) ? +x.cx : n.x, cy = Number.isFinite(+x.cy) ? +x.cy : n.y, cz = Number.isFinite(+x.cz) ? +x.cz : n.z;
+    LY.xfs.push({ n, x: n.x, y: n.y, z: n.z, ax: n.ax, ay: n.ay, az: n.az, vx: n.vx, vy: n.vy, vz: n.vz, s, tx, ty, tz, cx, cy, cz });
+    n.x = cx + (n.x - cx) * s + tx; n.y = cy + (n.y - cy) * s + ty; n.z = cz + (n.z - cz) * s + tz;
+    n.ax = cx + (n.ax - cx) * s + tx; n.ay = cy + (n.ay - cy) * s + ty; n.az = cz + (n.az - cz) * s + tz;
+    n.vx *= s; n.vy *= s; n.vz *= s; }
+}
+function lyXfRestore() {
+  if (--LY.xfOn > 0) return; if (LY.xfOn < 0) LY.xfOn = 0;
+  const write = !SCR.act; for (const o of LY.xfs) { const n = o.n, s = o.s || 1;
+    if (write) { n.x = o.cx + (n.x - o.tx - o.cx) / s; n.y = o.cy + (n.y - o.ty - o.cy) / s; n.z = o.cz + (n.z - o.tz - o.cz) / s; n.vx = n.vx / s; n.vy = n.vy / s; n.vz = n.vz / s; }
+    else { n.x = o.x; n.y = o.y; n.z = o.z; n.vx = o.vx; n.vy = o.vy; n.vz = o.vz; }
+    n.ax = o.ax; n.ay = o.ay; n.az = o.az; }
+  LY.xfs = [];
+}
+function lyXfTxt(x) { const t = +x.tx || 0, y = +x.ty || 0, z = +x.tz || 0, s = Number.isFinite(+x.sc) ? +x.sc : 1, b = []; if (t || y || z) b.push('move ' + Math.round(t) + ', ' + Math.round(y) + ', ' + Math.round(z)); if (Math.abs(s - 1) > 0.01) b.push('scale ' + s.toFixed(2)); return b.length ? ' · ' + b.join(' · ') : ''; }
+function lyTou(x) { x.t = Date.now(); LY.dirty = true; }
+/* ---- merge / unmerge: retag only, never delete items; Layer 1 snapshot is left as it was ---- */
+function lyCopy(x) { try { return JSON.parse(JSON.stringify(x)); } catch (e) { return Object.assign({}, x); } }
+function lyJoin(nums, force) {
+  const xs = []; const seen = new Set(); nums.forEach((n) => { const x = lyBn(n); if (x && !seen.has(x.u)) { seen.add(x.u); xs.push({ n: lyNo(x.u), x }); } });
+  if (xs.length < 2) return 'Name at least two layers to merge. /layer merge <a> <b> [force]';
+  xs.sort((a, b) => a.n - b.n || (a.x.s || 0) - (b.x.s || 0)); const into = xs[0].x, src = xs.slice(1).map((r) => r.x);
+  if (into.u === 'base' && !force) return 'Merging into Layer 1 needs an explicit confirm: /layer merge 1 <n> force. Layer 1’s frozen snapshot stays as it was.';
+  const t = Date.now(), tags = []; src.forEach((s) => { LY.tags.forEach((v, k) => { if (lyA(v[0]) === s.u) tags.push([k, v[0], v[1]]); }); });
+  LY.undo.push({ k: 'merge', t, into: into.u, intoSnap: lyCopy(into), src: src.map(lyCopy), tags, act: LY.act, hist: LY.hist.map((h) => [h[0], h[1]]), ls: LY.ls.map((z) => z.u) }); if (LY.undo.length > 8) LY.undo.shift();
+  src.forEach((s) => { LY.tags.forEach((v, k) => { if (lyA(v[0]) === s.u) v[0] = into.u; }); LY.al[s.u] = into.u; });
+  const all = [into].concat(src); into.s = Math.min.apply(null, all.map((z) => z.s || t)); const sealed = into.u !== LY.act && src.every((s) => s.u !== LY.act || s.e);
+  if (into.u !== LY.act && src.every((s) => s.u !== LY.act)) { into.e = Math.max.apply(null, all.map((z) => z.e || t)); if (into.e) { into.iso = new Date(into.e).toISOString(); into.mt = lyMT(into.e); } }
+  const c = Object.assign({}, into.c || {}); src.forEach((s) => { const sc = lyCounts(s.u); Object.keys(sc).forEach((k) => { c[k] = (+c[k] || 0) + (sc[k] || 0); }); }); into.c = c;
+  into.mh = (into.mh || []).concat(src.map((s) => ({ u: s.u, nm: s.nm, s: s.s, e: s.e, iso: s.iso || '', mt: s.mt || '', auto: !!s.auto, c: lyCounts(s.u), at: t }))).slice(-40);
+  into.top = [...new Set((into.top || []).concat(...src.map((s) => s.top || [])))].slice(0, 8); into.g = (into.g || []).concat(...src.map((s) => s.g || [])).slice(-32);
+  if (src.some((s) => s.u === LY.act)) { LY.act = into.u; if (into.u !== 'base') { into.e = 0; into.iso = ''; into.mt = ''; } }
+  const drop = new Set(src.map((s) => s.u)); LY.ls = LY.ls.filter((z) => !drop.has(z.u)); if (LY.sel && drop.has(LY.sel)) LY.sel = into.u;
+  LY.ver++; lyTou(into); lyFix(); lySave(true); try { lyPanel(true); } catch (e) { /* quiet */ }
+  return 'Merged ' + src.map((s) => 'layer ' + xs.find((r) => r.x === s).n + ' (' + s.nm + ')').join(', ') + ' into layer ' + xs[0].n + ' (' + into.nm + '). /layer unmerge to undo. Items are still there, now tagged to the kept layer.';
+}
+function lyUnmerge() {
+  const u = LY.undo && LY.undo.pop(); if (!u || u.k !== 'merge') return 'Nothing to unmerge.';
+  const into = lyGet(u.into); if (into && u.intoSnap) { const keep = { tx: into.tx, ty: into.ty, tz: into.tz, sc: into.sc, vis: into.vis, op: into.op, ord: into.ord, cx: into.cx, cy: into.cy, cz: into.cz }; Object.assign(into, u.intoSnap, keep); }
+  (u.src || []).forEach((s) => { if (s && s.u && !lyGet(s.u)) LY.ls.push(s); if (s && s.u) delete LY.al[s.u]; });
+  (u.tags || []).forEach((r) => { if (Array.isArray(r) && typeof r[0] === 'string') LY.tags.set(r[0], [r[1], +r[2] || 0]); });
+  if (u.act && (lyGet(u.act) || u.act === 'base')) LY.act = u.act; LY.ver++; LY.dirty = true; lyFix(); lySave(true); try { lyPanel(true); } catch (e) { /* quiet */ }
+  return 'Last merge undone. The layers are separate again; nothing in the world was deleted.';
+}
+function lyMoveTo(x, dx, dy, dz) { if (!x) return; x.tx = (+x.tx || 0) + dx; x.ty = (+x.ty || 0) + dy; x.tz = (+x.tz || 0) + dz; lyTou(x); }
+function lyScaleTo(x, f) { if (!x) return; lyCen(x, !Number.isFinite(+x.cx)); x.sc = clamp(f, 0.2, 5); lyTou(x); }
+function lyResetXf(x) { if (!x) return; x.tx = x.ty = x.tz = 0; x.sc = 1; x.cx = x.cy = x.cz = undefined; lyTou(x); }
+function lyShift(x, dir, quiet) { if (!x) return; const s = lyStk(), i = s.indexOf(x); if (i < 0) return; const j = i + dir; if (j < 0 || j >= s.length) return; const a = +s[i].ord || i, b = +s[j].ord || j; s[i].ord = b; s[j].ord = a; lyTou(s[i]); lyTou(s[j]); if (!quiet) { lySave(true); try { lyPanel(true); } catch (e) { /* quiet */ } } }
+/* ---- draw: transforms on, then hide / opacity / stack order; physics once ---- */
+function lyPick(arr, f, u) { const o = []; if (!arr) return o; for (let i = 0; i < arr.length; i++) { try { if (f(arr[i]) === u) o.push(arr[i]); } catch (e) { /* quiet */ } } return o; }
+function lySort(arr, f) { const r = new Map(); lyStk().forEach((x, i) => r.set(x.u, i)); return arr.slice().sort((a, b) => (r.get(f(a)) || 0) - (r.get(f(b)) || 0)); }
+function lyVisU() { const s = new Set(); LY.ls.forEach((x) => { if (x.vis !== false && (+x.op || 0) > 0.02) s.add(x.u); }); return s; }
+function lyDrawStack(fn, a, b, c) {
+  const l0 = CG.list, ll0 = CG.llist, t0 = CG.top, cl0 = CMP.list, cll0 = CMP.links, kv0 = KN.vis, kr0 = KN.rec, ga = lyGA(); let out, extra = false;
+  const faded = LY.ls.some((x) => x.vis !== false && Number.isFinite(+x.op) && +x.op < 0.98 && +x.op > 0.02);
+  const put = (list, links, top, cmps, clks, vis, rec) => { CG.list = list; CG.llist = links; CG.top = top; CMP.list = cmps; CMP.links = clks; KN.vis = vis; KN.rec = rec; };
+  try {
+    if (!faded) { const vis = lyVisU(), filt = (arr, f) => arr.filter((z) => vis.has(f(z)));
+      put(lySort(filt(l0, lyNode), lyNode), lySort(filt(ll0, lyCL), lyCL), lySort(filt(t0, lyNode), lyNode), lySort(filt(cl0, lyCmp), lyCmp), lySort(filt(cll0, (e) => lyCmp(e.a)), (e) => lyCmp(e.a)), lySort(filt(kv0, lyKn), lyKn), lySort(filt(kr0, (r) => { const it = KN.byId.get(r.id); return it ? lyKn(it) : 'base'; }), (r) => { const it = KN.byId.get(r.id); return it ? lyKn(it) : 'base'; }));
+      return fn(a, b, c); }
+    LY.holdPhys = false; lyStk().forEach((x) => { if (x.vis === false || (+x.op || 0) <= 0.02) return; const u = x.u;
+      put(lyPick(l0, lyNode, u), lyPick(ll0, lyCL, u), lyPick(t0, lyNode, u), lyPick(cl0, lyCmp, u), lyPick(cll0, (e) => lyCmp(e.a), u), lyPick(kv0, lyKn, u), lyPick(kr0, (r) => { const it = KN.byId.get(r.id); return it ? lyKn(it) : 'base'; }, u));
+      const op = Number.isFinite(+x.op) ? +x.op : 1; if (op < 0.98) { extra = true; lyAlpha(op); } const r = fn(a, b, c); if (out === undefined) out = r; LY.holdPhys = true; });
+    return out;
+  } finally { put(l0, ll0, t0, cl0, cll0, kv0, kr0); LY.holdPhys = false; if (extra) lyGAset(ga); else LY.k = 1; }
+}
+try { const d0 = drawCG3D; drawCG3D = function () { if (!LY.holdPhys) return d0.apply(this, arguments); const p = cgPhys3; cgPhys3 = function () {}; try { return d0.apply(this, arguments); } finally { cgPhys3 = p; } }; } catch (e) { /* quiet */ }
+try { const s1 = scrubRun; scrubRun = function (fn, a, b, c) { if (!LYS.on || typeof fn !== 'function' || (!lyXfAny() && !lyStackOn() && !lyFx())) return s1.apply(this, arguments);
+    const go = () => { lyXfApply(); try { return lyDrawStack(fn, a, b, c); } finally { lyXfRestore(); } };
+    if (!SCR.act) return go(); const l0 = CG.list, ll0 = CG.llist, t0 = CG.top, cl0 = CMP.list, cll0 = CMP.links, kv0 = KN.vis, kr0 = KN.rec;
+    try { scBuild(); scApply(SCR.t); CG.list = SCV.vN; CG.llist = SCV.vL; CG.top = SCV.top; CMP.list = SCV.vC; CMP.links = SCV.vCL; KN.vis = SCV.vK; KN.rec = []; return go(); }
+    finally { CG.list = l0; CG.llist = ll0; CG.top = t0; CMP.list = cl0; CMP.links = cll0; KN.vis = kv0; KN.rec = kr0; } }; } catch (e) { /* quiet */ }
+try { const i0 = ixStep; ixStep = function () { if (!LYS.on || !lyXfAny()) return i0.apply(this, arguments); lyXfApply(); try { return i0.apply(this, arguments); } finally { lyXfRestore(); } }; } catch (e) { /* quiet */ }
+try { const p0 = cgPhys3; cgPhys3 = function (dt, nodes) { if (LY.holdPhys) return; if (!LYS.on || !lyXfAny() || LY.xfOn) return p0.apply(this, arguments); lyXfApply(); try { return p0.apply(this, arguments); } finally { lyXfRestore(); } }; } catch (e) { /* quiet */ }
+try { const sd = strDraw; strDraw = function () { if (!LYS.on) return sd.apply(this, arguments); lyXfApply(); try { if (!lyStackOn() && !LY.ls.some((x) => x.vis === false || (Number.isFinite(+x.op) && +x.op < 0.98))) return sd.apply(this, arguments);
+      const s0 = STR.strong, ga = lyGA(); let extra = false; try { lyStk().forEach((x) => { if (x.vis === false || (+x.op || 0) <= 0.02) return; STR.strong = s0.filter((sl) => lySl(sl) === x.u); if (!STR.strong.length) return; const op = Number.isFinite(+x.op) ? +x.op : 1; if (op < 0.98) { extra = true; lyAlpha(op); } sd.apply(this, arguments); }); } finally { STR.strong = s0; if (extra) lyGAset(ga); else LY.k = 1; } }
+    finally { lyXfRestore(); } }; } catch (e) { /* quiet */ }
+/* ---- persist: transforms and order ride on the layer objects; undo stays local ---- */
+try { const s0 = lySer; lySer = function () { const d = s0.apply(this, arguments); try { d.undo = (LY.undo || []).slice(-8); d.v = 2; } catch (e) { /* quiet */ } return d; }; } catch (e) { /* quiet */ }
+try { const a0 = lyAdopt; lyAdopt = function (d, keepAct) { const u = keepAct ? (LY.undo || []).slice() : (d && Array.isArray(d.undo) ? d.undo : LY.undo); const ok = a0.apply(this, arguments); try { if (!keepAct && Array.isArray(d && d.undo)) LY.undo = d.undo; else LY.undo = u || []; lyFix(); } catch (e) { /* quiet */ } return ok; }; } catch (e) { /* quiet */ }
+try { const n0 = lyNew; lyNew = function () { const x = n0.apply(this, arguments); try { if (x) { let mx = 0; LY.ls.forEach((z) => { if (z !== x && +z.ord > mx) mx = +z.ord; }); x.ord = mx + 1; x.tx = x.ty = x.tz = 0; x.sc = 1; x.mh = x.mh || []; } lyFix(); } catch (e) { /* quiet */ } return x; }; } catch (e) { /* quiet */ }
+try { const m0 = SYM.layers; SYM.layers = function (a, b, nw, same) { const d = m0 ? m0(a, b, nw, same) : (nw ? b : a); try { if (d) { d.undo = a && a.undo; } } catch (e) { /* quiet */ } return d; }; } catch (e) { /* quiet */ }
+/* ---- commands ---- */
+try { const e0 = lyExport; lyExport = function (n) { const x = lyBn(n); if (!x) return e0.apply(this, arguments); return e0.call(this, lyNumOf(x.u)); }; } catch (e) { /* quiet */ }
+const LYHELP2 = '/layer merge <a> <b> [...]  combine into the lower-numbered layer · /layer merge 1 <n> force  to merge into Layer 1 · /layer unmerge  undo the last merge · /layer move <n> <dx> <dy> [dz] · /layer scale <n> <factor> · /layer reset <n>  clear move and scale · /layer up|down <n>  reorder the stack';
+try { const c0 = lyCmd; lyCmd = function (arg, one) { try { const s = String(arg || '').trim(), w = s.split(/\s+/), a = (w[0] || '').toLowerCase();
+    if (one && (a === 'merge' || a === 'unmerge' || a === 'move' || a === 'scale' || a === 'reset' || a === 'up' || a === 'down')) {
+      if (!lyGet('base')) return c0.apply(this, arguments);
+      if (a === 'unmerge') return lyUnmerge();
+      if (a === 'merge') { const force = w.some((t) => /^force$|^confirm$/.test(t.toLowerCase())); const nums = w.slice(1).filter((t) => /^\d+$/.test(t)).map((t) => +t); return lyJoin(nums, force); }
+      const n = parseInt(w[1], 10), x = lyBn(n); if (!x) return 'No layer ' + (w[1] || '') + '. ' + LYHELP2;
+      if (a === 'move') { const dx = +w[2] || 0, dy = +w[3] || 0, dz = w[4] != null ? +w[4] : 0; lyMoveTo(x, dx, dy, dz); lySave(true); return 'Layer ' + n + ' moved by ' + dx + ', ' + dy + ', ' + dz + lyXfTxt(x) + '.'; }
+      if (a === 'scale') { const f = parseFloat(w[2]); if (!Number.isFinite(f)) return 'Usage: /layer scale <n> <factor> (0.2 to 5).'; lyScaleTo(x, f); lySave(true); return 'Layer ' + n + ' scale ' + x.sc.toFixed(2) + '.'; }
+      if (a === 'reset') { lyResetXf(x); lySave(true); try { lyPanel(true); } catch (e) { /* quiet */ } return 'Layer ' + n + ' move and scale cleared.'; }
+      if (a === 'up' || a === 'down') { lyShift(x, a === 'up' ? 1 : -1); return 'Layer ' + n + ' (' + x.nm + ') is now ' + lyNo(x.u) + ' in the stack.'; }
+    }
+    if (one && /^\d+$/.test(a)) { const x = lyBn(+a); if (!x) return 'No layer ' + a + '.'; if (x.u === 'base') return 'Layer 1 is sealed for authorship (' + (x.mt || '') + '). It stays live and keeps interacting; new things go on layer 2 or above.'; lySetActive(x.u); LY.sel = x.u; return 'Layer ' + a + ' (' + x.nm + ') is active; new things go on it.'; }
+    if (one && (a === 'hide' || a === 'show' || a === 'opacity' || a === 'op' || a === 'export')) { const n = parseInt(w[1], 10), xn = lyBn(n);
+      if (a === 'export') return lyExport(Number.isFinite(n) ? n : 1);
+      if (!xn) return 'No layer ' + (w[1] || '') + '.'; if (a === 'hide' || a === 'show') { xn.vis = a === 'show'; lyMeta(xn); return 'Layer ' + n + ' ' + (xn.vis ? 'shown' : 'hidden') + ' (display only).'; }
+      const p = clamp((parseFloat(w[2]) || 0) / 100, 0, 1); xn.op = p; lyMeta(xn); return 'Layer ' + n + ' opacity ' + Math.round(p * 100) + '% (display only).'; }
+    const r = c0.apply(this, arguments); try { if (!one || !a || a === 'list' || a === 'on' || a === 'off') return lyText() + '\n' + LYHELP + '\n' + LYHELP2; } catch (e) { /* quiet */ } return r; } catch (e) { return c0.apply(this, arguments); } }; } catch (e) { /* quiet */ }
+try { const t0 = lyText; lyText = function () { try { if (!lyGet('base')) return t0.apply(this, arguments); const A = LY.ad; return ['Layers: ' + (LYS.on ? 'on' : 'off') + ' · ' + LY.ls.length + ' layers · auto ' + (LYS.auto ? 'on' : 'off') + ' · newest / top of stack on top'].concat(lyStk().reverse().map((x) => { const n = lyNo(x.u), c = lyCounts(x.u), links = c.clinks + c.flinks;
+      return (x.u === LY.act ? '▸ ' : '  ') + n + ' · ' + x.nm + (x.auto && x.u !== 'base' ? ' · auto' : x.u === 'base' ? '' : ' · manual') + (x.vis === false ? ' · hidden' : '') + (+x.op < 0.98 ? ' · ' + Math.round(x.op * 100) + '%' : '') + lyXfTxt(x)
+        + ' · ' + c.nodes + ' nodes · ' + links + ' links · ' + c.strings + ' strings · ' + c.composites + ' composites · ' + c.ledger + ' ledger · ' + c.knowledge + ' knowledge'
+        + (x.u === 'base' ? ' · sealed ' + (x.mt || '') : x.u === LY.act ? ' · active since ' + lyMT(x.s) : x.e ? ' · sealed ' + x.mt : ' · open') + ((x.mh && x.mh.length) ? ' · merged ' + x.mh.length : ''); }))
+      .concat(['Auto: a new layer opens after ≥ ' + Math.round(A.minDur / 60000) + ' min and ≥ ' + Math.round(A.minItems) + ' new items, at ' + A.laps + ' train laps or a growth shift ≥ ' + A.div.toFixed(2) + ' (now ' + LY.div.toFixed(2) + ')' + (LY.why ? ' · last: ' + LY.why : '') + ' · ' + LY.ms.toFixed(2) + ' ms']).join('\n'); } catch (e) { return t0.apply(this, arguments); } }; } catch (e) { /* quiet */ }
+/* ---- timeline in stack order; panel with merge, move, scale, reorder ---- */
+try { const tl0 = lyTimeline; lyTimeline = function () { const _o = lyOrd; try { const self = lyTimeline; /* use stack order via a local redraw */ const cv0 = $('#lyTL'); if (!cv0) return tl0(); const o = lyStk().reverse(), lh = 13, H = Math.max(40, Math.min(LYMAX, o.length) * lh + 16), dpr = Math.min(2, window.devicePixelRatio || 1), w = cv0.clientWidth || 300;
+    cv0.style.height = H + 'px'; if (cv0.width !== Math.round(w * dpr) || cv0.height !== Math.round(H * dpr)) { cv0.width = Math.round(w * dpr); cv0.height = Math.round(H * dpr); }
+    const g = cv0.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, H); const tB = Date.now(), tA = Math.min(LY.t0 || tB - 3600000, tB - 60000); LY.tl = { tA, tB, w, lh, o };
+    o.forEach((x, i) => { const y = 4 + i * lh, x0 = lyTX(x.u === 'base' ? tA : x.s, tA, tB, w), x1 = Math.max(x0 + 3, lyTX(x.e || tB, tA, tB, w)); const col = x.u === 'base' ? '255,183,3' : x.auto ? '200,170,255' : '0,212,255';
+      g.fillStyle = 'rgba(255,255,255,0.04)'; g.fillRect(0, y, w, lh - 3); g.fillStyle = 'rgba(' + col + ',' + (x.vis === false ? 0.12 : 0.18 + 0.3 * (Number.isFinite(+x.op) ? +x.op : 1)) + ')'; g.fillRect(x0, y, x1 - x0, lh - 3);
+      const gs = (x.g || []).filter((p) => Array.isArray(p)); if (gs.length > 1) { const mx = Math.max(1, ...gs.map((p) => +p[1] || 0)); g.strokeStyle = 'rgba(' + col + ',0.9)'; g.lineWidth = 1; g.beginPath(); gs.forEach((p, j) => { const px = clamp(lyTX(p[0], tA, tB, w), x0, x1), py = y + lh - 4 - ((+p[1] || 0) / mx) * (lh - 6); if (j) g.lineTo(px, py); else g.moveTo(px, py); }); g.stroke(); }
+      if (x.u === LY.act || x.u === LY.sel) { g.strokeStyle = 'rgba(' + col + ',1)'; g.lineWidth = 1; g.strokeRect(x0 + 0.5, y + 0.5, x1 - x0 - 1, lh - 4); } });
+    if (SCR.act) { const sx = lyTX(SCR.t, tA, tB, w); g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(sx - 0.5, 0, 1, H); } } catch (e) { try { tl0(); } catch (x) { /* quiet */ } } }; } catch (e) { /* quiet */ }
+function lyBar() {
+  const d = $('details[data-sec="layers"]'); if (!d) return null; let b = $('#lyBar'); if (b) return b;
+  b = document.createElement('div'); b.id = 'lyBar'; b.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 8px';
+  const list = $('#lyList'); if (list && list.parentNode) list.parentNode.insertBefore(b, list); else d.querySelector('div').appendChild(b); return b;
+}
+function lyBtn(lab, fn, sel) { const b = document.createElement('button'); b.type = 'button'; b.textContent = lab; b.style.cssText = 'min-height:34px;padding:0 10px;margin:0;font-size:12px;' + (sel ? 'border-color:var(--cyan)' : ''); b.onclick = (e) => { e.stopPropagation(); fn(); }; return b; }
+try { const p0 = lyPanel; lyPanel = function (force) { try { const d = $('details[data-sec="layers"]'), box = $('#lyList'); if (!d || !d.open || !box) return; lyTLWire(); lyTimeline(); const v = $('#lyView'); if (v) v.textContent = (lyText().split('\n').slice(-1)[0] || '') + (LY.mv ? ' · move mode on: drag the world, pinch to scale' : '');
+    const focus = document.activeElement; if (box.contains(focus) && (focus.type === 'range' || focus.id === 'lyScale')) return; if (LY.dragRow) return;
+    const o = lyStk().reverse(); const sig = o.map((x) => x.u + x.nm + (x.vis === false) + x.op + (x.u === LY.act) + (x.u === LY.sel) + lyTot(x.u) + (x.mt || '') + x.ord + x.tx + x.ty + x.tz + x.sc + LY.mv + LY.confirm + (LY.undo && LY.undo.length)).join('|'); if (!force && sig === LY.sig) return; LY.sig = sig;
+    const bar = lyBar(); if (bar) { bar.textContent = ''; const sel = lyGet(LY.sel) || lyGet(LY.act) || lyStk()[lyStk().length - 1]; const sn = sel ? lyNo(sel.u) : 0;
+      bar.appendChild(lyBtn(LY.mv ? 'Move mode on' : 'Move mode', () => { LY.mv = !LY.mv; if (LY.mv && sel) LY.sel = sel.u; try { wc.style.cursor = LY.mv ? 'move' : ''; } catch (e) { /* quiet */ } lyPanel(true); }, LY.mv));
+      if (sel) { const lab = document.createElement('span'); lab.className = 'muted'; lab.style.cssText = 'font-size:11px'; lab.textContent = 'Layer ' + sn + ' scale'; bar.appendChild(lab);
+        const sc = document.createElement('input'); sc.type = 'range'; sc.id = 'lyScale'; sc.min = '20'; sc.max = '500'; sc.step = '5'; sc.value = String(Math.round((Number.isFinite(+sel.sc) ? +sel.sc : 1) * 100)); sc.setAttribute('aria-label', 'Layer ' + sn + ' scale'); sc.style.cssText = 'width:100px;margin:0';
+        sc.oninput = () => { lyCen(sel, !Number.isFinite(+sel.cx)); sel.sc = clamp((+sc.value || 100) / 100, 0.2, 5); lyTou(sel); }; sc.onchange = () => { lyMeta(sel); }; bar.appendChild(sc);
+        bar.appendChild(lyBtn('Reset', () => { lyResetXf(sel); lySave(true); lyPanel(true); }));
+        const stk = lyStk(), ix = stk.indexOf(sel); if (ix > 0) { const below = stk[ix - 1]; const need = below.u === 'base', armed = LY.confirm === 'md:' + sel.u;
+          bar.appendChild(lyBtn(need && !armed ? 'Merge down into 1…' : armed ? 'Confirm merge into 1' : 'Merge down', () => { if (need && LY.confirm !== 'md:' + sel.u) { LY.confirm = 'md:' + sel.u; lyPanel(true); return; } LY.confirm = ''; const msg = lyJoin([lyNo(below.u), lyNo(sel.u)], need); try { sysSay(msg); } catch (e) { /* quiet */ } })); }
+        bar.appendChild(lyBtn('Up', () => lyShift(sel, 1))); bar.appendChild(lyBtn('Down', () => lyShift(sel, -1))); }
+      if (LY.undo && LY.undo.length) bar.appendChild(lyBtn('Unmerge', () => { try { sysSay(lyUnmerge()); } catch (e) { lyUnmerge(); } })); }
+    box.textContent = ''; o.forEach((x) => { const n = lyNo(x.u), on = x.u === LY.act, sel = x.u === LY.sel, c = lyCounts(x.u), r = document.createElement('div');
+      r.style.cssText = 'display:flex;align-items:center;gap:8px;padding:6px 8px;margin:4px 0;border-radius:10px;cursor:pointer;border:1px solid ' + (on || sel ? 'var(--cyan)' : 'rgba(255,255,255,.12)') + ';background:' + (on ? 'rgba(0,212,255,.08)' : sel ? 'rgba(255,255,255,.04)' : 'transparent') + ';opacity:' + (x.vis === false ? 0.55 : 1);
+      const hd = document.createElement('button'); hd.type = 'button'; hd.textContent = '☰'; hd.setAttribute('aria-label', 'Reorder layer ' + n); hd.style.cssText = 'min-width:34px;min-height:34px;padding:0;margin:0;flex:none;cursor:grab';
+      hd.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); try { hd.setPointerCapture(e.pointerId); } catch (er) { /* quiet */ } LY.dragRow = { u: x.u, y: e.clientY }; });
+      hd.addEventListener('pointermove', (e) => { if (!LY.dragRow || LY.dragRow.u !== x.u) return; const rows = [...box.children], i = rows.indexOf(r), mid = e.clientY; if (i < 0) return; const prev = rows[i - 1], next = rows[i + 1];
+        if (prev && mid < prev.getBoundingClientRect().top + prev.offsetHeight / 2) { box.insertBefore(r, prev); lyShift(x, 1, true); } else if (next && mid > next.getBoundingClientRect().top + next.offsetHeight / 2) { box.insertBefore(next, r); lyShift(x, -1, true); } });
+      hd.addEventListener('pointerup', () => { LY.dragRow = null; lySave(true); lyPanel(true); }); hd.addEventListener('pointercancel', () => { LY.dragRow = null; });
+      const eye = document.createElement('button'); eye.type = 'button'; eye.textContent = x.vis === false ? '○' : '◉'; eye.setAttribute('aria-label', (x.vis === false ? 'Show' : 'Hide') + ' layer ' + n); eye.style.cssText = 'min-width:34px;min-height:34px;padding:0;margin:0;flex:none';
+      eye.onclick = (e) => { e.stopPropagation(); x.vis = x.vis === false; lyMeta(x); };
+      const tx = document.createElement('div'); tx.style.cssText = 'flex:1;min-width:0;font-size:12px;line-height:1.35';
+      const nm = document.createElement('div'); nm.style.cssText = 'font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'; nm.textContent = n + ' · ' + x.nm + (on ? '  ▸ active' : sel ? '  · selected' : '');
+      const sub = document.createElement('div'); sub.className = 'muted'; sub.style.cssText = 'font-size:11px'; sub.textContent = (x.u === 'base' ? 'sealed ' + (x.mt || '') : on ? 'since ' + lyMT(x.s) : x.e ? 'sealed ' + x.mt : 'open') + (x.u !== 'base' ? ' · ' + (x.auto ? 'auto' : 'manual') : '') + lyXfTxt(x) + ((x.mh && x.mh.length) ? ' · merged ' + x.mh.length : '') + ' · ' + c.nodes + ' nodes · ' + (c.clinks + c.flinks) + ' links · ' + c.strings + ' strings · ' + c.composites + ' comp · ' + c.ledger + ' ledger · ' + c.knowledge + ' know';
+      tx.appendChild(nm); tx.appendChild(sub);
+      const sl = document.createElement('input'); sl.type = 'range'; sl.min = '0'; sl.max = '100'; sl.value = String(Math.round((Number.isFinite(+x.op) ? +x.op : 1) * 100)); sl.setAttribute('aria-label', 'Layer ' + n + ' opacity'); sl.style.cssText = 'width:72px;flex:none;margin:0';
+      sl.onclick = (e) => e.stopPropagation(); sl.oninput = (e) => { e.stopPropagation(); x.op = clamp((+sl.value || 0) / 100, 0, 1); x.t = Date.now(); LY.dirty = true; lyFxBuild(); }; sl.onchange = () => { lyMeta(x); };
+      r.onclick = () => { LY.sel = x.u; if (x.u !== 'base') lySetActive(x.u); lyPanel(true); };
+      r.appendChild(hd); r.appendChild(eye); r.appendChild(tx); r.appendChild(sl); box.appendChild(r); });
+  } catch (e) { try { p0(force); } catch (x) { /* quiet */ } } }; } catch (e) { /* quiet */ }
+/* ---- move mode: drag the world to translate the selected layer; pinch to scale. Nothing is drawn on the world but the content. ---- */
+const LYP = new Map(); let LYPinch = null;
+try { wc.addEventListener('pointerdown', (e) => { try { if (!LY.mv || !LYS.on) return; const x = lyGet(LY.sel) || lyGet(LY.act); if (!x) return; e.stopImmediatePropagation(); try { wc.setPointerCapture(e.pointerId); } catch (er) { /* quiet */ } LYP.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (LYP.size === 2) { const [p1, p2] = [...LYP.values()]; LYPinch = { d: Math.hypot(p1.x - p2.x, p1.y - p2.y), sc: Number.isFinite(+x.sc) ? +x.sc : 1 }; lyCen(x, !Number.isFinite(+x.cx)); } } catch (er) { /* quiet */ } }, true);
+  wc.addEventListener('pointermove', (e) => { try { if (!LYP.has(e.pointerId)) return; e.stopImmediatePropagation(); const x = lyGet(LY.sel) || lyGet(LY.act); if (!x) return; const p = LYP.get(e.pointerId), dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    if (LYP.size >= 2 && LYPinch) { const vs = [...LYP.values()], d = Math.hypot(vs[0].x - vs[1].x, vs[0].y - vs[1].y); if (d > 0 && LYPinch.d > 0) { x.sc = clamp(LYPinch.sc * (d / LYPinch.d), 0.2, 5); lyTou(x); } return; }
+    const k = (CAM.d || 1) / Math.max(1, CAM.f || 1); lyMoveTo(x, (CAM.right[0] * dx - CAM.up[0] * dy) * k, (CAM.right[1] * dx - CAM.up[1] * dy) * k, (CAM.right[2] * dx - CAM.up[2] * dy) * k); } catch (er) { /* quiet */ } }, true);
+  const lyEnd = (e) => { try { if (!LYP.has(e.pointerId)) return; e.stopImmediatePropagation(); LYP.delete(e.pointerId); if (LYP.size < 2) LYPinch = null; if (!LYP.size) lySave(false); } catch (er) { /* quiet */ } };
+  wc.addEventListener('pointerup', lyEnd, true); wc.addEventListener('pointercancel', lyEnd, true); } catch (e) { /* quiet */ }
+try { lyFix(); } catch (e) { /* quiet */ }
+try { HELP.push('/layer merge <a> <b>  combine into the lower-numbered layer (add force to merge into Layer 1) · /layer unmerge · /layer move <n> <dx> <dy> [dz] · /layer scale <n> <factor> · /layer reset <n> · /layer up|down <n>'); } catch (e) { /* quiet */ }
+try { const o0 = window.Oroboro && window.Oroboro.layers; Object.assign(window.Oroboro || (window.Oroboro = {}), { layers: () => { const d = o0 ? o0() : {}; d.stack = lyStk().map((x) => ({ n: lyNo(x.u), u: x.u, nm: x.nm, ord: x.ord, tx: +x.tx || 0, ty: +x.ty || 0, tz: +x.tz || 0, sc: Number.isFinite(+x.sc) ? +x.sc : 1, mh: (x.mh || []).length })); d.undo = (LY.undo || []).length; d.mv = !!LY.mv; return d; } }); } catch (e) { /* quiet */ }
 })();
 </script>
 </body>
