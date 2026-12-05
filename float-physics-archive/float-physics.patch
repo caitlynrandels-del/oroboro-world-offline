@@ -1,0 +1,296 @@
+--- a/index.html	2026-12-05 05:28:30.457035735 +0000
++++ b/index.html	2026-12-05 05:28:30.445036017 +0000
+@@ -731,7 +731,7 @@
+ const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
+ const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
+ 
+-const BUILD = { id: '2026-12-05.23-snowball', parent: 'd84ca81' };
++const BUILD = { id: '2026-12-05.24-float-physics-full', parent: 'ad0cb5d' };
+ (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
+ (async function ensureFreshBuild() {
+   try {
+@@ -798,6 +798,8 @@
+ /* quiet world (labels off by default), snowball knowledge and relabeling */
+ var LBL = { on: !!(TGB && TGB.labels === true) }; var KNS = { on: !(TGB && TGB.knowledge === false) }; var RLS = { on: !(TGB && TGB.relabel === false) };
+ BOXINFO.knowledge = ['Derived knowledge (snowball)', 1]; BOXINFO.relabel = ['Relabel history', 1];
++/* float: nodes move as a display layer (home + offset, memory only) */
++var FLS = { on: !(TGB && TGB.float === false), speed: 1 }; BOXINFO.float = ['Float (motion speed)', 1];
+ function lblQuiet() { return !LBL.on; }
+ var LGS = { on: !(TGB && TGB.links === false) }, LGK = LGS.on ? 0.1 : 1, LGE = [], LGT = 0; /* link afterglow: faint at rest, ignite on activity */
+ const ME = 'caitlynrandels-del';
+@@ -833,6 +835,7 @@
+   { id: 'knowledge', n: 'Snowball knowledge', d: 'The seven agents combine repos, files, Library notes, ledger facts, composites and earlier insights into derived knowledge (Isolate → Reduce → Process → Reconcile → Recombine). Each derived item feeds later ones, so generations keep climbing. Her data only. Off: no new syntheses.', get: () => KNS.on, set: (v) => { KNS.on = !!v; }, read: () => { try { return KN.list.length + ' derived · max gen ' + KN.stats.maxGen + ' · ' + (KN.stats.syn ? Math.round(KN.stats.usedDerived / KN.stats.syn * 100) : 0) + '% on derived'; } catch (e) { return '—'; } } },
+   { id: 'relabel', n: 'Relabeling', d: 'The system renames composites, derived knowledge and merged nodes when their meaning clearly shifts (threshold, hysteresis, rate limit; history kept). Never text on the idle screen, only a quiet pulse. Off: names stay.', get: () => RLS.on, set: (v) => { RLS.on = !!v; }, read: () => { try { const c = RL.counts; return (c.composite + c.knowledge + c.node) + ' renames'; } catch (e) { return '—'; } } },
+   { id: 'scrub', n: 'Time scrub', d: 'A thin bar along the bottom edge: drag it to move through time and see the world as it stood — nodes, links, composites and derived knowledge by when each was created. View only: nothing is changed, saved or synced while you look, and letting go returns to live. Off: the bar is gone.', get: () => SCRS.on, set: (v) => { SCRS.on = !!v; try { scrubUI(); } catch (e) { /* quiet */ } }, read: () => { try { return SCR.act ? 'viewing ' + scFmt(SCR.t) : SCRS.on ? 'ready · drag the bottom bar' : 'off'; } catch (e) { return '—'; } } },
++  { id: 'float', n: 'Float (nodes move)', d: 'Nodes are released to move: gentle drift, linked nodes sway together, soft repulsion keeps them apart, composites pull a little toward their centre, and a spring brings everything back toward its home place so clusters stay recognisable. Display only: homes, data, links and saved state never change. Off: nodes sit at home. /float speed 0.2–3.', get: () => FLS.on, set: (v) => { FLS.on = !!v; if (!FLS.on) FL.decay = true; }, read: () => (FLS.on ? 'speed ' + FLS.speed.toFixed(1) + '×' : 'at home') },
+ ];
+ const TGI = {}; TG.forEach((t) => { TGI[t.id] = t; });
+ function tgOn(id) { try { const t = TGI[id]; return t ? !!t.get() : false; } catch (e) { return id !== 'speech'; } }
+@@ -1405,7 +1408,7 @@
+ const sys = (t) => addMsg('s', t, {}, false);
+ function typing(on) { let e = $('#typing'); if (on && !e) { e = h('div', { class: 'typing', id: 'typing', text: '◌ processing…' }); log.append(e); log.scrollTop = log.scrollHeight; } else if (!on && e) e.remove(); }
+ 
+-const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego board grouping composites links labels knowledge relabel scrub)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle', '/group  grouping rules for text and the overlay (open the lens on the hotbar to see it): /group level auto|repo|folder|file  ·  /group cap <n|auto>  ·  /group weights <focus> <signal> <size>  ·  /group space <n>  ·  /group fade <n>  ·  /group reset  ·  /composites [on|off]  parts acting as one whole', '/labels on|off  text on the world (off: quiet, tap or lens to see)   ·  /knowledge [query|on|off]  derived knowledge: count, max generation, latest insights   ·  /relabel on|off|log  automatic renaming', '/links [on|off]  (also /afterglow) links rest faint and ignite on activity', '/scrub [on|off|live|start|end|<n>%|<n>m|h|d ago|14:30]  move through time (view only): drag the thin bar along the bottom edge, or jump with a command; a tap or letting go returns to live',
++const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego board grouping composites links labels knowledge relabel scrub float)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle', '/group  grouping rules for text and the overlay (open the lens on the hotbar to see it): /group level auto|repo|folder|file  ·  /group cap <n|auto>  ·  /group weights <focus> <signal> <size>  ·  /group space <n>  ·  /group fade <n>  ·  /group reset  ·  /composites [on|off]  parts acting as one whole', '/labels on|off  text on the world (off: quiet, tap or lens to see)   ·  /knowledge [query|on|off]  derived knowledge: count, max generation, latest insights   ·  /relabel on|off|log  automatic renaming', '/links [on|off]  (also /afterglow) links rest faint and ignite on activity', '/float [on|off]  release the nodes to move (display only; they sway, keep apart and settle back home)   ·  /float speed <0.2-3>', '/scrub [on|off|live|start|end|<n>%|<n>m|h|d ago|14:30]  move through time (view only): drag the thin bar along the bottom edge, or jump with a command; a tap or letting go returns to live',
+   '/sync [status|now|on|off]  keep this world in step across your devices (one secret gist in your GitHub)   ·  /sync token <token>  link this device once (kept only here)   ·  /sync gist <id>   ·  /sync forget  remove the token here',
+   '/web <words>  look something up on the open web (Wikipedia, Wiktionary, Crossref, Open Library) and fold it into the world   ·  /search on|off|status  web lookups (the world also looks up new or unfamiliar terms by itself, gently rate-limited)',
+   '/board  open the whiteboard   ·  /board on|off  toggle   ·  /sprite  stamp a sprite on the board', '/stage  state summary   ·  /cleanup  tidy ledger (keeps seeded and caitlyn/voice), thoughts, synapses, chat and boxes   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
+@@ -1684,6 +1687,7 @@
+     case '/lego': case '/rules': case '/rule': case '/board': case '/whiteboard': case '/clipboard': case '/sprite': return extCmd2(c, arg);
+     case '/links': case '/afterglow': sysSay(lgCmd(arg)); return true;
+     case '/scrub': sysSay(scrubCmd(arg)); return true;
++    case '/float': case '/release': sysSay(flCmd(arg)); return true;
+     case '/labels': case '/label': case '/knowledge': case '/kn': case '/insights': case '/relabel': sysSay(knCmd(c, arg)); return true;
+     case '/group': case '/grouping': case '/composites': case '/composite': sysSay(grpCmd(c === '/composite' ? '/composites' : c, arg)); return true;
+     case '/cleanup': case '/clean': { const r = worldCleanup('command'); return true; }
+@@ -2344,7 +2348,7 @@
+ const HUES = [190, 275, 330, 165, 45, 210, 300, 140, 20, 250];
+ function layout() {
+   const M = W.man, F = M.f.length, R = M.repos.length; W.F = F;
+-  W.fx = new Float32Array(F); W.fy = new Float32Array(F); W.fz = new Float32Array(F); W.fr = new Float32Array(F);
++  W.fx = new Float32Array(F); W.fy = new Float32Array(F); W.fz = new Float32Array(F); W.fr = new Float32Array(F); W.ox = new Float32Array(F); W.oy = new Float32Array(F); W.oz = new Float32Array(F); /* float: live = home + offset */
+   W.fk = new Uint8Array(F); W.fm = new Uint8Array(F); W.fri = new Uint16Array(F); W.fp = new Uint16Array(F); W.fo = new Uint32Array(F); W.fl = new Uint32Array(F);
+   W.fsz = new Float64Array(F); W.fln = new Uint32Array(F); W.fpath = new Array(F); W.fkw = new Array(F);
+   W.px = new Float32Array(F); W.py = new Float32Array(F); W.pz = new Float32Array(F); W.ps = new Float32Array(F);
+@@ -2384,7 +2388,7 @@
+   for (let i = 0; i < LGE.length; i++) { const e = LGE[i]; if (e.k === k && ((e.a === a && e.b === b) || (e.a === b && e.b === a))) { LGE.splice(i, 1); e.t = t; e.c = c; LGE.push(e); LGT = t; return; } }
+   LGE.push({ k, a, b, c, t }); LGT = t; while (LGE.length > LG_MAX) LGE.shift();
+ }
+-function lgFile(i, o) { if (W.pz[i] > 0) { o[0] = W.px[i]; o[1] = W.py[i]; return true; } proj(W.fx[i], W.fy[i], W.fz[i], o); return o[2] > 0; }
++function lgFile(i, o) { if (W.pz[i] > 0) { o[0] = W.px[i]; o[1] = W.py[i]; return true; } proj(W.fx[i] + W.ox[i], W.fy[i] + W.oy[i], W.fz[i] + W.oz[i], o); return o[2] > 0; }
+ function lgEnds(e) { /* projects both ends into LGA / LGB; false when off-screen */
+   if (e.k === 'L') return lgFile(e.a, LGA) && lgFile(e.b, LGB);
+   if (e.k === 'C') { proj(e.a.x, e.a.y, e.a.z, LGA); if (LGA[2] <= 0) return false; proj(e.b.x, e.b.y, e.b.z, LGB); return LGB[2] > 0; }
+@@ -2602,7 +2606,7 @@
+   a.cool -= dt;
+   if (a.mode === 'pick') { const [i, why] = pickNext(a); a.tgt = i; a.why = why; a.isLive = why === 'live'; try { if (why === 'synapse') lgAdd('L', a.file, i, W.fri[a.file] !== W.fri[i] ? 1 : 0, 1); } catch (e) { /* quiet */ } a.mode = 'travel'; a.stage = -1; a.beam = 0; return; }
+   if (a.mode === 'travel') {
+-    const i = a.tgt, tx = W.fx[i] + 3, ty = W.fy[i] + 2.5, tz = W.fz[i]; const dx = tx - a.x, dy = ty - a.y, dz = tz - a.z, d = Math.hypot(dx, dy, dz);
++    const i = a.tgt, tx = W.fx[i] + W.ox[i] + 3, ty = W.fy[i] + W.oy[i] + 2.5, tz = W.fz[i] + W.oz[i]; const dx = tx - a.x, dy = ty - a.y, dz = tz - a.z, d = Math.hypot(dx, dy, dz);
+     const sp = clamp(d * 1.4, 6, 900) * (0.75 + S.energy * 0.6);
+     a.vx = lerp(a.vx, dx / (d || 1) * sp, Math.min(1, dt * 3)); a.vy = lerp(a.vy, dy / (d || 1) * sp, Math.min(1, dt * 3)); a.vz = lerp(a.vz, dz / (d || 1) * sp, Math.min(1, dt * 3));
+     a.x += a.vx * dt; a.y += a.vy * dt; a.z += a.vz * dt; try { if (driftOn()) { const j = 4 * Math.min(2.5, 0.6 + (T.delta || 0) * 8); a.x += (Math.random() - 0.5) * j * dt; a.y += (Math.random() - 0.5) * j * dt; a.z += (Math.random() - 0.5) * j * dt; } } catch (e) {}
+@@ -2658,7 +2662,7 @@
+       else { CAM.shotKind = 'overview'; CAM.follow = -1; flyTo([0, 0, 0], 4600 + Math.random() * 1200, 0.5, 0.25 + Math.random() * 0.35); CAM.shot = tn + 16000; }
+     }
+     if (CAM.follow >= 0) { const a = AG[CAM.follow];
+-      if (CAM.shotKind === 'read' && a.file === CAM.focus) { const pw = pageW(); const s = 0.88 * VW.w / pw; const i = a.file; const rr = (pw / 2 + 1.2); flyTo([W.fx[i] + CAM.right[0] * rr + CAM.up[0] * -3, W.fy[i] + CAM.right[1] * rr + CAM.up[1] * -3, W.fz[i] + CAM.right[2] * rr + CAM.up[2] * -3], CAM.f / s, 0.9, 0.12); }
++      if (CAM.shotKind === 'read' && a.file === CAM.focus) { const pw = pageW(); const s = 0.88 * VW.w / pw; const i = a.file; const rr = (pw / 2 + 1.2); flyTo([W.fx[i] + W.ox[i] + CAM.right[0] * rr + CAM.up[0] * -3, W.fy[i] + W.oy[i] + CAM.right[1] * rr + CAM.up[1] * -3, W.fz[i] + W.oz[i] + CAM.right[2] * rr + CAM.up[2] * -3], CAM.f / s, 0.9, 0.12); }
+       else flyTo([a.x, a.y, a.z], a.mode === 'travel' ? 320 : 120, 1.1); }
+   }
+   if (CAM.g) { const k = 1 - Math.exp(-dt * CAM.g.k); for (let j = 0; j < 3; j++) CAM.t[j] += (CAM.g.t[j] - CAM.t[j]) * k; CAM.d = Math.exp(Math.log(CAM.d) + (Math.log(CAM.g.d) - Math.log(CAM.d)) * k); if (CAM.g.pitch != null) CAM.pitch += (CAM.g.pitch - CAM.pitch) * k; }
+@@ -2711,7 +2715,7 @@
+       if (best < 0 || W.pz[i] < W.pz[best] || d < bd) { bd = d; best = i; }
+     }
+   }
+-  if (best >= 0) { const i = best, pw = pageW(), s = 0.9 * VW.w / pw, rr = pw / 2 + 1.2; CAM.focus = i; flyTo([W.fx[i] + CAM.right[0] * rr - CAM.up[0] * 3, W.fy[i] + CAM.right[1] * rr - CAM.up[1] * 3, W.fz[i] + CAM.right[2] * rr - CAM.up[2] * 3], CAM.f / s, 2.2); return; }
++  if (best >= 0) { const i = best, pw = pageW(), s = 0.9 * VW.w / pw, rr = pw / 2 + 1.2; CAM.focus = i; flyTo([W.fx[i] + W.ox[i] + CAM.right[0] * rr - CAM.up[0] * 3, W.fy[i] + W.oy[i] + CAM.right[1] * rr - CAM.up[1] * 3, W.fz[i] + W.oz[i] + CAM.right[2] * rr - CAM.up[2] * 3], CAM.f / s, 2.2); return; }
+   const hb = W.hubs.find((h) => h.vis && Math.hypot(h.px - x, h.py - y) < Math.max(20, h.rc * h.ps * 0.3)); if (hb) { flyTo([hb.x, hb.y, hb.z], hb.rc * 2.6, 1.8); return; }
+   if (dbl) zoomAt(x, y, 0.45);
+ }
+@@ -2775,16 +2779,16 @@
+   W.hubs.forEach((hb) => { proj(hb.x, hb.y, hb.z, tmp); hb.vis = tmp[2] > 0; hb.px = tmp[0]; hb.py = tmp[1]; hb.ps = tmp[3]; hb.pz = tmp[2]; });
+   // files → projected arrays
+   const F = W.F; const minPx = VW.q === 0 ? 0.9 : 0.5;
+-  for (let i = 0; i < F; i++) { const dx = W.fx[i] - CAM.pos[0], dy = W.fy[i] - CAM.pos[1], dz = W.fz[i] - CAM.pos[2]; const zc = dx * CAM.fwd[0] + dy * CAM.fwd[1] + dz * CAM.fwd[2]; if (zc < 0.3) { W.pz[i] = -1; continue; }
++  for (let i = 0; i < F; i++) { const dx = W.fx[i] + W.ox[i] - CAM.pos[0], dy = W.fy[i] + W.oy[i] - CAM.pos[1], dz = W.fz[i] + W.oz[i] - CAM.pos[2]; const zc = dx * CAM.fwd[0] + dy * CAM.fwd[1] + dz * CAM.fwd[2]; if (zc < 0.3) { W.pz[i] = -1; continue; }
+     const s = CAM.f / zc; const x = w / 2 + (dx * CAM.right[0] + dy * CAM.right[1] + dz * CAM.right[2]) * s, y = h / 2 - (dx * CAM.up[0] + dy * CAM.up[1] + dz * CAM.up[2]) * s;
+     if (x < -40 || y < -40 || x > w + 40 || y > h + 40) { W.pz[i] = -1; continue; } W.px[i] = x; W.py[i] = y; W.pz[i] = zc; W.ps[i] = s; }
+-  if (CAM.focus >= 0 && W.pz[CAM.focus] <= 0) { const i = CAM.focus; proj(W.fx[i], W.fy[i], W.fz[i], tmp); if (tmp[2] > 0.3) { W.px[i] = tmp[0]; W.py[i] = tmp[1]; W.pz[i] = tmp[2]; W.ps[i] = tmp[3]; } }
++  if (CAM.focus >= 0 && W.pz[CAM.focus] <= 0) { const i = CAM.focus; proj(W.fx[i] + W.ox[i], W.fy[i] + W.oy[i], W.fz[i] + W.oz[i], tmp); if (tmp[2] > 0.3) { W.px[i] = tmp[0]; W.py[i] = tmp[1]; W.pz[i] = tmp[2]; W.ps[i] = tmp[3]; } }
+   // tree structure near the camera
+   wx.lineWidth = 1; W.hubs.forEach((hb) => { if (!hb.vis) return; const R = hb.rc * hb.ps; if (R < 90 || (VW.q === 0 && R < 300)) return; wx.strokeStyle = hsl(hb.hue, 70, 60, Math.min(0.13, R / 4000)); wx.beginPath();
+     hb.dirs.forEach((dh) => { proj(dh.x, dh.y, dh.z, tmp); if (tmp[2] <= 0) return; wx.moveTo(hb.px, hb.py); wx.lineTo(tmp[0], tmp[1]); if (R > 380) { const dx0 = tmp[0], dy0 = tmp[1]; hb.files.forEach((i) => { if (W.pz[i] > 0 && (W.fpath[i].split('/')[0] === dh.name)) { wx.moveTo(dx0, dy0); wx.lineTo(W.px[i], W.py[i]); } }); } }); wx.stroke(); });
+   // synapses
+   const lsd = Math.max(1, Math.ceil(L.length / 1400)); for (let li = 0; li < L.length; li += lsd) { const l = L[li]; if (SCR.act && (l.c || l.t) > SCR.t) continue; if (W.pz[l.a] <= 0 && W.pz[l.b] <= 0) continue; const pa = W.pz[l.a] > 0 ? [W.px[l.a], W.py[l.a]] : null, pb = W.pz[l.b] > 0 ? [W.px[l.b], W.py[l.b]] : null; let A = pa, B = pb;
+-    if (!A) { proj(W.fx[l.a], W.fy[l.a], W.fz[l.a], tmp); if (tmp[2] <= 0) continue; A = [tmp[0], tmp[1]]; } if (!B) { proj(W.fx[l.b], W.fy[l.b], W.fz[l.b], tmp); if (tmp[2] <= 0) continue; B = [tmp[0], tmp[1]]; }
++    if (!A) { proj(W.fx[l.a] + W.ox[l.a], W.fy[l.a] + W.oy[l.a], W.fz[l.a] + W.oz[l.a], tmp); if (tmp[2] <= 0) continue; A = [tmp[0], tmp[1]]; } if (!B) { proj(W.fx[l.b] + W.ox[l.b], W.fy[l.b] + W.oy[l.b], W.fz[l.b] + W.oz[l.b], tmp); if (tmp[2] <= 0) continue; B = [tmp[0], tmp[1]]; }
+     const cross = W.fri[l.a] !== W.fri[l.b]; wx.strokeStyle = cross ? 'rgba(255,0,110,' + clamp(0.14 + l.w * 0.07, 0, 0.6) * LGK + ')' : 'rgba(0,212,255,' + clamp(0.12 + l.w * 0.06, 0, 0.5) * LGK + ')'; wx.lineWidth = Math.min(2.4, 0.6 + l.w * 0.25);
+     wx.beginPath(); wx.moveTo(A[0], A[1]); wx.lineTo(B[0], B[1]); wx.stroke();
+     if (!LGS.on && l.pulse < 1) { const t = l.pulse; wx.drawImage(glow(cross ? '#ff006e' : '#00d4ff'), A[0] + (B[0] - A[0]) * t - 7, A[1] + (B[1] - A[1]) * t - 7, 14, 14); } }
+@@ -3304,7 +3308,7 @@
+       host.append(h('div', { class: 'bxrow' }, h('div', { class: 'bxn' }, h('b', { text: 'box:' + b.id }), h('span', { class: 'muted', text: ' ' + b.label })), h('div', { class: 'bxm muted', text: (b.size ? (b.size / 1024 < 10 ? (b.size / 1024).toFixed(1) : Math.round(b.size / 1024)) + ' KB' : 'empty') + ' · v' + b.v + ' · ' + (b.savedAt ? bxAgo(b.savedAt) : 'not saved yet') + ' · ' + b.where }), rb)); }); } catch (e) { /* quiet */ }
+ }
+ /* ---------- chat commands ---------- */
+-const TGALIAS = { mic: 'speech', voice: 'speech', autosave: 'persist', save: 'persist', saving: 'persist', web: 'search', sound: 'pulse', pulses: 'pulse', sources: 'lock', pulls: 'live', scan: 'live', modes: 'meshmode', ledger: 'learn', learning: 'learn', build: 'endless', smartdrift: 'drift', camera: 'autopilot', background: 'mesh', afterglow: 'links', glow: 'links', connections: 'links', synapses: 'links' };
++const TGALIAS = { floating: 'float', sway: 'float', release: 'float', motion: 'float', mic: 'speech', voice: 'speech', autosave: 'persist', save: 'persist', saving: 'persist', web: 'search', sound: 'pulse', pulses: 'pulse', sources: 'lock', pulls: 'live', scan: 'live', modes: 'meshmode', ledger: 'learn', learning: 'learn', build: 'endless', smartdrift: 'drift', camera: 'autopilot', background: 'mesh', afterglow: 'links', glow: 'links', connections: 'links', synapses: 'links' };
+ const tgFind = (n) => { n = String(n || '').toLowerCase().replace(/[^a-z]/g, ''); return TGI[TGALIAS[n] || n] || TG.find((t) => t.id.startsWith(n) && n.length >= 3) || null; };
+ function extCommand(c, arg) {
+   const say = (t) => { T.msgT++; addMsg('t', t, { src: 'rule' }); };
+@@ -5589,6 +5593,176 @@
+ }
+ lodWire();
+ knWire();
++/* ==========================================================================
++   FLOAT: release the nodes to move (display only).
++   Every node keeps its HOME position exactly as it was. A live position = home + a small offset that lives only in
++   typed arrays in memory: gentle drift (a slow flow field plus a little noise), springs along links (linked nodes
++   sway together), soft repulsion (no overlap), composites pull a little toward their centroid and sway as one,
++   and a spring back toward home so clusters stay recognisable. Offsets are never saved, synced or written back;
++   the home positions, ids, links, weights, born, c and all knowledge are untouched. It keeps running while scrubbing
++   (pure display). Files: W.ox/oy/oz are added where they are projected, picked and targeted. Concept nodes and
++   composites: the offset is added for the span of one render and removed again straight after.
++   ========================================================================== */
++const FL = { t: 0, tn: 0, frame: 0, ms: 0, cap: 1, F: 0, ox: null, ap: [], hp: [], cp: [], dirty: false, decay: false, idle: false, nC: 0, nF: 0, nR: 0, n: 0, maxRelF: 0, maxRelC: 0, slots: 0 };
++const FLPT = [0, 0, 0, 0], FLN = 1800;                                  /* concept-node slots */
++const FLC = { o: new Float32Array(FLN * 3), v: new Float32Array(FLN * 3), a: new Float32Array(FLN * 3), own: new Array(FLN).fill(null), free: [], top: 0, hx: new Float64Array(FLN * 3), lx: new Float64Array(FLN * 3), sel: new Uint8Array(FLN), p: new Float32Array(FLN * 3), list: new Int32Array(FLN), head: new Int32Array(4096), nxt: new Int32Array(FLN) };
++try { const b = boxRead('float'); if (b && typeof b === 'object' && Number.isFinite(+b.speed)) FLS.speed = clamp(+b.speed, 0.2, 3); } catch (e) { /* quiet */ }
++const flOn = () => !!FLS.on;
++const flHash = (i, k) => { const s = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return (s - Math.floor(s)) * 6.2832; };
++/* ---- pointer / finger: a swipe through the world pushes nodes aside, passes on a little of its own momentum, and they spring back.
++   Passive listeners only: nothing is cancelled, so taps, camera drag, pinch, the scrub bar and the hotbar are untouched. ---- */
++const FLP = new Map(), FLPO = [0, 0, 0];
++function flPtrs() { /* active pointers as screen position, decayed speed (×0.8 per frame) and the world directions of screen x / y */
++  const out = [], now = performance.now(); if (!FLP.size) return out;
++  FLP.forEach((p, id) => { const age = (now - p.tn) / 16.67; if (age > 40) { FLP.delete(id); return; } const dec = Math.pow(0.8, age), vx = p.vx * dec, vy = p.vy * dec, sp = Math.hypot(vx, vy), k = clamp((sp - 60) / 540, 0, 1); if (k < 0.02) return; out.push({ x: p.x, y: p.y, vx, vy, k }); });
++  return out;
++}
++function flPush(PT, x, y, s, m) { /* world acceleration for a node at screen (x, y), s px per world unit; result in FLPO */
++  let wx = 0, wy = 0, wz = 0; const R = coarseW ? 110 : 160, sc = 1 / Math.max(s, 0.4) / m, rg = CAM.right, up = CAM.up;
++  for (let q = 0; q < PT.length; q++) { const P = PT[q], dx = x - P.x, dy = y - P.y, d = Math.hypot(dx, dy); if (d >= R) continue; const f = (1 - d / R) * (1 - d / R) * clamp((d - 8) / 24, 0, 1); if (f <= 0) continue;
++    const ux = d ? dx / d : 0, uy = d ? dy / d : 0, aw = 520 * P.k * f * sc, am = 0.9 * f * sc, sx = ux * aw + P.vx * am, sy = uy * aw + P.vy * am;
++    wx += rg[0] * sx - up[0] * sy; wy += rg[1] * sx - up[1] * sy; wz += rg[2] * sx - up[2] * sy; }
++  FLPO[0] = wx; FLPO[1] = wy; FLPO[2] = wz;
++}
++function flPersist() { if (SCR.act) { FL.dirty = true; return; } FL.dirty = false; try { boxWrite('float', { speed: FLS.speed }); } catch (e) { /* quiet */ } }
++/* ---- files ---- */
++function flInitF() {
++  const F = W.F; FL.F = F; FL.ox = W.ox; FL.vx = new Float32Array(F); FL.vy = new Float32Array(F); FL.vz = new Float32Array(F); FL.ax = new Float32Array(F); FL.ay = new Float32Array(F); FL.az = new Float32Array(F);
++  FL.mo = new Float32Array(F); FL.mass = new Float32Array(F); FL.p = new Float32Array(F * 3); FL.sel = new Uint8Array(F); FL.list = new Int32Array(F); FL.nxt = new Int32Array(F); FL.head = new Int32Array(8192);
++  FL.hn = new Float32Array(W.hubs.length * 3); FL.hc = new Float32Array(W.hubs.length);
++  const g = new Map(), cell = 24, key = (x, y, z) => ((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) | 0, fx = W.fx, fy = W.fy, fz = W.fz;
++  for (let i = 0; i < F; i++) { const k = key(Math.floor(fx[i] / cell), Math.floor(fy[i] / cell), Math.floor(fz[i] / cell)); let a = g.get(k); if (!a) g.set(k, a = []); a.push(i); }
++  for (let i = 0; i < F; i++) {
++    const cx = Math.floor(fx[i] / cell), cy = Math.floor(fy[i] / cell), cz = Math.floor(fz[i] / cell); let best = cell * cell;
++    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const l = g.get(key(cx + a, cy + b, cz + c)); if (!l) continue; for (let q = 0; q < l.length; q++) { const j = l[q]; if (j === i) continue; const dx = fx[i] - fx[j], dy = fy[i] - fy[j], dz = fz[i] - fz[j], d = dx * dx + dy * dy + dz * dz; if (d < best) best = d; } }
++    FL.mo[i] = clamp(Math.sqrt(best) * 0.42, 1.2, 7.5); FL.p[i * 3] = flHash(i, 1); FL.p[i * 3 + 1] = flHash(i, 2); FL.p[i * 3 + 2] = flHash(i, 3);
++    FL.mass[i] = clamp((W.fr[i] || 2.7) / 2.7, 0.55, 1.9); /* bigger nodes are heavier and slower */
++    FL.vx[i] = FL.mo[i] * 1.3 * Math.sin(flHash(i, 7)); FL.vy[i] = FL.mo[i] * 1.3 * Math.sin(flHash(i, 8)); FL.vz[i] = FL.mo[i] * 1.3 * Math.sin(flHash(i, 9)); /* start already in motion, settle with an overshoot */
++  }
++}
++function flStepF(dt) {
++  const F = FL.F, ox = W.ox, oy = W.oy, oz = W.oz, vx = FL.vx, vy = FL.vy, vz = FL.vz, ax = FL.ax, ay = FL.ay, az = FL.az, mo = FL.mo, p = FL.p, sel = FL.sel, list = FL.list, pz = W.pz, fx = W.fx, fy = W.fy, fz = W.fz;
++  let nv = 0; for (let i = 0; i < F; i++) if (pz[i] > 0) list[nv++] = i;
++  const capF = Math.max(150, Math.round((coarseW ? 800 : 2200) * FL.cap)), stride = Math.max(1, Math.ceil(nv / capF)), off = FL.frame % stride;
++  let ns = 0; sel.fill(0); for (let q = off; q < nv; q += stride) { const i = list[q]; list[ns++] = i; sel[i] = 1; ax[i] = 0; ay[i] = 0; az[i] = 0; }
++  FL.nF = ns; if (!ns) return;
++  const dte = Math.min(0.1, dt * stride * FLS.speed), t = FL.t;
++  /* springs along links: linked files sway together */
++  const lk = L, lsd = Math.max(1, Math.ceil(lk.length / (coarseW ? 400 : 1000)));
++  for (let q = 0; q < lk.length; q += lsd) { const l = lk[q], a = l.a, b = l.b; if (!sel[a] && !sel[b]) continue; const w = 5 * Math.min(1.5, 0.5 + l.w * 0.2), dx = ox[b] - ox[a], dy = oy[b] - oy[a], dz = oz[b] - oz[a]; if (sel[a]) { ax[a] += dx * w; ay[a] += dy * w; az[a] += dz * w; } if (sel[b]) { ax[b] -= dx * w; ay[b] -= dy * w; az[b] -= dz * w; } }
++  /* soft repulsion on live positions (every other frame, doubled) */
++  if ((FL.frame & 1) === 0) {
++    const head = FL.head, nxt = FL.nxt, M = 8191, C = 11, hk = (a, b, c) => (((a * 73856093) ^ (b * 19349663) ^ (c * 83492791)) >>> 0) & M; head.fill(-1);
++    for (let q = 0; q < ns; q++) { const i = list[q], h = hk(Math.floor((fx[i] + ox[i]) / C), Math.floor((fy[i] + oy[i]) / C), Math.floor((fz[i] + oz[i]) / C)); nxt[i] = head[h]; head[h] = i; }
++    for (let q = 0; q < ns; q++) { const i = list[q], x = fx[i] + ox[i], y = fy[i] + oy[i], z = fz[i] + oz[i], cx = Math.floor(x / C), cy = Math.floor(y / C), cz = Math.floor(z / C);
++      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) for (let j = head[hk(cx + a, cy + b, cz + c)]; j >= 0; j = nxt[j]) { if (j <= i) continue; let dx = x - (fx[j] + ox[j]), dy = y - (fy[j] + oy[j]), dz = z - (fz[j] + oz[j]); const R = Math.min(C, (W.fr[i] + W.fr[j]) * 1.2 + 1.5), d2 = dx * dx + dy * dy + dz * dz; if (d2 >= R * R) continue;
++        let d = Math.sqrt(d2); if (d < 0.01) { dx = Math.cos(i); dy = Math.sin(i); dz = Math.cos(j); d = 1; } const f = 40 * (1 - d / R) / d; ax[i] += dx * f; ay[i] += dy * f; az[i] += dz * f; ax[j] -= dx * f; ay[j] -= dy * f; az[j] -= dz * f; } }
++  }
++  const PT = flPtrs(); if (PT.length) for (let q = 0; q < ns; q++) { const i = list[q]; flPush(PT, W.px[i], W.py[i], W.ps[i], FL.mass[i]); ax[i] += FLPO[0] * FL.mass[i]; ay[i] += FLPO[1] * FL.mass[i]; az[i] += FLPO[2] * FL.mass[i]; }
++  const damp = Math.exp(-1.6 * dte), mass = FL.mass;
++  for (let q = 0; q < ns; q++) {
++    const i = list[q], m = mo[i], im = 1 / mass[i], X = fx[i], Y = fy[i], Z = fz[i], i3 = i * 3;
++    const sx = X * 0.012 + Z * 0.007, sy = Y * 0.011 + X * 0.008, sz = Z * 0.01 + Y * 0.009, a0 = t * 0.37 + p[i3] + sx, a1 = t * 0.29 + p[i3 + 1] + sy, a2 = t * 0.23 + p[i3 + 2] + sz;
++    const tx = m * 0.62 * (0.75 * Math.sin(a0) + 0.25 * Math.sin(a1 * 2.3 + 1)), ty = m * 0.62 * (0.75 * Math.sin(a1) + 0.25 * Math.sin(a2 * 2.1 + 2)), tz = m * 0.62 * (0.75 * Math.sin(a2) + 0.25 * Math.sin(a0 * 1.9 + 3));
++    vx[i] = (vx[i] + (4.5 * (tx - ox[i]) - 2 * ox[i] + ax[i]) * im * dte) * damp; vy[i] = (vy[i] + (4.5 * (ty - oy[i]) - 2 * oy[i] + ay[i]) * im * dte) * damp; vz[i] = (vz[i] + (4.5 * (tz - oz[i]) - 2 * oz[i] + az[i]) * im * dte) * damp;
++    ox[i] += vx[i] * dte; oy[i] += vy[i] * dte; oz[i] += vz[i] * dte;
++    const r = Math.hypot(ox[i], oy[i], oz[i]); if (r > m * 1.8) { const s = m * 1.8 / r; ox[i] *= s; oy[i] *= s; oz[i] *= s; vx[i] *= 0.5; vy[i] *= 0.5; vz[i] *= 0.5; }
++  }
++}
++function flHubs() { /* each hub drifts with the mean of its files, so cores and the tree stay with their cloud */
++  const H = W.hubs.length, hn = FL.hn, hc = FL.hc, F = FL.F, ox = W.ox, oy = W.oy, oz = W.oz, fri = W.fri; hn.fill(0); hc.fill(0);
++  for (let i = 0; i < F; i++) { const h = fri[i]; if (h >= 0 && h < H) { hn[h * 3] += ox[i]; hn[h * 3 + 1] += oy[i]; hn[h * 3 + 2] += oz[i]; hc[h]++; } }
++  for (let h = 0; h < H; h++) { const n = hc[h] || 1; hn[h * 3] /= n; hn[h * 3 + 1] /= n; hn[h * 3 + 2] /= n; }
++}
++function flDecayF(dt) { /* float switched off: ease the offsets back to home, then stop */
++  const F = FL.F, ox = W.ox, oy = W.oy, oz = W.oz, k = Math.min(1, dt * 3); let m = 0;
++  for (let i = 0; i < F; i++) { ox[i] -= ox[i] * k; oy[i] -= oy[i] * k; oz[i] -= oz[i] * k; FL.vx[i] = FL.vy[i] = FL.vz[i] = 0; const r = Math.abs(ox[i]) + Math.abs(oy[i]) + Math.abs(oz[i]); if (r < 0.01) { ox[i] = oy[i] = oz[i] = 0; } else m = 1; }
++  const o = FLC.o, n = FLC.o.length; for (let i = 0; i < n; i++) { o[i] -= o[i] * k; FLC.v[i] = 0; if (Math.abs(o[i]) < 0.01) o[i] = 0; else m = 1; }
++  if (!m) FL.decay = false;
++}
++/* ---- concept nodes (incl. derived knowledge), composites ---- */
++function flSlot(n) { let s = n.fi; if (s >= 0 && FLC.own[s] === n) return s; s = FLC.free.length ? FLC.free.pop() : (FLC.top < FLN ? FLC.top++ : -1); if (s < 0) { n.fi = -1; return -1; } n.fi = s; FLC.own[s] = n; const k = s * 3; FLC.o[k] = FLC.o[k + 1] = FLC.o[k + 2] = 0; FLC.p[k] = flHash(n.id, 4); FLC.p[k + 1] = flHash(n.id, 5); FLC.p[k + 2] = flHash(n.id, 6); FLC.v[k] = 15 * Math.sin(flHash(n.id, 7)); FLC.v[k + 1] = 15 * Math.sin(flHash(n.id, 8)); FLC.v[k + 2] = 15 * Math.sin(flHash(n.id, 9)); return s; }
++const flMass = (n) => clamp(n.kn ? 0.8 + 0.06 * (n.gen || 1) : 0.7 + 0.05 * (n.w || 1), 0.6, 2.2); /* heavier nodes are slower */
++function flSweep() { for (let s = 0; s < FLC.top; s++) { const n = FLC.own[s]; if (n && CG.map.get(n.t) !== n) { FLC.own[s] = null; FLC.free.push(s); n.fi = -1; const k = s * 3; FLC.o[k] = FLC.o[k + 1] = FLC.o[k + 2] = 0; } } }
++function flStepC(dt) {
++  const nodes = CG.list, N = nodes.length; if (!N) { FL.nC = 0; return; }
++  const capC = Math.max(80, Math.round((coarseW ? 260 : 700) * FL.cap)), stride = Math.max(1, Math.ceil(N / capC)), off = FL.frame % stride, o = FLC.o, v = FLC.v, a = FLC.a, sel = FLC.sel, list = FLC.list, p = FLC.p;
++  let ns = 0; sel.fill(0);
++  for (let q = off; q < N; q += stride) { const n = nodes[q]; if (n.hid) continue; const s = flSlot(n); if (s < 0) continue; list[ns++] = s; sel[s] = 1; a[s * 3] = a[s * 3 + 1] = a[s * 3 + 2] = 0; }
++  FL.nC = ns; if (!ns) return;
++  const dte = Math.min(0.1, dt * stride * FLS.speed), t = FL.t, MO = 14;
++  /* composites: members sway as one and are drawn a little toward their centroid */
++  const tgt = new Map(); (typeof CMP !== 'undefined' && CMP.list && CMPS.on ? CMP.list : []).forEach((c) => { let sx = 0, sy = 0, sz = 0, k = 0; const ms = []; (c.m || []).forEach((n) => { if (!cmpLive(n) || !(n.fi >= 0) || FLC.own[n.fi] !== n) return; const s = n.fi * 3; sx += o[s]; sy += o[s + 1]; sz += o[s + 2]; k++; ms.push(n); }); if (k < 2) return; const mean = [sx / k, sy / k, sz / k]; ms.forEach((n) => { tgt.set(n, { c, m: mean }); }); });
++  for (let q = 0; q < ns; q++) { const s = list[q], n = FLC.own[s], k = s * 3;
++    for (const l of n.ls) { const b = l.a === n ? l.b : l.a, sb = b.fi; if (!(sb >= 0) || FLC.own[sb] !== b) continue; const w = 3.2 * Math.min(1.5, 0.4 + l.w * 0.25), kb = sb * 3; a[k] += (o[kb] - o[k]) * w; a[k + 1] += (o[kb + 1] - o[k + 1]) * w; a[k + 2] += (o[kb + 2] - o[k + 2]) * w; } }
++  if ((FL.frame & 1) === 0) {
++    const head = FLC.head, nxt = FLC.nxt, M = 4095, C = 30, hk = (x, y, z) => (((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) >>> 0) & M; head.fill(-1);
++    for (let q = 0; q < ns; q++) { const s = list[q], n = FLC.own[s], k = s * 3; nxt[s] = head[hk(Math.floor((n.x + o[k]) / C), Math.floor((n.y + o[k + 1]) / C), Math.floor((n.z + o[k + 2]) / C))]; head[hk(Math.floor((n.x + o[k]) / C), Math.floor((n.y + o[k + 1]) / C), Math.floor((n.z + o[k + 2]) / C))] = s; }
++    for (let q = 0; q < ns; q++) { const s = list[q], n = FLC.own[s], k = s * 3, x = n.x + o[k], y = n.y + o[k + 1], z = n.z + o[k + 2], cx = Math.floor(x / C), cy = Math.floor(y / C), cz = Math.floor(z / C);
++      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let l = -1; l <= 1; l++) for (let u = head[hk(cx + i, cy + j, cz + l)]; u >= 0; u = nxt[u]) { if (u <= s) continue; const m = FLC.own[u], kk = u * 3; let dx = x - (m.x + o[kk]), dy = y - (m.y + o[kk + 1]), dz = z - (m.z + o[kk + 2]); const d2 = dx * dx + dy * dy + dz * dz; if (d2 >= 784) continue; let d = Math.sqrt(d2); if (d < 0.01) { dx = Math.cos(s); dy = Math.sin(s); dz = Math.cos(u); d = 1; } const f = 22 * (1 - d / 28) / d; a[k] += dx * f; a[k + 1] += dy * f; a[k + 2] += dz * f; a[kk] -= dx * f; a[kk + 1] -= dy * f; a[kk + 2] -= dz * f; } }
++  }
++  const PT = flPtrs(); if (PT.length) for (let q = 0; q < ns; q++) { const s = list[q], n = FLC.own[s], k = s * 3, m = flMass(n); proj(n.x + o[k], n.y + o[k + 1], n.z + o[k + 2], FLPT); if (FLPT[2] <= 0) continue; flPush(PT, FLPT[0], FLPT[1], FLPT[3], m); a[k] += FLPO[0] * m; a[k + 1] += FLPO[1] * m; a[k + 2] += FLPO[2] * m; }
++  const damp = Math.exp(-1.6 * dte);
++  for (let q = 0; q < ns; q++) {
++    const s = list[q], n = FLC.own[s], k = s * 3, im = 1 / flMass(n), ci = tgt.get(n), X = n.x, Y = n.y, Z = n.z;
++    const sx = X * 0.006 + Z * 0.004, sy = Y * 0.006 + X * 0.005, sz = Z * 0.005 + Y * 0.005, a0 = t * 0.33 + p[k] + sx, a1 = t * 0.27 + p[k + 1] + sy, a2 = t * 0.21 + p[k + 2] + sz;
++    let tx = MO * 0.62 * (0.75 * Math.sin(a0) + 0.25 * Math.sin(a1 * 2.3 + 1)), ty = MO * 0.62 * (0.75 * Math.sin(a1) + 0.25 * Math.sin(a2 * 2.1 + 2)), tz = MO * 0.62 * (0.75 * Math.sin(a2) + 0.25 * Math.sin(a0 * 1.9 + 3));
++    if (ci) { const cn = ci.c.cen; tx += clamp(0.08 * (cn[0] - X), -MO * 0.6, MO * 0.6); ty += clamp(0.08 * (cn[1] - Y), -MO * 0.6, MO * 0.6); tz += clamp(0.08 * (cn[2] - Z), -MO * 0.6, MO * 0.6); a[k] += (ci.m[0] - o[k]) * 2.4; a[k + 1] += (ci.m[1] - o[k + 1]) * 2.4; a[k + 2] += (ci.m[2] - o[k + 2]) * 2.4; }
++    v[k] = (v[k] + (4.5 * (tx - o[k]) - 2 * o[k] + a[k]) * im * dte) * damp; v[k + 1] = (v[k + 1] + (4.5 * (ty - o[k + 1]) - 2 * o[k + 1] + a[k + 1]) * im * dte) * damp; v[k + 2] = (v[k + 2] + (4.5 * (tz - o[k + 2]) - 2 * o[k + 2] + a[k + 2]) * im * dte) * damp;
++    o[k] += v[k] * dte; o[k + 1] += v[k + 1] * dte; o[k + 2] += v[k + 2] * dte;
++    const r = Math.hypot(o[k], o[k + 1], o[k + 2]); if (r > MO * 1.8) { const f = MO * 1.8 / r; o[k] *= f; o[k + 1] *= f; o[k + 2] *= f; v[k] *= 0.5; v[k + 1] *= 0.5; v[k + 2] *= 0.5; }
++  }
++}
++function flApply() { /* add the offsets for the span of one render */
++  const o = FLC.o, hx = FLC.hx, lx = FLC.lx, ap = FL.ap; ap.length = 0;
++  const nodes = CG.list; for (let q = 0; q < nodes.length; q++) { const n = nodes[q], s = n.fi; if (!(s >= 0) || FLC.own[s] !== n) continue; const k = s * 3; if (o[k] === 0 && o[k + 1] === 0 && o[k + 2] === 0) continue;
++    hx[k] = n.x; hx[k + 1] = n.y; hx[k + 2] = n.z; n.x += o[k]; n.y += o[k + 1]; n.z += o[k + 2]; lx[k] = n.x; lx[k + 1] = n.y; lx[k + 2] = n.z; ap.push(n); }
++  FL.hp.length = 0; const hn = FL.hn; if (hn) W.hubs.forEach((hb, h) => { const x = hn[h * 3], y = hn[h * 3 + 1], z = hn[h * 3 + 2]; if (!x && !y && !z) return; hb._fl = [hb.x, hb.y, hb.z, x, y, z]; hb.x += x; hb.y += y; hb.z += z; (hb.dirs || []).forEach((dh) => { dh.x += x; dh.y += y; dh.z += z; }); FL.hp.push(hb); });
++  FL.cp.length = 0; if (CMPS.on && CMP.list) CMP.list.forEach((c) => { if (!c.cen) return; let sx = 0, sy = 0, sz = 0, k = 0; (c.m || []).forEach((n) => { const s = n.fi; if (!(s >= 0) || FLC.own[s] !== n || !cmpLive(n)) return; sx += o[s * 3]; sy += o[s * 3 + 1]; sz += o[s * 3 + 2]; k++; }); if (!k) return; const arr = c.cen, mx = sx / k, my = sy / k, mz = sz / k; c._fl = [arr, arr[0], arr[1], arr[2], mx, my, mz]; arr[0] += mx; arr[1] += my; arr[2] += mz; c._fl.push(arr[0], arr[1], arr[2]); FL.cp.push(c); });
++}
++function flRevert() { /* remove them again, exactly: the homes are what everything outside the render (and every save) sees */
++  const o = FLC.o, hx = FLC.hx, lx = FLC.lx, ap = FL.ap;
++  for (let q = 0; q < ap.length; q++) { const n = ap[q], s = n.fi; if (!(s >= 0)) continue; const k = s * 3; if (n.x === lx[k]) n.x = hx[k]; else n.x -= o[k]; if (n.y === lx[k + 1]) n.y = hx[k + 1]; else n.y -= o[k + 1]; if (n.z === lx[k + 2]) n.z = hx[k + 2]; else n.z -= o[k + 2]; }
++  ap.length = 0;
++  FL.hp.forEach((hb) => { const f = hb._fl; if (!f) return; hb.x = f[0]; hb.y = f[1]; hb.z = f[2]; (hb.dirs || []).forEach((dh) => { dh.x -= f[3]; dh.y -= f[4]; dh.z -= f[5]; }); hb._fl = null; }); FL.hp.length = 0;
++  FL.cp.forEach((c) => { const f = c._fl; if (!f) return; const cur = c.cen; if (cur === f[0] && cur[0] === f[7] && cur[1] === f[8] && cur[2] === f[9]) { cur[0] = f[1]; cur[1] = f[2]; cur[2] = f[3]; } else if (cur) { cur[0] -= f[4]; cur[1] -= f[5]; cur[2] -= f[6]; } c._fl = null; }); FL.cp.length = 0;
++}
++function flStep(tn) {
++  const t0 = performance.now(), dt = Math.min(0.05, Math.max(0.001, (tn - (FL.tn || tn)) / 1000)); FL.tn = tn;
++  if (FL.dirty && !SCR.act) flPersist();
++  if (!W.ready || !W.ox) return;
++  if (FL.F !== W.F || FL.ox !== W.ox) flInitF();
++  if (!flOn()) { if (FL.decay) { flDecayF(dt); flHubs(); } return; }
++  FL.decay = true; FL.frame++; FL.t += dt * FLS.speed;
++  flStepF(dt); flHubs(); if ((FL.frame & 127) === 0) flSweep(); flStepC(dt);
++  const ms = performance.now() - t0; FL.ms = FL.ms * 0.9 + ms * 0.1;
++  if (FL.ms > (coarseW ? 3 : 4) || (VW.fps && VW.fps < 28)) FL.cap = Math.max(0.2, FL.cap * 0.92); else if (FL.ms < 1.6 && VW.fps > 45) FL.cap = Math.min(1, FL.cap * 1.01);
++}
++function flWire() {
++  try { const del = (e) => { FLP.delete(e.pointerId); };
++    window.addEventListener('pointermove', (e) => { try { if (!FLS.on) return; const id = e.pointerId; if (e.target !== wc || (e.pointerType === 'mouse' && e.buttons !== 0)) { FLP.delete(id); return; } const t = e.timeStamp || performance.now(), p = FLP.get(id);
++      if (!p) { if (FLP.size < 4) FLP.set(id, { x: e.clientX, y: e.clientY, vx: 0, vy: 0, t, tn: performance.now() }); return; }
++      const dtm = Math.max(4, t - p.t), nvx = (e.clientX - p.x) / dtm * 1000, nvy = (e.clientY - p.y) / dtm * 1000, dec = Math.pow(0.8, (performance.now() - p.tn) / 16.67);
++      p.vx = p.vx * dec * 0.4 + nvx * 0.6; p.vy = p.vy * dec * 0.4 + nvy * 0.6; p.x = e.clientX; p.y = e.clientY; p.t = t; p.tn = performance.now(); } catch (er) { /* quiet */ } }, { passive: true, capture: true });
++    ['pointerup', 'pointercancel', 'pointerleave', 'pointerdown'].forEach((n) => window.addEventListener(n, (e) => { if (n !== 'pointerdown' || e.pointerType === 'mouse') del(e); }, { passive: true, capture: true }));
++    window.addEventListener('blur', () => FLP.clear()); } catch (e) { /* quiet */ }
++  try { const r0 = render; render = function (tn) { let live = false; try { flStep(tn); if (FL.F && (flOn() || FL.decay)) { flApply(); live = true; } } catch (e) { try { flRevert(); } catch (e2) { /* quiet */ } } try { return r0.apply(this, arguments); } finally { try { flRevert(); } catch (e) { /* quiet */ } } }; } catch (e) { /* quiet */ }
++  try { const p0 = cgPhys3; cgPhys3 = function () { const had = FL.ap.length || FL.hp.length || FL.cp.length; if (had) { try { flRevert(); } catch (e) { /* quiet */ } } try { return p0.apply(this, arguments); } finally { if (had) { try { flApply(); } catch (e) { /* quiet */ } } } }; } catch (e) { /* quiet */ }
++}
++function flCmd(arg) {
++  const a = String(arg || '').trim().toLowerCase().split(/\s+/);
++  if (a[0] === 'on' || a[0] === 'off') tgSet('float', a[0] === 'on');
++  else if (a[0] === 'speed') { const v = parseFloat(a[1]); if (Number.isFinite(v)) { FLS.speed = clamp(v, 0.2, 3); flPersist(); try { tgSync(); tgRender(); } catch (e) { /* quiet */ } } else return 'Float speed is ' + FLS.speed.toFixed(1) + '× (0.2–3). /float speed <0.2-3> changes it.'; }
++  return 'Float: ' + (FLS.on ? 'on — nodes drift, sway along links, keep apart and settle back toward home (speed ' + FLS.speed.toFixed(1) + '×; ' + (FL.nF + FL.nC) + ' moving now)' : 'off — nodes sit at home') + '. Display only: nothing is moved, saved or synced. /float on|off, /float speed <0.2-3>.';
++}
++try { Object.assign(window.Oroboro || (window.Oroboro = {}), { float: () => ({ on: flOn(), speed: FLS.speed, ms: +FL.ms.toFixed(2), cap: +FL.cap.toFixed(2), files: FL.nF, nodes: FL.nC, applied: FL.ap.length + FL.hp.length + FL.cp.length, ptrs: FLP.size, slots: FLC.top - FLC.free.length }),
++  floatProbe: () => { /* test hook: offsets in memory (files, nodes) and home arrays */
++    const F = FL.F, out = { files: [], nodes: [] }; if (!F) return out; for (let i = 0; i < F; i++) if (W.pz[i] > 0) out.files.push([i, W.ox[i], W.oy[i], W.oz[i], FL.mo[i]]);
++    for (let s = 0; s < FLC.top; s++) { const n = FLC.own[s]; if (n) out.nodes.push([n.t, FLC.o[s * 3], FLC.o[s * 3 + 1], FLC.o[s * 3 + 2], n.x, n.y, n.z]); }
++    out.cl = []; CG.llist.slice(0, 900).forEach((l) => { const a = l.a, b = l.b; if (!(a.fi >= 0 && b.fi >= 0)) return; const A = a.fi * 3, B = b.fi * 3, hl = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z), ll = Math.hypot(a.x + FLC.o[A] - b.x - FLC.o[B], a.y + FLC.o[A + 1] - b.y - FLC.o[B + 1], a.z + FLC.o[A + 2] - b.z - FLC.o[B + 2]); out.cl.push([hl, ll]); }); return out; },
++  homeHash: () => { let h = 0; for (let i = 0; i < W.F; i++) h = (h * 31 + Math.round(W.fx[i] * 100) + Math.round(W.fy[i] * 7) + Math.round(W.fz[i] * 13)) | 0; return h; } }); } catch (e) { /* quiet */ }
++flWire();
++
+ worldInit();
+ /* ==========================================================================
+    SYNC — the world's boxes follow Caitlyn across her devices through ONE secret gist in her own GitHub account
