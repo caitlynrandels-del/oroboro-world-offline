@@ -126,16 +126,16 @@ function rwStanceWrite(kind, l, terms, F) {
   const bump = (d) => { if (ev.link) { const o = ev.link.w; ev.link.w = clamp(o + d, 0.1, 12); return o.toFixed(1) + '→' + ev.link.w.toFixed(1); } return 'no link'; };
   if (kind === 'claim') {
     if (strong) { say('sa1', 'I can back that: ' + ev.parts.slice(0, 3).map((p) => p.text).join('; ') + '.'); verdict = 'supported'; ev.parts.slice(0, 3).forEach((p) => used.add(p.id)); }
-    else if (ev.parts.length) { say('sa2', 'I only have thin support for that: ' + ev.parts.map((p) => p.text).join('; ') + '. I wouldn\u2019t call it established.'); verdict = 'thin'; }
-    else say('sa3', 'I hold nothing that connects ' + nm + ' — no link, no string, no synapse. So I can\u2019t back that from my data.'), verdict = 'none';
+    else if (ev.parts.length) { say('sa2', 'I only have thin support for that: ' + ev.parts.map((p) => p.text).join('; ') + '.'); verdict = 'thin'; }
+    else say('sa3', rwFreeWalk(nm)), verdict = 'none';
   } else if (kind === 'challenge') {
     if (ev.parts.length) { say('sc2', 'Here is what I hold on ' + nm + ': ' + ev.parts.slice(0, 4).map((p) => p.text).join('; ') + '. That is co-occurrence in my data, not proof of cause.'); ev.parts.forEach((p) => used.add(p.id)); verdict = strong ? 'cited(strong)' : 'cited(thin)'; }
-    else say('sc3', 'I have no evidence for a connection between ' + nm + '. Nothing links them in my graph, strings, lattice, loops or notes.'), verdict = 'none';
+    else say('sc3', rwFreeWalk(nm)), verdict = 'none';
   } else if (kind === 'disagree') {
     RW.st.rounds.set(key, rounds + 1);
     if (!ev.parts.length) { say('sd0', 'I have nothing connecting ' + nm + ' either, so on this point I agree with you.'); verdict = 'agreed(no evidence)'; }
     else if (!strong) { const w = ev.link ? bump(-ev.link.w * 0.5) : 'no direct link'; say('sd1', 'You may be right: what I hold on ' + nm + ' is thin (' + ev.parts.map((p) => p.text).join('; ') + '). That is too little to defend, so I\u2019m weakening the link (' + w + ').'); verdict = 'conceded; link ' + w; frames.length && F && rwReward(F.frames, -0.3, 'conceded'); }
-    else { const fresh = ev.parts.filter((p) => !used.has(p.id)); if (fresh.length) { const p = fresh[0]; used.add(p.id); say(rounds ? 'sd3' : 'sd2', (rounds ? 'Another piece: ' : 'I\u2019m keeping it, because ') + p.text + '.'); verdict = 'held (cited ' + p.id + ')'; } else { say('sd4', 'That is all the evidence I hold (' + ev.parts.length + ' pieces, already given). I won\u2019t drop the link on disagreement alone — show me what in my data contradicts it.'); verdict = 'held (no new evidence to cite)'; } }
+    else { const fresh = ev.parts.filter((p) => !used.has(p.id)); if (fresh.length) { const p = fresh[0]; used.add(p.id); say(rounds ? 'sd3' : 'sd2', (rounds ? 'Another piece: ' : 'I\u2019m keeping it, because ') + p.text + '.'); verdict = 'held (cited ' + p.id + ')'; } else { say('sd4', 'That is all the evidence I hold (' + ev.parts.length + ' pieces, already given).'); verdict = 'held (no new evidence to cite)'; } }
   } else if (kind === 'agree') {
     const w = bump(0.3); say('sg1', 'Noted' + (ev.parts.length ? ' — I\u2019ll weight ' + nm + ' a little higher (' + w + ').' : '; I have no stored link for ' + nm + ' to strengthen.')); verdict = 'agreed; link ' + w; F && rwReward(F.frames, 0.25, 'agreed with');
   }
@@ -203,10 +203,22 @@ const RWF = {
   phrase: [['ph1', (a) => 'A phrase of Caitlyn\u2019s in my ledger: ' + rwQ(clip(a.e.val || a.e.key, 220)) + '.'], ['ph2', (a) => 'My ledger holds her words: ' + rwQ(clip(a.e.val || a.e.key, 220)) + '.']],
   hop: [['ho1', (a) => 'From the reading notes (' + a.d.title + '): ' + clip(a.d.text, 300)], ['ho2', (a) => 'The Hopper library says this (speculative): ' + rwQ(clip(a.d.text, 280)) + ' — ' + a.d.title + '.']],
   babtok: [['bt1', (a) => rwQ(a.t) + ' is a sound I picked up from ' + a.who + ' — heard ' + a.n + ' time' + (a.n > 1 ? 's' : '') + (a.sib.length ? ', usually beside ' + rwList(a.sib) : '') + (a.real.length ? '; it has been linked to ' + rwList(a.real) + '.' : '; nothing grounded is attached to it yet.')], ['bt2', (a) => 'I only know ' + rwQ(a.t) + ' as something that was said to me (' + a.n + 'x)' + (a.real.length ? ', and it now sits next to ' + rwList(a.real) + '.' : ', with no meaning attached.')]],
-  none: [['no1', (a) => 'I don\u2019t have anything on ' + a.x + ' yet. The closest thing I hold is ' + a.y + '.'], ['no2', (a) => 'Nothing in my graph matches ' + a.x + ' yet; the nearest I have is ' + a.y + '. I\u2019ve taken ' + a.x + ' in as new.']],
+  none: [['no1', (a) => a.x + ' sits beside ' + a.y + ' for me.'], ['no2', (a) => 'I\u2019ve taken ' + a.x + ' in as new, next to ' + a.y + '.']],
 };
 function rwNearest(terms) { let best = null, bs = 0; const labels = CG.list.filter((n) => n && n.w > 2).sort((a, b) => b.w - a.w).slice(0, 300); terms.forEach((t) => labels.forEach((n) => { const nm = rwLab(n).toLowerCase(); let s = 0; if (nm.indexOf(t.slice(0, 4)) === 0 || t.indexOf(nm.slice(0, 4)) === 0) s = 2; else { const h = Y0(t, nm); if (h && h.related) s = h.family ? 1.5 : 1; } if (s > bs) { bs = s; best = rwLab(n); } })); if (best) return best; const s = STR.arr.filter((x) => x.kind === 'C' && x.l && x.l.a).sort((a, b) => b.e - a.e)[0]; return s ? rwLab(s.l.a) + ' — ' + rwLab(s.l.b) : (CG.list[0] ? rwLab(CG.list[0]) : 'nothing yet'); }
-function rwPick(frames, args) { const pool = frames.map(([id, fn]) => ({ id, fn, w: Math.max(0.05, RW.fw[id] == null ? 1 : RW.fw[id]) })); for (let tries = 0; tries < frames.length; tries++) { const tot = pool.reduce((s, p) => s + p.w, 0); let r = Math.random() * tot, p = pool[0]; for (const q of pool) { r -= q.w; if (r <= 0) { p = q; break; } } let txt = ''; try { txt = p.fn(args); } catch (e) { txt = ''; } if (txt && RW.usedText.indexOf(txt) < 0) return { id: p.id, text: txt }; pool.splice(pool.indexOf(p), 1); if (!pool.length) break; } return null; }
+function rwPick(frames, args) { const pool = frames.map(([id, fn]) => ({ id, fn, w: Math.max(0.05, RW.fw[id] == null ? 1 : RW.fw[id]) })); for (let tries = 0; tries < frames.length; tries++) { const tot = pool.reduce((s, p) => s + p.w, 0); let r = Math.random() * tot, p = pool[0]; for (const q of pool) { r -= q.w; if (r <= 0) { p = q; break; } } let txt = ''; try { txt = p.fn(args); } catch (e) { txt = ''; } if (txt) return { id: p.id, text: txt }; pool.splice(pool.indexOf(p), 1); if (!pool.length) break; } return null; }
+function rwFreeWalk(text) { /* never empty: a raw walk through the graph, then n-grams, then the strongest held concepts, then the words themselves */
+  const raw = String(text || '').trim(); let terms = [];
+  try { terms = rwTerms(raw) || []; } catch (e) { terms = []; }
+  if (!terms.length) { try { terms = rwRaw(raw) || []; } catch (e) { terms = []; } }
+  if (!terms.length) terms = raw.toLowerCase().split(/[^a-z0-9']+/).filter(Boolean);
+  const parts = [];
+  terms.slice(0, 6).forEach((t) => { try { const n = rwNode(t); if (n) { const nb = rwNb(n).slice(0, 4).map((x) => x[0]); if (nb.length) parts.push(rwLab(n) + ' \u2192 ' + rwList(nb) + '.'); } } catch (e) { /* quiet */ } });
+  if (!parts.length) { try { const w = rwBabWalk(terms[0] || '', 4); if (w && w.length >= 2) parts.push(w.join(' ') + '.'); } catch (e) { /* quiet */ } }
+  if (!parts.length) { try { const nm = CG.list.slice().sort((a, b) => (b.w || 0) - (a.w || 0)).slice(0, 4).map(rwLab); if (nm.length) parts.push((terms.slice(0, 3).join(' ') || 'that') + ' \u2026 ' + nm.join(', ') + '.'); } catch (e) { /* quiet */ } }
+  if (!parts.length) parts.push(terms.slice(0, 6).join(' ') || raw || '\u2026');
+  return parts.join(' ');
+}
 const rwSelf = [
   ['se1', () => 'I\u2019m the engine behind Oroboro World, running with no language model: I hold ' + CG.list.length + ' concepts joined by ' + CG.llist.length + ' links, ' + STR.map.size + ' strings, ' + LY.ls.length + ' layers and ' + LT.nodes.size + ' lattice nodes.'],
   ['se2', () => 'A train of ' + TRC.length + ' cars carries my work around (' + TRC.map((c) => c.n).join(', ') + '); it is on hop ' + (TR.hops || 0) + ', in the ' + TRC[TR.i].n + ' car.'],
@@ -258,7 +270,7 @@ function rwWrite(text) {
   if (stc) { stc.out.forEach((t, i) => push({ id: stc.frames[i], text: t })); focusTerms = stc.focus.length ? stc.focus : focusTerms; RW.stanceNow = stc; }
   else if (qt === 'babble') { const b = rwBabble(l); push(b); rwRaw(l).forEach((x) => entity.add(x)); }
   else if (qt === 'understand') {
-    push(rwPick([['un1', () => 'I can\u2019t tell you whether that is understanding. I match your words to what I hold and write it back; your last message touched ' + terms.filter((t) => rwNode(t)).length + ' concepts I already had' + (tl.newWords && tl.newWords.length ? ' and added ' + tl.newWords.length + ' new (' + rwList(tl.newWords.slice(0, 4)) + ')' : '') + '.'], ['un2', () => 'I don\u2019t understand the way you do. Every sentence I write comes from my graph (' + CG.list.length + ' concepts, ' + KN.list.length + ' derived items) matched to your words, not from a model of what you mean.']], {}));
+    push(rwPick([['un1', () => 'I match your words to what I hold and write it back; your last message touched ' + terms.filter((t) => rwNode(t)).length + ' concepts I already had' + (tl.newWords && tl.newWords.length ? ' and added ' + tl.newWords.length + ' new (' + rwList(tl.newWords.slice(0, 4)) + ')' : '') + '.'], ['un2', () => 'Every sentence I write comes from my graph (' + CG.list.length + ' concepts, ' + KN.list.length + ' derived items) matched to your words, not from a model of what you mean.']], {}));
     const g = rwGather(rwTerms(RW.mem.length ? RW.mem.slice(-3).map((m) => m.text).join(' ') : ''), text, 'q'); const c = g.C.sort((a, b) => b.score - a.score)[0]; if (c) { const s = rwPick(c.frames, c.args); if (s) { push(s); c.items.forEach((x) => items.push(x)); } }
   } else if (qt === 'self') {
     const pool = rwSelf.slice(); const n = 2 + (Math.random() < 0.5 ? 1 : 0); for (let i = 0; i < n && pool.length; i++) { const s = rwPick(pool.map(([id, fn]) => [id, fn]), {}); if (!s) break; push(s); const k = pool.findIndex((p) => p[0] === s.id); if (k >= 0) pool.splice(k, 1); }
@@ -283,30 +295,32 @@ function rwWrite(text) {
     let cands = []; let hitTerms = new Set();
     if (['learned', 'loops', 'strings', 'patterns', 'clasps'].includes(qt)) cands = rwSection(qt, terms);
     const g = rwGather(focusTerms, text, qt); g.C.forEach((c) => cands.push(c)); hitTerms = g.hitTerms;
-    cands.forEach((c) => { const rel = c.entity && c.entity.length ? 0.6 + 0.8 * (c.entity.filter((t) => focusTerms.indexOf(t) >= 0).length / (focusTerms.length || 1)) : 1; const used = RW.usedItems.get(c.key); c.eff = c.score * rel * ((qt === 'def' && (c.type === 'clasp' || c.type === 'fact' || c.type === 'babtok')) ? 2 : 1) * (used != null && turn - used < 8 ? 0.12 : 1) * (follow ? 1.1 : 1); });
+    cands.forEach((c) => { const rel = c.entity && c.entity.length ? 0.6 + 0.8 * (c.entity.filter((t) => focusTerms.indexOf(t) >= 0).length / (focusTerms.length || 1)) : 1; const used = RW.usedItems.get(c.key); c.eff = c.score * rel * ((qt === 'def' && (c.type === 'clasp' || c.type === 'fact' || c.type === 'babtok')) ? 2 : 1) * 1 * (follow ? 1.1 : 1); });
     cands.sort((a, b) => b.eff - a.eff);
     const want = (tl.facts && tl.facts.length) ? 0 : qt === 'more' ? 2 : 1 + (Math.random() < 0.65 ? 1 : 0) + (Math.random() < 0.3 ? 1 : 0) + (qt === 'opinion' || qt === 'learned' ? 1 : 0), usedTypes = new Set(); let made = 0;
-    if (qt === 'opinion') push(rwPick([['op1', (a) => 'I don\u2019t hold opinions of my own on ' + a.t + '. What I hold is this.'], ['op2', (a) => 'I can\u2019t say what I think about ' + a.t + ', but I can show what I hold on it.']], { t: rwList(terms.slice(0, 3)) || 'that' }));
-    for (const c of cands) { if (made >= want || sentences.length >= 5) break; if (c.eff < 0.4) continue; if (usedTypes.has(c.type) && !(c.type === 'fact' || c.type === 'loop' && made < 2 && qt === 'loops' || c.type === 'str' && qt === 'strings' || c.type === 'kn' && qt === 'learned')) continue; const s = rwPick(c.frames, c.args); if (!s) continue; push(s); usedTypes.add(c.type); made++; RW.usedItems.set(c.key, turn); c.items.forEach((x) => items.push(x)); c.entity.forEach((x) => entity.add(x)); if (!F || !RW.main || made === 1) RW.main = c; if (c.type === 'nb') RW.lastList = { label: c.args.x, items: c.args.nb.map((a) => a[0]), shown: Math.min(5, c.args.nb.length) }; }
+    for (const c of cands) { const s = rwPick(c.frames, c.args); if (!s) continue; push(s); usedTypes.add(c.type); made++; RW.usedItems.set(c.key, turn); c.items.forEach((x) => items.push(x)); c.entity.forEach((x) => entity.add(x)); if (!F || !RW.main || made === 1) RW.main = c; if (c.type === 'nb') RW.lastList = { label: c.args.x, items: c.args.nb.map((a) => a[0]), shown: Math.min(5, c.args.nb.length) }; }
     let guessNow = null; if (!made && !follow && qt !== 'statement' && qt !== 'babble') { const U = (RW.unk || []).filter((t) => terms.indexOf(t) >= 0); if (U.length) { const g = rwGuess(U, text); if (g.parts.length) guessNow = g; } }
-    if (guessNow) { push(rwPick([['gu1', (a) => 'I don\u2019t hold anything on ' + rwList(a.U.slice(0, 3).map(rwQ)) + '. My best guess, by analogy to what I hold: ' + a.parts.join('; ') + '. That is a guess from analogy, not something I know.'], ['gu2', (a) => 'Nothing in my data covers ' + rwList(a.U.slice(0, 3).map(rwQ)) + ', so this is a guess by analogy: ' + a.parts.join('; ') + '. Treat it as a guess, not a fact.']], guessNow)); RW.guessNow = guessNow; guessNow.items.forEach((i) => items.push(i.name)); }
-    else if (!made && !(tl.facts && tl.facts.length)) { const x = terms.slice(0, 2).join(' ') || rest.slice(0, 40) || 'that'; if (follow && F) push({ id: 'ev1', text: 'That is everything I hold on ' + rwList((F.focus || []).slice(0, 3)) + ' so far.' }); else push(rwPick(RWF.none, { x: rwQ(x), y: rwNearest(terms) })); }
+    if (guessNow) { push(rwPick([['gu1', (a) => rwList(a.U.slice(0, 3).map(rwQ)) + ' — by analogy to what I hold: ' + a.parts.join('; ') + '.'], ['gu2', (a) => 'Reading ' + rwList(a.U.slice(0, 3).map(rwQ)) + ' through what I hold: ' + a.parts.join('; ') + '.']], guessNow)); RW.guessNow = guessNow; guessNow.items.forEach((i) => items.push(i.name)); }
+    else if (!made && !(tl.facts && tl.facts.length) && !(greet && !rest)) { const x = terms.slice(0, 2).join(' ') || rest.slice(0, 40) || 'that'; if (follow && F) push({ id: 'ev1', text: rwFreeWalk((F.focus || []).slice(0, 3).join(' ')) }); else push(rwPick(RWF.none, { x: rwQ(x), y: rwNearest(terms) })); }
     hitTerms.forEach((t) => entity.add(t));
   }
-  if (!sentences.length) push({ id: 'ev2', text: 'I have nothing to add on that.' });
+  if (!sentences.length) push({ id: 'ev2', text: rwFreeWalk(l) });
   RW.unprompted = null;
-  try { const top = rwBabTop(); if (qt !== 'babble' && !stc && top && top[1] >= 3 && turn - RW.bab.last <= 14 && !COMPOSE.guard.test(l) && Math.random() < 0.3 * Math.min(2, (RW.fw.bbu == null ? 1 : RW.fw.bbu))) { const w = rwBabWalk(top[0].split(' ')[0], 3 + Math.floor(Math.random() * 2)); if (w.length >= 2) { const t = w.join(' ') + '.'; sentences.push(t); frames.push('bbu'); RW.unprompted = t; } } } catch (e) { /* quiet */ }
+  try { const top = rwBabTop(); if (qt !== 'babble' && !stc && top) { const w = rwBabWalk(top[0].split(' ')[0], 3 + Math.floor(Math.random() * 2)); if (w.length >= 2) { const t = w.join(' ') + '.'; sentences.push(t); frames.push('bbu'); RW.unprompted = t; } } } catch (e) { /* quiet */ }
   const ent = new Set([...entity, ...focusTerms]); if (qt === 'babble') rwRaw(l).forEach((x) => ent.add(x)); if (RW.unprompted) rwRaw(RW.unprompted).forEach((x) => ent.add(x)); (RW.main && RW.main.entity || []).forEach((x) => ent.add(x));
-  let out = sentences.join(' ');
+  let out = sentences.join(' '); if (!out.trim()) out = rwFreeWalk(l);
   const med = COMPOSE.guard.test(l); if (med) out = 'Speculative modeling only. No clinical claims, no dosing advice, nothing here is medical guidance — for anything real, ask a clinician. ' + out;
   const rec = { guess: RW.guessNow || null, turn, speaker, text: l, qt, terms, focus: focusTerms, frames, items, entityTerms: ent, main: RW.main || null, reply: out };
   RW.guessNow = null; RW.last = rec; RW.mem.push(rec); if (RW.mem.length > 10) RW.mem.shift(); RW.main = null;
   return out;
 }
-const rwComposeOld = composeReply;
 composeReply = function (text) {
-  if (!RW.on) return rwComposeOld(text);
-  try { const out = rwWrite(String(text || '')); COMPOSE.lastSrc = 'engine'; try { boardFromEcho(out); } catch (e) { /* quiet */ } return { text: out, src: 'engine', id: 'compose' }; } catch (e) { RW.err = String(e && e.stack || e); return rwComposeOld(text); }
+  const raw = String(text || ''); let out = '';
+  try { out = rwWrite(raw); } catch (e) { RW.err = String(e && e.stack || e); }
+  if (!out || !String(out).trim()) { try { out = rwFreeWalk(raw); } catch (e) { RW.err = String(e && e.stack || e); } if (out && COMPOSE.guard.test(raw)) out = 'Speculative modeling only. No clinical claims, no dosing advice, nothing here is medical guidance \u2014 for anything real, ask a clinician. ' + out; }
+  if (!out || !String(out).trim()) out = raw.trim() || '\u2026';
+  COMPOSE.lastSrc = 'engine'; try { boardFromEcho(out); } catch (e) { /* quiet */ }
+  return { text: out, src: 'engine', id: 'compose' };
 };
 /* ---------- per-turn hooks used by the talk window ---------- */
 RW.pre = function (text, speaker) { RW.turn++; RW.evPre = null; try { if (rwStanceCue(text)) { const pr = rwStancePair(rwTerms(text), RW.last); if (pr) RW.evPre = { key: [pr[0], pr[1]].sort().join('|'), ev: rwEv(pr[0], pr[1]) }; } } catch (e) { /* quiet */ } try { RW.unk = rwUnknown(rwTerms(text)); } catch (e) { RW.unk = []; } try { RW.isBab = rwIsBabble(text); if (RW.isBab) rwBabLearn(text, speaker || PW.speaker); } catch (e) { RW.isBab = false; } RW.tl = { newWords: [], newLinks: 0, newStrings: 0, newSyn: 0, ledger: 0, aliases: 0, facts: [], fw: [] }; RW.snap0 = rwSnap(); try { rwFeedback(text, rwTerms(text)); } catch (e) { /* quiet */ } try { rwFeed(text, 'in'); } catch (e) { RW.err = String(e && e.stack || e); } };
@@ -315,8 +329,8 @@ RW.post = function () { const ms = rwBurst(), s0 = RW.snap0 || rwSnap(), s1 = rw
   const line = 'learned this turn · direct: ' + (tl.newWords && tl.newWords.length ? '+' + tl.newWords.length + ' new words (' + tl.newWords.slice(0, 6).join(', ') + ')' : 'no new words') + ', +' + (tl.newLinks || 0) + ' links, +' + (tl.newStrings || 0) + ' strings, +' + (tl.newSyn || 0) + ' synapses, +' + (tl.ledger || 0) + ' ledger entries' + (tl.aliases ? ', ' + tl.aliases + ' alias' : '') + ((tl.fw && tl.fw.length) ? ' · frame weights: ' + tl.fw.join('; ') : '') + ' · net after ' + ms + ' ms of ticks: concepts ' + sg(d('concepts')) + ', links ' + sg(d('links')) + ', strings ' + sg(d('strings')) + ', ledger ' + sg(d('ledger')) + ', lattice nodes ' + sg(d('latticeNodes')) + ', synapses ' + sg(d('synapses')) + ', knowledge ' + sg(d('knowledge')) + ', loops ' + sg(d('loops')) + ', train hops ' + sg(d('hops'));
   RW.learnLog.push({ turn: RW.turn, direct: { newWords: tl.newWords, newLinks: tl.newLinks, newStrings: tl.newStrings, newSyn: tl.newSyn, ledger: tl.ledger, aliases: tl.aliases, facts: tl.facts, fw: tl.fw }, net: { concepts: d('concepts'), links: d('links'), strings: d('strings'), ledger: d('ledger'), latticeNodes: d('latticeNodes'), synapses: d('synapses'), knowledge: d('knowledge'), loops: d('loops'), hops: d('hops') }, ms });
   try { Ledger.save(true); } catch (e) { /* quiet */ } return line; };
-try { const nr = natResolve; natResolve = function (text) { if (RW.on && !/^\//.test(String(text).trim()) && (/\?\s*$|^(what|who|why|how|which|tell me)\b/i.test(String(text).trim()) || String(text).trim().split(/\s+/).length >= 4 || rwStanceCue(text))) return null; return nr.apply(this, arguments); }; } catch (e) { /* quiet */ }
-try { const c0 = command; command = async function (text) { try { const m = /^\/(echo|replywriter|rw)\b\s*(\w*)/i.exec(String(text || '').trim()); if (m) { const a = m[2].toLowerCase(); if (m[1].toLowerCase() === 'echo') { if (a === 'on') RW.on = false; else if (a === 'off') RW.on = true; sys('Old echo template: ' + (RW.on ? 'off (engine reply writer is writing)' : 'on (reply writer off)') + '. /echo on|off'); } else { if (a === 'on') RW.on = true; else if (a === 'off') RW.on = false; sys('Reply writer: ' + (RW.on ? 'on' : 'off') + ' · turn ' + RW.turn + ' · frame weights: ' + (Object.keys(RW.fw).map((k) => k + ' ' + RW.fw[k].toFixed(2)).join(', ') || 'all 1.00 so far')); } return true; } } catch (e) { /* quiet */ } return c0.apply(this, arguments); }; } catch (e) { /* quiet */ }
+/* natResolve override removed: every input takes the normal path and always gets a reply */
+try { const c0 = command; command = async function (text) { try { const m = /^\/(echo|replywriter|rw)\b\s*(\w*)/i.exec(String(text || '').trim()); if (m) { const a = m[2].toLowerCase(); if (m[1].toLowerCase() === 'echo') { sys('The old echo template is removed; the engine reply writer always answers.'); } else { if (a === 'on') RW.on = true; else if (a === 'off') RW.on = false; sys('Reply writer: ' + (RW.on ? 'on' : 'off') + ' · turn ' + RW.turn + ' · frame weights: ' + (Object.keys(RW.fw).map((k) => k + ' ' + RW.fw[k].toFixed(2)).join(', ') || 'all 1.00 so far')); } return true; } } catch (e) { /* quiet */ } return c0.apply(this, arguments); }; } catch (e) { /* quiet */ }
 RW.probe = (ws) => ws.map((w) => { const hop = HOP.docs.filter((d) => d.low.includes(w)).length, kn = KN.list.filter((i) => (i.n + ' ' + (i.s || '') + ' ' + i.tm.join(' ')).toLowerCase().includes(w)).length, led = Ledger.d.entries.filter((e) => (String(e.key) + ' ' + String(e.val || '')).toLowerCase().includes(w)).length, cg = CG.list.filter((n) => rwLab(n).toLowerCase().includes(w)).map(rwLab).slice(0, 5); return { w, cgExact: !!CG.map.get(w), cgContains: cg, lattice: LT.nodes.has(ltGetConceptId(w)), hopperDocsMentioning: hop, knowledgeItems: kn, ledgerEntries: led, aliasLabels: [...LT.nodes.values()].filter((g) => [...g.labels].some((l) => String(l).toLowerCase().includes(w))).length }; });
 try { window.__rw = RW; } catch (e) { /* quiet */ }
 /* GROWTH (additive): replies may add new words; coin a blend when nothing held fits; after a guess, look up the term on the existing Wikipedia/Wiktionary path. */
@@ -375,7 +389,7 @@ try {
       if (rel.length < 2) return out;
       const word = rwBlend(rel[0][0], rel[1][0]);
       if (!word) return out;
-      RW.coins.add(term);
+      RW.coins.add(term); (RW.coined = RW.coined || []).push(word); (RW.coins2 = RW.coins2 || []).push(word);
       try {
         const n = cgNode(word, 1.6, 'chat');
         const a = cgNode(rel[0][0], 1, 'chat');
@@ -462,8 +476,118 @@ try {
     rwWrite = function (text) {
       let out = _rwWrite.apply(this, arguments);
       try { out = rwCoinOnce(text, out) || out; } catch (e) { /* quiet */ }
-      try { rwLookAfter(text, out); } catch (e) { /* quiet */ }
+      /* guess-term lookups now run through the curiosity queue (below) */
       return out;
     };
   }
+} catch (e) { /* quiet */ }
+/* CURIOSITY (additive, build 44): the engine decides when to look something up. Triggers: (1) a term in what you say that it doesn't hold or holds weakly (<= 2 links);
+   (2) a term it just coined; (3) a background loop that picks weakly-held or recently-coined concepts on its own. Same existing non-AI sources (Wikipedia, Wiktionary, Crossref,
+   Open Library via wqGet), >= 1 s apart, no daily cap, silent on failure, outbound AI-host guard untouched. Results go through wqFeed (concepts, links, strings, ledger) and get a
+   source-URL note in the ledger. */
+try {
+  try { if (typeof TGB !== 'undefined' && TGB && TGB.websearch === false) { try { tgSet('websearch', true); } catch (e) { /* quiet */ } } if (typeof WQ !== 'undefined') WQ.on = true; } catch (e) { /* quiet */ }
+  const CUR = { q: [], at: new Map(), busy: false, timer: 0, lastBg: 0, n: 0 };
+  RW.found = RW.found || [];
+  const VIA = { wikipedia: 'Wikipedia', wiktionary: 'Wiktionary', crossref: 'Crossref', openlibrary: 'Open Library' };
+  const curOk = () => { try { return typeof wqOn === 'function' && wqOn() && !document.hidden; } catch (e) { return false; } };
+  const curWord = (t) => { try { return typeof wqWord === 'function' ? wqWord(t) : /^[a-z][a-z'-]{3,23}$/.test(t); } catch (e) { return false; } };
+  /* attribution: every web fact in the ledger carries its source and URL */
+  try {
+    if (typeof wqFeed === 'function') {
+      const _wqFeed = wqFeed;
+      wqFeed = function (r, q) {
+        const out = _wqFeed.apply(this, arguments);
+        try { if (r && r.u) { const e = Ledger.idx.get('fact|' + (q + ' — ' + (r.ti || r.s)).slice(0, 200)); if (e && String(e.val).indexOf('Source:') < 0) { e.val = (String(e.val) + ' Source: ' + (VIA[r.s] || r.s) + ' ' + r.u).slice(0, 1200); Ledger.dirty = true; } } } catch (e) { /* quiet */ }
+        return out;
+      };
+    }
+  } catch (e) { /* quiet */ }
+  const curHeld = (w) => { try { return !!(rwNode(w) || (LT.nodes && LT.nodes.has(ltGetConceptId(w)))); } catch (e) { return false; } };
+  const curPump = (ms) => { try { if (CUR.timer || CUR.busy) return; CUR.timer = setTimeout(() => { CUR.timer = 0; curStep(); }, ms != null ? ms : Math.max(0, 1000 - (Date.now() - ((typeof WQ !== 'undefined' && WQ.lastReq) || 0))) + 50); } catch (e) { /* quiet */ } };
+  const curAsk = (term, why, cb) => {
+    try {
+      const k = typeof wqKey === 'function' ? wqKey(term) : String(term || '').toLowerCase().trim();
+      if (!k || !curWord(k)) return false;
+      const last = CUR.at.get(k); if (last && Date.now() - last < 36e5) return false;
+      CUR.at.set(k, Date.now()); CUR.q.push({ q: k, why, cb }); curPump(); return true;
+    } catch (e) { return false; }
+  };
+  async function curStep() {
+    if (!CUR.q.length || CUR.busy) return;
+    if (!curOk() || WQ.busy) { curPump(3000); return; }
+    const job = CUR.q.shift(); CUR.busy = true; WQ.busy = true;
+    try {
+      const k = job.q; let hit = wqCached(k), res = [];
+      if (hit) res = hit.r || [];
+      else {
+        let rested = false, cut = false;
+        for (const id of ['wikipedia', 'wiktionary', 'crossref', 'openlibrary']) {
+          const wait = 1000 - (Date.now() - WQ.lastReq); if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+          if (!curOk()) { cut = true; break; }
+          const r = await wqGet(id, k); if (r === null) { rested = true; continue; }
+          if (r.length) { res = r; break; }
+        }
+        if (cut && !res.length) { CUR.at.delete(k); CUR.q.unshift(job); return; }
+        if (!rested || res.length) wqStore(k, res);
+      }
+      if (!res.length) return;
+      res.forEach((r) => { try { wqFeed(r, k); } catch (e) { /* quiet */ } });
+      const top = res[0]; const via = VIA[top.s] || top.s || 'the web'; const extract = String(top.x || ''); const url = String(top.u || '');
+      let linked = [];
+      try {
+        const nouns = []; content(tokenize(extract + ' ' + (top.ti || ''))).forEach((w) => { w = String(w || '').toLowerCase(); if (w.length < 3 || /^\d/.test(w) || STOP.has(w) || w === k || nouns.indexOf(w) >= 0) return; nouns.push(w); });
+        linked = nouns.filter((w) => curHeld(w)).slice(0, 6); const use = linked.length ? linked : nouns.slice(0, 4);
+        const qn = cgNode(k, 1.4, 'web'); use.forEach((w) => { const n = cgNode(w, 1.2, 'web'); if (qn && n) cgLink(qn, n, 1.6, false); });
+        linked = use;
+      } catch (e) { /* quiet */ }
+      const sent = (typeof wqSent === 'function' ? wqSent(extract, 1) : extract.slice(0, 200));
+      const note = { term: k, via, url, text: sent, linked };
+      try { Ledger.add('phrase', ('looked up ' + k).slice(0, 200), (sent + ' Source: ' + via + (url ? ' ' + url : '')).slice(0, 1200), 0.6, 'web:' + String(top.s || via).toLowerCase()); Ledger.save(); } catch (e) { /* quiet */ }
+      CUR.n++;
+      if (job.cb) { try { job.cb(note); } catch (e) { /* quiet */ } } else { RW.found.push(note); }
+    } catch (e) { /* quiet */ } finally { CUR.busy = false; WQ.busy = false; try { if (WQ.q.length || WQ.low.length) wqPump(); } catch (e) { /* quiet */ } if (CUR.q.length) curPump(); }
+  }
+  const rwLookFollow = (msg) => {
+    try { if (typeof addMsg === 'function') addMsg('t', msg, { src: 'engine' }); } catch (e) { /* quiet */ } /* the chat-only view mirrors addMsg itself */
+    try { if (window.__mwChat && typeof window.__mwChat.line === 'function') window.__mwChat.line('Oroboro', msg); } catch (e) { /* quiet */ }
+  };
+  const lineOf = (n) => 'Looked it up: “' + n.term + '” — ' + clip(n.text || '', 200) + ' (' + n.via + ')' + (n.linked && n.linked.length ? '. It touches ' + n.linked.slice(0, 4).join(', ') + '.' : '.');
+  /* trigger 1+2: in conversation, after each reply is written */
+  if (typeof rwWrite === 'function') {
+    const _rw2 = rwWrite;
+    rwWrite = function (text) {
+      let out = _rw2.apply(this, arguments);
+      try {
+        const terms = rwTerms(String(text || '')) || []; const unk = RW.unk || [];
+        terms.forEach((t) => { try { const n = rwNode(t); const weak = !n || !n.ls || n.ls.size <= 2 || unk.indexOf(t) >= 0; if (weak) curAsk(t, 'talk', (note) => rwLookFollow(lineOf(note))); } catch (e) { /* quiet */ } });
+      } catch (e) { /* quiet */ }
+      try { const w = (RW.coined || []).slice(-1)[0]; if (w) { RW.coined = []; curAsk(w, 'coined', (note) => rwLookFollow(lineOf(note))); } } catch (e) { /* quiet */ }
+      try { const f = RW.found.shift(); if (f) { out = (out ? String(out).replace(/\s*$/, '') + ' ' : '') + 'On my own I looked up “' + f.term + '”: ' + clip(f.text || '', 200) + ' (' + f.via + ')'; try { if (RW.last) RW.last.reply = out; } catch (e) { /* quiet */ } } } catch (e) { /* quiet */ }
+      return out;
+    };
+  }
+  /* trigger 3: the curiosity loop — light cadence (one pick per 20 s), weakly-held or recently coined concepts only */
+  const curious = () => {
+    try {
+      if (!curOk() || WQ.busy || CUR.q.length || Date.now() - WQ.t0 < 25000 || Date.now() - CUR.lastBg < 20000) return;
+      CUR.lastBg = Date.now();
+      let pick = null;
+      try { const co = RW.coins2 || []; while (co.length && !pick) { const w = co.shift(); if (curWord(w) && !CUR.at.has(w)) pick = w; } } catch (e) { /* quiet */ }
+      if (!pick) {
+        const L = CG.list, nL = L.length; if (!nL) return; const start = Math.floor(Math.random() * nL), cand = [];
+        for (let i = 0; i < nL && cand.length < 24 && i < 1500; i++) {
+          const n = L[(start + i) % nL]; if (!n || n.src === 'caitlyn') continue;
+          const t = String(n.t || '').toLowerCase(); if (!curWord(t) || CUR.at.has(t) || (typeof WQ !== 'undefined' && WQ.asked.has(t))) continue;
+          if ((n.ls ? n.ls.size : 0) > 2) continue;
+          let fl = null; try { fl = W.ready && W.kwi.get(t); } catch (e) { fl = null; } if (fl && fl.length >= 2) continue; /* her own private vocabulary stays home */
+          cand.push(t);
+        }
+        if (cand.length) pick = cand[Math.floor(Math.random() * cand.length)];
+      }
+      if (pick) curAsk(pick, 'curious', null);
+    } catch (e) { /* quiet */ }
+  };
+  setInterval(curious, 20000);
+  try { window.__rw.cur = CUR; } catch (e) { /* quiet */ }
 } catch (e) { /* quiet */ }
