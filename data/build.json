@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.27-scrub-architect",
-  "parent": "d8ad028",
-  "note": "Time scrub control moved off the world screen: a range slider at the top of the Architect panel. Same view-only scrub; moving the slider to the far end returns to live."
+  "id": "2026-12-05.28-import-any",
+  "parent": "8e20c24",
+  "note": "Import any file type: pickers accept every type; ledger JSON and audio keep their current handling; other text-like files feed the typed-input pipeline; binary files become a node from name, type, size and lastModified plus printable strings from the first megabyte. Raw bytes are never stored."
 }
