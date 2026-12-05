@@ -500,7 +500,7 @@ body.quiet #chatDock{right:auto;pointer-events:none}body.quiet #chatDock>*{point
         <select id="ledT" style="width:auto"><option value="">all</option><option>phrase</option><option>topic</option><option>correction</option><option>taught</option><option>fact</option><option>repo</option></select></div>
       <div class="row" style="margin-top:8px">
         <button class="btn sm" id="ledExp">Export JSON</button><button class="btn sm" id="ledCopy">Copy JSON</button>
-        <label class="btn sm" style="display:inline-flex;align-items:center">Import file<input type="file" id="ledFile" accept="application/json,.json" hidden></label>
+        <label class="btn sm" style="display:inline-flex;align-items:center">Import file<input type="file" id="ledFile" multiple hidden></label>
         <button class="btn sm" id="ledPasteBtn">Import pasted</button><button class="btn sm hot" id="ledWipe">Wipe</button></div>
       <textarea id="ledPaste" rows="3" placeholder="Paste exported ledger JSON here, then “Import pasted” (merges)." style="margin-top:8px;display:none"></textarea>
       <p class="muted" style="margin-top:8px" id="ledNote"></p>
@@ -516,7 +516,7 @@ body.quiet #chatDock{right:auto;pointer-events:none}body.quiet #chatDock>*{point
       <details data-sec="jukebox"><summary>Jukebox · listening</summary><div>
       <p class="muted" id="jbNow"></p>
       <div class="row"><button class="btn sm" id="jbPlay" type="button">Play / pause</button><button class="btn sm" id="jbNext" type="button">Next</button>
-        <label class="btn sm" style="display:inline-flex;align-items:center">Load your audio<input type="file" id="jbFile" accept="audio/*" multiple hidden></label>
+        <label class="btn sm" style="display:inline-flex;align-items:center">Load your audio<input type="file" id="jbFile" multiple hidden></label>
         <button class="btn sm" id="lsBtn" type="button">Listening sense</button></div>
       <label class="f" for="jbVol">Volume</label><input type="range" id="jbVol" min="0" max="100" step="1">
       <div class="row" id="jbList" style="margin-top:6px;flex-wrap:wrap"></div>
@@ -740,7 +740,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.27-scrub-architect', parent: 'd8ad028' };
+const BUILD = { id: '2026-12-05.28-import-any', parent: '8e20c24' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -1701,7 +1701,7 @@ async function command(text) {
     case '/labels': case '/label': case '/knowledge': case '/kn': case '/insights': case '/relabel': sysSay(knCmd(c, arg)); return true;
     case '/group': case '/grouping': case '/composites': case '/composite': sysSay(grpCmd(c === '/composite' ? '/composites' : c, arg)); return true;
     case '/cleanup': case '/clean': { const r = worldCleanup('command'); return true; }
-    case '/import': { const f = $('#ledFile'); if (f) { f.click(); sysSay('Pick a Ledger export (.json) — it merges locally on this device only; nothing is uploaded. Or paste JSON in /ledger.'); } return true; }
+    case '/import': { const f = $('#ledFile'); if (f) { f.click(); sysSay('Pick a file — a ledger export (.json) merges locally on this device; anything else is ingested into the world. Nothing is uploaded. Or paste in /ledger.'); } return true; }
     case '/export': exportLedger(); sysSay('Ledger exported (' + Ledger.size + ' entries). If nothing downloaded, use Copy JSON in /ledger.'); return true;
     case '/clear': chat = []; saveChat(); log.textContent = ''; GEM_HIST.length = 0; return true;
     default: return false;
@@ -6139,6 +6139,132 @@ function scrubCmd(arg) {
 try { scrubUI(); } catch (e) { /* quiet */ }
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { scrub: { state: () => ({ on: SCRS.on, active: SCR.act, t: SCR.t, p: SCR.p, first: SCRB.first, counts: scCounts(), builds: SCV.builds, buildMs: SCV.buildMs, events: SCV.ev.length }), to: scrubTo, at: scrubGo, live: scrubLive, cmd: scrubCmd, build: scBuild, index: () => SCV, active: () => SCR.act } }); } catch (e) { /* quiet */ }
 try { window.oroScrubbing = () => !!SCR.act; } catch (e) { /* quiet */ }
+
+/* ==========================================================================
+   IMPORT ANY — pickers accept every type. Ledger JSON and audio keep their
+   current handling; everything else is ingested as text or as a name/type/size
+   node plus printable strings from the first megabyte. Raw bytes are never
+   written to localStorage. Failures stay quiet (no on-screen error).
+   ========================================================================== */
+const IMP = { read: 1048576, feed: 24000, strings: 20000, files: 40 };
+function impExt(name) { const m = String(name || '').match(/\.([A-Za-z0-9]{1,12})$/); return m ? m[1].toLowerCase() : ''; }
+function impAudio(f) { return /^audio\//.test(f.type) || /\.(mp3|m4a|aac|wav|ogg|flac|opus)$/i.test(f.name); }
+function impTextishMime(t, ext) {
+  t = String(t || '').toLowerCase(); ext = String(ext || '').toLowerCase();
+  if (/^text\//.test(t) || t === 'application/json' || t === 'application/xml' || t === 'application/javascript' || t === 'application/x-javascript' || t === 'application/typescript' || t === 'application/xhtml+xml' || t === 'application/rtf' || t === 'application/x-sh' || t === 'application/sql' || t === 'image/svg+xml') return true;
+  return /^(txt|md|markdown|csv|tsv|json|jsonl|ndjson|xml|svg|html|htm|css|js|mjs|cjs|ts|tsx|jsx|py|rb|go|rs|java|c|h|cc|cpp|hpp|cs|sh|bash|zsh|yml|yaml|toml|ini|cfg|conf|log|tex|rtf|sql|r|swift|kt|php|pl|lua|vue|svelte|scss|less|sass|rss|atom|env|gitignore|editorconfig|rst|org|bib|vtt|srt|map|graphql|gql|proto|plist|dtd|xsl|xslt|kml|gpx)$/.test(ext);
+}
+function impUtf8Text(u8) {
+  if (!u8 || !u8.length) return '';
+  let nuls = 0; const n = Math.min(u8.length, 262144);
+  for (let i = 0; i < n; i++) if (u8[i] === 0) nuls++;
+  if (nuls > n * 0.01) return null;
+  let s; try { s = new TextDecoder('utf-8', { fatal: false }).decode(u8); } catch (e) { return null; }
+  let bad = 0; for (let i = 0; i < s.length; i++) if (s.charCodeAt(i) === 0xFFFD) bad++;
+  if (s.length && bad / s.length >= 0.02) return null;
+  return s;
+}
+function impStrings(u8, cap) {
+  cap = cap || IMP.strings; let out = '', run = '';
+  const push = () => { if (run.length >= 4) { if (out) out += '\n'; out += run; } run = ''; };
+  for (let i = 0; i < u8.length && out.length < cap; i++) {
+    const b = u8[i];
+    if (b >= 32 && b <= 126) { run += String.fromCharCode(b); if (run.length > 400) push(); }
+    else push();
+  }
+  push();
+  return out.slice(0, cap);
+}
+function impMeta(f) {
+  const ext = impExt(f.name), mime = f.type || '';
+  let when = ''; try { if (f.lastModified) when = new Date(f.lastModified).toISOString(); } catch (e) { /* quiet */ }
+  return (String(f.name || 'file') + (ext ? ' · ' + ext : '') + (mime ? ' · ' + mime : '') + ' · ' + (f.size || 0) + ' B' + (when ? ' · ' + when : '')).slice(0, 300);
+}
+function impFeed(text, title, src) {
+  src = src || 'import';
+  const body = (String(title || '') + (text ? '. ' + String(text) : '')).replace(/\s+/g, ' ').trim().slice(0, IMP.feed);
+  if (!body) return;
+  try {
+    const m = measure(body); applyState(m); runPipeline();
+    try { if (typeof tgOn !== 'function' || tgOn('learn')) learnFrom(body, m, m.decision); } catch (e) { /* quiet */ }
+    try { if (nosOn()) nosLink(content(tokenize(body)).filter((w) => w.length >= 3 && !/^\d/.test(w)).slice(0, 12), { src: src, w: 1.6 }); } catch (e) { /* quiet */ }
+    try { if (cgOn()) {
+      const terms = content(tokenize(body)).filter((w) => w.length >= 3 && !/^\d/.test(w)).slice(0, 12);
+      const ns = cgIngest(terms, { w: 1.2, src: src });
+      const label = String(title || '').replace(/\.[A-Za-z0-9]{1,12}$/, '').slice(0, 40);
+      if (label) { const qn = CG.map.get(label) || cgNode(label, 1.4, src); ns.slice(0, 6).forEach((n) => cgLink(qn, n, 1, false)); }
+    } } catch (e) { /* quiet */ }
+    try { Ledger.add('fact', String(title || 'import').slice(0, 200), body.slice(0, 1200), 0.8, 'import'); Ledger.save(); } catch (e) { /* quiet */ }
+  } catch (e) { /* quiet */ }
+  try { bxDirty('mesh'); bxDirty('mind'); } catch (e) { /* quiet */ }
+}
+function impIsLedger(obj) { return !!(obj && typeof obj === 'object' && Array.isArray(obj.entries)); }
+async function impOne(f) {
+  if (!f) return { kind: 'empty' };
+  const ext = impExt(f.name);
+  let u8; try { const n = Math.min(f.size || 0, IMP.read); u8 = new Uint8Array(await (n < (f.size || 0) ? f.slice(0, n) : f).arrayBuffer()); } catch (e) { return { kind: 'fail' }; }
+  try {
+    const raw = (ext === 'json' || /json/i.test(f.type) || impTextishMime(f.type, ext) || !f.type) ? impUtf8Text(u8) : null;
+    if (raw && /^\s*[{\[]/.test(raw)) { const obj = JSON.parse(raw); if (impIsLedger(obj)) return { kind: 'ledger', r: Ledger.merge(obj) }; }
+  } catch (e) { /* not a ledger — fall through */ }
+  if (impTextishMime(f.type, ext)) { impFeed(impUtf8Text(u8) || '', f.name, 'import'); return { kind: 'text' }; }
+  const decoded = impUtf8Text(u8);
+  if (decoded != null && decoded.replace(/\s+/g, '').length >= 8) { impFeed(decoded, f.name, 'import'); return { kind: 'text' }; }
+  const strs = impStrings(u8, IMP.strings); impFeed(impMeta(f) + (strs ? '\n' + strs : ''), f.name, 'import');
+  return { kind: 'binary' };
+}
+async function impFiles(list, o) {
+  o = o || {}; const files = [...(list || [])].filter(Boolean).slice(0, IMP.files);
+  let add = 0, upd = 0, led = 0, other = 0, fail = 0;
+  for (const f of files) {
+    try {
+      if (o.skipAudio && impAudio(f)) continue;
+      const r = await impOne(f);
+      if (r.kind === 'ledger' && r.r) { led++; add += r.r.add; upd += r.r.upd; }
+      else if (r.kind === 'fail' || r.kind === 'empty') fail++;
+      else other++;
+    } catch (e) { fail++; }
+  }
+  return { add, upd, led, other, fail };
+}
+try {
+  const led = $('#ledFile');
+  if (led) {
+    try { led.removeAttribute('accept'); led.multiple = true; } catch (e) { /* quiet */ }
+    led.onchange = async (e) => {
+      const files = e.target.files; if (!files || !files.length) return;
+      try {
+        const r = await impFiles(files);
+        if (r.led) { $('#ledNote').textContent = 'Imported: +' + r.add + ' new, ' + r.upd + ' merged.'; try { renderLedger(); } catch (x) { /* quiet */ } }
+      } catch (er) { /* quiet */ }
+      e.target.value = '';
+    };
+  }
+} catch (e) { /* quiet */ }
+try {
+  const jb = $('#jbFile');
+  if (jb) {
+    try { jb.removeAttribute('accept'); jb.multiple = true; } catch (e) { /* quiet */ }
+    jb.onchange = (e) => {
+      try { $('#jbNote').textContent = jbAddFiles(e.target.files); } catch (x) { /* quiet */ }
+      try { impFiles(e.target.files, { skipAudio: true }); } catch (x) { /* quiet */ }
+      e.target.value = '';
+    };
+  }
+} catch (e) { /* quiet */ }
+try {
+  const btn = $('#ledPasteBtn');
+  if (btn) {
+    btn.onclick = () => {
+      const ta = $('#ledPaste');
+      if (ta.style.display === 'none') { ta.style.display = 'block'; ta.value = ''; ta.focus(); return; }
+      const raw = ta.value;
+      try { const r = Ledger.merge(JSON.parse(raw)); renderLedger(); $('#ledNote').textContent = 'Imported: +' + r.add + ' new, ' + r.upd + ' merged.'; ta.value = ''; }
+      catch (er) { try { if (String(raw || '').trim()) { impFeed(String(raw), 'pasted', 'import'); ta.value = ''; } } catch (e2) { /* quiet */ } }
+    };
+  }
+} catch (e) { /* quiet */ }
+try { Object.assign(window.Oroboro || (window.Oroboro = {}), { importFiles: impFiles }); } catch (e) { /* quiet */ }
 })();
 </script>
 </body>
