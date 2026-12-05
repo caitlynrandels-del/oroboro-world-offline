@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.34-train-strings",
-  "parent": "15c2037",
-  "note": "Train: the engine parts ride one circulating loop (pipeline, Oasis, sponge, composites, knowledge, ledger, physics, mesh, strings, motion), each seeded by the previous car's output with a carried, bounded energy and adaptive hand-off weights. Strings: every link is also its own entity (energy, age, firings, terms, history) that interacts with other strings and forms faint string-to-string links. Toggles train and strings, /train and /strings on|off."
+  "id": "2026-12-05.35-layers",
+  "parent": "3c671f1",
+  "note": "Layers, like a drawing app: everything from before this build is Layer 1, sealed with its own timestamp and a frozen snapshot; new things go on the active layer through a side tag map. Layers keep interacting. Layers panel with eye, opacity and a timeline; the world opens new layers on its own at natural breaks. Toggles layers and autolayer; /layers, /layer new|<n>|hide|show|opacity|export|auto."
 }
