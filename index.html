@@ -350,6 +350,19 @@ body.board #grpSheet,body.archopen #grpSheet,body.talk #grpSheet,body:not(.world
 #grpSheet label b{color:#ffd36b;font-weight:600}
 #grpSheet input[type=range]{width:100%;height:44px;margin:0;accent-color:#7b2cbf;touch-action:pan-y}
 #grpSheet .gsRd{color:rgba(160,255,245,.85);font-size:11px}
+
+/* ---- quiet world: no text on the world view unless she asks ---- */
+#chatBtn .ico{display:none;width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round;pointer-events:none}
+body.quiet #chatBtn .ico{display:block}body.quiet #chatBtn .tx{display:none}
+body.quiet #chatBtn{min-width:44px;width:44px;padding:0;display:grid;place-items:center}
+body.quiet #driftHud,body.quiet #endlessHud,body.quiet #libHud,body.quiet #clockHud,body.quiet #buildStamp,body.quiet #cleanBtn,body.quiet #boardBtn,body.quiet #chatDockInp,body.quiet #hbCompN,body.quiet #resumeNote,body.quiet #resumeTag,body.quiet #cleanNote,body.quiet #plates{display:none!important}
+body.quiet.world:not(.talk) #hotbar{bottom:calc(var(--sab) + 8px)}
+body.quiet.world:not(.talk) #mic{bottom:calc(var(--sab) + 64px)}
+body.quiet.world:not(.talk) #spInterim,body.quiet.world:not(.talk) #spNote{bottom:calc(var(--sab) + 126px)}
+#hbLabels[aria-pressed=true]{background:linear-gradient(135deg,rgba(0,212,255,.35),rgba(123,44,191,.6));color:#fff}
+#hbBoard{border-color:rgba(255,183,3,.7);color:#ffd36b}
+body.quiet #grpSheet{bottom:calc(var(--sab) + 64px)}
+body.quiet #chatDock{right:auto;pointer-events:none}body.quiet #chatDock>*{pointer-events:auto}
 </style>
 </head>
 <body><canvas id="world" aria-label="Oroboro world — 3D space of every repo file"></canvas>
@@ -375,7 +388,7 @@ body.board #grpSheet,body.archopen #grpSheet,body.talk #grpSheet,body:not(.world
 <div id="chatDock" role="search" aria-label="Chat">
   <button type="button" id="cleanBtn" aria-label="Clean up the world">Clean up</button>
   <button type="button" id="boardBtn" aria-label="Open the whiteboard">Board</button>
-  <button type="button" id="chatBtn" aria-label="Open chat">Chat</button>
+  <button type="button" id="chatBtn" aria-label="Open chat"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="tx">Chat</span></button>
   <input id="chatDockInp" type="text" enterkeyhint="send" placeholder="Say something…" autocomplete="off" autocapitalize="sentences" aria-label="Message">
 </div>
 
@@ -394,6 +407,8 @@ body.board #grpSheet,body.archopen #grpSheet,body.talk #grpSheet,body:not(.world
 
 <div id="hotbar" role="toolbar" aria-label="Quick tools">
   <button type="button" class="hbt" id="hbGroup" aria-label="Grouping" aria-expanded="false" aria-controls="grpSheet" title="Grouping — overlay and rules for how text and parts combine"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/><circle cx="8.5" cy="9" r="1.2"/><circle cx="12.5" cy="9.5" r="1.2"/><circle cx="10.5" cy="12.8" r="1.2"/></svg></button>
+  <button type="button" class="hbt" id="hbLabels" aria-label="Labels" aria-pressed="false" title="Labels on the world"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8" r="1.4"/></svg></button>
+  <button type="button" class="hbt" id="hbBoard" aria-label="Whiteboard" title="Whiteboard"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M8 21l4-4 4 4M7 13l3-3 2 2 4-4"/></svg></button>
   <button type="button" class="hbt" id="hbComp" aria-label="Composites" aria-pressed="true" title="Composites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 4v8l-7 4-7-4V7z"/><path d="M12 11v8M12 11 5 7M12 11l7-4"/></svg><span class="hbn" id="hbCompN" style="display:none"></span></button>
 </div>
 <section id="grpSheet" role="dialog" aria-label="Grouping rules" hidden></section>
@@ -714,7 +729,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.22-hotbar', parent: 'daba2ab' };
+const BUILD = { id: '2026-12-05.23-snowball', parent: 'd84ca81' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -778,6 +793,10 @@ var GRPD = { ov: true, level: 'auto', cap: 0, wf: 1, ws: 1, wz: 1, sp: 1, fd: 1 
 var GRPS = (() => { const o = Object.assign({}, GRPD); try { const b = boxRead('grouping'); if (b && typeof b === 'object') { const n = (v, a, c, d) => (Number.isFinite(+v) ? Math.min(c, Math.max(a, +v)) : d); o.ov = b.ov !== false; o.level = ['auto', 'repo', 'dir', 'file'].includes(b.level) ? b.level : 'auto'; o.cap = Math.round(n(b.cap, 0, 60, 0)); o.wf = n(b.wf, 0, 3, 1); o.ws = n(b.ws, 0, 3, 1); o.wz = n(b.wz, 0, 3, 1); o.sp = n(b.sp, 0.4, 2.2, 1); o.fd = n(b.fd, 0.3, 3, 1); } } catch (e) { /* quiet */ } return o; })();
 var GRP = { open: false };
 var CMPS = { on: !(TGB && TGB.composites === false) };
+/* quiet world (labels off by default), snowball knowledge and relabeling */
+var LBL = { on: !!(TGB && TGB.labels === true) }; var KNS = { on: !(TGB && TGB.knowledge === false) }; var RLS = { on: !(TGB && TGB.relabel === false) };
+BOXINFO.knowledge = ['Derived knowledge (snowball)', 1]; BOXINFO.relabel = ['Relabel history', 1];
+function lblQuiet() { return !LBL.on; }
 var LGS = { on: !(TGB && TGB.links === false) }, LGK = LGS.on ? 0.1 : 1, LGE = [], LGT = 0; /* link afterglow: faint at rest, ignite on activity */
 const ME = 'caitlynrandels-del';
 const TG = [
@@ -806,6 +825,9 @@ const TG = [
   { id: 'composites', n: 'Composites', d: 'Parts that are kin (strong fresh links, close together, same file or repo, Lego builds) act as one whole: shared motion, pulse and links, one combined node when far. Endless build then grows outward from their edges and links composites to composites. Off: parts move and grow on their own.', get: () => CMPS.on, set: (v) => { CMPS.on = !!v; try { cmpToggled(); } catch (e) { /* quiet */ } }, read: () => { try { return cmpReadout(); } catch (e) { return '—'; } } },
   { id: 'links', n: 'Link afterglow', d: 'Connections rest faint and ignite only when something happens (a new link, an agent crossing it, a synthesis): one pulse along the line, then a soft afterglow that fades. Off: every link stays drawn at full strength.', get: () => LGS.on, set: (v) => { LGS.on = !!v; LGK = LGS.on ? 0.1 : 1; if (!LGS.on) LGE.length = 0; }, read: () => (LGS.on ? LGE.length + ' glowing' : 'always drawn') },
   { id: 'sync', n: 'Sync across devices', d: 'Your world follows you between your devices through one secret gist in your own GitHub (link each device once with /sync token). Merges, never overwrites: no connection is ever removed. Off: this device keeps its own copy.', get: () => syOn(), set: (v) => syToggle(v), read: () => syRead() },
+  { id: 'labels', n: 'Labels on the world', d: 'Text on the world view: names, counts, thoughts, readouts. Off (default): the world shows no text; tap a node for a brief label, open the Grouping lens or search to see names. Panels you open keep their text.', get: () => LBL.on, set: (v) => { LBL.on = !!v; try { lblApply(); } catch (e) { /* quiet */ } }, read: () => (LBL.on ? 'showing' : 'quiet · tap, lens or search') },
+  { id: 'knowledge', n: 'Snowball knowledge', d: 'The seven agents combine repos, files, Library notes, ledger facts, composites and earlier insights into derived knowledge (Isolate → Reduce → Process → Reconcile → Recombine). Each derived item feeds later ones, so generations keep climbing. Her data only. Off: no new syntheses.', get: () => KNS.on, set: (v) => { KNS.on = !!v; }, read: () => { try { return KN.list.length + ' derived · max gen ' + KN.stats.maxGen + ' · ' + (KN.stats.syn ? Math.round(KN.stats.usedDerived / KN.stats.syn * 100) : 0) + '% on derived'; } catch (e) { return '—'; } } },
+  { id: 'relabel', n: 'Relabeling', d: 'The system renames composites, derived knowledge and merged nodes when their meaning clearly shifts (threshold, hysteresis, rate limit; history kept). Never text on the idle screen, only a quiet pulse. Off: names stay.', get: () => RLS.on, set: (v) => { RLS.on = !!v; }, read: () => { try { const c = RL.counts; return (c.composite + c.knowledge + c.node) + ' renames'; } catch (e) { return '—'; } } },
 ];
 const TGI = {}; TG.forEach((t) => { TGI[t.id] = t; });
 function tgOn(id) { try { const t = TGI[id]; return t ? !!t.get() : false; } catch (e) { return id !== 'speech'; } }
@@ -1378,7 +1400,7 @@ function addMsg(kind, text, o = {}, persist = true) {
 const sys = (t) => addMsg('s', t, {}, false);
 function typing(on) { let e = $('#typing'); if (on && !e) { e = h('div', { class: 'typing', id: 'typing', text: '◌ processing…' }); log.append(e); log.scrollTop = log.scrollHeight; } else if (!on && e) e.remove(); }
 
-const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego board grouping composites links)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle', '/group  grouping rules for text and the overlay (open the lens on the hotbar to see it): /group level auto|repo|folder|file  ·  /group cap <n|auto>  ·  /group weights <focus> <signal> <size>  ·  /group space <n>  ·  /group fade <n>  ·  /group reset  ·  /composites [on|off]  parts acting as one whole', '/links [on|off]  (also /afterglow) links rest faint and ignite on activity',
+const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego board grouping composites links labels knowledge relabel)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle', '/group  grouping rules for text and the overlay (open the lens on the hotbar to see it): /group level auto|repo|folder|file  ·  /group cap <n|auto>  ·  /group weights <focus> <signal> <size>  ·  /group space <n>  ·  /group fade <n>  ·  /group reset  ·  /composites [on|off]  parts acting as one whole', '/labels on|off  text on the world (off: quiet, tap or lens to see)   ·  /knowledge [query|on|off]  derived knowledge: count, max generation, latest insights   ·  /relabel on|off|log  automatic renaming', '/links [on|off]  (also /afterglow) links rest faint and ignite on activity',
   '/sync [status|now|on|off]  keep this world in step across your devices (one secret gist in your GitHub)   ·  /sync token <token>  link this device once (kept only here)   ·  /sync gist <id>   ·  /sync forget  remove the token here',
   '/board  open the whiteboard   ·  /board on|off  toggle   ·  /sprite  stamp a sprite on the board', '/stage  state summary   ·  /cleanup  tidy ledger (keeps seeded and caitlyn/voice), thoughts, synapses, chat and boxes   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
 
@@ -1653,6 +1675,7 @@ async function command(text) {
     case '/forget': { if (!arg) { sysSay('Usage: /forget <text>'); return true; } const q = arg.toLowerCase(); const hit = Ledger.d.entries.filter((e) => e.key.toLowerCase().includes(q) || e.val.toLowerCase().includes(q)); hit.forEach((e) => Ledger.remove(e)); Ledger.save(true); renderLedger(); sysSay('Removed ' + hit.length + ' ledger entr' + (hit.length === 1 ? 'y' : 'ies') + '.'); return true; }
     case '/lego': case '/rules': case '/rule': case '/board': case '/whiteboard': case '/clipboard': case '/sprite': return extCmd2(c, arg);
     case '/links': case '/afterglow': sysSay(lgCmd(arg)); return true;
+    case '/labels': case '/label': case '/knowledge': case '/kn': case '/insights': case '/relabel': sysSay(knCmd(c, arg)); return true;
     case '/group': case '/grouping': case '/composites': case '/composite': sysSay(grpCmd(c === '/composite' ? '/composites' : c, arg)); return true;
     case '/cleanup': case '/clean': { const r = worldCleanup('command'); return true; }
     case '/import': { const f = $('#ledFile'); if (f) { f.click(); sysSay('Pick a Ledger export (.json) — it merges locally on this device only; nothing is uploaded. Or paste JSON in /ledger.'); } return true; }
@@ -2775,20 +2798,20 @@ function render(tn) {
   const cand = near.filter((i) => W.ps[i] > 7).sort((a, b) => (Math.hypot(W.px[a] - w * 0.3, W.py[a] - h * 0.4) / W.ps[a]) - (Math.hypot(W.px[b] - w * 0.3, W.py[b] - h * 0.4) / W.ps[b]));
   if (cand.length && W.ps[cand[0]] > 14 && (CAM.focus < 0 || W.pz[CAM.focus] <= 0 || W.ps[CAM.focus] < 7)) CAM.focus = cand[0];
   if (CAM.focus >= 0 && W.pz[CAM.focus] > 0 && W.ps[CAM.focus] > 7) { cand.splice(cand.indexOf(CAM.focus), 1); cand.unshift(CAM.focus); }
-  const show = cand.slice(0, coarseW ? 1 : 2).reverse(); show.forEach((i, k) => drawPage(i, k === show.length - 1)); W.showing = show; W.reading = show.length > 0 && W.ps[show[show.length - 1]] * 0.2 * 0.82 >= 4.2;
+  const show = (lblQuiet() ? cand.filter((i) => lodKeep('f:' + i)) : cand).slice(0, coarseW ? 1 : 2).reverse(); show.forEach((i, k) => drawPage(i, k === show.length - 1)); W.showing = show; W.reading = show.length > 0 && W.ps[show[show.length - 1]] * 0.2 * 0.82 >= 4.2;
   // agents
   try { drawCG3D(w, h, tn); } catch (e) { /* quiet */ }
-  try { cmpDraw(w, h, tn); } catch (e) { /* quiet */ } try { lgDraw(); } catch (e) { /* quiet */ } try { grpDraw(w, h, tn); } catch (e) { /* quiet */ }
+  try { cmpDraw(w, h, tn); } catch (e) { /* quiet */ } try { knDraw(w, h, tn); } catch (e) { /* quiet */ } try { lgDraw(); } catch (e) { /* quiet */ } try { grpDraw(w, h, tn); } catch (e) { /* quiet */ }
   AG.forEach((a) => { proj(a.x, a.y, a.z, tmp); if (tmp[2] <= 0) return; const x = tmp[0], y = tmp[1], s = tmp[3];
     if (a.trail.length > 1) { wx.strokeStyle = hexA(a.col, 0.35); wx.lineWidth = 1.2; wx.beginPath(); let started = false; for (const p of a.trail) { proj(p[0], p[1], p[2], tmp); if (tmp[2] <= 0) { started = false; continue; } if (!started) { wx.moveTo(tmp[0], tmp[1]); started = true; } else wx.lineTo(tmp[0], tmp[1]); } wx.lineTo(x, y); wx.stroke(); }
     if (a.beam && W.pz[a.file] > 0) { wx.strokeStyle = hexA(a.col, 0.35 + 0.3 * Math.sin(tn / 90)); wx.lineWidth = 1; wx.beginPath(); wx.moveTo(x, y); wx.lineTo(W.px[a.file], W.py[a.file]); wx.stroke(); }
     const r = clamp(3.2 * s, 5, 46); wx.drawImage(glow(a.col), x - r * 2, y - r * 2, r * 4, r * 4);
     if (a.mode === 'read' && a.stage >= 0) { const rr = r * 1.5; for (let k = 0; k < 6; k++) { wx.strokeStyle = k <= a.stage ? hexA(a.col, 0.9) : 'rgba(255,255,255,.14)'; wx.lineWidth = 2; wx.beginPath(); wx.arc(x, y, rr, -1.571 + k * 1.047 + 0.08, -1.571 + (k + 1) * 1.047 - 0.08); wx.stroke(); } }
-    if ((typeof platesOn === 'function' ? !platesOn() : true) && (r > 6 || CAM.follow === AG.indexOf(a) || lodKeep('ag:' + a.name))) { const at = a.name + (a.mode === 'read' && a.stage >= 0 ? ' · ' + STG[Math.min(5, a.stage)] : a.mode === 'travel' && a.why ? ' → ' + a.why : ''); lodOffer('ag:' + a.name, x + r * 1.7, y - r * 1.2, at, 50 + (CAM.follow === AG.indexOf(a) ? 40 : 0), { fs: 10, fill: hexA(a.col, 0.9), a: 0.9 }); } }); try { lodFlush(wx); } catch (e) { /* quiet */ } try { plateTick(); } catch (e) { /* quiet */ }
+    if (((typeof platesOn === 'function' ? !platesOn() : true) || lblQuiet()) && (r > 6 || CAM.follow === AG.indexOf(a) || lodKeep('ag:' + a.name))) { const at = a.name + (a.mode === 'read' && a.stage >= 0 ? ' · ' + STG[Math.min(5, a.stage)] : a.mode === 'travel' && a.why ? ' → ' + a.why : ''); lodOffer('ag:' + a.name, x + r * 1.7, y - r * 1.2, at, 50 + (CAM.follow === AG.indexOf(a) ? 40 : 0), { fs: 10, fill: hexA(a.col, 0.9), a: 0.9 }); } }); try { lodFlush(wx); } catch (e) { /* quiet */ } try { plateTick(); } catch (e) { /* quiet */ }
   // thoughts
-  { const tcap = (typeof lodThoughtCap === 'function' ? lodThoughtCap() : 4), t0 = Math.max(0, W.th.length - tcap); W.th = W.th.filter((th, i) => drawThought(th, tn, i >= t0)); }
+  { const tcap = lblQuiet() ? 0 : (typeof lodThoughtCap === 'function' ? lodThoughtCap() : 4), t0 = Math.max(0, W.th.length - tcap); W.th = W.th.filter((th, i) => drawThought(th, tn, i >= t0)); }
   // first-run hint
-  const ha = 1 - (tn - hintT) / 9000; if (ha > 0) { wx.globalAlpha = ha * 0.6; wx.font = '11px ui-monospace,Menlo,monospace'; wx.fillStyle = '#e0e0ff'; wx.textAlign = 'center'; wx.textBaseline = 'bottom'; wx.fillText(coarseW ? 'drag · pinch · two-finger pan · tap a node to read' : 'drag orbit · scroll zoom · right/shift-drag pan · click a node to read', w / 2, h - 12 - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0)); wx.textAlign = 'left'; wx.globalAlpha = 1; }
+  const ha = 1 - (tn - hintT) / 9000; if (ha > 0 && !lblQuiet()) { wx.globalAlpha = ha * 0.6; wx.font = '11px ui-monospace,Menlo,monospace'; wx.fillStyle = '#e0e0ff'; wx.textAlign = 'center'; wx.textBaseline = 'bottom'; wx.fillText(coarseW ? 'drag · pinch · two-finger pan · tap a node to read' : 'drag orbit · scroll zoom · right/shift-drag pan · click a node to read', w / 2, h - 12 - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0)); wx.textAlign = 'left'; wx.globalAlpha = 1; }
 }
 function wframe(tn) {
   requestAnimationFrame(wframe);
@@ -3023,7 +3046,7 @@ function drawCG3D(w, h, tn) {
   wx.font = '10px ui-monospace,Menlo,monospace'; wx.textBaseline = 'middle';
   CG.top.slice(0, coarseW ? 10 : 18).concat(CG.list.slice(-6)).forEach((n) => { proj(n.x, n.y, n.z, CGA); if (CGA[2] <= 0 || CGA[0] < 0 || CGA[0] > w || CGA[1] < 0 || CGA[1] > h) return; if (n.hid) return; const age = nowT - n.born;
     if (age < 6000) { const r = 18 * (1 - age / 6000) + 8; wx.globalAlpha = 0.9 * (1 - age / 6000); wx.drawImage(glow(n.src === 'voice' ? '#ff006e' : '#00d4ff'), CGA[0] - r, CGA[1] - r, r * 2, r * 2); wx.globalAlpha = 1; }
-    lodOffer('nd:' + n.t, CGA[0] + 7, CGA[1] - 6, n.t, 30 + (n.w || 0) + (n.deg || n.ls && n.ls.size || 0) * 0.3, { fs: 10, fill: n.src === 'voice' ? 'rgba(255,170,205,.95)' : 'rgba(210,235,255,.9)', a: 0.88 }); });
+    lodOffer('nd:' + n.t, CGA[0] + 7, CGA[1] - 6, n.lab || n.t, 30 + (n.w || 0) + (n.deg || n.ls && n.ls.size || 0) * 0.3, { fs: 10, fill: n.src === 'voice' ? 'rgba(255,170,205,.95)' : 'rgba(210,235,255,.9)', a: 0.88 }); });
   CG.ms = CG.ms * 0.9 + (performance.now() - t0) * 0.1; if (CG.ms > 8) CG.lod = Math.max(60, CG.lod * 0.9);
 }
 function drawCGMesh(k) { /* same graph on the 2D mesh canvas (chat + mesh mode) */
@@ -3035,7 +3058,7 @@ function drawCGMesh(k) { /* same graph on the 2D mesh canvas (chat + mesh mode) 
   const lks = CG.llist, lstride = Math.max(1, Math.ceil(lks.length / (lod * 1.4))); cx.lineWidth = 1;
   for (let pass = 0; pass < 2; pass++) { cx.beginPath(); cx.strokeStyle = pass ? 'rgba(255,0,110,' + (0.35 * LGK).toFixed(3) + ')' : 'rgba(0,212,255,' + (0.25 * LGK).toFixed(3) + ')'; for (let i = 0; i < lks.length; i += lstride) { const l = lks[i]; if ((l.fr ? 1 : 0) !== pass || CG.lk.get(l.k) !== l) continue; cx.moveTo(l.a.mx, l.a.my); cx.lineTo(l.b.mx, l.b.my); } cx.stroke(); } try { lgDrawM(); } catch (e) { /* quiet */ }
   for (let hb = 0; hb < 6; hb++) { cx.fillStyle = 'hsla(' + (hb * 60 + 20) + ',95%,68%,.9)'; cx.beginPath(); for (let i = 0; i < n; i += stride) { const a = nodes[i]; if (((a.hue / 60) | 0) % 6 !== hb) continue; const r = Math.max(1.6, Math.min(7, 1.4 + Math.sqrt(a.w))); cx.moveTo(a.mx + r, a.my); cx.arc(a.mx, a.my, r, 0, 6.2832); } cx.fill(); }
-  cx.font = '10px ui-monospace,Menlo,monospace'; cx.textBaseline = 'middle'; CG.top.slice(0, coarseW ? 8 : 14).concat(CG.list.slice(-5)).forEach((a) => { cx.fillStyle = a.src === 'voice' ? 'rgba(255,170,205,.95)' : 'rgba(210,235,255,.8)'; cx.fillText(a.t, a.mx + 7, a.my - 6); });
+  cx.font = '10px ui-monospace,Menlo,monospace'; cx.textBaseline = 'middle'; if (!lblQuiet() || document.body.classList.contains('talk')) CG.top.slice(0, coarseW ? 8 : 14).concat(CG.list.slice(-5)).forEach((a) => { cx.fillStyle = a.src === 'voice' ? 'rgba(255,170,205,.95)' : 'rgba(210,235,255,.8)'; cx.fillText(a.t, a.mx + 7, a.my - 6); });
   CG.ms = CG.ms * 0.9 + (performance.now() - t0) * 0.1;
 }
 function cgSerialize(maxN) {
@@ -4870,8 +4893,9 @@ function lodPlateCap() { const z = lodZoom(), phone = (typeof coarseW !== 'undef
 function lodThoughtCap() { return [1, 2, 3, 4][lodZoom()]; }
 function lodKeep(key) {
   if (!key) return false;
-  if (LODT.pin && key === LODT.pin && Date.now() - LODT.pinT < 22000) return true;
+  if (LODT.pin && key === LODT.pin && Date.now() - LODT.pinT < (lblQuiet() ? 7000 : 22000)) return true;
   if (LODT.named.has(key) && Date.now() - LODT.named.get(key) < 18000) return true;
+  if (lblQuiet()) return false; /* quiet: only her tap or search keeps a label */
   try { if (key.charAt(0) === 'f' && CAM.focus >= 0 && key === ('f:' + CAM.focus)) return true; } catch (e) {}
   try { if (key.slice(0, 3) === 'ag:' && CAM.follow >= 0 && AG[CAM.follow] && key === ('ag:' + AG[CAM.follow].name)) return true; } catch (e) {}
   return false;
@@ -4952,7 +4976,7 @@ function lodCull() {
   LODT.items = chosen;
 }
 function lodFlush(ctx) {
-  try { lodCluster(); lodCull(); } catch (e) { /* quiet */ } LODT.shown = LODT.items;
+  try { lodCluster(); lodCull(); } catch (e) { /* quiet */ } try { if (lblQuiet() && !(typeof GRP !== 'undefined' && GRP.open)) LODT.items = LODT.items.filter((it) => it.keep); } catch (e) { /* quiet */ } LODT.shown = LODT.items;
   const byK = new Map(); LODT.items.forEach((it) => byK.set(it.k, it));
   const now = performance.now(); const dt = Math.min(0.08, (now - (LODT.last || now)) / 1000); LODT.last = now;
   const rate = 6 * GRPS.fd;
@@ -5060,7 +5084,7 @@ function cmpDetect() {
     let sx = 0, sy = 0, sz2 = 0, sw = 0, top = null, lego = false; const fc = new Map();
     c.m.forEach((n) => { const w = n.w + 0.5; sx += n.x * w; sy += n.y * w; sz2 += n.z * w; sw += w; if (!top || n.w > top.w) top = n; if (n.lego) { lego = true; top = n; } if (n.f.length) { const f = n.f[n.f.length - 1]; fc.set(f, (fc.get(f) || 0) + 1); } });
     c.cen = [sx / sw, sy / sw, sz2 / sw]; let rr = 0; c.m.forEach((n) => { const d = Math.hypot(n.x - c.cen[0], n.y - c.cen[1], n.z - c.cen[2]); if (d > rr) rr = d; }); c.r = Math.max(50, rr);
-    c.name = top ? top.t : 'group'; c.lego = lego; let bf = -1, bn = 0; fc.forEach((k, f) => { if (k > bn) { bn = k; bf = f; } }); c.fh = bf; c.w = sw;
+    c.name = (() => { try { return rlComposite(c, c.born === tn); } catch (e) { return ''; } })() || (top ? top.t : 'group'); c.lego = lego; let bf = -1, bn = 0; fc.forEach((k, f) => { if (k > bn) { bn = k; bf = f; } }); c.fh = bf; c.w = sw;
     try { c.hub = W.ready && bf >= 0 ? W.hubs[W.fri[bf]].name : ''; } catch (e) { c.hub = ''; }
     /* pulse on signals the system already raises: a hot file, a fresh node, a fresh strong link */
     let hot = 0; c.m.forEach((n) => { try { if (n.f.length && W.hot[n.f[n.f.length - 1]] > 0.9) hot = 1; } catch (e) { /* quiet */ } if (tn - n.born < 2500) hot = Math.max(hot, 0.8); }); if (hot) c.pulse = Math.max(c.pulse, hot);
@@ -5264,7 +5288,293 @@ try { Object.assign(window.Oroboro || (window.Oroboro = {}), { grp: { s: GRPS, o
 if (document.readyState !== 'loading') grpInit(); else addEventListener('DOMContentLoaded', grpInit);
 cmpWire();
 
+/* ==========================================================================
+   QUIET WORLD + SNOWBALL KNOWLEDGE + RELABELING. Speculative modeling only; her own data only, no outside AI.
+   Quiet: with the `labels` toggle off (default) the world view draws no text; a tapped or searched item shows a brief label that fades,
+   and the Grouping lens shows everything. Snowball: the seven agents each have a role and on a steady cadence combine two or more
+   knowledge items (repos, files, Hopper notes, ledger facts, composites, agent memory and earlier derived insights) through
+   Isolate → Reduce → Process → Reconcile → Recombine into a derived item with parents, a generation (parents' max + 1) and a confidence.
+   Derived items are inputs to later syntheses, so the generation keeps climbing. Box: knowledge. Relabel: names follow meaning. Box: relabel.
+   ========================================================================== */
+const KNR = { /* roles, kept close to each agent's existing personality */
+  Genesis: { verb: 'grounds', d: 'roots new knowledge in the origin: pairs a repo or Library note with the deepest derived insight' },
+  Nexus: { verb: 'links', d: 'links across domains: the two parents must come from different kinds or repos' },
+  Transcriber: { verb: 'transcribes', d: 'folds what was written and said (ledger facts, Library notes, phrases) into derived knowledge' },
+  Dictator: { verb: 'ranks', d: 'ranks: promotes the strongest derived items by combining them, and demotes or prunes the weakest' },
+  Levy: { verb: 'weighs', d: 'weighs and balances: pairs a strong and a weak item and sets a weighted confidence' },
+  Oasis: { verb: 'gates', d: 'salience gate: commits a synthesis only when it is novel and coherent enough, otherwise buffers it' },
+  Sponge: { verb: 'absorbs', d: 'absorbs: recombines three parents at once and merges near-duplicate insights' },
+};
+const KN = { list: [], byId: new Map(), sig: new Map(), ti: new Map(), id: 0, ai: 0, lastT: 0, lastLed: 0, tap: null, rec: [], ms: 0,
+  stats: { made: 0, reinforced: 0, rejected: 0, gated: 0, syn: 0, usedDerived: 0, maxGen: 0, pruned: 0, absorbed: 0, promoted: 0, balanced: 0, compacted: 0, by: {}, sessions: 0 } };
+const KNCAP = () => ((typeof coarseW !== 'undefined' && coarseW) ? 360 : 520);
+const knOn = () => !!KNS.on;
+const KNSTOP = new Set('the and for with that this from into are was were has have had not but you your our its they them then than also more most such each other some many much very can will would could should may might just like one two three use used using via per see new old data file files repo repos page pages note notes json csv txt html readme md py js docs doc main src test tests run runs value values result results'.split(' '));
+function knTermsOf(text, n) { const c = new Map(); try { content(tokenize(String(text || ''))).forEach((t) => { if (t.length < 3 || t.length > 24 || /^\d/.test(t) || KNSTOP.has(t) || (typeof WSTOP !== 'undefined' && WSTOP.has(t))) return; c.set(t, (c.get(t) || 0) + 1 + (HER && HER.has(t) ? 0.6 : 0)); }); } catch (e) { /* quiet */ } return [...c].sort((a, b) => b[1] - a[1]).slice(0, n || 8).map((x) => x[0]); }
+function knIndex(it, add) { it.tm.forEach((t) => { let s = KN.ti.get(t); if (!s) { if (!add) return; KN.ti.set(t, (s = new Set())); } add ? s.add(it.id) : s.delete(it.id); if (!add && !s.size) KN.ti.delete(t); }); }
+const knSig = (tm) => tm.slice(0, 4).slice().sort().join('|');
+function knPut(it) { KN.list.push(it); KN.byId.set(it.id, it); KN.sig.set(knSig(it.tm), it.id); knIndex(it, true); }
+function knDrop(it) { knIndex(it, false); KN.byId.delete(it.id); if (KN.sig.get(knSig(it.tm)) === it.id) KN.sig.delete(knSig(it.tm)); const i = KN.list.indexOf(it); if (i >= 0) KN.list.splice(i, 1); try { const n = CG.map.get('kn·' + it.id); if (n) { [...n.ls].forEach(cgUnlink); CG.map.delete(n.t); const j = CG.list.indexOf(n); if (j >= 0) { CG.list[j] = CG.list[CG.list.length - 1]; CG.list.pop(); } } } catch (e) { /* quiet */ } }
+(function knRestore() {
+  try { const b = boxRead('knowledge'); if (!b || typeof b !== 'object' || !Array.isArray(b.items)) return;
+    if (b.stats && typeof b.stats === 'object') Object.keys(KN.stats).forEach((k) => { if (k === 'by') { if (b.stats.by && typeof b.stats.by === 'object') KN.stats.by = Object.assign({}, b.stats.by); } else if (Number.isFinite(b.stats[k])) KN.stats[k] = b.stats[k]; });
+    KN.id = Number.isFinite(b.id) ? b.id : 0; KN.stats.sessions++;
+    b.items.forEach((a) => { if (!Array.isArray(a) || !Number.isFinite(a[0]) || typeof a[1] !== 'string' || !Array.isArray(a[2])) return; const it = { id: a[0], n: a[1], tm: a[2].filter((x) => typeof x === 'string').slice(0, 6), p: Array.isArray(a[3]) ? a[3].slice(0, 6) : [], g: +a[4] || 1, c: clamp(+a[5] || 0.3, 0.01, 0.99), by: String(a[6] || ''), t: +a[7] || Date.now(), s: String(a[8] || ''), u: +a[9] || 0, h: Array.isArray(a[10]) ? a[10].slice(-4) : [], pt: Array.isArray(a[11]) ? a[11].slice(0, 6) : [] }; if (!it.tm.length || KN.byId.has(it.id)) return; knPut(it); if (it.id > KN.id) KN.id = it.id; if (it.g > KN.stats.maxGen) KN.stats.maxGen = it.g; });
+    KN.restored = KN.list.length;
+  } catch (e) { /* quiet */ }
+})();
+BXPRUNE.knowledge = (d, t) => { if (!d || !Array.isArray(d.items)) return d; const keep = Math.max(60, Math.floor(d.items.length * (0.6 - t * 0.15))); d.items = d.items.slice().sort((a, b) => (b[4] * b[5]) - (a[4] * a[5])).slice(0, keep); return d; };
+function knSerial() { return { v: 1, id: KN.id, stats: KN.stats, items: KN.list.map((it) => [it.id, it.n, it.tm, it.p, it.g, +it.c.toFixed(3), it.by, it.t, it.s.slice(0, 280), it.u, it.h.slice(-4), (it.pt || []).slice(0, 6)]) }; }
+/* ---- sources: every kind of knowledge she already has in the page ---- */
+function knRef(kind, key, title, terms, conf, gen, extra) { return Object.assign({ ref: kind + ':' + key, kind, title: clip(String(title || key), 70), tm: terms, c: conf, g: gen || 0 }, extra || {}); }
+function knFromKn(it) { return knRef('kn', it.id, it.n, it.tm, it.c, it.g, { it }); }
+function knSrc(kind) {
+  try {
+    if (kind === 'repo' && W.ready && W.hubs.length) { const hb = W.hubs[(Math.random() * W.hubs.length) | 0]; const tm = knTermsOf(String(hb.name).replace(/[-_]/g, ' ') + ' ' + (hb.desc || ''), 8); return tm.length >= 2 ? knRef('repo', hb.name, hb.name, tm, 0.62) : null; }
+    if (kind === 'file' && W.ready && W.F) { let i = -1; for (let k = 0; k < 12; k++) { const j = (Math.random() * W.F) | 0; if (W.vis[j] || k > 8) { i = j; break; } } if (i < 0) return null; const tm = [...new Set([...(W.lt && W.lt[i] || []), ...(W.fkw[i] || [])])].filter((t) => t.length >= 3 && !KNSTOP.has(t)).slice(0, 8); return tm.length >= 2 ? knRef('file', W.fpath[i], rname(i) + '/' + base(i), tm, W.vis[i] ? 0.55 : 0.45, 0, { repo: rname(i) }) : null; }
+    if (kind === 'hop' && typeof HOP !== 'undefined' && HOP.docs && HOP.docs.length) { const d = HOP.docs[(Math.random() * HOP.docs.length) | 0]; const tm = knTermsOf(d.title + ' ' + String(d.text || '').slice(0, 500), 8); return tm.length >= 2 ? knRef('hop', d.id, 'Library: ' + d.title, tm, 0.58) : null; }
+    if (kind === 'led' && typeof Ledger !== 'undefined' && Ledger.d.entries.length) { const es = Ledger.d.entries; for (let k = 0; k < 6; k++) { const e = es[(Math.random() * es.length) | 0]; if (!e || e.src === 'knowledge') continue; const tm = knTermsOf(e.key + ' ' + String(e.val || '').slice(0, 300), 8); if (tm.length >= 2) return knRef('led', e.type + '|' + e.key.slice(0, 60), 'ledger ' + e.type + ': ' + e.key, tm, clamp(0.4 + (e.w || 1) * 0.04, 0.3, 0.75)); } return null; }
+    if (kind === 'cmp' && typeof CMP !== 'undefined' && CMP.list.length) { const c = CMP.list[(Math.random() * CMP.list.length) | 0]; const tm = cmpTerms(c).slice(0, 8); return tm.length >= 2 ? knRef('cmp', c.name, 'composite ' + c.name, tm, clamp(0.45 + Math.sqrt(c.size) * 0.04, 0.4, 0.8), 0, { cmp: c }) : null; }
+    if (kind === 'mem' && AG.length) { const a = AG[(Math.random() * AG.length) | 0]; const tm = memTop(a, 8).filter((t) => t.length >= 3 && !KNSTOP.has(t)); return tm.length >= 2 ? knRef('mem', a.name, a.name + '’s memory', tm, 0.5) : null; }
+    if (kind === 'kn' && KN.list.length) return knFromKn(knWeighted(KN.list));
+  } catch (e) { /* quiet */ }
+  return null;
+}
+function knWeighted(arr) { let s = 0; const w = arr.map((it) => { const v = it.c * (1 + it.g * 0.7) * (1 + Math.min(4, it.u) * 0.1) * (Date.now() - it.t < 60000 ? 1.4 : 1); s += v; return v; }); let r = Math.random() * s; for (let i = 0; i < arr.length; i++) { r -= w[i]; if (r <= 0) return arr[i]; } return arr[arr.length - 1]; }
+const KNBASE = ['repo', 'file', 'hop', 'led', 'cmp', 'mem'];
+function knAny(kinds) { for (let k = 0; k < 8; k++) { const r = knSrc(kinds[(Math.random() * kinds.length) | 0]); if (r) return r; } return null; }
+/* a partner that shares at least one term with A (the relation), preferring the kinds the role asks for */
+function knPartner(A, kinds, not) {
+  const terms = A.tm.slice(0, 5).sort(() => Math.random() - 0.5), bad = (r) => !r || r.ref === A.ref || (not && not.some((x) => x.ref === r.ref)) || (A.it && r.it && (A.it.p.includes(r.ref) || r.it.p.includes(A.ref)));
+  for (const t of terms) {
+    for (const kind of kinds.slice().sort(() => Math.random() - 0.5)) {
+      try {
+        if (kind === 'kn') { const s = KN.ti.get(t); if (s && s.size) { const ids = [...s]; const pool = ids.map((i) => KN.byId.get(i)).filter((it) => it && !bad(knFromKn(it))); if (pool.length) return knFromKn(knWeighted(pool)); } }
+        if (kind === 'file' && W.ready) { const fl = W.kwi.get(t); if (fl && fl.length) { const i = fl[(Math.random() * fl.length) | 0]; const tm = [...new Set([t, ...(W.lt && W.lt[i] || []), ...(W.fkw[i] || [])])].filter((x) => x.length >= 3 && !KNSTOP.has(x)).slice(0, 8); const r = knRef('file', W.fpath[i], rname(i) + '/' + base(i), tm, W.vis[i] ? 0.55 : 0.45, 0, { repo: rname(i) }); if (!bad(r)) return r; } }
+        if (kind === 'hop' && typeof HOP !== 'undefined' && HOP.docs && HOP.docs.length) { for (let k = 0; k < 40; k++) { const d = HOP.docs[(Math.random() * HOP.docs.length) | 0]; if (d.low && d.low.indexOf(t) >= 0) { const tm = [t, ...knTermsOf(d.title + ' ' + String(d.text || '').slice(0, 500), 8).filter((x) => x !== t)].slice(0, 8); const r = knRef('hop', d.id, 'Library: ' + d.title, tm, 0.58); if (!bad(r)) return r; break; } } }
+        if (kind === 'cmp' && typeof CMP !== 'undefined') { const c = CMP.list.find((c) => cmpTerms(c).slice(0, 8).includes(t)); if (c) { const r = knRef('cmp', c.name, 'composite ' + c.name, cmpTerms(c).slice(0, 8), clamp(0.45 + Math.sqrt(c.size) * 0.04, 0.4, 0.8), 0, { cmp: c }); if (!bad(r)) return r; } }
+        if (kind === 'repo' && W.ready) { const hb = W.hubs.find((h) => (String(h.name).toLowerCase() + ' ' + String(h.desc || '').toLowerCase()).indexOf(t) >= 0); if (hb) { const tm = [t, ...knTermsOf(String(hb.name).replace(/[-_]/g, ' ') + ' ' + (hb.desc || ''), 8).filter((x) => x !== t)].slice(0, 8); const r = knRef('repo', hb.name, hb.name, tm, 0.62); if (!bad(r)) return r; } }
+        if (kind === 'led' && typeof Ledger !== 'undefined') { const e = Ledger.idx.get('topic|' + t) || Ledger.d.entries.find((x) => x.src !== 'knowledge' && String(x.key).toLowerCase().indexOf(t) >= 0); if (e) { const tm = [t, ...knTermsOf(e.key + ' ' + String(e.val || '').slice(0, 300), 8).filter((x) => x !== t)].slice(0, 8); const r = knRef('led', e.type + '|' + String(e.key).slice(0, 60), 'ledger ' + e.type + ': ' + e.key, tm, clamp(0.4 + (e.w || 1) * 0.04, 0.3, 0.75)); if (!bad(r)) return r; } }
+        if (kind === 'mem') { const a = AG.find((a) => a.mem && a.mem.has(t)); if (a) { const r = knRef('mem', a.name, a.name + '’s memory', [t, ...memTop(a, 8).filter((x) => x !== t)].slice(0, 8), 0.5); if (!bad(r)) return r; } }
+      } catch (e) { /* quiet */ }
+    }
+  }
+  return null;
+}
+/* deterministic synthesis on her own terms: Isolate → Reduce → Process → Reconcile → Recombine */
+function knSynth(P, agent, mode) {
+  const iso = P.map((p) => p.tm.filter((t) => t && !KNSTOP.has(t)));                                         /* Isolate */
+  const red = iso.map((tm) => tm.slice(0, 5));                                                                 /* Reduce */
+  const cnt = new Map(); red.forEach((tm, k) => tm.forEach((t, j) => cnt.set(t, (cnt.get(t) || 0) + 1 + (5 - j) * 0.05 + (P[k].g || 0) * 0.02))); /* Process */
+  const shared = [...cnt].filter(([t]) => red.filter((tm) => tm.includes(t)).length >= 2).sort((a, b) => b[1] - a[1]).map((x) => x[0]);
+  if (!shared.length) return null;                                                                             /* Reconcile: no relation, no synthesis */
+  const uni = new Set(); red.forEach((tm) => tm.forEach((t) => uni.add(t))); const J = shared.length / Math.max(1, uni.size);
+  const own = P.map((p, k) => red[k].find((t) => !shared.includes(t))).filter(Boolean);
+  const tm = [...new Set([...shared.slice(0, 3), ...own])].slice(0, 6);                                          /* Recombine */
+  const g = Math.max(...P.map((p) => p.g || 0)) + 1;
+  let c = P.reduce((s, p) => s + p.c, 0) / P.length * (0.62 + 0.38 * J) + 0.05 * Math.min(3, shared.length) + (P.length > 2 ? 0.04 : 0);
+  if (mode === 'levy') { const ws = P.map((p) => p.tm.filter((t) => shared.includes(t)).length + 0.5); c = P.reduce((s, p, k) => s + p.c * ws[k], 0) / ws.reduce((a, b) => a + b, 0) + 0.04 * J; }
+  c = clamp(c, 0.05, 0.97);
+  const name = shared[0] + (shared[1] ? '·' + shared[1] : own[0] ? '·' + own[0] : '');
+  const st = agent.name + ' ' + (KNR[agent.name] || { verb: 'combines' }).verb + ': ' + P.map((p) => '“' + p.title + '”' + (p.g ? ' (gen ' + p.g + ')' : '')).join(' + ') + ' share ' + shared.slice(0, 3).join(', ') + ' → ' + name + '. Isolate → Reduce → Process → Reconcile → Recombine. Gen ' + g + ', confidence ' + c.toFixed(2) + '.';
+  return { tm, g, c, name, st, J, shared };
+}
+function knCommit(P, agent, S) {
+  const sig = knSig(S.tm), had = KN.sig.get(sig), ex = had != null && KN.byId.get(had);
+  P.forEach((p) => { if (p.it) { p.it.u++; } });
+  if (ex) { /* the same knowledge again: reinforce it, add younger parents, and let relabeling see the shift */
+    const c0 = ex.c; let np = 0; P.forEach((p) => { if (!ex.p.includes(p.ref) && (p.g || 0) < ex.g && ex.p.length < 6) { ex.p.push(p.ref); (ex.pt || (ex.pt = [])).push(p.title); np++; } });
+    ex.c = clamp(Math.max(ex.c, S.c) + 0.03, 0.05, 0.99); ex.last = Date.now(); KN.stats.reinforced++; ex.pulse = 1;
+    /* meaning drift: every time the item is re-derived, count how many of the new parents carry each of its terms; the term the evidence keeps pointing at rises */
+    const tw = ex.tw || (ex.tw = new Map(ex.tm.map((t, j) => [t, Math.max(0, 6 - j) * 0.5]))); P.forEach((p) => { const pt = new Set((p.tm || []).slice(0, 10)); ex.tm.forEach((t) => { if (pt.has(t)) tw.set(t, (tw.get(t) || 0) + 1.2); }); });
+    const cand = [...tw].sort((a, b) => b[1] - a[1]).map((x) => x[0]);
+    if (np || Math.abs(ex.c - c0) >= 0.15 || ex.u > 1) rlKn(ex, cand, np ? 'gained ' + np + ' parent' + (np > 1 ? 's' : '') : 'confidence ' + c0.toFixed(2) + ' → ' + ex.c.toFixed(2));
+    return ex;
+  }
+  const it = { id: ++KN.id, n: S.name, tm: S.tm, p: P.map((p) => p.ref), pt: P.map((p) => p.title), g: S.g, c: S.c, by: agent.name, t: Date.now(), s: S.st, u: 0, h: [], pulse: 1 };
+  /* usage drift: when a derived parent is built upon, the terms the child kept from it gain weight; if that shifts its dominant terms, relabeling may rename it */
+  try { P.forEach((p) => { const pi = p.it; if (!pi || !pi.tm) return; const tw = pi.tw || (pi.tw = new Map(pi.tm.map((t, j) => [t, Math.max(0, 6 - j) * 0.5]))); let hit = 0; (S.shared || S.tm.slice(0, 3)).forEach((t) => { if (pi.tm.includes(t)) { tw.set(t, (tw.get(t) || 0) + 1); hit++; } }); if (hit) rlKn(pi, [...tw].sort((a, b) => b[1] - a[1]).map((x) => x[0]), 'built on by ' + agent.name); }); } catch (e) { /* quiet */ }
+  knPut(it); KN.stats.made++; if (it.g > KN.stats.maxGen) KN.stats.maxGen = it.g; KN.stats.by[agent.name] = (KN.stats.by[agent.name] || 0) + 1;
+  KN.rec.push({ id: it.id, t: performance.now(), col: agent.col, P: P.map((p) => p.ref) }); if (KN.rec.length > 12) KN.rec.shift();
+  try { remember(agent, S.tm.slice(0, 3), 0.8); } catch (e) { /* quiet */ }
+  try { think(agent, 'Derived gen ' + it.g + ': ' + it.n + ' (' + it.c.toFixed(2) + ')', 'c'); } catch (e) { /* quiet */ }
+  try { if (tgOn('learn') && it.g >= 3 && it.c >= 0.6 && Date.now() - KN.lastLed > 45000) { KN.lastLed = Date.now(); Ledger.add('fact', 'insight: ' + it.n, it.s, 1, 'knowledge'); } } catch (e) { /* quiet */ }
+  knNode(it, P);
+  if (KN.list.length > KNCAP()) knCompact();
+  return it;
+}
+function knCompact() { /* keep it fast: drop the weakest, oldest, least-used items; never the deepest generations */
+  const t = Date.now(), over = KN.list.length - Math.floor(KNCAP() * 0.9); if (over <= 0) return;
+  const deep = new Set(KN.list.slice().sort((a, b) => b.g - a.g || b.c - a.c).slice(0, 24).map((x) => x.id));
+  const sc = (it) => it.c * (1 + it.g * 0.25) * (1 + Math.min(6, it.u) * 0.15) * Math.exp(-(t - (it.last || it.t)) / 1800000);
+  KN.list.filter((it) => !deep.has(it.id) && t - it.t > 20000).sort((a, b) => sc(a) - sc(b)).slice(0, over).forEach((it) => { knDrop(it); KN.stats.compacted++; });
+}
+/* each agent's turn, by role */
+function knTurn(a) {
+  const R = a.name, haveKn = KN.list.length >= 2, dShare = Math.min(0.85, 0.35 + KN.list.length / 60);
+  const wantKn = haveKn && Math.random() < dShare; let P = null, mode = '';
+  if (R === 'Dictator') { /* rank: demote the weakest, prune dead ones, promote the strongest by combining them */
+    if (KN.list.length > 6) { const w = KN.list.slice().sort((x, y) => x.c - y.c).slice(0, 3); w.forEach((it) => { it.c *= 0.86; if (it.c < 0.12 && it.u === 0 && Date.now() - it.t > 60000) { knDrop(it); KN.stats.pruned++; } }); }
+    if (haveKn) { const top = KN.list.slice().sort((x, y) => (y.c * (1 + y.g * 0.5)) - (x.c * (1 + x.g * 0.5))).slice(0, 8); const A = knFromKn(top[(Math.random() * top.length) | 0]); const B = knPartner(A, ['kn', 'kn', 'cmp', 'file']); if (B) { P = [A, B]; mode = 'promote'; } }
+  } else if (R === 'Levy') { /* weigh: a strong and a weak item that share a term */
+    const A = wantKn ? knFromKn(KN.list.slice().sort((x, y) => y.c - x.c)[Math.min(KN.list.length - 1, (Math.random() * 5) | 0)]) : knAny(KNBASE); if (A) { const B = knPartner(A, ['kn', 'led', 'file', 'hop']); if (B) { P = [A, B]; mode = 'levy'; } }
+  } else if (R === 'Sponge') { /* absorb: merge a near-duplicate pair, then recombine three parents */
+    if (KN.list.length > 10) { const x = KN.list[(Math.random() * KN.list.length) | 0]; let best = null, bj = 0; (KN.ti.get(x.tm[0]) || new Set()).forEach((id) => { const y = KN.byId.get(id); if (!y || y === x) return; const u = new Set([...x.tm, ...y.tm]), j = x.tm.filter((t) => y.tm.includes(t)).length / u.size; if (j > bj) { bj = j; best = y; } }); if (best && bj >= 0.7) { const [keep, gone] = x.c * (1 + x.g * 0.3) >= best.c * (1 + best.g * 0.3) ? [x, best] : [best, x]; keep.c = clamp(Math.max(keep.c, gone.c) + 0.02, 0.05, 0.99); keep.g = Math.max(keep.g, gone.g); keep.u += gone.u; knDrop(gone); KN.stats.absorbed++; keep.pulse = 1; } }
+    const A = wantKn ? knSrc('kn') : knAny(KNBASE); if (A) { const B = knPartner(A, ['kn', 'cmp', 'file', 'hop']); if (B) { const C = knPartner(A, ['kn', 'file', 'hop', 'led', 'cmp'], [B]); P = C ? [A, B, C] : [A, B]; mode = 'absorb'; } }
+  } else {
+    const first = { Genesis: ['repo', 'hop'], Nexus: ['file', 'repo', 'hop', 'cmp'], Transcriber: ['led', 'hop', 'mem'], Oasis: ['cmp', 'file', 'mem'] }[R] || KNBASE;
+    const partner = { Genesis: ['kn', 'kn', 'repo', 'hop'], Nexus: ['kn', 'hop', 'repo', 'file', 'cmp', 'led'], Transcriber: ['kn', 'file', 'hop', 'led'], Oasis: ['kn', 'cmp', 'file'] }[R] || ['kn', 'file'];
+    let A = wantKn ? (R === 'Genesis' ? knFromKn(KN.list.slice().sort((x, y) => y.g - x.g || y.c - x.c)[Math.min(KN.list.length - 1, (Math.random() * 3) | 0)]) : knSrc('kn')) : knAny(first);
+    if (R === 'Genesis' && A && A.kind === 'kn') { const B = knPartner(A, ['repo', 'hop', 'file']); if (B) P = [B, A]; }
+    if (!P && A) { let B = knPartner(A, partner); if (R === 'Nexus' && B && B.kind === A.kind && (A.repo || B.repo) && A.repo === B.repo) B = knPartner(A, ['hop', 'led', 'repo', 'kn'], [B]); if (B) P = [A, B]; }
+    mode = R.toLowerCase();
+  }
+  if (!P) { KN.stats.rejected++; return null; }
+  const S = knSynth(P, a, mode); KN.stats.syn++; if (P.some((p) => p.kind === 'kn')) KN.stats.usedDerived++;
+  if (!S) { KN.stats.rejected++; return null; }
+  if (R === 'Oasis') { let nov = 1; (KN.ti.get(S.tm[0]) || new Set()).forEach((id) => { const y = KN.byId.get(id); if (!y) return; const u = new Set([...y.tm, ...S.tm]), j = y.tm.filter((t) => S.tm.includes(t)).length / u.size; nov = Math.min(nov, 1 - j); }); const sal = 0.5 * nov + 0.5 * S.J + 0.1 * S.shared.length; if (sal < 0.42) { KN.stats.gated++; return null; } S.c = clamp(S.c + 0.04, 0.05, 0.97); }
+  if (mode === 'promote') KN.stats.promoted++; if (mode === 'levy') KN.stats.balanced++;
+  return knCommit(P, a, S);
+}
+function knTick() {
+  try {
+    if (document.hidden || !knOn()) return; const fps = T.fps || 60, t0 = performance.now();
+    KN.tk = (KN.tk || 0) + 1; if (fps < 28 && KN.tk % 3) return; if (KN.ms > 6 && KN.tk % 2) return;
+    if (!AG.length) return; const a = AG[KN.ai++ % AG.length]; knTurn(a);
+    if (KN.tk % 4 === 0) knEnsure();
+    KN.ms = KN.ms * 0.8 + (performance.now() - t0) * 0.2;
+  } catch (e) { /* quiet */ }
+}
+setInterval(knTick, 1100);
+/* the visible snowball: each derived item is a glowing node, brighter and bigger by generation, attached outward on composites */
+function knParentNode(ref) { try { if (ref.slice(0, 3) === 'kn:') return CG.map.get('kn·' + ref.slice(3)) || null; if (ref.slice(0, 4) === 'cmp:') { const c = CMP.list.find((c) => c.name === ref.slice(4)); return c ? (c.m.find(cmpLive) || null) : null; } } catch (e) { /* quiet */ } return null; }
+function knNode(it, P) {
+  try {
+    if (!W.ready) return null; let n = CG.map.get('kn·' + it.id); if (n) { n.w = Math.max(n.w, 3 + it.g * 1.5); n.last = now(); return n; }
+    const pn = (it.p || []).map(knParentNode).filter(Boolean); const terms = it.tm.slice(0, 3).map((t) => CG.map.get(t)).filter(Boolean);
+    const anchors = pn.concat(terms); let x = 0, y = 0, z = 0, k = 0, cm = null;
+    anchors.forEach((a) => { x += a.x; y += a.y; z += a.z; k++; if (a.cm && !cm) cm = a.cm; });
+    n = cgNode('kn·' + it.id, 3 + it.g * 1.5, 'kn'); n.kn = it.id; n.lab = it.n; n.gen = it.g;
+    let cx = CMP.cen ? CMP.cen : [0, 0, 0];
+    if (cm && cmpOn() && typeof cmpOuter === 'function') { let dx = cm.cen[0] - cx[0], dy = cm.cen[1] - cx[1], dz = cm.cen[2] - cx[2]; const dl = Math.hypot(dx, dy, dz) || 1; const dir = [dx / dl + (Math.random() - 0.5) * 0.6, dy / dl + (Math.random() - 0.5) * 0.6, dz / dl + (Math.random() - 0.5) * 0.6]; const ol = Math.hypot(...dir) || 1; dir[0] /= ol; dir[1] /= ol; dir[2] /= ol; const o = cmpOuter(cm, dir) || anchors[0]; const st = 70 + it.g * 6; n.x = n.ax = o.x + dir[0] * st; n.y = n.ay = o.y + dir[1] * st; n.z = n.az = o.z + dir[2] * st; n.cm = cm; cm.m.push(n); cm.size++; cm.pulse = 1; }
+    else if (k) { x /= k; y /= k; z /= k; let dx = x - cx[0], dy = y - cx[1], dz = z - cx[2]; const dl = Math.hypot(dx, dy, dz) || 1; const st = 60 + it.g * 6; n.x = n.ax = x + dx / dl * st; n.y = n.ay = y + dy / dl * st; n.z = n.az = z + dz / dl * st; }
+    n.vx = n.vy = n.vz = 0; anchors.slice(0, 4).forEach((a) => cgLink(n, a, 1 + it.g * 0.2, false));
+    return n;
+  } catch (e) { return null; }
+}
+function knEnsure() { /* keep nodes for the strongest and deepest items; the rest live in the box */
+  try { if (!W.ready) return; const top = KN.list.slice().sort((a, b) => (b.g * 2 + b.c * 3 + (Date.now() - b.t < 120000 ? 3 : 0)) - (a.g * 2 + a.c * 3 + (Date.now() - a.t < 120000 ? 3 : 0))).slice(0, (typeof coarseW !== 'undefined' && coarseW) ? 110 : 170);
+    let made = 0; top.forEach((it) => { const n = CG.map.get('kn·' + it.id); if (n) { n.last = now(); n.w = Math.max(n.w, 3 + it.g * 1.5); n.lab = it.n; } else if (made < 6) { knNode(it, null); made++; } }); KN.vis = top; } catch (e) { /* quiet */ }
+}
+const KNHUE = (g) => ['#00d4ff', '#4cc9f0', '#9d4edd', '#c77dff', '#ff006e', '#ff5fa2', '#ffb703', '#ffd36b'][Math.min(7, Math.max(0, g - 1))];
+function knDraw(w, h, tn) {
+  if (!knOn() || !KN.list.length) return; const vis = KN.vis || []; wx.save();
+  try {
+    vis.forEach((it) => { const n = CG.map.get('kn·' + it.id); it.px = -999; if (!n) return; proj(n.x, n.y, n.z, CGA); if (CGA[2] <= 0 || CGA[0] < -30 || CGA[0] > w + 30 || CGA[1] < -30 || CGA[1] > h + 30) return; it.px = CGA[0]; it.py = CGA[1];
+      const g = it.g, pu = it.pulse || 0, r = clamp((3 + g * 1.4) * (0.6 + Math.min(1.6, CGA[3]) * 0.5), 3, 22) * (1 + 0.5 * pu);
+      wx.globalAlpha = clamp(0.35 + g * 0.08 + pu * 0.3, 0.3, 1); wx.drawImage(glow(KNHUE(g)), CGA[0] - r * 2, CGA[1] - r * 2, r * 4, r * 4);
+      wx.globalAlpha = 0.95; wx.fillStyle = '#ffffff'; wx.beginPath(); wx.arc(CGA[0], CGA[1], Math.max(1.4, r * 0.22), 0, 6.2832); wx.fill();
+      if (g >= 3) { wx.globalAlpha = 0.25 + 0.05 * Math.min(8, g); wx.strokeStyle = KNHUE(g); wx.lineWidth = 1; for (let k = 0; k < Math.min(4, g - 2); k++) { wx.beginPath(); wx.arc(CGA[0], CGA[1], r * (0.9 + k * 0.35), 0, 6.2832); wx.stroke(); } }
+      if (pu > 0) it.pulse = Math.max(0, pu - 0.02); });
+    /* the moment of synthesis: lines from each parent into the new node, in the agent's colour */
+    const nowp = performance.now(); KN.rec = KN.rec.filter((r) => nowp - r.t < 4500);
+    KN.rec.forEach((r) => { const n = CG.map.get('kn·' + r.id); if (!n) return; proj(n.x, n.y, n.z, CGB); if (CGB[2] <= 0) return; const a = 1 - (nowp - r.t) / 4500; wx.strokeStyle = r.col; wx.lineWidth = 1.6; wx.globalAlpha = 0.7 * a;
+      r.P.forEach((ref) => { const p = knParentNode(ref) || null; if (!p) return; proj(p.x, p.y, p.z, CGA); if (CGA[2] <= 0) return; wx.beginPath(); wx.moveTo(CGA[0], CGA[1]); wx.lineTo(CGB[0], CGB[1]); wx.stroke(); });
+      wx.globalAlpha = 0.8 * a; wx.beginPath(); wx.arc(CGB[0], CGB[1], 6 + (1 - a) * 30, 0, 6.2832); wx.stroke(); });
+    /* quiet pulse where something was renamed */
+    RL.pulses = RL.pulses.filter((p) => nowp - p.t < 2500); RL.pulses.forEach((p) => { const n = p.n; if (!n || CG.map.get(n.t) !== n) return; proj(n.x, n.y, n.z, CGA); if (CGA[2] <= 0) return; const a = 1 - (nowp - p.t) / 2500; wx.globalAlpha = 0.6 * a; wx.strokeStyle = '#ffd36b'; wx.lineWidth = 1.2; wx.beginPath(); wx.arc(CGA[0], CGA[1], 5 + (1 - a) * 18, 0, 6.2832); wx.stroke(); });
+    /* on tap only: the synthesized statement, which fades */
+    if (KN.tap) { const it = KN.byId.get(KN.tap.id), age = (performance.now() - KN.tap.t) / 1000; if (!it || age > 9 || !(it.px > -900)) { if (age > 9 || !it) KN.tap = null; } else { const a = age < 7 ? 1 : 1 - (age - 7) / 2; knCard(it, a, w, h); } }
+  } catch (e) { /* quiet */ }
+  wx.restore(); wx.globalAlpha = 1;
+}
+function knCard(it, a, w, h) {
+  const fs = (typeof coarseW !== 'undefined' && coarseW) ? 11 : 12, maxW = Math.min(300, w - 24); wx.font = fs + 'px ui-monospace,Menlo,monospace';
+  const words = ('◆ ' + it.n + ' · gen ' + it.g + ' · ' + it.c.toFixed(2) + ' — ' + it.s).split(' '), lines = []; let cur = '';
+  words.forEach((wd) => { const tst = cur ? cur + ' ' + wd : wd; if (wx.measureText(tst).width > maxW && cur) { lines.push(cur); cur = wd; } else cur = tst; }); if (cur) lines.push(cur); lines.length = Math.min(lines.length, 8);
+  const lh = fs * 1.3, bw = maxW + 16, bh = lines.length * lh + 12; let x = clamp(it.px + 12, 8, w - bw - 8), y = clamp(it.py - bh - 10, 60, h - bh - 130);
+  wx.globalAlpha = 0.92 * a; wx.fillStyle = 'rgba(13,5,24,.94)'; wx.strokeStyle = KNHUE(it.g); wx.lineWidth = 1.2; wx.beginPath(); if (wx.roundRect) wx.roundRect(x, y, bw, bh, 8); else wx.rect(x, y, bw, bh); wx.fill(); wx.stroke();
+  wx.globalAlpha = a; wx.textBaseline = 'top'; wx.textAlign = 'left'; lines.forEach((l, k) => { wx.fillStyle = k === 0 ? KNHUE(it.g) : 'rgba(236,236,255,.95)'; wx.fillText(l, x + 8, y + 6 + k * lh); });
+}
+function knTapAt(x, y) { let best = null, bd = (typeof coarseW !== 'undefined' && coarseW) ? 22 : 14; (KN.vis || []).forEach((it) => { if (!(it.px > -900)) return; const d = Math.hypot(it.px - x, it.py - y); if (d < bd) { bd = d; best = it; } }); if (best) { KN.tap = { id: best.id, t: performance.now() }; best.pulse = 1; return true; } return false; }
+function knStatus(q) {
+  const s = KN.stats, share = s.syn ? Math.round(s.usedDerived / s.syn * 100) : 0;
+  const head = 'Knowledge (snowball): ' + (knOn() ? 'on' : 'off') + ' · ' + KN.list.length + ' derived items kept · ' + s.made + ' made in total · max generation ' + s.maxGen + ' (deepest kept ' + KN.list.reduce((m, x) => Math.max(m, x.g), 0) + ') · ' + s.syn + ' syntheses, ' + share + '% built on derived parents · reinforced ' + s.reinforced + ' · promoted ' + s.promoted + ' · balanced ' + s.balanced + ' · absorbed ' + s.absorbed + ' · gated ' + s.gated + ' · pruned ' + s.pruned + ' · compacted ' + s.compacted + '.';
+  const by = 'By agent: ' + AG_DEF.map((d) => d[0] + ' ' + (s.by[d[0]] || 0)).join(' · ') + '.';
+  let pick = KN.list.slice(); if (q) { const ql = q.toLowerCase(); pick = pick.filter((it) => it.n.toLowerCase().indexOf(ql) >= 0 || it.tm.some((t) => t.indexOf(ql) >= 0)); try { pick.slice(0, 6).forEach((it) => { lodPin('nd:kn·' + it.id); KN.tap = { id: it.id, t: performance.now() }; }); } catch (e) { /* quiet */ } }
+  const latest = pick.sort((a, b) => b.t - a.t).slice(0, 5).map((it) => '• gen ' + it.g + ' · ' + it.c.toFixed(2) + ' · ' + it.s);
+  return [head, by, (q ? 'Matching “' + q + '”:' : 'Latest:')].concat(latest.length ? latest : ['• nothing yet']).concat(['Roles: ' + Object.keys(KNR).map((k) => k + ' ' + KNR[k].d).join('; ') + '.']).join('\n');
+}
+/* ---------- RELABELING: names follow meaning. Threshold + hysteresis (the new name must win clearly, twice in a row) + rate limits. Never text on the idle screen. ---------- */
+const RL = { log: [], pend: new Map(), hist: {}, last: 0, bucket: 6, bt: Date.now(), pulses: [], counts: { composite: 0, knowledge: 0, node: 0 } };
+try { const b = boxRead('relabel'); if (b && typeof b === 'object') { if (Array.isArray(b.log)) RL.log = b.log.filter((x) => x && typeof x.n === 'string').slice(-80); if (b.hist && typeof b.hist === 'object') RL.hist = b.hist; if (b.counts && typeof b.counts === 'object') ['composite', 'knowledge', 'node'].forEach((k) => { if (Number.isFinite(b.counts[k])) RL.counts[k] = b.counts[k]; }); } } catch (e) { /* quiet */ }
+const rlOn = () => !!RLS.on;
+function rlAllow(key) { const t = Date.now(); RL.bucket = Math.min(6, RL.bucket + (t - RL.bt) / 2500); RL.bt = t; if (RL.bucket < 1) return false; const hh = RL.hist[key]; if (hh && hh.length && t - hh[hh.length - 1][0] < 30000) return false; return true; }
+function rlTry(kind, key, cur, cand, curS, candS, why, apply, fac) {
+  if (!rlOn() || !cand || cand === cur) { RL.pend.delete(key); return false; }
+  if (!(candS >= curS * (fac || 1.3) + 0.05)) { RL.pend.delete(key); return false; }       /* threshold: the new name must clearly fit better */
+  const p = RL.pend.get(key); if (!p || p.n !== cand) { RL.pend.set(key, { n: cand, k: 1 }); return false; } /* hysteresis: same winner twice */
+  if (++p.k < 2 || !rlAllow(key)) return false;
+  RL.pend.delete(key); RL.bucket -= 1; apply(cand);
+  const e = { k: key, kind, o: cur, n: cand, t: Date.now(), why }; RL.log.push(e); if (RL.log.length > 80) RL.log.shift(); RL.counts[kind] = (RL.counts[kind] || 0) + 1;
+  const hh = RL.hist[key] || (RL.hist[key] = []); hh.push([e.t, cur, cand, why]); if (hh.length > 4) hh.shift(); const ks = Object.keys(RL.hist); if (ks.length > 160) ks.sort((a, b) => RL.hist[a][RL.hist[a].length - 1][0] - RL.hist[b][RL.hist[b].length - 1][0]).slice(0, ks.length - 140).forEach((k) => delete RL.hist[k]);
+  return true;
+}
+function cmpTerms(c) { const cnt = new Map(); (c.m || []).forEach((n) => { if (!cmpLive(n)) return; const w = (n.w || 0) + 0.5; String(n.lab || (n.kn ? '' : n.t)).split(/[·\s]+/).concat(n.al || []).forEach((t) => { t = String(t).toLowerCase(); if (t.length < 3 || KNSTOP.has(t) || t.indexOf('kn') === 0 && /^kn\d*$/.test(t)) return; cnt.set(t, (cnt.get(t) || 0) + w); }); }); c.tw = cnt; return [...cnt].sort((a, b) => b[1] - a[1]).map((x) => x[0]); }
+function rlSupport(tw, name) { if (!tw || !name) return 0; let s = 0, tot = 0; tw.forEach((v) => { tot += v; }); String(name).split(' · ').forEach((t) => { s += tw.get(t) || 0; }); return tot ? s / tot : 0; }
+function rlComposite(c, fresh) { /* called from cmpDetect: recompute the name from the composite's current members */
+  const tm = cmpTerms(c); const cand = tm.length ? tm[0] + (tm[1] ? ' · ' + tm[1] : '') : (c.name || 'group');
+  if (fresh || !c.label) { c.label = cand; return c.label; }
+  rlTry('composite', 'cmp:' + c.id, c.label, cand, rlSupport(c.tw, c.label), rlSupport(c.tw, cand), 'members changed (' + c.size + ' now)', (n) => { c.label = n; c.pulse = 1; const m = c.m.find(cmpLive); if (m) RL.pulses.push({ n: m, t: performance.now() }); });
+  return c.label;
+}
+function rlKn(it, candTerms, why) {
+  const cand = candTerms[0] + (candTerms[1] ? '·' + candTerms[1] : ''); const tw = it.tw || new Map(candTerms.map((t, j) => [t, 6 - j]));
+  const cur = it.n, sc = (nm) => nm.split('·').reduce((s, t) => s + (tw.get(t) || 0), 0);
+  /* knowledge items change rarely, so one clear win is enough for them: record it as pending + confirm on the same call */
+  if (rlOn() && cand !== cur && sc(cand) >= sc(cur) * 1.2 + 0.05) RL.pend.set('kn:' + it.id, { n: cand, k: Math.max(1, (RL.pend.get('kn:' + it.id) || { k: 0 }).k) });
+  rlTry('knowledge', 'kn:' + it.id, cur, cand, sc(cur), sc(cand), why, (n) => { it.h.push([Date.now(), it.n, n, why]); if (it.h.length > 4) it.h.shift(); it.n = n; it.pulse = 1; const nd = CG.map.get('kn·' + it.id); if (nd) { nd.lab = n; RL.pulses.push({ n: nd, t: performance.now() }); } }, 1.2);
+}
+function rlNodes() { /* nodes whose dominant terms drift (Sponge merges fold neighbours into them) get a display name from what they now hold */
+  if (!rlOn() || !CG.list || !CG.list.length) return;
+  CG.list.filter((n) => !n.kn && n.al && n.al.length).sort((a, b) => b.w - a.w).slice(0, 40).forEach((n) => { const tw = new Map(); const add = (s, w) => String(s).split(/[·\s]+/).forEach((t) => { t = t.toLowerCase(); if (t.length >= 3 && !KNSTOP.has(t)) tw.set(t, (tw.get(t) || 0) + w); }); add(n.t, 1.2); n.al.forEach((x) => add(x, 0.9));
+    const top = [...tw].sort((a, b) => b[1] - a[1]); if (!top.length) return; const cand = top[0][0] + (top[1] ? '·' + top[1][0] : ''); const cur = n.lab || n.t; const sc = (nm) => nm.split('·').reduce((s, t) => s + (tw.get(t.toLowerCase()) || 0), 0);
+    rlTry('node', 'nd:' + n.t, cur, cand, sc(cur), sc(cand), 'absorbed ' + n.al.slice(-2).join(', '), (nm) => { n.lab = nm; RL.pulses.push({ n, t: performance.now() }); }, 1.15); });
+}
+setInterval(() => { try { if (!document.hidden) rlNodes(); } catch (e) { /* quiet */ } }, 5000);
+function rlStatus(arg) {
+  const c = RL.counts; if (arg === 'log' || arg === 'history') { const L = RL.log.slice(-12).reverse(); return 'Recent renames (' + L.length + '):\n' + (L.length ? L.map((e) => '• ' + e.kind + ' “' + e.o + '” → “' + e.n + '” — ' + e.why + ' · ' + ago(e.t)).join('\n') : '• none yet'); }
+  return 'Relabeling: ' + (rlOn() ? 'on' : 'off') + ' · ' + (c.composite + c.knowledge + c.node) + ' renames (composites ' + c.composite + ', knowledge ' + c.knowledge + ', nodes ' + c.node + '). Names change only when the new one clearly fits better twice in a row, at most once per 30 s per item. /relabel log shows the latest.';
+}
+/* ---------- quiet world view: wiring ---------- */
+function lblApply() { try { document.body.classList.toggle('quiet', !LBL.on); const b = $('#hbLabels'); if (b) b.setAttribute('aria-pressed', LBL.on ? 'true' : 'false'); } catch (e) { /* quiet */ } }
+function knWire() {
+  try { const t0 = tapAt; tapAt = function (x, y, dbl) { try { if (knOn() && knTapAt(x, y)) return; } catch (e) { /* quiet */ }
+      try { const hb = W.hubs.find((h) => h.vis && Math.hypot(h.px - x, h.py - y) < Math.max(20, h.rc * h.ps * 0.3)); if (hb) lodPin('hub:' + hb.name); } catch (e) { /* quiet */ }
+      try { const c = (CMP.list || []).find((c) => c.px > -900 && Math.hypot(c.px - x, c.py - y) < 22); if (c) lodPin('cmp:' + c.id); } catch (e) { /* quiet */ }
+      const f0 = CAM.follow; const r = t0.apply(this, arguments); try { if (CAM.follow >= 0 && CAM.follow !== f0 && AG[CAM.follow]) lodPin('ag:' + AG[CAM.follow].name); } catch (e) { /* quiet */ } return r; }; } catch (e) { /* quiet */ }
+  try { const n0 = lodNamed; lodNamed = function (text) { const r = n0.apply(this, arguments); try { const low = String(text || '').toLowerCase(), t = Date.now(); (KN.vis || []).forEach((it) => { if (it.n.length >= 3 && (low.indexOf(it.n.toLowerCase()) >= 0 || it.tm.some((x) => x.length >= 4 && low.split(/[^\w]+/).includes(x)))) LODT.named.set('nd:kn·' + it.id, t); }); } catch (e) { /* quiet */ } return r; }; } catch (e) { /* quiet */ }
+  try { const b0 = bxSaveAll; bxSaveAll = function () { b0.apply(this, arguments); try { boxWrite('knowledge', knSerial()); boxWrite('relabel', { log: RL.log.slice(-80), hist: RL.hist, counts: RL.counts }); } catch (e) { /* quiet */ } }; } catch (e) { /* quiet */ }
+  try { const lb = $('#hbLabels'); if (lb) lb.addEventListener('click', (e) => { e.preventDefault(); tgSet('labels', !LBL.on); }); const bb = $('#hbBoard'); if (bb) bb.addEventListener('click', (e) => { e.preventDefault(); const o = $('#boardBtn'); if (o) o.click(); }); } catch (e) { /* quiet */ }
+  lblApply();
+  try { Object.assign(window.Oroboro || (window.Oroboro = {}), {
+    kn: () => { const s = KN.stats; return { on: knOn(), n: KN.list.length, made: s.made, maxGen: s.maxGen, deepest: KN.list.reduce((m, x) => Math.max(m, x.g), 0), syn: s.syn, usedDerived: s.usedDerived, share: s.syn ? +(s.usedDerived / s.syn).toFixed(3) : 0, reinforced: s.reinforced, promoted: s.promoted, balanced: s.balanced, absorbed: s.absorbed, gated: s.gated, pruned: s.pruned, compacted: s.compacted, rejected: s.rejected, by: Object.assign({}, s.by), restored: KN.restored || 0, sessions: s.sessions, ms: +KN.ms.toFixed(2), gens: KN.list.reduce((o, x) => { o[x.g] = (o[x.g] || 0) + 1; return o; }, {}), nodes: (KN.vis || []).filter((it) => CG.map.get('kn·' + it.id)).length, latest: KN.list.slice(-3).map((x) => ({ g: x.g, c: +x.c.toFixed(2), n: x.n, p: x.p, s: x.s })) }; },
+    knVisible: () => (KN.vis || []).filter((it) => it.px > -900).map((it) => ({ id: it.id, x: Math.round(it.px), y: Math.round(it.py), g: it.g })),
+    knTap: (id) => { KN.tap = { id: id || (KN.vis && KN.vis[0] && KN.vis[0].id), t: performance.now() }; return KN.tap.id; },
+    rlDbg: () => ({ top: (CG.top || []).length, topAl: (CG.list || []).filter((n) => !n.kn && n.al && n.al.length).length, pend: [...RL.pend].slice(0, 8), knTw: KN.list.filter((i) => i.tw).length, bucket: RL.bucket }),
+    rl: () => ({ on: rlOn(), counts: Object.assign({}, RL.counts), log: RL.log.slice(-6) }),
+    labels: (v) => (v == null ? LBL.on : tgSet('labels', !!v)) }); } catch (e) { /* quiet */ }
+}
+
+function knCmd(c, arg) {
+  const a = String(arg || '').trim(), al = a.toLowerCase();
+  if (c === '/labels' || c === '/label') { if (al === 'on' || al === 'off') tgSet('labels', al === 'on'); return 'Labels on the world: ' + (LBL.on ? 'on — names, counts and readouts show.' : 'off — the world shows no text. Tap a node for a brief label, open the Grouping lens on the hotbar, or search.') + ' /labels on|off'; }
+  if (c === '/relabel') { if (al === 'on' || al === 'off') { tgSet('relabel', al === 'on'); } return rlStatus(al); }
+  if (al === 'on' || al === 'off') { tgSet('knowledge', al === 'on'); }
+  return knStatus(al === 'on' || al === 'off' ? '' : a);
+}
 lodWire();
+knWire();
 worldInit();
 /* ==========================================================================
    SYNC — the world's boxes follow Caitlyn across her devices through ONE secret gist in her own GitHub account

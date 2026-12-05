@@ -36,16 +36,51 @@ Switch: the **ENDLESS** pill (top left) with a live readout of nodes, links and 
 It restarts itself when the browser ends a session. Tap again to turn off. The on/off choice is remembered, but listening only ever starts from your tap. No microphone, no support, or permission refused? The mic shows a calm note and **`/say some words`** does the same thing by typing.
 
 ## Smart toggles
-Every feature is a switch like Smart Drift (`role="switch"`, 44px target, live readout, own box): **Drift · Endless · Speech · Persistence · Background mesh · Autopilot · Live pulls & repo scan · Repo search · Pulse · Telemetry · Mesh modes · Sources lock · Ledger learning · Library reading · Grouping overlay · Composites** (and NOS, Clock, Jukebox, Listening, Smart nameplates, Lego, Whiteboard).
+Every feature is a switch like Smart Drift (`role="switch"`, 44px target, live readout, own box): **Drift · Endless · Speech · Persistence · Background mesh · Autopilot · Live pulls & repo scan · Repo search · Pulse · Telemetry · Mesh modes · Sources lock · Ledger learning · Library reading · Grouping overlay · Composites · Labels · Snowball knowledge · Relabeling** (and NOS, Clock, Jukebox, Listening, Smart nameplates, Lego, Whiteboard).
 Open them in the architect panel (orb → *Toggles*), or `/toggles` and `/toggle <name> [on|off]`.
 
 ## It remembers (boxes)
-State is kept in named, versioned boxes in this browser: `settings, toggles, agents, synapses, thoughts, camera, progress, mesh, endless, speech, mind, ledger, chat, quest, roam, prefs, board, grouping, composites`. Each box has its own key, size and saved-at time and can be pruned, migrated or reset on its own, so one damaged box never loses the rest. The large mesh also keeps a full copy in IndexedDB.
+State is kept in named, versioned boxes in this browser: `settings, toggles, agents, synapses, thoughts, camera, progress, mesh, endless, speech, mind, ledger, chat, quest, roam, prefs, board, grouping, composites, knowledge, relabel`. Each box has its own key, size and saved-at time and can be pruned, migrated or reset on its own, so one damaged box never loses the rest. The large mesh also keeps a full copy in IndexedDB.
 Saves happen after changes, every 15 s, and when the tab hides or closes. A full or blocked storage is handled quietly (oldest/weakest first). Open it again and it resumes: agents where they were, mesh and counters continuing from their totals.
 *Architect panel → Boxes* shows each box, with *Reset* per box, *Save now*, *Reset all boxes* and *Reset world*. Code: `Oroboro.boxes.put/get/list/reset`.
 
+## Quiet world (no text unless you ask)
+By default the world view shows **no text**: no names, counts, thoughts, readouts or toasts. Only icon buttons stay: the hotbar, the mic and the chat bubble.
+- **Tap** a node, repo, composite or agent for a brief label that fades. Tap a derived-knowledge glow to read its synthesized statement.
+- The **Grouping lens** on the hotbar shows every label under the current rules. **Search** (chat) pins the matching names for a moment.
+- The **tag** icon on the hotbar is the `labels` toggle: on brings back all names and readouts. Also `/labels on|off` or `/toggle labels`. Kept in `box:toggles`.
+- Panels you open (chat, board, system) keep their text.
+
+## Snowball knowledge (agents combine what they know)
+On a steady cadence (one agent about every 1.1 s, slower when frames drop) an agent picks two or three knowledge items and combines them into a **derived item**. The inputs are repos, files, Library notes, ledger facts, composites, an agent's memory and **earlier derived items**. The synthesis is deterministic and uses her own data only, with no outside AI:
+- **Isolate** each parent's terms, **Reduce** to its top terms, **Process** the shared ones, **Reconcile** (no shared term means no synthesis), and **Recombine** the shared terms with one distinct term from each parent.
+- Each derived item gets its parents, a **generation** (the parents' maximum + 1), a **confidence** and a short statement. You see the statement only when you tap the item or use `/knowledge`.
+- Derived items are inputs to later syntheses, so the generation keeps climbing.
+- Duplicates reinforce the existing item instead of making a new one. A size cap compacts the weakest, oldest and least-used items, but never the deepest generations.
+- Everything is kept in `box:knowledge` and continues after a reload.
+
+Roles:
+- **Genesis** grounds: it pairs a repo or Library note with the deepest insight.
+- **Nexus** links across domains: the two parents come from different kinds or repos.
+- **Transcriber** folds in ledger facts, Library notes and phrases.
+- **Dictator** ranks: it promotes the strongest by combining them, and demotes or prunes the weakest.
+- **Levy** weighs: it pairs a strong and a weak item and sets a weighted confidence.
+- **Oasis** gates: it commits only novel, coherent syntheses.
+- **Sponge** absorbs: it combines three parents at once and merges near-duplicates.
+
+On screen, with no text, each derived item is a glow that grows bigger and brighter by generation (cyan, then violet, magenta and gold, with rings from generation 3). It attaches outward on a composite's edge. At the moment of synthesis, lines run from the parents into the new item in the agent's colour.
+Commands: `/knowledge` reports the count, maximum generation, share built on derived parents, counts per agent and the latest insights. `/knowledge <word>` searches, and `/knowledge on|off` turns it on or off. The toggle is **Snowball knowledge**.
+
+## Relabeling
+Names follow meaning. The system recomputes the names of composites (from their current members), derived items (when they gain parents, their confidence shifts or later syntheses keep building on a different term) and merged nodes (from what they absorbed) out of their dominant terms.
+- A rename happens only when the new name clearly fits better (a threshold) and wins twice in a row (hysteresis).
+- It happens at most once per 30 s per item, with a global rate limit.
+- History is kept (old → new, time, reason) in `box:relabel` and on each derived item.
+- A rename only pulses the node. The new name shows on tap, in the lens or in search.
+- Toggle **Relabeling** (on by default), `/relabel on|off`, and `/relabel log` for the recent renames.
+
 ## Hotbar and the Grouping tool
-A small **hotbar** (bottom right, above the chat bar, 44px buttons) holds quick tools. The **lens** is the Grouping tool: it is the only thing that opens the **overlay**, a visual layer over the world (group outlines at repo, folder or composite level, a chip around every label that passes the cap, tinted by ranking tier: magenta = you focused it, cyan = the system rates it significant, violet = size) plus a control sheet:
+A small **hotbar** (bottom right, 44px icon buttons) holds quick tools: the Grouping lens, Labels (tag), the Whiteboard and Composites (hexagon). The **lens** is the Grouping tool: it is the only thing that opens the **overlay**, a visual layer over the world (group outlines at repo, folder or composite level, a chip around every label that passes the cap, tinted by ranking tier: magenta = you focused it, cyan = the system rates it significant, violet = size) plus a control sheet:
 - **Overlay** switch, **Grouping level** (Auto by zoom / Repo / Folder / File), **Label cap** (0 = auto), **Ranking priority** weights (Focus, Significance, Size), **Overlap spacing**, **Fade speed**, **Reset to defaults**.
 - The controls drive the same `lod*` rules that declutter text as you zoom, so nothing is duplicated. They persist in `box:grouping`. Nothing is drawn until you open the lens.
 - Chat: `/group` (status), `/group level auto|repo|folder|file`, `/group cap <n|auto>`, `/group weights <focus> <signal> <size>`, `/group space <n>`, `/group fade <n>`, `/group overlay on|off`, `/group reset`, and `/toggle grouping`.
@@ -65,4 +100,4 @@ What the Hopper read, as data the app uses: pass 1 (metastasis literature), pass
 The DRIFT pill and *Mesh controls → Smart drift*. Also `/mesh drift on|off`. On: drift scales with measured Δ. Off: the original classic walk.
 
 ## Commands
-`/help` lists everything: `/say`, `/mic`, `/endless`, `/toggles`, `/toggle`, `/group`, `/composites`, `/boxes`, `/save`, `/own`, `/gh`, `/quest`, `/library`, `/mesh`, `/system`.
+`/help` lists everything: `/say`, `/mic`, `/endless`, `/toggles`, `/toggle`, `/group`, `/composites`, `/labels`, `/knowledge`, `/relabel`, `/boxes`, `/save`, `/own`, `/gh`, `/quest`, `/library`, `/mesh`, `/system`.
