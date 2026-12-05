@@ -636,7 +636,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.9-compose', parent: '92666cf' };
+const BUILD = { id: '2026-12-05.10-rules', parent: '990b7e1' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -793,7 +793,7 @@ const SEED_REPOS = [
    LEDGER — adaptive learning, persisted in localStorage, export/import JSON
    entry: {i,type,key,val,w,n,t,src}   types: phrase topic correction taught fact repo
    ========================================================================== */
-const TYPES = ['phrase', 'topic', 'correction', 'taught', 'fact', 'repo'];
+const TYPES = ['phrase', 'topic', 'correction', 'taught', 'fact', 'repo', 'rule'];
 const Ledger = {
   d: null, idx: new Map(), dirty: false, cap: 1500,
   load() {
@@ -815,7 +815,7 @@ const Ledger = {
   },
   remove(e) { this.d.entries = this.d.entries.filter((x) => x !== e); this.idx.delete(e.type + '|' + e.key); this.dirty = true; },
   prune() {
-    const keepT = new Set(['correction', 'taught', 'repo']);
+    const keepT = new Set(['correction', 'taught', 'repo', 'rule']);
     const score = (e) => (keepT.has(e.type) || e.src === 'hopper' || e.src === 'caitlyn' ? 1e6 : 0) + e.w * Math.exp(-(now() - e.t) / (14 * 864e5));
     this.d.entries.sort((a, b) => score(b) - score(a)); this.d.entries.length = Math.floor(this.cap * 0.9);
     this.idx.clear(); this.d.entries.forEach((e) => this.idx.set(e.type + '|' + e.key, e));
@@ -1648,6 +1648,7 @@ async function handle(raw) {
   try {
     const meant = natMaybeLearn(text);
     if (meant && meant.cmd) { await natRun(meant, { did: 'Got it — I’ll remember that wording.' }); lastUser = text; return; }
+    try { if (typeof ruleTalk === 'function' && ruleTalk(text)) { lastUser = text; try { ruleTick({ heard: text, why: 'chat' }); } catch (e2) {} return; } } catch (e) {}
     const hit = natResolve(text);
     if (hit && hit.score >= NAT.MID) { await natRun(hit); lastUser = text; return; }
   } catch (e) { /* fall through to conversation */ }
@@ -1655,7 +1656,7 @@ async function handle(raw) {
   if (fix && lastUser && !lastUser.startsWith('/')) { Ledger.add('correction', lastUser, fix[1], 3, 'correction'); Ledger.save(); renderLedger(); reply('Corrected. Next time “' + lastUser.slice(0, 60) + '” gets: ' + fix[1].slice(0, 120), { src: 'learned' }, m); return; }
   if (await questListen(text)) { lastUser = text; return; }
   const rem = text.match(/^remember[:,]?\s+(.{3,})$/i); if (rem) { Ledger.add('fact', rem[1].slice(0, 80), rem[1], 2, 'chat'); Ledger.save(); renderLedger(); reply('Stamped. “' + rem[1].slice(0, 100) + '” is in the ledger.', { src: 'learned' }, m); lastUser = text; return; }
-  lastUser = text; typing(true); await new Promise((r) => setTimeout(r, 380 + Math.random() * 260));
+  lastUser = text; try { ruleTick({ heard: text, why: 'chat' }); } catch (e) {} typing(true); await new Promise((r) => setTimeout(r, 380 + Math.random() * 260));
   const wantSearch = text.match(/^(?:search(?: for| the web for)?|look up|google|wiki(?:pedia)?)\s+(.+)$/i);
   const wantOwn = text.match(/^(?:search|find|look (?:for|up)|grep)\s+(?:in\s+)?(?:my|our)\s+(?:repos?|github|work|code|stuff|files)\s+(?:for\s+)?(.+)$/i) || text.match(/^(?:find|search(?: for)?|where is|where did i (?:put|write))\s+(.+?)\s+in\s+my\s+(?:repos?|github|work|code|files)\??$/i);
   try {
@@ -1712,7 +1713,7 @@ async function command(text) {
     case '/wake': sysSay('Waking: probes, repo scan + own-work index per boot hook…'); wake(true); return true;
     case '/teach': { const p = arg.split(/\s*=>\s*/); if (p.length < 2 || !p[0] || !p[1]) { sysSay('Usage: /teach <trigger phrase> => <what I should say>'); return true; } Ledger.add('taught', p[0], p.slice(1).join(' => '), 3, 'teach'); Ledger.save(); renderLedger(); sysSay('Learned. When you say something like “' + p[0].slice(0, 60) + '”, I’ll answer that. (Ledger: ' + Ledger.size + ')'); return true; }
     case '/forget': { if (!arg) { sysSay('Usage: /forget <text>'); return true; } const q = arg.toLowerCase(); const hit = Ledger.d.entries.filter((e) => e.key.toLowerCase().includes(q) || e.val.toLowerCase().includes(q)); hit.forEach((e) => Ledger.remove(e)); Ledger.save(true); renderLedger(); sysSay('Removed ' + hit.length + ' ledger entr' + (hit.length === 1 ? 'y' : 'ies') + '.'); return true; }
-    case '/lego': return extCmd2(c, arg);
+    case '/lego': case '/rules': case '/rule': return extCmd2(c, arg);
     case '/cleanup': case '/clean': { const r = worldCleanup('command'); return true; }
     case '/import': { const f = $('#ledFile'); if (f) { f.click(); sysSay('Pick a Ledger export (.json) — it merges locally on this device only; nothing is uploaded. Or paste JSON in /ledger.'); } return true; }
     case '/export': exportLedger(); sysSay('Ledger exported (' + Ledger.size + ' entries). If nothing downloaded, use Copy JSON in /ledger.'); return true;
@@ -3134,7 +3135,14 @@ function speechIngest(text, via) {
       try { if (typeof nosOn === 'function' && nosOn()) nosIngest(text); } catch (e) {}
       natRun(hit);
       const m0 = measure(text); applyState(m0); runPipeline(); pulse(1.2);
+      try { ruleTick({ heard: text, why: 'voice' }); } catch (e2) {}
       return { command: true, hit: hit };
+    }
+    if (typeof ruleTalk === 'function' && ruleTalk(text)) {
+      try { if (typeof nosOn === 'function' && nosOn()) nosIngest(text); } catch (e2) {}
+      const m1 = measure(text); applyState(m1); runPipeline(); pulse(1.2);
+      try { ruleTick({ heard: text, why: 'voice' }); } catch (e2) {}
+      return { command: true, rule: true };
     }
   } catch (e) { /* fall through to transcribe path */ }
   const m = measure(text); applyState(m); runPipeline(); pulse(1.5); CG.boostUntil = Date.now() + 8000; /* only my own growth engine leans in; Δ, Damper and the Oasis gate follow their natural course */
@@ -3325,7 +3333,7 @@ function nosLink(terms, o) {
   nosIndex(); NOS.links += made; NOS.calls++; NOS.lastMs = performance.now() - t0;
   return { nodes: ns.length, links: made, ms: NOS.lastMs };
 }
-function nosIngest(text) { const terms = content(tokenize(text)).filter((w) => w.length >= 3 && !/^\d/.test(w)); return terms.length ? nosLink(terms, { src: 'chat', w: 2 }) : null; }
+function nosIngest(text) { const terms = content(tokenize(text)).filter((w) => w.length >= 3 && !/^\d/.test(w)); const r = terms.length ? nosLink(terms, { src: 'chat', w: 2 }) : null; try { if (typeof ruleTick === 'function') ruleTick({ heard: text, terms: terms, why: 'ingest' }); } catch (e) {} return r; }
 
 /* ---------- clock + hearing hint ---------- */
 function clockTick() {
@@ -3493,6 +3501,304 @@ function cbTick() {
   if (!(typeof TUNE !== 'undefined' && TUNE.on)) { if (T.fps && T.fps < 24 && NOS.budget > 20) cbRun('nos.budget', 20, 'frame time high (' + Math.round(T.fps) + ' fps)'); else if (T.fps >= 50 && NOS.budget < 60) cbRun('nos.budget', 60, 'frames healthy'); }
   if (legoOn()) cbRun('lego.snap', '', 'reassemble like Legos');
 }
+
+/* ---- Logic strings: standing when/if/whenever/every/always/never rules.
+   Whitelisted actions only, no eval, rate-limited, persisted src caitlyn, logged to the command-block log. ---- */
+const RULES = { list: [], last: {}, stamps: [], prevE: null, loaded: false };
+const RULE_ALIAS = {
+  wen: 'when', whenever: 'whenever', evry: 'every', evrey: 'every', allways: 'always', alway: 'always',
+  never: 'never', nevr: 'never', then: 'then', also: 'also', unless: 'unless',
+  energie: 'energy', energi: 'energy', musik: 'music', musak: 'music',
+  nose: 'nos', noz: 'nos', jukbox: 'jukebox', rockys: 'rockies', rockies: 'rockies',
+  nameplates: 'nameplates', nameplate: 'nameplates', clen: 'clean', tidy: 'clean'
+};
+function ruleTok(t) {
+  const raw = String(t || '').toLowerCase().replace(/juke\s*box/g, 'jukebox').replace(/name\s*plates?/g, 'nameplates');
+  return tokenize(raw).map((w) => RULE_ALIAS[w] || (typeof natCanon === 'function' ? natCanon(w) : w));
+}
+function ruleJoin(toks) { return toks.join(' '); }
+function rulePhon(a, b) {
+  a = String(a || ''); b = String(b || '');
+  if (a === b) return true;
+  try { if (typeof natPhonEq === 'function' && natPhonEq(a, b)) return true; } catch (e) {}
+  return false;
+}
+function ruleHay(h, needle) {
+  const a = ruleTok(h), b = ruleTok(needle);
+  if (!b.length) return false;
+  return b.every((x) => a.some((y) => rulePhon(x, y)));
+}
+function ruleSplitActions(s) {
+  return String(s || '').split(/\s+(?:also|and then|then also)\s+/i).map((x) => x.replace(/^\s*(?:then|and)\s+/i, '').trim()).filter(Boolean);
+}
+function ruleParseAction(s) {
+  const t = ruleJoin(ruleTok(s));
+  const raw = String(s || '').trim();
+  if (/\b(keep|turn|shut|switch|leave)\b.*\bjukebox\b.*\b(off|pause|quiet|silent)\b|\bjukebox\b.*\b(off|pause)\b|\b(pause|stop)\b.*\b(jukebox|music)\b/.test(t) && !/\b(play|on)\b.*\b(jukebox|silken|silk)/.test(t))
+    return { op: 'jukebox.pause', label: 'keep the jukebox off' };
+  if (/\bplay\b.*\b(silken|silk)/.test(t) || /\bsilken\s+threads\b/.test(raw.toLowerCase()))
+    return { op: 'jukebox.play', arg: 'silk', label: 'play Silken Threads' };
+  if (/\b(turn|start|put|keep)?\s*(the\s+)?(music|jukebox)\s+on\b|\bplay\b.*\b(music|jukebox|song|something)\b/.test(t))
+    return { op: 'jukebox.play', arg: '', label: 'play the jukebox' };
+  if (/\b(next|skip)\b.*\b(song|track|one)\b/.test(t)) return { op: 'jukebox.next', label: 'next song' };
+  if (/\b(turn|switch|enable|start)?\s*(on\s+)?(the\s+)?nos\b|\bturn\s+(the\s+)?nos\s+on\b|\bmake\s+connections\s+faster\b/.test(t) && !/\boff\b/.test(t))
+    return { op: 'nos.on', label: 'turn NOS on' };
+  if (/\b(turn|switch)?\s*(the\s+)?nos\s+off\b|\bdisable\s+nos\b/.test(t)) return { op: 'nos.off', label: 'turn NOS off' };
+  if (/\b(clean|cleanup|tidy)\b/.test(t)) return { op: 'cleanup', label: 'clean up' };
+  if (/\b(snap|build|reassemble|assemble)\b.*\b(lego|legos|bricks)\b|\blego\b/.test(t)) return { op: 'lego.snap', label: 'snap Legos' };
+  if (/\blink\b/.test(t)) {
+    const m = raw.match(/link\s+(?:anything\s+(?:about|on|for)\s+)?(.+?)\s+to\s+(?:the\s+)?(.+)$/i);
+    if (m) { const a = ruleJoin(ruleTok(m[1].replace(/^anything\s+(?:about|on|for)\s+/i, ''))); const b = ruleJoin(ruleTok(m[2])); return { op: 'link', a: a, b: b, label: 'link ' + a + ' to ' + b }; }
+  }
+  if (/\b(show|hide|never)?.*\bnameplates?\b/.test(t) || /\bsmall things\b/.test(t)) {
+    const off = /\b(never|don'?t|hide|off)\b/.test(t) || /\bsmall\b/.test(t);
+    return { op: 'plates.small', arg: off ? 'hide' : 'show', label: off ? 'hide nameplates on small things' : 'show nameplates on small things' };
+  }
+  if (/\b(turn|start)\s+listening\b|\blisten\s+on\b/.test(t)) return { op: 'listen.on', label: 'start listening' };
+  if (/\bstop listening\b|\blisten\s+off\b/.test(t)) return { op: 'listen.off', label: 'stop listening' };
+  if (/\bclock\s+on\b|\bshow the clock\b/.test(t)) return { op: 'clock.on', label: 'show the clock' };
+  if (/\bclock\s+off\b/.test(t)) return { op: 'clock.off', label: 'hide the clock' };
+  return null;
+}
+function ruleParseCond(s) {
+  const raw = String(s || '').trim();
+  const t = ruleJoin(ruleTok(raw));
+  if (/\b(i'?m\s+)?(playing|have)\s+(music|my music)\b|\bplaying music\b|\b(her|room)\s+music\b|\bmusic is (on|playing)\b/.test(t))
+    return { type: 'music', label: "you're playing music" };
+  if (/\bjukebox\b.*\b(on|playing)\b|\bplaying\b.*\bjukebox\b/.test(t)) return { type: 'jukebox', label: 'the jukebox is on' };
+  if (/\benergy\b/.test(t) && /\b(drop|drops|dropped|low|falls|falling|down)\b/.test(t))
+    return { type: 'energy_drop', n: 0.35, label: 'energy drops' };
+  if (/\benergy\b/.test(t) && /\b(high|rises|up)\b/.test(t)) return { type: 'energy_high', n: 0.6, label: 'energy is high' };
+  if (/\bi say\b|\bi said\b|\byou hear\b|\bi speak\b|\bwhen i say\b/.test(t) || /\bsay\b/.test(raw.toLowerCase())) {
+    const m = raw.match(/(?:i say|i said|you hear|i speak|say)\s+[:\-]?\s*(.+)$/i);
+    const phrase = m ? m[1].replace(/\s*,?\s*(then|play|and)\b[\s\S]*$/i, '').trim() : raw;
+    return { type: 'heard', phrase: phrase, label: 'you say “' + phrase + '”' };
+  }
+  if (/\blisten(?:ing)?\s+mood\b|\bmood is\b/.test(t)) {
+    const m = raw.match(/mood\s+is\s+(\w+)/i);
+    return { type: 'listen_mood', mood: (m && m[1]) || 'calm', label: 'listening mood is ' + ((m && m[1]) || 'calm') };
+  }
+  if (/\banything about\b|\babout\b/.test(t) && !/\blink\b/.test(t)) {
+    const m = raw.match(/(?:anything about|about)\s+(.+)$/i);
+    return { type: 'topic', phrase: (m && m[1]) || raw, label: 'anything about ' + ((m && m[1]) || raw) };
+  }
+  return { type: 'free', text: raw, label: raw, guess: true };
+}
+function ruleParseEvery(t, raw) {
+  const m = t.match(/^every\s+(?:(\d+)\s+)?(hour|hours|hr|hrs|minute|minutes|min|mins|day|days)\s+(?:then\s+)?(.+)/);
+  if (!m) return null;
+  const n = Math.max(1, parseInt(m[1] || '1', 10));
+  const unit = m[2];
+  const ms = /hour/.test(unit) ? n * 3600000 : /day/.test(unit) ? n * 86400000 : n * 60000;
+  const acts = ruleSplitActions(m[3]).map(ruleParseAction).filter(Boolean);
+  if (!acts.length) return null;
+  return { kind: 'every', trigger: { type: 'interval', ms: ms, label: 'every ' + n + ' ' + unit }, conds: [], actions: acts };
+}
+function ruleParse(text) {
+  const raw = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!raw) return null;
+  let toks = ruleTok(raw);
+  if (toks[0] && RULE_ALIAS[toks[0]]) { /* already aliased */ }
+  /* first word typo */
+  const first = toks[0] || '';
+  const heads = ['when', 'whenever', 'if', 'every', 'always', 'never'];
+  let head = heads.find((h) => h === first || rulePhon(first, h));
+  if (!head) return null;
+  let t = raw.toLowerCase();
+  /* rewrite leading typo */
+  t = t.replace(/^\s*\S+/, head);
+  t = t.replace(/juke\s*box/g, 'jukebox').replace(/name\s*plates?/g, 'nameplates');
+  let guess = (first !== head);
+  let unless = null;
+  const um = t.match(/\s+unless\s+(.+)$/);
+  if (um) { unless = ruleParseCond(um[1]); t = t.slice(0, um.index).trim(); }
+  let parsed = null;
+  if (head === 'every') parsed = ruleParseEvery(t, raw);
+  else if (head === 'always' || head === 'never') {
+    const rest = t.replace(/^(always|never)\s+/, '');
+    const wm = rest.match(/^(.*?)\s+(?:when|if|whenever)\s+(.+)$/);
+    let actStr = rest, cond = null;
+    if (wm) { actStr = wm[1]; cond = ruleParseCond(wm[2]); }
+    /* “always link anything about X to Y” — topic is inside the action */
+    const acts = ruleSplitActions(actStr).map(ruleParseAction).filter(Boolean);
+    if (!acts.length) return { ok: false, raw: raw, guess: true, echo: 'I heard a standing rule, but I don’t have a safe action for that yet.' };
+    parsed = { kind: head, trigger: cond || (acts[0].op === 'link' ? { type: 'topic', phrase: acts[0].a, label: 'anything about ' + acts[0].a } : { type: 'always', label: 'always' }), conds: cond ? [cond] : [], actions: acts };
+    if (head === 'never' && acts[0].op === 'plates.small') parsed.trigger = { type: 'always', label: 'always' };
+  } else {
+    /* when/if/whenever */
+    const body = t.replace(/^(when|whenever|if)\s+/, '');
+    let condStr = body, actStr = '';
+    const parts = body.split(/\s*,\s*|\s+\bthen\b\s+/);
+    if (parts.length >= 2) { condStr = parts[0]; actStr = parts.slice(1).join(' then '); }
+    else {
+      const m = body.match(/^(.+?)\s+((?:keep|turn|play|clean|tidy|link|show|hide|snap|build|start|stop|make|do|enable|disable|shut)\b.+)$/);
+      if (m) { condStr = m[1]; actStr = m[2]; } else return { ok: false, raw: raw, guess: true, echo: 'I think that’s a rule, but I couldn’t tell the condition from the action.' };
+    }
+    const cond = ruleParseCond(condStr);
+    const acts = ruleSplitActions(actStr).map(ruleParseAction).filter(Boolean);
+    if (!acts.length) return { ok: false, raw: raw, guess: true, echo: 'I heard “' + cond.label + '”, but I don’t have a safe action for the rest.' };
+    if (cond.guess) guess = true;
+    parsed = { kind: head, trigger: cond, conds: [cond], actions: acts };
+  }
+  if (!parsed) return null;
+  parsed.ok = true; parsed.raw = raw; parsed.guess = !!guess || !!parsed.trigger.guess;
+  parsed.paused = false; parsed.id = 'r' + Math.random().toString(36).slice(2, 8);
+  parsed.name = (parsed.trigger.label || parsed.kind) + ' → ' + parsed.actions.map((a) => a.label).join('; ');
+  parsed.echo = (parsed.guess ? 'I think you mean: ' : 'Got it: ') + 'when ' + (parsed.trigger.label || parsed.kind) + ', I’ll ' + parsed.actions.map((a) => a.label).join(' and ') + (unless ? ' (unless ' + unless.label + ')' : '') + '.' + (parsed.guess ? ' Say if that’s wrong.' : '');
+  parsed.unless = unless;
+  parsed.fires = 0; parsed.last = 0;
+  return parsed;
+}
+const RULE_ALLOW = {
+  'jukebox.pause': () => { try { jbPause(); } catch (e) {} },
+  'jukebox.play': (act) => { try { if (act.arg === 'silk') { const i = jbList().findIndex((t) => t.id === 'silk' || /silken/i.test(t.name)); jbPlay(i >= 0 ? i : 0); } else jbPlay(); } catch (e) {} },
+  'jukebox.next': () => { try { jbNext(); } catch (e) {} },
+  'nos.on': () => { try { tgSet('nos', true); } catch (e) {} },
+  'nos.off': () => { try { tgSet('nos', false); } catch (e) {} },
+  'cleanup': () => { try { worldCleanup('rule'); } catch (e) {} },
+  'lego.snap': () => { try { legoSnap(); } catch (e) {} },
+  'link': (act) => { try { const terms = content(tokenize((act.a || '') + ' ' + (act.b || ''))).filter((w) => w.length >= 3); if (terms.length) nosLink(terms, { src: 'rule', w: 2.4 }); } catch (e) {} },
+  'plates.small': (act) => { NP.hideSmall = act.arg !== 'show'; },
+  'listen.on': () => { try { tgSet('listen', true); } catch (e) {} },
+  'listen.off': () => { try { tgSet('listen', false); } catch (e) {} },
+  'clock.on': () => { try { tgSet('clock', true); clockTick(); } catch (e) {} },
+  'clock.off': () => { try { tgSet('clock', false); clockTick(); } catch (e) {} }
+};
+function ruleRate(id, minMs) {
+  const t = Date.now();
+  RULES.stamps = RULES.stamps.filter((x) => t - x < 60000);
+  if (RULES.stamps.length >= 8) return false;
+  if (t - (RULES.last[id] || 0) < (minMs || 20000)) return false;
+  RULES.last[id] = t; RULES.stamps.push(t); return true;
+}
+function ruleCondOk(cond, ev) {
+  if (!cond) return true;
+  if (cond.type === 'music') return !!(LS && ((LS.state && LS.state.music && Date.now() - LS.state.t < 12000) || (ev && ev.music)));
+  if (cond.type === 'jukebox') return !!(typeof JB !== 'undefined' && JB.playing);
+  if (cond.type === 'energy_drop') {
+    const e = S.energy, th = cond.n || 0.35;
+    if (ev && ev.energyDrop) return true;
+    return e < th && (RULES.prevE == null || RULES.prevE >= th);
+  }
+  if (cond.type === 'energy_high') return S.energy >= (cond.n || 0.6);
+  if (cond.type === 'heard') return !!(ev && ev.heard && ruleHay(ev.heard, cond.phrase));
+  if (cond.type === 'listen_mood') return !!(LS && LS.state && rulePhon(LS.state.mood, cond.mood));
+  if (cond.type === 'topic') return !!(ev && (ev.heard || ev.terms) && ruleHay((ev.heard || (ev.terms || []).join(' ')), cond.phrase));
+  if (cond.type === 'interval') return true;
+  if (cond.type === 'always') return true;
+  if (cond.type === 'free') return !!(ev && ev.heard && ruleHay(ev.heard, cond.text));
+  return false;
+}
+function ruleFire(rule, why) {
+  if (rule.paused) return false;
+  const min = (rule.kind === 'every' && rule.trigger.ms) ? rule.trigger.ms : (rule.kind === 'always' || rule.trigger.type === 'always' ? 15000 : 20000);
+  if (rule.kind === 'every' && Date.now() - (rule.last || 0) < rule.trigger.ms) return false;
+  if (!ruleRate(rule.id, Math.min(min, 30000))) return false;
+  rule.actions.forEach((act) => {
+    if (!Object.prototype.hasOwnProperty.call(RULE_ALLOW, act.op)) { try { cbLog('rule skipped (not allowed) ' + act.op, rule.name); } catch (e) {} return; }
+    try { RULE_ALLOW[act.op](act); } catch (e) { try { cbLog('rule error ' + act.op, errNote(e)); } catch (e2) {} }
+  });
+  rule.fires = (rule.fires || 0) + 1; rule.last = Date.now();
+  try { cbLog('rule: ' + rule.name, why || rule.raw); } catch (e) {}
+  rulePersist(rule);
+  return true;
+}
+function ruleTick(ev) {
+  ev = ev || {};
+  try {
+    RULES.list.forEach((rule) => {
+      if (rule.paused) return;
+      if (rule.unless && ruleCondOk(rule.unless, ev)) return;
+      const trig = rule.trigger || rule.conds[0];
+      if (rule.kind === 'every') {
+        if (Date.now() - (rule.last || 0) >= (trig.ms || 3600000) || !rule.last) ruleFire(rule, 'interval');
+        return;
+      }
+      if (trig && trig.type === 'always') { /* standing side-effects already applied at save; re-apply gently */
+        if (rule.actions.some((a) => a.op === 'plates.small')) ruleFire(rule, 'standing');
+        return;
+      }
+      if (trig && trig.type === 'heard' && !ev.heard) return;
+      if (trig && trig.type === 'topic' && !(ev.heard || ev.terms)) return;
+      if (ruleCondOk(trig, ev) && (rule.conds || []).every((c) => ruleCondOk(c, ev))) ruleFire(rule, ev.why || trig.label);
+    });
+  } catch (e) {}
+  try { RULES.prevE = S.energy; } catch (e) {}
+}
+function rulePersist(rule) {
+  try {
+    const copy = Object.assign({}, rule);
+    Ledger.add('rule', rule.name.slice(0, 200), JSON.stringify(copy), 3, 'caitlyn');
+    Ledger.save(true);
+  } catch (e) {}
+}
+function ruleSave(rule) {
+  RULES.list.push(rule);
+  rulePersist(rule);
+  /* standing apply */
+  try { if (rule.actions.some((a) => a.op === 'plates.small') && !rule.paused) rule.actions.filter((a) => a.op === 'plates.small').forEach((a) => RULE_ALLOW[a.op](a)); } catch (e) {}
+}
+function ruleLoad() {
+  if (RULES.loaded) return;
+  RULES.loaded = true;
+  try {
+    (Ledger.d.entries || []).filter((e) => e.type === 'rule' && e.val).forEach((e) => {
+      try {
+        const r = JSON.parse(e.val);
+        if (r && r.id && r.actions && !RULES.list.some((x) => x.id === r.id || x.name === r.name)) RULES.list.push(r);
+      } catch (err) {}
+    });
+  } catch (e) {}
+}
+function ruleFind(q) {
+  const t = ruleJoin(ruleTok(q));
+  return RULES.list.filter((r) => ruleHay(r.name + ' ' + r.raw + ' ' + r.actions.map((a) => a.label).join(' '), t) || (r.name + r.raw).toLowerCase().indexOf(String(q).toLowerCase()) >= 0);
+}
+function ruleListText() {
+  ruleLoad();
+  if (!RULES.list.length) return 'No standing rules yet. Give me a logic string like “if energy drops, turn on NOS” or “when I say beep beep rye, play Silken Threads”.';
+  return 'Standing rules:\n' + RULES.list.map((r, i) => (i + 1) + '. ' + (r.paused ? '[paused] ' : '') + r.name + (r.guess ? ' (guess)' : '') + (r.fires ? ' · fired ' + r.fires : '')).join('\n');
+}
+function ruleForget(q) {
+  const hits = ruleFind(q);
+  if (!hits.length) return 'I couldn’t find a rule matching “' + q + '”. ' + ruleListText();
+  hits.forEach((r) => {
+    RULES.list = RULES.list.filter((x) => x !== r);
+    try {
+      const e = Ledger.d.entries.find((x) => x.type === 'rule' && (x.key === r.name || (x.val && x.val.indexOf(r.id) >= 0)));
+      if (e) Ledger.remove(e);
+    } catch (err) {}
+  });
+  try { Ledger.save(true); } catch (e) {}
+  return 'Forgot ' + hits.length + ' rule' + (hits.length > 1 ? 's' : '') + ': ' + hits.map((r) => r.name).join('; ') + '.';
+}
+function rulePause(q, on) {
+  const hits = ruleFind(q);
+  if (!hits.length) return 'I couldn’t find a rule matching “' + q + '”.';
+  hits.forEach((r) => { r.paused = !!on; rulePersist(r); });
+  return (on ? 'Paused' : 'Resumed') + ': ' + hits.map((r) => r.name).join('; ') + '.';
+}
+function ruleTalk(text) {
+  const raw = String(text || '').trim();
+  if (!raw) return false;
+  if (/^(what are my rules|show my rules|list (?:the |my )?rules|show the logic rules)\b/i.test(raw)) {
+    T.msgT++; addMsg('t', ruleListText(), { src: 'rule' }); return true;
+  }
+  const forget = raw.match(/^(?:forget|delete|remove|drop)\s+(?:the\s+)?(.+?)(?:\s+rule)?$/i);
+  if (forget && /rule/i.test(raw)) { T.msgT++; addMsg('t', ruleForget(forget[1].replace(/\s+rule$/i, '')), { src: 'rule' }); return true; }
+  const pause = raw.match(/^(pause|resume|enable|disable)\s+(?:the\s+)?(.+?)\s+rule$/i);
+  if (pause) { T.msgT++; addMsg('t', rulePause(pause[2], /pause|disable/i.test(pause[1])), { src: 'rule' }); return true; }
+  const parsed = ruleParse(raw);
+  if (!parsed) return false;
+  if (!parsed.ok) {
+    if (!/\b(then|always|never|every)\b/i.test(raw)) return false;
+    T.msgT++; addMsg('t', parsed.echo, { src: 'rule' }); return true;
+  }
+  ruleSave(parsed);
+  T.msgT++; addMsg('t', parsed.echo, { src: 'rule' });
+  return true;
+}
+
 function extCmd2(c, arg) {
   const say = (t) => { T.msgT++; addMsg('t', t, { src: 'rule' }); return true; }; const a = String(arg || '').trim().toLowerCase();
   if (c === '/nos') { if (a === 'on' || a === 'off') tgSet('nos', a === 'on'); return say('NOS ' + (nosOn() ? 'on — connections form the moment something is said or read' : 'off — the classic pace') + ' · ' + NOS.links + ' instant links so far · last ingest ' + NOS.lastMs.toFixed(1) + ' ms · cap ' + NOS.budget + ' links per ingest.'); }
@@ -3501,13 +3807,24 @@ function extCmd2(c, arg) {
   if (c === '/listen') { if (a === 'off') return say(lsStop()); if (a === 'on') { lsStart().then(say); return true; } const s = LS.state; return say(LS.on ? (s.music ? 'Hearing ~' + s.bpm + ' BPM · energy ' + s.energy + ' · brightness ' + s.bright + (s.key ? ' · ' + s.key + ' ' + s.mode : '') + ' · ' + s.mood : 'Listening, but no steady music right now.') : 'Listening sense is off. /listen on (asks for the microphone), or it starts with the mic.'); }
   if (c === '/cb') { const p = a.split(/\s+/), head = p[0] || ''; if (head === 'tune') { const x = p[1] || 'status'; if (x === 'on' || x === 'off') { TUNE.on = x === 'on'; cbLog('tune  ' + x, 'command'); return say('self-tune ' + x); } return say(tuneStatus()); } if (a === 'off' || a === 'on') { TGX.cb = a === 'on'; tgSync(); return say('ok'); } return say(CB.log.length ? CB.log.slice(-20).join('\n') : '(empty)'); }
   if (c === '/lego') { if (a === 'on' || a === 'off') { tgSet('lego', a === 'on'); return say('Lego reassembly ' + (legoOn() ? 'on' : 'off') + '.'); } return say(legoStatus()); }
+  if (c === '/rules' || c === '/rule') {
+    ruleLoad();
+    if (!a || a === 'list') return say(ruleListText());
+    if (/^(forget|delete|remove)\b/.test(a)) return say(ruleForget(arg.replace(/^(forget|delete|remove)\s+(?:the\s+)?/i, '').replace(/\s+rule$/i, '')));
+    if (/^pause\b/.test(a)) return say(rulePause(arg.replace(/^pause\s+(?:the\s+)?/i, '').replace(/\s+rule$/i, ''), true));
+    if (/^resume\b/.test(a)) return say(rulePause(arg.replace(/^resume\s+(?:the\s+)?/i, '').replace(/\s+rule$/i, ''), false));
+    const p = ruleParse(arg);
+    if (p && p.ok) { ruleSave(p); return say(p.echo); }
+    if (p) return say(p.echo);
+    return say('Give me a logic string — “if energy drops, turn on NOS” — or ask “what are my rules”.');
+  }
   return false;
 }
 $('#jbBtn').onclick = () => { JB.playing ? jbPause() : jbPlay(); };
 $('#jbPlay').onclick = () => { JB.playing ? jbPause() : jbPlay(); }; $('#jbNext').onclick = () => jbNext();
 $('#jbVol').oninput = (e) => jbVol(+e.target.value / 100); $('#jbFile').onchange = (e) => { $('#jbNote').textContent = jbAddFiles(e.target.files); e.target.value = ''; };
 $('#lsBtn').onclick = async () => { $('#jbNote').textContent = LS.on ? lsStop() : await lsStart(); };
-setInterval(clockTick, 1000); setInterval(cbTick, 5000); clockTick(); jbRender();
+setInterval(clockTick, 1000); setInterval(() => { cbTick(); try { if (typeof ruleTick === 'function') ruleTick(); } catch (e) {} }, 5000); clockTick(); jbRender(); try { ruleLoad(); } catch (e) {}
 try { Object.assign(window.Oroboro, { nos: () => ({ on: nosOn(), links: NOS.links, lastMs: NOS.lastMs, budget: NOS.budget }), jukebox: { play: jbPlay, pause: jbPause, next: jbNext, state: () => ({ playing: JB.playing, track: jbList()[JB.track].name, vol: JB.vol, session: navigator.audioSession ? navigator.audioSession.type : 'n/a' }) }, listening: () => Object.assign({ on: LS.on }, LS.state), nowPlaying }); } catch (e) { /* quiet */ }
 
 
@@ -3583,6 +3900,7 @@ function plateTick(force) {
     }
   } catch (e) { /* nodes */ }
   items.sort((a, b) => a.z - b.z);
+  if (NP.hideSmall) { for (let i = items.length - 1; i >= 0; i--) { if (items[i].kind === 'node') items.splice(i, 1); } }
   const cell = (NP.tight ? 130 : (coarseW ? 96 : 78));
   const cap = (typeof TUNE !== 'undefined' && TUNE.plateMax) ? TUNE.plateMax : (coarseW ? 8 : 14);
   const max = NP.tight ? Math.min(cap, coarseW ? 4 : 6) : cap;
@@ -3615,6 +3933,7 @@ const CLEAN = { last: 0, every: 6 * 60 * 1000, capChat: 80, capThoughts: 24 };
 function cleanProtected(e) {
   if (!e) return false;
   if (e.seed) return true;
+  if (e.type === 'rule') return true;
   const src = String(e.src || '');
   if (src === 'caitlyn' || src === 'voice') return true;
   return false;
@@ -4010,6 +4329,7 @@ function tuneStatus() {
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { tune: TUNE, tuneStatus: tuneStatus, tuneTick: tuneTick, tuneSnap: tuneSnap }); } catch (e) {}
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { natResolve: natResolve, natRun: natRun, NAT: NAT }); } catch (e) {}
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { composeReply: composeReply, composeHasGemini: composeHasGemini, COMPOSE: COMPOSE }); } catch (e) {}
+try { Object.assign(window.Oroboro || (window.Oroboro = {}), { ruleParse: ruleParse, ruleTalk: ruleTalk, ruleTick: ruleTick, RULES: RULES, ruleListText: ruleListText }); } catch (e) {}
 setInterval(() => { try { tuneTick(); } catch (e) { /* quiet */ } }, 2000);
 
 setInterval(cgTick, 250);

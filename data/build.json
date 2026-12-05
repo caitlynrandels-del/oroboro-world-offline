@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.9-compose",
-  "parent": "92666cf",
-  "note": "Generative replies from world state; optional on-device Gemini."
+  "id": "2026-12-05.10-rules",
+  "parent": "990b7e1",
+  "note": "Standing logic-string rules; voice or text; command-block log."
 }
