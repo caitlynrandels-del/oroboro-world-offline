@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: If you use or reference this work, please cite it as below.
+authors:
+  - family-names: Randels
+    given-names: Caitlyn Connor
+title: "oroboro-world-offline"
+repository-code: "https://github.com/caitlynrandels-del/oroboro-world-offline"
+date-released: "2026-12-04"
+url: "https://ccrandels.com"
