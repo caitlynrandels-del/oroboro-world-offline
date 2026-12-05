@@ -636,7 +636,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.12-echo', parent: '92fe159' };
+const BUILD = { id: '2026-12-05.13-speak', parent: '123edd2' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -690,7 +690,7 @@ const bootScan = () => !urlBootOff && (cfg.bScan ?? BOOT.scanRepos !== false);
    On = smart/adaptive; off = classic/plain, with no errors. Values live in box:toggles; cfg-backed ones are mirrored both ways. ---------- */
 BXS.hadSaved = !!(rawGet(BXK + 'chat') || rawGet(BXK + 'agents') || rawGet(BXK + 'mesh') || rawGet(BXK + 'ledger') || rawGet('oro.chat.v2') || rawGet('oro.world.v1'));
 const TGB = (() => { try { const b = boxRead('toggles'); return b && typeof b === 'object' ? b : null; } catch (e) { return null; } })();
-const TGX = Object.assign({ pulse: true, telemetry: true, meshmode: false, lock: true, learn: true, persist: true, hopper: true, nos: true, clock: true, jukebox: true, listen: true, cb: true, plates: true, lego: true }, TGB ? ['pulse', 'telemetry', 'meshmode', 'lock', 'learn', 'persist', 'hopper', 'nos', 'clock', 'jukebox', 'listen', 'cb', 'plates', 'lego'].reduce((o, k) => (typeof TGB[k] === 'boolean' ? (o[k] = TGB[k], o) : o), {}) : {});
+const TGX = Object.assign({ pulse: true, telemetry: true, meshmode: false, lock: true, learn: true, persist: true, hopper: true, nos: true, clock: true, jukebox: true, listen: true, cb: true, plates: true, lego: true, speak: true }, TGB ? ['pulse', 'telemetry', 'meshmode', 'lock', 'learn', 'persist', 'hopper', 'nos', 'clock', 'jukebox', 'listen', 'cb', 'plates', 'lego', 'speak'].reduce((o, k) => (typeof TGB[k] === 'boolean' ? (o[k] = TGB[k], o) : o), {}) : {});
 BXS.persist = TGX.persist !== false;
 if (TGB) { if (typeof TGB.drift === 'boolean') cfg.smartDrift = TGB.drift; if (typeof TGB.endless === 'boolean') cfg.endless = TGB.endless; if (typeof TGB.mesh === 'boolean') cfg.mesh = TGB.mesh; if (typeof TGB.speech === 'boolean') cfg.speech = TGB.speech; if (typeof TGB.live === 'boolean') cfg.bScan = TGB.live; if (typeof TGB.search === 'boolean') cfg.bSearch = TGB.search; }
 const TGAUTO = TGB && typeof TGB.autopilot === 'boolean' ? TGB.autopilot : null;
@@ -716,6 +716,7 @@ const TG = [
   { id: 'listen', n: 'Listening sense', d: 'With the mic on, hear the room’s music as numbers (tempo, loudness, brightness, key → mood) so the world can follow it. Nothing recorded or sent. Off: speech only.', get: () => TGX.listen !== false, set: (v) => { TGX.listen = !!v; if (!v) try { lsStop(); } catch (e) { /* quiet */ } }, read: () => { try { return LS.on ? (LS.state.music ? '~' + LS.state.bpm + ' BPM · ' + LS.state.mood : 'no music') : 'idle'; } catch (e) { return '—'; } } },
   { id: 'plates', n: 'Smart nameplates', d: 'Floating labels over agents and nearby nodes: name, current thought or mood, energy, Δ and link count. Off: unmarked.', get: () => TGX.plates !== false, set: (v) => { TGX.plates = !!v; try { plateTick(true); } catch (e) { /* quiet */ } }, read: () => { try { return (window._plateN || 0) + ' showing'; } catch (e) { return '—'; } } },
   { id: 'lego', n: 'Lego reassembly', d: 'Break concepts into typed bricks (subject, action, place, mood…) and snap compatible ones into new composite nodes — Isolate → Reduce → Recombine. Stale builds come apart. Never alters her seed, caitlyn or voice entries. Off: no snapping.', get: () => TGX.lego !== false, set: (v) => { TGX.lego = !!v; }, read: () => { try { return LEGO.snapped + ' snapped · ' + LEGO.kept + ' kept · ' + LEGO.bricks.size + ' bricks'; } catch (e) { return '—'; } } },
+  { id: 'speak', n: 'Speak replies', d: 'The world speaks its replies out loud with the browser’s speech (the equivalent of pyttsx3). Off: text only. The mic toggle stays separate.', get: () => TGX.speak !== false, set: (v) => { TGX.speak = !!v; if (v) { TTS.hello = false; ttsUnlock(); } else ttsCancel(); }, read: () => (!ttsAvailable() ? 'unsupported in this browser' : (TGX.speak !== false ? (TTS.unlocked ? 'on' : 'on — tap once to start') : 'off')) },
 ];
 const TGI = {}; TG.forEach((t) => { TGI[t.id] = t; });
 function tgOn(id) { try { const t = TGI[id]; return t ? !!t.get() : false; } catch (e) { return id !== 'speech'; } }
@@ -1280,12 +1281,13 @@ function addMsg(kind, text, o = {}, persist = true) {
   }
   log.append(el); log.scrollTop = log.scrollHeight;
   if (persist) { chat.push({ k: kind, text, o: { src: o.src, links: o.links } }); saveChat(); }
+  if (kind === 't') { try { ttsSpeak(text); } catch (e) { /* quiet */ } }
   return el;
 }
 const sys = (t) => addMsg('s', t, {}, false);
 function typing(on) { let e = $('#typing'); if (on && !e) { e = h('div', { class: 'typing', id: 'typing', text: '◌ processing…' }); log.append(e); log.scrollTop = log.scrollHeight; } else if (!on && e) e.remove(); }
 
-const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle', '/stage  state summary   ·  /cleanup  tidy ledger (keeps seeded and caitlyn/voice), thoughts, synapses, chat and boxes   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
+const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego speak)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle', '/stage  state summary   ·  /cleanup  tidy ledger (keeps seeded and caitlyn/voice), thoughts, synapses, chat and boxes   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
 
 /* ---- Natural command recognition: plain typed or spoken language maps to slash commands.
    Synonyms, token overlap, edit-distance, soundex/metaphone, and STT aliases (laundry→launcher). ---- */
@@ -2684,6 +2686,7 @@ const _rm = renderMini; renderMini = function () { _rm(); renderWorldPanel(); };
 $('#back').addEventListener('click', () => { WB.classList.remove('talk'); $('#back').classList.remove('on'); });
 
 function openTalk(prefill) {
+  try { ttsUnlock(); } catch (e) { /* quiet */ }
   try { closeArch(); } catch (e) { /* quiet */ }
   WB.classList.add('talk'); const b = $('#back'); if (b) b.classList.add('on');
   const inpEl = $('#inp'); if (inpEl && prefill) { inpEl.value = prefill; }
@@ -2956,6 +2959,7 @@ function spMake() {
 }
 function spKick() { if (!SP.want || SP.paused || SP.on || document.hidden && false) return; try { if (!SP.rec) SP.rec = spMake(); if (!SP.rec) { SP.want = false; spRender(); return; } SP.rec.start(); } catch (e) { /* already started */ } }
 function spStart() { /* runs synchronously inside the tap — required for permission prompts and iOS */
+  try { ttsUnlock(); } catch (e) { /* quiet */ }
   if (!SRC_SR) { spRender(); return false; }
   SP.want = true; SP.paused = false; SP.fails = 0; SP.note = spSecureNote(); cfg.speech = true; saveCfg();
   try { if (!SP.rec) SP.rec = spMake(); if (SP.rec) SP.rec.start(); } catch (e) { /* already running */ }
@@ -3250,6 +3254,56 @@ function jbVol(v) { JB.vol = clamp(v, 0, 1); if (JB.master) JB.master.gain.setTa
 function jbMoodTrack(mood) { const L2 = jbList(); const i = L2.findIndex((t) => !t.user && t.mood.includes(mood)); return i >= 0 ? i : 0; }
 function jbMood(mood) { const i = jbMoodTrack(mood); if (JB.playing && i === JB.track) return 'Already on a ' + mood + ' track.'; return JB.playing ? jbPlay(i) : (JB.track = i, jbRender(), 'Queued for “' + mood + '”: ' + jbList()[i].name); }
 function jbDuck() { /* while she speaks: duck, never stop */ if (!JB.ctx || !JB.playing) return; const t = JB.ctx.currentTime; JB.duck.gain.cancelScheduledValues(t); JB.duck.gain.setTargetAtTime(0.25, t, 0.08); clearTimeout(JB.dT); JB.dT = setTimeout(() => { try { JB.duck.gain.setTargetAtTime(1, JB.ctx.currentTime, 0.4); } catch (e) { /* quiet */ } }, 1600); }
+
+/* ---- Speech out: browser speechSynthesis (her pyttsx3 snippet, in this world’s format).
+   Default on. First utterance is tied to a user tap or mic press so iOS will speak. Jukebox ducks while it talks. ---- */
+const TTS = { unlocked: false, hello: false, u: null };
+function speakOn() { try { return TGX.speak !== false; } catch (e) { return true; } }
+function ttsAvailable() { return typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance === 'function'; }
+function ttsDuck(on) {
+  try {
+    if (!JB.ctx) return;
+    const t = JB.ctx.currentTime;
+    JB.duck.gain.cancelScheduledValues(t);
+    JB.duck.gain.setTargetAtTime(on ? 0.22 : 1, t, on ? 0.08 : 0.35);
+    clearTimeout(JB.dT);
+  } catch (e) {}
+}
+function ttsCancel() {
+  try { if (ttsAvailable()) speechSynthesis.cancel(); } catch (e) {}
+  TTS.u = null;
+  ttsDuck(false);
+}
+function ttsSpeak(text, o) {
+  o = o || {};
+  if (!speakOn() || !ttsAvailable()) return false;
+  const t = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!t) return false;
+  if (!TTS.unlocked && !o.forceUnlock) return false;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t.slice(0, 400));
+    u.onstart = () => ttsDuck(true);
+    u.onend = () => { if (TTS.u === u) TTS.u = null; ttsDuck(false); };
+    u.onerror = () => { if (TTS.u === u) TTS.u = null; ttsDuck(false); };
+    TTS.u = u;
+    speechSynthesis.speak(u);
+    return true;
+  } catch (e) { ttsDuck(false); return false; }
+}
+function ttsHello() {
+  if (!speakOn() || TTS.hello || !ttsAvailable()) return false;
+  const ok = ttsSpeak('Hello! Speech is now enabled.', { forceUnlock: true });
+  if (ok) { TTS.unlocked = true; TTS.hello = true; }
+  return ok;
+}
+function ttsUnlock() {
+  if (!speakOn() || !ttsAvailable()) return false;
+  if (TTS.hello && TTS.unlocked) return true;
+  TTS.unlocked = true;
+  return ttsHello();
+}
+try { document.addEventListener('pointerdown', () => { try { ttsUnlock(); } catch (e) {} }, true); } catch (e) {}
 function jbAddFiles(files) { [...files].filter((f) => /^audio\//.test(f.type) || /\.(mp3|m4a|aac|wav|ogg|flac|opus)$/i.test(f.name)).forEach((f) => JB.user.push({ id: 'u' + JB.user.length, name: f.name, url: URL.createObjectURL(f), user: true, mood: [] })); jbRender(); return JB.user.length + ' of your own file(s) loaded (they stay on this device).'; }
 function jbRender() {
   try { const tr = jbList()[JB.track]; const n = $('#jbNow'); if (n) n.textContent = (JB.playing ? '▶ ' : '❚❚ ') + tr.name; const v = $('#jbVol'); if (v) v.value = Math.round(JB.vol * 100);
@@ -4171,6 +4225,7 @@ function tuneStatus() {
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { tune: TUNE, tuneStatus: tuneStatus, tuneTick: tuneTick, tuneSnap: tuneSnap }); } catch (e) {}
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { natResolve: natResolve, natRun: natRun, NAT: NAT }); } catch (e) {}
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { composeReply: composeReply, composeHasGemini: composeHasGemini, COMPOSE: COMPOSE }); } catch (e) {}
+try { Object.assign(window.Oroboro || (window.Oroboro = {}), { ttsUnlock: ttsUnlock, ttsSpeak: ttsSpeak, speakOn: speakOn, TTS: TTS }); } catch (e) {}
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { ruleParse: ruleParse, ruleTalk: ruleTalk, ruleTick: ruleTick, RULES: RULES, ruleListText: ruleListText }); } catch (e) {}
 setInterval(() => { try { tuneTick(); } catch (e) { /* quiet */ } }, 2000);
 

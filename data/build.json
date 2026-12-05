@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.12-echo",
-  "parent": "92fe159",
-  "note": "Replies use Caitlyn's original Oroboro kinship echo from her first upload."
+  "id": "2026-12-05.13-speak",
+  "parent": "123edd2",
+  "note": "Speak replies with speechSynthesis; on by default; ducks the jukebox."
 }
