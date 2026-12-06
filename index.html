@@ -757,7 +757,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-05.50-computereply', parent: '547e198' };
+const BUILD = { id: '2026-12-06.53-wintoolbar', parent: '21c0201' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -11584,6 +11584,167 @@ try {
   } catch (e) { /* quiet */ }
 })();
 } catch (e) { /* quiet */ }
+
+/* ---- Window toolbar (additive): open/close extra windows on a phone without changing anything else. ---- */
+try {
+(function () {
+  const WINBAR_H = 52;
+  const CSS = [
+    ':root{--winbar:' + WINBAR_H + 'px}',
+    '#winbar{position:fixed;z-index:80;left:0;right:0;bottom:0;display:flex;align-items:center;gap:8px;',
+    'min-height:calc(var(--winbar) + var(--sab));height:calc(var(--winbar) + var(--sab));',
+    'padding:4px calc(8px + var(--sar)) calc(4px + var(--sab)) calc(8px + var(--sal));',
+    'overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x;',
+    'background:rgba(13,5,24,.92);border-top:1px solid rgba(0,212,255,.3);',
+    '-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-sizing:border-box}',
+    '#winbar::-webkit-scrollbar{height:0}',
+    'body.meshonly #winbar{display:none}',
+    '#winbar button{flex:0 0 auto;min-width:44px;min-height:44px;padding:0 12px;border-radius:22px;',
+    'border:1.5px solid rgba(0,212,255,.55);background:rgba(13,5,24,.92);color:#00d4ff;',
+    'font:600 13px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.02em;',
+    'white-space:nowrap;-webkit-tap-highlight-color:transparent;cursor:pointer}',
+    '#winbar button[aria-pressed=true]{background:linear-gradient(135deg,rgba(0,212,255,.35),rgba(123,44,191,.6));color:#fff;',
+    'box-shadow:0 0 14px rgba(0,212,255,.45)}',
+    'body.winbar:not(.meshonly) #chatDock{bottom:calc(var(--sab) + 8px + var(--winbar))}',
+    'body.winbar:not(.meshonly) #hotbar{bottom:calc(var(--sab) + 62px + var(--winbar))}',
+    'body.winbar:not(.meshonly) #grpSheet{bottom:calc(var(--sab) + 118px + var(--winbar))}',
+    'body.winbar:not(.meshonly) #clockHud{bottom:calc(var(--sab) + 10px + var(--winbar))}',
+    'body.winbar.world:not(.talk):not(.meshonly) #clockHud{bottom:calc(var(--sab) + 62px + var(--winbar))}',
+    'body.winbar:not(.meshonly) .mic{bottom:calc(var(--sab) + 92px + var(--winbar))}',
+    'body.winbar.world:not(.talk):not(.meshonly) #mic{bottom:calc(var(--sab) + 118px + var(--winbar))}',
+    'body.winbar:not(.meshonly) #back{bottom:calc(14px + var(--sab) + var(--winbar))}',
+    'body.winbar:not(.meshonly) #resumeNote{bottom:calc(var(--sab) + 10px + var(--winbar))}',
+    'body.winbar:not(.meshonly) #resumeTag{bottom:calc(var(--sab) + 2px + var(--winbar))}',
+    'body.winbar:not(.meshonly) #spInterim,body.winbar:not(.meshonly) #spNote{bottom:calc(var(--sab) + 100px + var(--winbar))}',
+    'body.winbar:not(.meshonly) #spNote{bottom:calc(var(--sab) + 150px + var(--winbar))}',
+    'body.winbar.world:not(.talk):not(.meshonly) #spInterim,body.winbar.world:not(.talk):not(.meshonly) #spNote{bottom:calc(var(--sab) + 180px + var(--winbar))}',
+    'body.winbar:not(.meshonly) #cleanNote{bottom:calc(var(--sab) + 64px + var(--winbar))}',
+    'body.winbar.quiet.world:not(.talk):not(.meshonly) #hotbar{bottom:calc(var(--sab) + 8px + var(--winbar))}',
+    'body.winbar.quiet.world:not(.talk):not(.meshonly) #mic{bottom:calc(var(--sab) + 64px + var(--winbar))}',
+    'body.winbar.quiet.world:not(.talk):not(.meshonly) #spInterim,body.winbar.quiet.world:not(.talk):not(.meshonly) #spNote{bottom:calc(var(--sab) + 126px + var(--winbar))}',
+    'body.winbar.quiet:not(.meshonly) #grpSheet{bottom:calc(var(--sab) + 64px + var(--winbar))}',
+    'body.winbar:not(.meshonly) #w-talk:not(.aw-float){bottom:calc(var(--winbar) + var(--sab))}',
+    'body.winbar:not(.meshonly) .win.sheet:not(.aw-float){bottom:calc(var(--winbar) + var(--sab))}',
+    'body.winbar:not(.meshonly) #boardWrap{padding-bottom:calc(8px + var(--sab) + var(--winbar))}'
+  ].join('');
+  const st = document.createElement('style');
+  st.id = 'winbarCss';
+  st.textContent = CSS;
+  document.head.appendChild(st);
+
+  const bar = document.createElement('div');
+  bar.id = 'winbar';
+  bar.setAttribute('role', 'toolbar');
+  bar.setAttribute('aria-label', 'Windows');
+  const ITEMS = [
+    { id: 'talk', label: 'Talk', title: 'Talk' },
+    { id: 'board', label: 'Board', title: 'Whiteboard' },
+    { id: 'arch', label: 'Arch', title: 'Architect panel' },
+    { id: 'art', label: 'Art', title: 'Art window' },
+    { id: 'mind', label: 'Mind', title: 'Mind window' }
+  ];
+  const btns = {};
+  ITEMS.forEach((it) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.id = 'wb' + it.id.charAt(0).toUpperCase() + it.id.slice(1);
+    b.setAttribute('data-win', it.id);
+    b.setAttribute('aria-label', it.title);
+    b.setAttribute('aria-pressed', 'false');
+    b.title = it.title;
+    b.textContent = it.label;
+    b.addEventListener('click', (e) => { e.preventDefault(); try { toggleWin(it.id); } catch (err) { /* quiet */ } });
+    bar.appendChild(b);
+    btns[it.id] = b;
+  });
+  document.body.appendChild(bar);
+  document.body.classList.add('winbar');
+
+  function isTalk() { try { return document.body.classList.contains('talk'); } catch (e) { return false; } }
+  function isArch() { try { return document.body.classList.contains('archopen') || (typeof archOpen !== 'undefined' && !!archOpen); } catch (e) { return false; } }
+  function isBoard() {
+    try {
+      if (document.body.classList.contains('board')) return true;
+      if (typeof BOARD !== 'undefined' && BOARD && BOARD.open) return true;
+      const el = document.getElementById('boardWrap');
+      return !!(el && el.classList.contains('open'));
+    } catch (e) { return false; }
+  }
+  function isArt() {
+    try { if (window.Oroboro && window.Oroboro.art && typeof window.Oroboro.art.on === 'function') return !!window.Oroboro.art.on(); } catch (e) { /* quiet */ }
+    try { const el = document.getElementById('w-art'); return !!(el && el.classList.contains('on')); } catch (e2) { return false; }
+  }
+  function isMind() {
+    try { if (window.Oroboro && window.Oroboro.mind && typeof window.Oroboro.mind.on === 'function') return !!window.Oroboro.mind.on(); } catch (e) { /* quiet */ }
+    try { const el = document.getElementById('w-mind'); return !!(el && el.classList.contains('on')); } catch (e2) { return false; }
+  }
+  function isOpen(id) {
+    if (id === 'talk') return isTalk();
+    if (id === 'board') return isBoard();
+    if (id === 'arch') return isArch();
+    if (id === 'art') return isArt();
+    if (id === 'mind') return isMind();
+    return false;
+  }
+  function syncBar() {
+    ITEMS.forEach((it) => {
+      const b = btns[it.id]; if (!b) return;
+      b.setAttribute('aria-pressed', isOpen(it.id) ? 'true' : 'false');
+    });
+  }
+  function toggleWin(id) {
+    const on = isOpen(id);
+    if (id === 'talk') {
+      if (on) { if (typeof closeTalk === 'function') closeTalk(); }
+      else { if (typeof openTalk === 'function') openTalk(); }
+    } else if (id === 'board') {
+      if (on) { if (typeof boardClose === 'function') boardClose(); }
+      else {
+        try { if (typeof boardOn === 'function' && !boardOn() && typeof tgSet === 'function') tgSet('board', true); } catch (e) { /* quiet */ }
+        if (typeof boardOpen === 'function') boardOpen();
+      }
+    } else if (id === 'arch') {
+      if (on) { if (typeof closeArch === 'function') closeArch(); }
+      else { if (typeof openArch === 'function') openArch(); }
+    } else if (id === 'art') {
+      try {
+        if (window.Oroboro && window.Oroboro.art && typeof window.Oroboro.art.show === 'function') window.Oroboro.art.show(!on);
+        else { const el = document.getElementById('w-art'); if (el) el.classList.toggle('on', !on); }
+        try { if (typeof tgSync === 'function') tgSync(); if (typeof tgRender === 'function') tgRender(); } catch (e2) { /* quiet */ }
+      } catch (e) { /* quiet */ }
+    } else if (id === 'mind') {
+      try {
+        if (window.Oroboro && window.Oroboro.mind && typeof window.Oroboro.mind.show === 'function') window.Oroboro.mind.show(!on);
+        else { const el = document.getElementById('w-mind'); if (el) el.classList.toggle('on', !on); }
+        try { if (typeof tgSync === 'function') tgSync(); if (typeof tgRender === 'function') tgRender(); } catch (e2) { /* quiet */ }
+      } catch (e) { /* quiet */ }
+    }
+    syncBar();
+  }
+
+  try {
+    const mo = new MutationObserver(syncBar);
+    mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    ['boardWrap', 'w-talk', 'w-arch', 'w-art', 'w-mind'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) mo.observe(el, { attributes: true, attributeFilter: ['class'] });
+    });
+    const boot = new MutationObserver(() => {
+      ['w-art', 'w-mind'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el && !el.dataset.winbarObs) { el.dataset.winbarObs = '1'; mo.observe(el, { attributes: true, attributeFilter: ['class'] }); }
+      });
+      syncBar();
+    });
+    boot.observe(document.getElementById('wins') || document.body, { childList: true, subtree: true });
+  } catch (e) { /* quiet */ }
+  syncBar();
+  setTimeout(syncBar, 0);
+  setTimeout(syncBar, 400);
+  try { Object.assign(window.Oroboro || (window.Oroboro = {}), { winbar: { sync: syncBar, toggle: toggleWin, isOpen: isOpen } }); } catch (e) { /* quiet */ }
+})();
+} catch (e) { /* quiet */ }
+
 })();
 </script>
 </body>
