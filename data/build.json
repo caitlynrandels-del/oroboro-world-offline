@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.50-computereply",
-  "parent": "547e198",
-  "note": "Talk-window reply is now computed: output = f(input, system state). Input is encoded onto the stored concept nodes, strings, lattice clasps and ingest n-gram tables, activation spreads over the existing link, string, synapse and adjacency weights, and the reply is a walk along the system's own stored word sequences by their stored transition counts. The input and output are folded back through the existing ingest scan, ledger and memory. adapt_speech stays the final pass. The old frame writer is left in place but unused for talk replies; the mind window is unchanged."
+  "id": "2026-12-05.51-box",
+  "parent": "9fdd41b",
+  "note": "When the site loads, only a centered chat box is visible. Everything else stays loaded and running underneath (world, engine, agents, train, ingest, head start, listening, all switches). The system is the box: window.OroboroBox = Object.freeze({ ask(text), subscribe(fn) }). ask is a smart hook: it spreads the input over the system's own stored weights, feeds every subsystem that overlap energy reaches through existing entry points, then returns compute_reply plus adapt_speech. The visible chat calls only that hook. Every toggle and checkbox is forced on at load and written back to the stored toggle box. Additive: one style block, one script, BUILD line and build.json only."
 }
