@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.52-links",
-  "parent": "90f934e",
-  "note": "Visible chat renders http(s) URLs in both sides as real links (target=_blank, rel=noopener noreferrer), built with textContent and anchor elements, never innerHTML from message text. When a sent message contains URLs, each page is read in the background and folded in through Oroboro.ingest.scan, Ledger.add (phrase, source 'link:<url>'), and RW.mem \u2014 not through visible chat lines. Wikipedia uses the official Action extract API (origin=*) and REST summary; OpenAlex, arXiv (via OpenAlex, and export.arxiv.org if CORS allows), and Gutenberg (Gutendex, plus official plain-text if CORS allows) use their CORS-enabled endpoints. Other sites are read only by a direct CORS fetch. No third-party proxies. HTML is stripped with DOMParser (script/style removed). If the read finishes within about 2.8s it is used for this reply; otherwise it is folded in afterward. Failures are silent. Additive: oro_box.js, BUILD, build.json."
+  "id": "2026-12-05.50-computereply",
+  "parent": "547e198",
+  "note": "Talk-window reply is now computed: output = f(input, system state). Input is encoded onto the stored concept nodes, strings, lattice clasps and ingest n-gram tables, activation spreads over the existing link, string, synapse and adjacency weights, and the reply is a walk along the system's own stored word sequences by their stored transition counts. The input and output are folded back through the existing ingest scan, ledger and memory. adapt_speech stays the final pass. The old frame writer is left in place but unused for talk replies; the mind window is unchanged."
 }
