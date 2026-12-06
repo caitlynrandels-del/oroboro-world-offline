@@ -757,7 +757,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-06.56-learn-everything', parent: '659dda6' };
+const BUILD = { id: '2026-12-06.57-self-answer', parent: '9c7ef22' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -1098,6 +1098,218 @@ function ingestStep() {
   } catch (e) { /* quiet */ }
   if (ING.q.length) ingestKick(wait);
 }
+/* ---------- self-answer: when the engine asks a question of its own, try the same machinery that answers her, first.
+   'Can answer' is only the signals that machinery already produces (Ledger.match, hopSearch's existing compose gate, Corpus.search's existing score, a non-empty rwGather, or a wqCached hit).
+   No new caps, attempt limits or answer clips. Unanswered questions are retried on idle time as knowledge grows. */
+const SA = { done: {}, pending: new Set(), retry: [], q: [], n: 0, log: [], later: 0, busy: false, on: false };
+function saKey(job) { return (job && job.key) || String((job && job.q) || ''); }
+function saIsQ(text) {
+  text = String(text == null ? '' : text);
+  if (!text.trim()) return false;
+  if (/\?/.test(text)) return true;
+  try { if (typeof rwQType === 'function') { const q = rwQType(text); return q && q !== 'statement' && q !== 'babble'; } } catch (e) { /* quiet */ }
+  return false;
+}
+function saSnapRW() {
+  if (typeof RW === 'undefined' || !RW) return null;
+  try {
+    return { turn: RW.turn, last: RW.last, mem: Array.isArray(RW.mem) ? RW.mem.slice() : [], unk: RW.unk, tl: RW.tl, snap0: RW.snap0, guessNow: RW.guessNow, isBab: RW.isBab, coined: (RW.coined || []).slice(), coins2: (RW.coins2 || []).slice(), found: (RW.found || []).slice(), unprompted: RW.unprompted, evPre: RW.evPre, lastList: RW.lastList, usedText: (RW.usedText || []).slice(), main: RW.main, err: RW.err };
+  } catch (e) { return null; }
+}
+function saRestoreRW(snap) {
+  if (!snap || typeof RW === 'undefined' || !RW) return;
+  try {
+    RW.turn = snap.turn; RW.last = snap.last; if (Array.isArray(snap.mem)) RW.mem = snap.mem; RW.unk = snap.unk; RW.tl = snap.tl; RW.snap0 = snap.snap0; RW.guessNow = snap.guessNow; RW.isBab = snap.isBab; RW.coined = snap.coined; RW.coins2 = snap.coins2; RW.found = snap.found; RW.unprompted = snap.unprompted; RW.evPre = snap.evPre; RW.lastList = snap.lastList; RW.usedText = snap.usedText; RW.main = snap.main; RW.err = snap.err;
+  } catch (e) { /* quiet */ }
+}
+function selfAnswer(text, job) {
+  text = String(text == null ? '' : text).trim(); if (!text) return null;
+  job = job || {};
+  try {
+    if (typeof Ledger !== 'undefined' && Ledger.match) {
+      const learned = Ledger.match(text);
+      if (learned && learned.val) return { text: String(learned.val), src: 'learned', signal: 'Ledger.match' };
+    }
+  } catch (e) { /* quiet */ }
+  try {
+    if (typeof hopSearch === 'function') {
+      const src = job && job.doc;
+      const hop = hopSearch(text, (typeof HOP !== 'undefined' && HOP.docs && HOP.docs.length) || 8).filter((d) => {
+        if (src) {
+          if (src.id && d.id === src.id) return false;
+          if (d === src) return false;
+          if (src.title && d.title === src.title) return false;
+        }
+        if (d.title && d.title === text) return false;
+        return true;
+      });
+      /* same gate handle() already uses when the reply writer is composeReply (id 'compose' → 4); the asking note itself is not treated as its own answer */
+      if (hop && hop.length && hop[0].s >= 4) {
+        const top = hop[0];
+        const also = hop.length > 1 ? '\nAlso: ' + hop.slice(1).map((x) => x.title + (x.text ? ': ' + x.text : '')).join(' · ') : '';
+        return { text: 'From the Hopper library (speculative) — ' + top.title + ': ' + (top.text || '') + also, src: 'hopper', signal: 'hopSearch', links: (typeof hopLinks === 'function' ? hopLinks(hop) : []) };
+      }
+    }
+  } catch (e) { /* quiet */ }
+  try {
+    if (typeof bootSearch === 'function' && bootSearch() && typeof Corpus !== 'undefined' && Corpus.search) {
+      const own = Corpus.search(text, 3).filter((x) => x.score >= 5);
+      if (own.length) {
+        const top = own[0];
+        const also = own.length > 1 ? '\nAlso: ' + own.slice(1).map((x) => x.title).join(' · ') : '';
+        return { text: (top.title || '') + ': ' + (top.snippet || top.excerpt || '') + also, src: 'own work', signal: 'Corpus.search' };
+      }
+    }
+  } catch (e) { /* quiet */ }
+  try {
+    if (typeof wqCached === 'function' && typeof wqKey === 'function') {
+      const hit = wqCached(wqKey(text));
+      const res = hit && (hit.r || hit);
+      if (res && res.length) {
+        const top = res[0];
+        const extract = String((top && (top.x || top.extract || top.text)) || '');
+        const title = String((top && (top.ti || top.title)) || text);
+        if (extract || title) return { text: (title ? title + ': ' : '') + extract, src: 'web', signal: 'wqCached' };
+      }
+    }
+  } catch (e) { /* quiet */ }
+  try {
+    if (typeof rwGather === 'function' && typeof rwTerms === 'function') {
+      const terms = rwTerms(text, true) || rwTerms(text) || [];
+      let unk = []; try { if (typeof rwUnknown === 'function') unk = rwUnknown(terms); } catch (e2) { /* quiet */ }
+      const prevBusy = SA.busy; SA.busy = true;
+      const snap = saSnapRW();
+      let board;
+      try { if (typeof boardFromEcho === 'function') { board = boardFromEcho; boardFromEcho = function () {}; } } catch (e2) { /* quiet */ }
+      try {
+        if (typeof RW !== 'undefined' && RW) RW.unk = unk;
+        const C = rwGather(terms, text, (typeof rwQType === 'function' ? rwQType(text) : 'q'));
+        if (C && C.length && typeof composeReply === 'function') {
+          const res = composeReply(text);
+          const out = res && res.text != null ? String(res.text).trim() : '';
+          if (out && out !== text && out !== '\u2026' && out !== '…') return { text: out, src: (res && res.src) || 'engine', signal: 'rwGather' };
+        }
+      } finally {
+        saRestoreRW(snap);
+        try { if (board) boardFromEcho = board; } catch (e2) { /* quiet */ }
+        SA.busy = prevBusy;
+      }
+    }
+  } catch (e) { /* quiet */ }
+  return null;
+}
+function saShow(job, hit) {
+  const where = (job && job.where) || 'talk';
+  const text = hit && hit.text != null ? String(hit.text) : '';
+  if (!text) return;
+  try {
+    if (where === 'insights') {
+      if (typeof window !== 'undefined' && window.Oroboro && window.Oroboro.insights && window.Oroboro.insights.render) window.Oroboro.insights.render();
+      return;
+    }
+    if (where === 'quest' || where === 'chat') {
+      if (typeof addMsg === 'function') { T.msgT++; addMsg('t', text, { src: 'self-answer' }); }
+      return;
+    }
+    if (where === 'kn') return;
+    if (typeof rwLookFollow === 'function') { rwLookFollow(text); return; }
+  } catch (e) { /* quiet */ }
+  try {
+    if (window.__mwChat && typeof window.__mwChat.line === 'function' && (where === 'mind' || where === 'talk' || where === 'curious' || where === 'coined')) window.__mwChat.line('Oroboro', text);
+  } catch (e) { /* quiet */ }
+  try {
+    if (window.__co && typeof window.__co.line === 'function' && (where === 'talk' || where === 'curious' || where === 'coined')) window.__co.line('Oroboro', text);
+  } catch (e) { /* quiet */ }
+  try { if (typeof addMsg === 'function' && where !== 'kn') { T.msgT++; addMsg('t', text, { src: 'self-answer' }); } } catch (e) { /* quiet */ }
+}
+function saApply(job, hit) {
+  const key = saKey(job);
+  SA.done[key] = { q: job.q, text: hit.text, src: hit.src, signal: hit.signal, where: job.where, t: Date.now() };
+  SA.n++;
+  SA.log.push({ q: job.q, key: key, signal: hit.signal, src: hit.src, where: job.where, text: hit.text });
+  try {
+    const blob = String(job.q) + '\n' + String(hit.text);
+    if (typeof ingestInput === 'function') ingestInput(blob, { src: 'self-answer', pipe: false, pulse: false, heard: false, off: () => [] });
+  } catch (e) { /* quiet */ }
+  try { if (job.it) job.it.sa = hit.text; } catch (e) { /* quiet */ }
+  try { saShow(job, hit); } catch (e) { /* quiet */ }
+}
+function saKick(ms) {
+  if (SA.on) return; SA.on = true;
+  setTimeout(() => {
+    const run = () => { SA.on = false; saStep(); };
+    try { if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 2500 }); else run(); } catch (e) { run(); }
+  }, ms == null ? 60 : ms);
+}
+function saStep() {
+  let wait = 150;
+  try {
+    if ((typeof document !== 'undefined' && document.hidden) || (typeof SCR !== 'undefined' && SCR.act)) wait = 1500;
+    else {
+      const t0 = performance.now();
+      while (SA.q.length) {
+        const job = SA.q.shift();
+        const key = saKey(job);
+        SA.pending.delete(key);
+        if (SA.done[key] && SA.done[key].text) continue;
+        let hit = null;
+        try { hit = selfAnswer(job.q, job); } catch (e) { hit = null; }
+        if (hit && hit.text) saApply(job, hit);
+        else { SA.retry.push(job); saLater(); }
+        if (performance.now() - t0 > 8) break;
+      }
+    }
+  } catch (e) { /* quiet */ }
+  if (SA.q.length) saKick(wait);
+}
+function saLater() {
+  if (SA.later) return;
+  SA.later = setTimeout(() => {
+    SA.later = 0;
+    const batch = SA.retry.splice(0, SA.retry.length);
+    batch.forEach((job) => saEnqueue(job));
+  }, 2500);
+}
+function saEnqueue(job) {
+  try {
+    if (!job || !String(job.q || '').trim()) return;
+    const key = saKey(job);
+    if (SA.done[key] && SA.done[key].text) return;
+    if (SA.pending.has(key)) return;
+    SA.pending.add(key);
+    const front = job.where === 'quest' || job.where === 'talk' || job.where === 'curious' || job.where === 'coined' || job.where === 'chat' || job.where === 'mind';
+    if (front) SA.q.unshift(job); else SA.q.push(job);
+    saKick(60);
+  } catch (e) { /* quiet */ }
+}
+function saScanHopper() {
+  try {
+    if (typeof HOP === 'undefined' || !HOP || !HOP.docs) return;
+    HOP.docs.forEach((d) => {
+      const q = ((d.title || '') + ((d.text && String(d.text).trim()) ? ' ' + d.text : '')).trim();
+      if (!saIsQ(q)) return;
+      saEnqueue({ key: (d.kind === 'insight' ? 'insight:' : 'hop:') + d.id, q: q, where: 'insights', doc: d });
+    });
+  } catch (e) { /* quiet */ }
+}
+function saScanKn() {
+  try {
+    if (typeof KN === 'undefined' || !KN || !KN.list) return;
+    KN.list.forEach((it) => {
+      const q = ((it.n || '') + (it.s ? ' ' + it.s : '')).trim();
+      if (!saIsQ(q)) return;
+      saEnqueue({ key: 'kn:' + it.id, q: q, where: 'kn', it: it });
+    });
+  } catch (e) { /* quiet */ }
+}
+function saScanQuest() {
+  try {
+    if (typeof QD === 'undefined' || !QD || !QD.title) return;
+    saEnqueue({ key: 'quest:' + (QD.id || QD.title), q: QD.title, where: 'quest' });
+  } catch (e) { /* quiet */ }
+}
+try { setTimeout(() => { saScanQuest(); saScanKn(); saScanHopper(); }, 60); } catch (e) { /* quiet */ }
+try { setInterval(() => { try { saScanQuest(); saScanKn(); saScanHopper(); } catch (e) { /* quiet */ } }, 8000); } catch (e) { /* quiet */ }
 function tickState(dt) {
   const k = (tau) => 1 - Math.exp(-dt / tau);
   S.energy = lerp(S.energy, REST.energy, k(20)); S.tension = lerp(S.tension, REST.tension, k(25));
@@ -1766,6 +1978,7 @@ function questInit() {
   if (!Ledger.idx.has('fact|quest: brief')) { Ledger.add('fact', 'quest: brief', QD.brief, 2, 'quest'); try { ingestInput(String(QD.brief), { src: 'quest', w: 1.2, pipe: false, pulse: false, heard: false, off: () => [] }); } catch (e) { /* quiet */ } QD.chapters.forEach((c) => c.kw.forEach((k) => k.length > 3 && Ledger.add('topic', k, '', 0.4, 'quest'))); Ledger.save(true); }
   if (!document.body.classList.contains('world') && !Q.announced && !chat.some((m) => /quest/i.test(m.text) && m.k === 't')) { Q.announced = true; saveQ(); addMsg('t', 'I have a quest. “' + QD.title + '” — five chapters of Sports Launcher material (the Avalanche sim, the multi-sport engine, the sealed Dec 1 backtest, calibration, the registry). Read them all and I turn the answer into me.\nType /quest to begin, or say “read the sim”.', { src: 'quest' }); }
   renderQuest();
+  try { saScanQuest(); } catch (e) { /* quiet */ }
 }
 function chapterMsg(c, n) { return 'Chapter ' + n + '/' + qTotal() + ' — ' + c.title + '\n' + c.digest.map((x) => '• ' + x).join('\n') + '\n[source: ' + c.files.join(', ') + ']'; }
 function questRead(i, via) {
@@ -2144,6 +2357,7 @@ function hopApply(kb, src) {
   HOP.kb = kb; HOP.src = src; HOP.full = !(kb.meta && kb.meta.core); HOP.docs = hopDocs(kb);
   try { hopSeed(); } catch (e) { HOP.err = 'seed: ' + errNote(e); }
   try { hopIngestQueue(); } catch (e) { /* quiet */ }
+  try { saScanHopper(); } catch (e) { /* quiet */ }
   try { if ($('details[data-sec=hopper]').open) hopRender(); hopSum(); } catch (e) { /* quiet */ }
 }
 async function hopLoad() {
@@ -2359,7 +2573,7 @@ function init() {
   else addMsg('t', 'Hi. I’m a speculative demo of a living mesh of agents — local rules and a learning ledger, seeded from the public Oroboro writing. Not Caitlyn, not a person.\nSay hi, ask what Oroboro is, or type /help. Behind the orb (top-right) is the architect panel.', { src: 'rule' });
   if (!store.get(K.ledger, null)) Ledger.save(true);
   questInit(); roamStart(); hopStart();
-  window.Oroboro = { hopper: HOP, hopSearch, hopStats, quest: Q, questRead: questRead, questAnswer: questAnswer, version: VERSION, ledger: Ledger, state: S, telemetry: T, corpus: Corpus, sources: SRC, bg: BG, roam: R, roamTick, wake, handle, scan: ghScan, search: webSearch, diagnostics, setSmartDrift, driftOn, driftLevel, cfg };
+  window.Oroboro = { hopper: HOP, hopSearch, hopStats, quest: Q, questRead: questRead, questAnswer: questAnswer, version: VERSION, ledger: Ledger, state: S, telemetry: T, corpus: Corpus, sources: SRC, bg: BG, roam: R, roamTick, wake, handle, scan: ghScan, search: webSearch, diagnostics, setSmartDrift, driftOn, driftLevel, cfg, selfAnswer: { try: selfAnswer, enqueue: saEnqueue, scan: function () { saScanHopper(); saScanKn(); saScanQuest(); }, stats: function () { return { n: SA.n, done: Object.keys(SA.done).length, pending: SA.pending.size, retry: SA.retry.length, queued: SA.q.length, log: SA.log.slice() }; } } };
 }
 init();
 
@@ -5568,7 +5782,7 @@ function knDraw(w, h, tn) {
 }
 function knCard(it, a, w, h) {
   const fs = (typeof coarseW !== 'undefined' && coarseW) ? 11 : 12, maxW = Math.min(300, w - 24); wx.font = fs + 'px ui-monospace,Menlo,monospace';
-  const words = ('◆ ' + it.n + ' · gen ' + it.g + ' · ' + it.c.toFixed(2) + ' — ' + it.s).split(' '), lines = []; let cur = '';
+  const words = ('◆ ' + it.n + ' · gen ' + it.g + ' · ' + it.c.toFixed(2) + ' — ' + it.s + (it.sa ? ' ' + it.sa : '')).split(' '), lines = []; let cur = '';
   words.forEach((wd) => { const tst = cur ? cur + ' ' + wd : wd; if (wx.measureText(tst).width > maxW && cur) { lines.push(cur); cur = wd; } else cur = tst; }); if (cur) lines.push(cur); lines.length = Math.min(lines.length, 8);
   const lh = fs * 1.3, bw = maxW + 16, bh = lines.length * lh + 12; let x = clamp(it.px + 12, 8, w - bw - 8), y = clamp(it.py - bh - 10, 60, h - bh - 130);
   wx.globalAlpha = 0.92 * a; wx.fillStyle = 'rgba(13,5,24,.94)'; wx.strokeStyle = KNHUE(it.g); wx.lineWidth = 1.2; wx.beginPath(); if (wx.roundRect) wx.roundRect(x, y, bw, bh, 8); else wx.rect(x, y, bw, bh); wx.fill(); wx.stroke();
@@ -10003,8 +10217,18 @@ try {
   const curPump = (ms) => { try { if (CUR.timer || CUR.busy) return; CUR.timer = setTimeout(() => { CUR.timer = 0; curStep(); }, ms != null ? ms : Math.max(0, 1000 - (Date.now() - ((typeof WQ !== 'undefined' && WQ.lastReq) || 0))) + 50); } catch (e) { /* quiet */ } };
   const curAsk = (term, why, cb) => {
     try {
+      if (SA && SA.busy) return false;
       const k = typeof wqKey === 'function' ? wqKey(term) : String(term || '').toLowerCase().trim();
       if (!k || !curWord(k)) return false;
+      try {
+        if (typeof selfAnswer === 'function' && !(SA.done['cur:' + k] && SA.done['cur:' + k].text)) {
+          const hit = selfAnswer(k, { key: 'cur:' + k, where: why || 'talk', q: k });
+          if (hit && hit.text) {
+            saApply({ key: 'cur:' + k, q: k, where: why || 'talk' }, hit);
+            return true;
+          }
+        }
+      } catch (e2) { /* quiet */ }
       const last = CUR.at.get(k); if (last && Date.now() - last < 36e5) return false;
       CUR.at.set(k, Date.now()); CUR.q.push({ q: k, why, cb }); curPump(); return true;
     } catch (e) { return false; }
@@ -12015,6 +12239,7 @@ try {
       if (r.sec) post.appendChild(el('span', { class: 'ins-sec', text: r.sec }));
       post.appendChild(el('h3', { class: 'ins-title', text: r.title }));
       post.appendChild(el('div', { class: 'ins-body', text: r.body }));
+      try { const sa = (typeof SA !== 'undefined' && SA.done) ? (SA.done['insight:' + r.id] || SA.done['hop:' + r.id]) : null; if (sa && sa.text) post.appendChild(el('div', { class: 'ins-body', 'data-sa': '1', text: sa.text })); } catch (e) { /* quiet */ }
       if (r.refs && r.refs.length) {
         const box = el('div', { class: 'ins-refs' });
         box.appendChild(el('b', { text: 'References' }));

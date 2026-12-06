@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-06.56-learn-everything",
-  "parent": "659dda6",
-  "note": "Throw doLearn() in before the Oasis commit/buffer/recycle gate, so every input that reaches ingestInput() is learned even when the decision is recycle. The gate itself (measure, T.thr, telemetry, sponge, state effects) is unchanged, and a commit is not double-learned."
+  "id": "2026-12-06.57-self-answer",
+  "parent": "9c7ef22",
+  "note": "The engine tries to answer its own questions (curiosity asks, quest title, Hopper/KN open questions) with the same machinery that answers her, before waiting. Existing match signals only; unanswered questions are retried on idle time, with no new caps or answer clips."
 }
