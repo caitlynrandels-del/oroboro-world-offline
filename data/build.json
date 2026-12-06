@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-06.58-no-limits",
-  "parent": "134b202",
-  "note": "No learning or linking limits: every token is learned, NOS links without a term cap or per-call budget (spread over idle slices), notes are re-learned, agent and input clips are gone, and the growing boxes (Ledger, mesh, lattice, caches\u2026) live in IndexedDB with a one-time migration from localStorage. Agent buffer questions join the self-answer queue."
+  "id": "2026-12-06.59-antsprites",
+  "parent": "0cca693",
+  "note": "The Art window's contents are now marching pixel ants drawn with her existing sprite generator (generateSprite, K/R/W palette) in leg-alternating frames. Ant count, colours, speed, gait and wander come from the world's own consensus (nodes, links, agents, glows, MIDI and listening, ingest). The geodesic render is paused; the window, its layout, toggle and /art commands are unchanged."
 }

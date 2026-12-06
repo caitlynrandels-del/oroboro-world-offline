@@ -496,7 +496,7 @@ body.quiet #chatDock{right:auto;pointer-events:none}body.quiet #chatDock>*{point
         <canvas id="ltCv" style="width:100%;height:120px;display:block;border-radius:8px"></canvas>
         <pre class="muted" id="ltView" style="white-space:pre-wrap;font-family:var(--mono);font-size:11px;margin-top:6px"></pre>
       </div></details>
-      <details data-sec="tele"><summary>Full telemetry &amp; demos</summary><div>
+      <details data-sec="tele"><summary>Full telemetry &amp;amp; demos</summary><div>
       <h4>Pipeline · Isolate → Reduce → Process → Reconcile → Recombine → Observable</h4>
       <div class="pipe" id="pipe"></div>
       <h4>Telemetry</h4>
@@ -511,7 +511,7 @@ body.quiet #chatDock{right:auto;pointer-events:none}body.quiet #chatDock>*{point
         <div class="row"><input type="number" id="dA" value="2" style="width:76px"><input type="number" id="dB" value="6" style="width:76px"><input type="number" id="dC" value="14" style="width:76px">
         <button class="btn sm" id="dStep">Step</button><button class="btn sm" id="dAll">All</button></div>
         <pre class="out" id="dOut">Press Step.</pre></div></details>
-      <details id="demo2"><summary>2 · State reduction &amp; delta</summary><div>
+      <details id="demo2"><summary>2 · State reduction &amp;amp; delta</summary><div>
         <p class="muted">Whole = f(all parts). Parts are processed independently, then recombined. Drift one part and watch delta Δ appear. With Smart drift on, this slider softly follows measured Δ (drag it to take over for a few seconds).</p>
         <div class="row"><button class="btn sm" id="rRoll">Re-roll parts</button><span class="muted">drift</span><input type="range" id="rDrift" min="0" max="100" value="0" style="flex:1;min-width:120px;height:34px"></div>
         <pre class="out" id="rOut"></pre></div></details>
@@ -558,7 +558,7 @@ body.quiet #chatDock{right:auto;pointer-events:none}body.quiet #chatDock>*{point
         <button type="button" class="drift-sw" id="driftSwMesh" role="switch" aria-checked="true" aria-label="Smart drift" title="Smart drift — speculative modeling only"><i aria-hidden="true"></i></button>
         <div class="drift-copy muted"><strong style="color:var(--cyan)">Smart drift</strong> (speculative). On: walk scales with Δ, frustrated NaCl edges can escape, and the mesh gently reconciles toward the Nexus centroid when Δ passes the damper threshold. Off: original 0.06 random walk (none in orb mode). <span id="driftRead">Δ — · classic</span></div>
       </div></div></details>
-      <details data-sec="net"><summary>Search &amp; GitHub scan</summary><div><h4>Search (no backend · runs in this page)</h4>
+      <details data-sec="net"><summary>Search &amp;amp; GitHub scan</summary><div><h4>Search (no backend · runs in this page)</h4>
       <form class="row" id="sForm"><input type="search" id="sQ" placeholder="Search…" style="flex:1;min-width:150px;width:auto"><select id="sMode" style="width:auto"><option value="auto">auto</option><option value="own">my repos</option><option value="web">web</option><option value="all">all sources</option></select><button class="btn" type="submit">Search</button></form>
       <div id="sOut" style="margin-top:6px"></div>
       <h4>GitHub public repo scanner</h4>
@@ -577,12 +577,12 @@ body.quiet #chatDock{right:auto;pointer-events:none}body.quiet #chatDock>*{point
       <div id="bxList"></div>
       <div class="row" style="margin-top:8px"><button class="btn sm" id="bxSave">Save now</button><button class="btn sm hot" id="bxResetAll">Reset all boxes</button><button class="btn sm" id="resetWorld">Reset world</button></div>
       </div></details>
-      <details data-sec="conn"><summary>Connectivity &amp; sources</summary><div>
+      <details data-sec="conn"><summary>Connectivity &amp;amp; sources</summary><div>
       
       <p class="muted" style="margin-bottom:6px">Sources: caitlynrandels-del only — GitHub API, raw files, her jsDelivr mirror and her Pages.</p>
       <div id="stList"></div>
       <div class="row" style="margin-top:8px"><button class="btn" id="diag">Run diagnostics</button><span class="muted" id="diagNote"></span></div>
-      <details><summary>CORS &amp; connectivity notes</summary><div class="muted" id="corsNotes"></div></details>
+      <details><summary>CORS &amp;amp; connectivity notes</summary><div class="muted" id="corsNotes"></div></details>
       </div></details>
       <details data-sec="cfg"><summary>Boot hook · reset</summary><div>
       <h4>Boot hook (on wake)</h4>
@@ -833,7 +833,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-06.58-no-limits', parent: '134b202' };
+const BUILD = { id: '2026-12-06.59-antsprites', parent: '0cca693' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -4455,7 +4455,7 @@ function plateTick(force) {
   const have = new Map();
   for (let i = 0; i < host.children.length; i++) have.set(host.children[i].dataset.k, host.children[i]);
   const keep = new Set();
-  const esc = (t) => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const esc = (t) => String(t || '').replace(/&/g, '&amp;amp;').replace(/</g, '&amp;lt;').replace(/>/g, '&amp;gt;');
   shown.forEach((it) => {
     keep.add(it.k);
     let el = have.get(it.k);
@@ -9190,6 +9190,113 @@ try {
     AWSNAP.midi = C.midi ? C.midi.midi : 0; AWSNAP.listen = C.midi ? C.midi.rms : 0;
   }
 
+  /* ---------- Marching ants (additive): the art window's contents are pixel ants made by her sprite generator (generateSprite + BOARD_PALETTE K/R/W). Frames are leg-alternating grids; count, colour, speed, gait and wander come from the world's own consensus. ---------- */
+  const AWANT = { on: true, tick: false, ants: [], lastT: 0, lastC: 0, C: null, MD: null, ex: 0, books: 0, bookRate: 0, bookT: 0, cache: new Map(), phase: 0 };
+  const ANT_BODY = [
+    '...............W',
+    '..............W.',
+    '..RRRR.......W..',
+    '.RRRRRR.RRRRRWR.',
+    '.RRRRRRRRRRRRRR.',
+    '..RRRR......RRR.',
+    '................',
+    '................',
+    '................'
+  ];
+  /* tripod gait: three legs per side group, two groups half a cycle apart, four poses (reach, plant, push, lift) */
+  const ANT_LEG_COLS = [8, 10, 12];
+  function antGrid(phase) {
+    const g = ANT_BODY.map((r) => r.split(''));
+    ANT_LEG_COLS.forEach((c, i) => {
+      const grp = i % 2 === 0 ? 0 : 2;
+      const p = (phase + grp) % 4;
+      const dx = p === 0 ? 1 : p === 1 ? 0 : p === 2 ? -1 : 0;
+      const lift = p === 3;
+      const put = (r, cc) => { if (r >= 0 && r < g.length && cc >= 0 && cc < g[r].length) g[r][cc] = 'W'; };
+      put(5, c);
+      put(6, lift ? c + 1 : c);
+      if (!lift) put(7, c + dx);
+    });
+    return g.map((r) => r.join(''));
+  }
+  function antRgb(h, s, l) {
+    h = ((h % 360) + 360) % 360; s /= 100; l /= 100;
+    const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+    const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+    return { r: Math.round(255 * f(0)), g: Math.round(255 * f(8)), b: Math.round(255 * f(4)), a: 255 };
+  }
+  function antSprite(frame, hue, lite, scale, flip) {
+    const key = frame + '|' + hue + '|' + lite + '|' + scale + '|' + (flip ? 1 : 0);
+    let c = AWANT.cache.get(key); if (c) return c;
+    const pal = { '.': BOARD_PALETTE['.'], K: BOARD_PALETTE.K, R: antRgb(hue, 72, 44 + lite * 5), W: BOARD_PALETTE.W };
+    const rects = generateSprite(antGrid(frame), pal, 0, 0, scale, flip, false);
+    c = document.createElement('canvas'); c.width = 16 * scale; c.height = ANT_BODY.length * scale;
+    const x = c.getContext('2d');
+    if (x) rects.forEach((r) => { x.fillStyle = r.fill; x.fillRect(r.x, r.y, r.w, r.h); });
+    AWANT.cache.set(key, c);
+    return c;
+  }
+  function antState(now, force) {
+    /* the world's own state, read at a relaxed cadence so the geodesic-era full consensus is not rebuilt every frame */
+    if (force || !AWANT.C || now - AWANT.lastC > 450) {
+      const C = awConsensus(); awFillSnap(C);
+      AWANT.C = C; AWANT.MD = C.midi || awMidi(); AWANT.lastC = now;
+      try {
+        const ig = window.Oroboro && window.Oroboro.ingest;
+        if (ig) {
+          AWANT.ex = (+ig.explore() || 0) / 100;
+          const b = ig.books(); const r = (b && +b.read) || 0;
+          if (AWANT.bookT && now > AWANT.bookT) AWANT.bookRate = Math.max(0, (r - AWANT.books) / ((now - AWANT.bookT) / 1000));
+          AWANT.books = r; AWANT.bookT = now;
+        }
+      } catch (e) { /* quiet */ }
+    }
+    return AWANT.C;
+  }
+  function awAntsDraw(now, ctx, Wd, Hd, hasVid) {
+    const C = antState(now, !AWANT.tick), MD = AWANT.MD || awMidi();
+    const dt = AWANT.lastT ? Math.min(0.25, Math.max(0, (now - AWANT.lastT) / 1000)) : 0.016; AWANT.lastT = now;
+    const nodes = C.nodes || [], agents = C.agents || [];
+    const want = Math.max(3, nodes.length + agents.length);
+    const nl = (C.links || []).length + (C.fileLinks || []).length;
+    const act = 1 + (MD.rms || 0) * 3 + (C.glows ? C.glows.length * 0.12 : 0) + nl / (nodes.length + 4) * 0.5 + (MD.playing ? 0.5 : 0) + AWANT.bookRate * 0.05;
+    const beat = 0.5 + 0.5 * Math.sin(now * 0.006 + ((MD.vel || 64) / 127) * 2) + Math.min(0.3, (MD.rms || 0) * 2);
+    /* lanes and scale fit the ants to the window: pick the biggest pixel scale whose lanes hold every ant */
+    let s = 1, lanes = 1, per = want;
+    for (let t = 6; t >= 1; t--) {
+      const ln = Math.max(1, Math.floor(Hd / (ANT_BODY.length * t * 1.35)));
+      const pr = Math.ceil(want / ln);
+      if (pr * 16 * t * 1.15 <= Wd || t === 1) { s = t; lanes = ln; per = pr; break; }
+    }
+    const antW = 16 * s, antH = ANT_BODY.length * s, laneH = Hd / lanes;
+    const A = AWANT.ants;
+    while (A.length < want) { const i = A.length; A.push({ x: (i % per) / per * (Wd + antW) - antW, d: 0, ph: (i * 7) % 4, wob: i * 1.7 }); }
+    A.length = want;
+    ctx.imageSmoothingEnabled = false;
+    for (let i = 0; i < want; i++) {
+      const a = A[i], lane = Math.floor(i / per) % lanes, dir = lane % 2 === 0 ? 1 : -1;
+      const nd = i < nodes.length ? nodes[i] : null, ag = i >= nodes.length ? agents[i - nodes.length] : null;
+      const w = nd ? (nd.w || 1) : 3;
+      const spd = (16 + 10 * (w / (w + 3))) * s * act * (0.85 + 0.3 * ((i * 37) % 10) / 10);
+      const dx = spd * dt;
+      a.x += dir * dx; a.d += dx;
+      if (dir > 0 && a.x > Wd) a.x = -antW; else if (dir < 0 && a.x < -antW) a.x = Wd;
+      a.ph = (a.d / (s * 3.2));
+      const frame = ((a.ph | 0) % 4 + 4) % 4;
+      let hue = 20;
+      if (ag && ag.col) { try { const n = parseInt(String(ag.col).replace('#', ''), 16); const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); const d = mx - mn; hue = d ? (mx === r ? ((g - b) / d % 6) : mx === g ? ((b - r) / d + 2) : ((r - g) / d + 4)) * 60 : 20; } catch (e) { /* quiet */ } }
+      else if (nd && Number.isFinite(+nd.hue)) hue = +nd.hue;
+      hue = Math.round(((hue % 360) + 360) % 360 / 6) * 6;
+      const vis = nd && nd.vk != null ? nd.vk : 1;
+      if (vis <= 0) continue;
+      const wander = Math.sin(a.d * 0.02 + a.wob) * AWANT.ex * laneH * 0.22;
+      const y = lane * laneH + (laneH - antH) / 2 + wander + (frame % 2 ? -Math.max(1, s * 0.5) : 0);
+      ctx.globalAlpha = Math.min(1, 0.45 + 0.55 * vis);
+      ctx.drawImage(antSprite(frame, hue, Math.round(beat * 2), s, dir < 0), Math.round(a.x), Math.round(y));
+    }
+    ctx.globalAlpha = 1;
+  }
+
   function awDraw(now) {
     if (!AWS.on) return;
     const cv = document.getElementById('awCanvas'); if (!cv) return;
@@ -9201,6 +9308,7 @@ try {
     const hasVid = !!AW.video;
     ctx.clearRect(0, 0, Wd, Hd);
     if (!hasVid) { ctx.fillStyle = 'rgba(4, 8, 18, 0.18)'; ctx.fillRect(0, 0, Wd, Hd); }
+    if (AWANT.on) { try { awAntsDraw(now, ctx, Wd, Hd, hasVid); } catch (e) { /* quiet */ } return; }
     const cx = Wd / 2, cy = Hd * 0.52, sc = Math.min(Wd, Hd) * 0.92;
     const C = awConsensus();
     awFillSnap(C);
@@ -9281,7 +9389,7 @@ try {
     if (!AWS.on) { AW.timer = 0; return; }
     AW.timer = requestAnimationFrame(awTick);
     if (document.hidden) return;
-    try { awDraw(ts); } catch (e) { /* quiet */ }
+    AWANT.tick = true; try { awDraw(ts); } catch (e) { /* quiet */ } AWANT.tick = false;
   }
   function awLoop(on) {
     if (on && AWS.on) { if (!AW.timer) AW.timer = requestAnimationFrame(awTick); }
