@@ -757,7 +757,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-06.55-one-ingest-path', parent: '4c6f9c7' };
+const BUILD = { id: '2026-12-06.56-learn-everything', parent: '659dda6' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -1039,10 +1039,11 @@ function applyState(m) {
 }
 function learnFrom(text, m, dec, src) {
   const wmul = dec === 'commit' ? 1 : dec === 'buffer' ? 0.4 : 0;
+  doLearn(text, m.toks, wmul || 0.4, src); /* learn first, before the gate recycles; recycle uses the buffer weight 0.4 */
   T.oasis[dec]++;
   if (dec === 'commit') { T.thr = Math.min(0.8, T.thr + 0.07); releaseSponge(m.c); } /* damper: spike raises the bar */
   if (dec === 'buffer') { sponge.push({ text, c: m.c, t: now(), src }); while (sponge.length > 8) { const o = sponge.shift(); doLearn(o.text, tokenize(o.text), 0.4, o.src); } return; }
-  if (wmul) doLearn(text, m.toks, wmul, src);
+  /* commit/recycle do not call doLearn again — the step above already ran, so a commit is not double-learned */
 }
 function releaseSponge(c) {
   for (let i = sponge.length - 1; i >= 0; i--) if (sponge[i].c.some((w) => c.includes(w))) { const o = sponge.splice(i, 1)[0]; doLearn(o.text, tokenize(o.text), 0.6, o.src); }
