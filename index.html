@@ -833,7 +833,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-06.63-sim', parent: 'a3cbc8a' };
+const BUILD = { id: '2026-12-06.64-limits-3', parent: '612b63a' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -1815,7 +1815,7 @@ function personaPrompt() {
    ========================================================================== */
 const log = $('#log'), inp = $('#inp');
 let chat = store.get(K.chat, []); if (!Array.isArray(chat)) chat = []; chat = chat.filter((m) => m && typeof m.text === 'string' && typeof m.k === 'string'); let lastUser = '';
-const saveChat = () => store.set(K.chat, chat.slice(-80));
+const saveChat = () => store.set(K.chat, chat);
 function addMsg(kind, text, o = {}, persist = true) {
   const el = h('div', { class: 'msg ' + kind }); el.append(h('div', { class: 'tx', text }));
   if (o.links && o.links.length) el.append(h('div', { class: 'links' }, o.links.map((l) => { const u = safeUrl(l.u); return u ? h('a', { href: u, target: '_blank', rel: 'noopener noreferrer', text: '↗ ' + (l.t || u).slice(0, 80) }) : null; })));
@@ -2553,17 +2553,17 @@ async function hopLoad() {
 function hopSeed() {
   const kb = HOP.kb; if (!kb || typeof Ledger === 'undefined') return 0;
   const ver = kb.meta.version + (HOP.full ? '/full' : '/core');
-  if (HOPS.ver === ver && Ledger.idx.has('fact|hopper: library')) return 0;
-  if (!HOP.full && String(HOPS.ver).startsWith(kb.meta.version + '/full') && Ledger.idx.has('fact|hopper: library')) return 0; /* the full copy is already in the ledger; never downgrade it to the core copy */
+  if (HOPS.ver === ver && HOPS.whole && Ledger.idx.has('fact|hopper: library')) return 0; /* HOPS.whole: seeded with the full note text (earlier seeds were clipped at 300/520), so the next load re-seeds once */
+  if (!HOP.full && HOPS.whole && String(HOPS.ver).startsWith(kb.meta.version + '/full') && Ledger.idx.has('fact|hopper: library')) return 0; /* the full copy is already in the ledger; never downgrade it to the core copy */
   let n = 0;
   HOP.docs.forEach((d) => {
-    const key = ('hopper/' + d.kind + ': ' + d.title).slice(0, 240), val = clip(d.text, d.kind === 'major' || d.kind === 'source' ? 300 : 520);
+    const key = 'hopper/' + d.kind + ': ' + d.title, val = String(d.text || '').replace(/\s+/g, ' ').trim();
     const e = Ledger.idx.get('fact|' + key); if (e && e.val === val) return;
     Ledger.add('fact', key, val, e ? 0 : 1.2, 'hopper'); n++;
   });
   ['principles', 'provenance', 'stratigraphy', 'harris-matrix', 'tick', 'chunk', 'storyteller', 'load-window', 'equivalence', 'residual', 'reconcile', 'homeostasis', 'taphonomy', 'majors', 'textbooks', 'cross-discipline'].forEach((t) => Ledger.add('topic', t, '', 0.3, 'hopper'));
   Ledger.add('fact', 'hopper: library', 'Hopper library v' + ver + ' seeded: ' + HOP.docs.length + ' notes (speculative; analogies and design ideas, not findings; no clinical claims). Browse: top bar → Library, or /library <query>.', 1.5, 'hopper');
-  HOPS.ver = ver; store.set(HOPK, HOPS); Ledger.save(true); HOP.seeded = n;
+  HOPS.ver = ver; HOPS.whole = 1; store.set(HOPK, HOPS); Ledger.save(true); HOP.seeded = n;
   try { if ($('details[data-sec=ledger]').open) renderLedger(); } catch (e) { /* quiet */ }
   return n;
 }
@@ -2753,7 +2753,7 @@ function init() {
   sizeCanvas(); initP(targetCount()); setMode(V.mode); applyMesh(); try { bindDriftSwitch(); applyDriftUI(); } catch (e) {} fitViewport(); renderNet(); requestAnimationFrame(frame);
   /* seed repos into the ledger on first run so the agents “know” the account from the first run */
   if (!Ledger.of('repo').length) { SEED_REPOS.forEach(([n, d]) => Ledger.add('repo', n, d, 0.5, 'seed')); Ledger.save(true); }
-  if (chat.length) chat.forEach((m) => addMsg(m.k, m.text, m.o || {}, false));
+  if (chat.length) { /* the whole chat is restored; the log is hidden while it fills so each message does not force a layout */ const lg = log.style.display; log.style.display = 'none'; chat.forEach((m) => addMsg(m.k, m.text, m.o || {}, false)); log.style.display = lg; log.scrollTop = log.scrollHeight; }
   else addMsg('t', 'Hi. I’m a speculative demo of a living mesh of agents — local rules and a learning ledger, seeded from the public Oroboro writing. Not Caitlyn, not a person.\nSay hi, ask what Oroboro is, or type /help. Behind the orb (top-right) is the architect panel.', { src: 'rule' });
   if (!store.get(K.ledger, null)) Ledger.save(true);
   questInit(); roamStart(); hopStart();
@@ -2989,10 +2989,10 @@ function commit(a, how) {
   S.coherence = clamp(S.coherence + 0.03); S.energy = clamp(S.energy + 0.04); S.valence = clamp(S.valence + 0.02, -1, 1);
   let l = null, other = -1;
   if (a.last >= 0 && a.last !== i) { const shared = terms.find((t) => W.fkw[a.last].includes(t) || (W.lt && W.lt[a.last] && W.lt[a.last].includes(t))) || t0; l = addLink(a.last, i, shared, 1); other = a.last; }
-  for (const t of terms.slice(0, 3)) { const c = (W.ci.get(t) || []).filter((j) => j !== i && j !== a.last); if (c.length) { const j = c[c.length - 1 - Math.floor(Math.random() * Math.min(3, c.length))]; const l2 = addLink(j, i, t, 0.8); if (!l || W.fri[j] !== W.fri[i]) { l = l2; other = j; } break; } }
-  W.lt = W.lt || {}; W.lt[i] = terms.slice(0, 5);
-  terms.slice(0, 4).forEach((t) => { let c = W.ci.get(t); if (!c) W.ci.set(t, (c = [])); if (!c.includes(i)) { c.push(i); if (c.length > 24) c.shift(); } });
-  terms.slice(0, 2).forEach((t) => t.length > 3 && Ledger.add('topic', t, rname(i) + '/' + W.fpath[i], 0.25, 'world'));
+  for (const t of terms) { const c = (W.ci.get(t) || []).filter((j) => j !== i && j !== a.last); if (c.length) { const j = c[c.length - 1 - Math.floor(Math.random() * Math.min(3, c.length))]; const l2 = addLink(j, i, t, 0.8); if (!l || W.fri[j] !== W.fri[i]) { l = l2; other = j; } break; } }
+  W.lt = W.lt || {}; W.lt[i] = terms.slice();
+  terms.forEach((t) => { let c = W.ci.get(t); if (!c) W.ci.set(t, (c = [])); if (!c.includes(i)) c.push(i); });
+  terms.forEach((t) => Ledger.add('topic', t, rname(i) + '/' + W.fpath[i], 0.25, 'world'));
   remember(a, terms, 1); a.last = i; W.hot[i] = 1;
   const v = { a: t0, b: terms[1] || rname(i), d: (T.delta || 0).toFixed(2), f1: base(i), f2: other >= 0 ? base(other) : rname(i), r1: rname(i), r2: other >= 0 ? rname(other) : rname(i), line: a.line };
   if (other >= 0 && W.fri[other] !== W.fri[i]) v.a = (l && l.term) || t0;
@@ -3000,7 +3000,7 @@ function commit(a, how) {
 }
 function bufferIt(a) {
   try { cgAgent(a, 'buffer'); } catch (e) { /* quiet */ }
-  WS.buffers++; T.oasis.buffer++; S.tension = clamp(S.tension + 0.02); a.buf.push([a.file, (a.terms || []).slice(0, 4)]); remember(a, (a.terms || []).slice(0, 3), 0.4);
+  WS.buffers++; T.oasis.buffer++; S.tension = clamp(S.tension + 0.02); a.buf.push([a.file, (a.terms || []).slice()]); remember(a, a.terms || [], 0.4);
   if (a.cool <= 0 && Math.random() < 0.4) { const bt = (a.terms || [])[0] || base(a.file), bs = voice('buffer', { a: bt }); think(a, bs, 'u'); a.cool = 6;
     try { if (/\?/.test(bs)) saEnqueue({ key: 'buf:' + bt, q: bt + '?', where: 'agent', agent: a }); } catch (e) { /* quiet */ } }
   if (a.buf.length >= 8) { // sponge full → recombine
@@ -3809,7 +3809,7 @@ bxResume();
    ========================================================================== */
 const NOS = { idx: new Map(), n: 0, links: 0, lastMs: 0, budget: 60, calls: 0 };
 function nosOn() { try { return TGX.nos !== false; } catch (e) { return true; } }
-const nosToks = (t) => String(t).split(/[·\-\s_]+/).filter((x) => x.length >= 3);
+const nosToks = (t) => String(t).split(/[·\-\s_]+/).filter((x) => x);
 function nosIndex() {
   if (NOS.n > CG.list.length) { NOS.idx.clear(); NOS.n = 0; }
   const end = Math.min(CG.list.length, NOS.n + 4000);
@@ -4515,29 +4515,7 @@ function worldCleanup(why) {
       }
     }
   } catch (e) {}
-  try {
-    if (W && W.th && W.th.length > CLEAN.capThoughts) { c.thoughts = W.th.length - CLEAN.capThoughts; W.th = W.th.slice(-CLEAN.capThoughts); }
-  } catch (e) {}
-  try {
-    if (typeof L !== 'undefined' && L.length) {
-      const cap = Math.floor((typeof linkCap === 'function' ? linkCap() : 900) * 0.85);
-      if (L.length > cap) {
-        L.sort((x, y) => x.w - y.w);
-        const gone = L.splice(0, L.length - cap);
-        gone.forEach((g) => { try { const k = g.a < g.b ? g.a + ':' + g.b : g.b + ':' + g.a; linkKey.delete(k); W.syn[g.a]--; W.syn[g.b]--; } catch (e) {} });
-        L.sort((x, y) => x.t - y.t);
-        c.synapses = gone.length;
-      }
-    }
-  } catch (e) {}
-  try {
-    if (Array.isArray(chat) && chat.length > CLEAN.capChat) {
-      c.chat = chat.length - CLEAN.capChat;
-      chat = chat.slice(-CLEAN.capChat);
-      saveChat();
-      try { const logEl = document.getElementById('log'); if (logEl) { logEl.textContent = ''; chat.forEach((m) => addMsg(m.k, m.text, m.o || {}, false)); } } catch (e) {}
-    }
-  } catch (e) {}
+  /* cleanup no longer trims thoughts, synapses or chat: nothing learned or said is deleted here */
   try {
     if (typeof CG !== 'undefined' && CG.list && CG.list.length > (CG.nodeBudget || 400) * 1.15) {
       const extra = Math.floor(CG.list.length - (CG.nodeBudget || 400));
@@ -4611,7 +4589,7 @@ function legoPortFor(tok) {
 }
 function legoBrick(tok, port, ref, src, w) {
   tok = String(tok || '').toLowerCase().replace(/[^a-z0-9\-]/g, '').slice(0, 32);
-  if (tok.length < 3) return null;
+  if (!tok) return null; /* any token is a brick; no minimum length */
   const id = port + ':' + tok;
   let b = LEGO.bricks.get(id);
   if (b) { b.w = Math.min(8, b.w + (w || 1) * 0.3); if (ref && b.refs.length < 8 && !b.refs.some((r) => r.k === ref.k && r.type === ref.type)) b.refs.push(ref); return b; }
@@ -4638,11 +4616,7 @@ function* legoHarvestGen() {
       yield;
     }
   } finally {
-    if (LEGO.bricks.size > 280) {
-      const arr = [...LEGO.bricks.values()].sort((a, b) => b.w - a.w).slice(0, 240);
-      LEGO.bricks = new Map(arr.map((b) => [b.i, b]));
-    }
-    LEGO.hv = false; LEGO.passes = (LEGO.passes || 0) + 1;
+    LEGO.hv = false; /* no brick prune: every brick is kept */ LEGO.passes = (LEGO.passes || 0) + 1;
   }
 }
 function legoSnap() {
@@ -4651,15 +4625,15 @@ function legoSnap() {
   const bricks = [...LEGO.bricks.values()];
   if (bricks.length < 2) return null;
   const pick = (used) => {
-    const pool = bricks.filter((b) => {
-      if (used.some((u) => u.i === b.i || u.tok === b.tok)) return false;
-      if (!used.length) return true;
-      const last = used[used.length - 1];
-      return !!(LEGO_FIT[last.port] && LEGO_FIT[last.port][b.port]);
-    });
-    if (!pool.length) return null;
-    pool.sort((a, b) => b.w - a.w);
-    const top = pool.slice(0, 14);
+    /* one pass keeps the 14 heaviest fitting bricks, so choosing stays cheap however many bricks there are (same choice as sorting the whole pool) */
+    const top = [], last = used.length ? used[used.length - 1] : null;
+    for (let k = 0; k < bricks.length; k++) {
+      const b = bricks[k];
+      if (used.some((u) => u.i === b.i || u.tok === b.tok)) continue;
+      if (last && !(LEGO_FIT[last.port] && LEGO_FIT[last.port][b.port])) continue;
+      if (top.length < 14 || b.w > top[top.length - 1].w) { top.push(b); top.sort((x, y) => y.w - x.w); if (top.length > 14) top.pop(); }
+    }
+    if (!top.length) return null;
     return top[(Math.random() * top.length) | 0];
   };
   const parts = [];
@@ -5881,13 +5855,13 @@ function knPartner(A, kinds, not) {
 /* deterministic synthesis on her own terms: Isolate → Reduce → Process → Reconcile → Recombine */
 function knSynth(P, agent, mode) {
   const iso = P.map((p) => p.tm.filter((t) => t));                                         /* Isolate */
-  const red = iso.map((tm) => tm.slice(0, 5));                                                                 /* Reduce */
-  const cnt = new Map(); red.forEach((tm, k) => tm.forEach((t, j) => cnt.set(t, (cnt.get(t) || 0) + 1 + (5 - j) * 0.05 + (P[k].g || 0) * 0.02))); /* Process */
+  const red = iso.map((tm) => tm.slice());                                                                     /* Reduce */
+  const cnt = new Map(); red.forEach((tm, k) => tm.forEach((t, j) => cnt.set(t, (cnt.get(t) || 0) + 1 + Math.max(0, 5 - j) * 0.05 + (P[k].g || 0) * 0.02))); /* Process */
   const shared = [...cnt].filter(([t]) => red.filter((tm) => tm.includes(t)).length >= 2).sort((a, b) => b[1] - a[1]).map((x) => x[0]);
   if (!shared.length) return null;                                                                             /* Reconcile: no relation, no synthesis */
   const uni = new Set(); red.forEach((tm) => tm.forEach((t) => uni.add(t))); const J = shared.length / Math.max(1, uni.size);
   const own = P.map((p, k) => red[k].find((t) => !shared.includes(t))).filter(Boolean);
-  const tm = [...new Set([...shared.slice(0, 3), ...own])].slice(0, 6);                                          /* Recombine */
+  const tm = [...new Set([...shared, ...own])];                                          /* Recombine */
   const g = Math.max(...P.map((p) => p.g || 0)) + 1;
   let c = P.reduce((s, p) => s + p.c, 0) / P.length * (0.62 + 0.38 * J) + 0.05 * Math.min(3, shared.length) + (P.length > 2 ? 0.04 : 0);
   if (mode === 'levy') { const ws = P.map((p) => p.tm.filter((t) => shared.includes(t)).length + 0.5); c = P.reduce((s, p, k) => s + p.c * ws[k], 0) / ws.reduce((a, b) => a + b, 0) + 0.04 * J; }
@@ -6039,7 +6013,7 @@ function rlTry(kind, key, cur, cand, curS, candS, why, apply, fac) {
   const hh = RL.hist[key] || (RL.hist[key] = []); hh.push([e.t, cur, cand, why]); if (hh.length > 4) hh.shift(); const ks = Object.keys(RL.hist); if (ks.length > 160) ks.sort((a, b) => RL.hist[a][RL.hist[a].length - 1][0] - RL.hist[b][RL.hist[b].length - 1][0]).slice(0, ks.length - 140).forEach((k) => delete RL.hist[k]);
   return true;
 }
-function cmpTerms(c) { const cnt = new Map(); (c.m || []).forEach((n) => { if (!cmpLive(n)) return; const w = (n.w || 0) + 0.5; String(n.lab || (n.kn ? '' : n.t)).split(/[·\s]+/).concat(n.al || []).forEach((t) => { t = String(t).toLowerCase(); if (t.length < 3 || KNSTOP.has(t) || t.indexOf('kn') === 0 && /^kn\d*$/.test(t)) return; cnt.set(t, (cnt.get(t) || 0) + w); }); }); c.tw = cnt; return [...cnt].sort((a, b) => b[1] - a[1]).map((x) => x[0]); }
+function cmpTerms(c) { const cnt = new Map(); (c.m || []).forEach((n) => { if (!cmpLive(n)) return; const w = (n.w || 0) + 0.5; String(n.lab || (n.kn ? '' : n.t)).split(/[·\s]+/).concat(n.al || []).forEach((t) => { t = String(t).toLowerCase(); if (!t || t.indexOf('kn') === 0 && /^kn\d*$/.test(t)) return; cnt.set(t, (cnt.get(t) || 0) + w); }); }); c.tw = cnt; return [...cnt].sort((a, b) => b[1] - a[1]).map((x) => x[0]); }
 function rlSupport(tw, name) { if (!tw || !name) return 0; let s = 0, tot = 0; tw.forEach((v) => { tot += v; }); String(name).split(' · ').forEach((t) => { s += tw.get(t) || 0; }); return tot ? s / tot : 0; }
 function rlComposite(c, fresh) { /* called from cmpDetect: recompute the name from the composite's current members */
   const tm = cmpTerms(c); const cand = tm.length ? tm[0] + (tm[1] ? ' · ' + tm[1] : '') : (c.name || 'group');
@@ -6056,7 +6030,7 @@ function rlKn(it, candTerms, why) {
 }
 function rlNodes() { /* nodes whose dominant terms drift (Sponge merges fold neighbours into them) get a display name from what they now hold */
   if (!rlOn() || !CG.list || !CG.list.length) return;
-  CG.list.filter((n) => !n.kn && n.al && n.al.length).sort((a, b) => b.w - a.w).slice(0, 40).forEach((n) => { const tw = new Map(); const add = (s, w) => String(s).split(/[·\s]+/).forEach((t) => { t = t.toLowerCase(); if (t.length >= 3 && !KNSTOP.has(t)) tw.set(t, (tw.get(t) || 0) + w); }); add(n.t, 1.2); n.al.forEach((x) => add(x, 0.9));
+  CG.list.filter((n) => !n.kn && n.al && n.al.length).sort((a, b) => b.w - a.w).slice(0, 40).forEach((n) => { const tw = new Map(); const add = (s, w) => String(s).split(/[·\s]+/).forEach((t) => { t = t.toLowerCase(); if (t) tw.set(t, (tw.get(t) || 0) + w); }); add(n.t, 1.2); n.al.forEach((x) => add(x, 0.9));
     const top = [...tw].sort((a, b) => b[1] - a[1]); if (!top.length) return; const cand = top[0][0] + (top[1] ? '·' + top[1][0] : ''); const cur = n.lab || n.t; const sc = (nm) => nm.split('·').reduce((s, t) => s + (tw.get(t.toLowerCase()) || 0), 0);
     rlTry('node', 'nd:' + n.t, cur, cand, sc(cur), sc(cand), 'absorbed ' + n.al.slice(-2).join(', '), (nm) => { n.lab = nm; RL.pulses.push({ n, t: performance.now() }); }, 1.15); });
 }
@@ -9946,7 +9920,7 @@ try {
   }
   function mindStampText(text) {
     const now = performance.now();
-    const toks = String(text || '').split(/\s+/).filter(Boolean).slice(0, 48);
+    const toks = String(text || '').split(/\s+/).filter(Boolean);
     const nV = (typeof AWM !== 'undefined' && AWM.V) ? AWM.V.length : 642;
     MW.tokens = toks.map(function (tok, i) { return { t: tok, i: mindHash(tok) % nV, at: now + i * 40 }; });
     MW.text = String(text || '');
@@ -12859,7 +12833,7 @@ try {
    ingestInput (src 'sim'); runs that bear on a self-answer or Hopper open question are attached to it and posted to Insights. ---- */
 try {
 (function () {
-  const SIM = { q: [], on: false, runs: 0, steps: 0, log: [], ins: [], att: {}, done: {}, agg: {}, cycle: 1, view: null, open: false, ms: 0, slices: 0, plans: 0, cur: null };
+  const SIM = { pendT: new Set(), pendN: new Set(), back: { terms: 0, notes: 0, facts: 0, mem: 0 }, q: [], on: false, runs: 0, steps: 0, log: [], ins: [], att: {}, done: {}, agg: {}, cycle: 1, view: null, open: false, ms: 0, slices: 0, plans: 0, cur: null };
   try {
     const b = boxRead('sim');
     if (b && typeof b === 'object') {
@@ -12883,7 +12857,7 @@ try {
   function newState(from, topics, o) {
     o = o || {};
     return { S: Object.assign({}, from.S), red: Object.assign({}, from.red), whole: Object.assign({}, from.whole), thr: o.thr != null ? o.thr : from.thr, sal: from.sal, delta: from.delta, oasis: { commit: 0, buffer: 0, recycle: 0 }, sponge: from.sponge.map((x) => Object.assign({}, x)),
-      learned: new Map(), base: topics, keep: o.keep || Infinity, step: 0, n: 0, ticks: 0, commits: 0, shocks: 0, floored: 0, capped: 0, cwin: [], decs: [], trace: [], dsum: 0, due: [] };
+      learned: new Map(), texts: new Set(), base: topics, keep: o.keep || Infinity, step: 0, n: 0, ticks: 0, commits: 0, shocks: 0, floored: 0, capped: 0, cwin: [], decs: [], trace: [], dsum: 0, due: [] };
   }
   function enter(st) {
     const real = { S: Object.assign({}, S), red: Object.assign({}, reduced), whole: Object.assign({}, whole), thr: T.thr, sal: T.salience, delta: T.delta, lastMsg: T.lastMsg, stage: T.stage, oasis: Object.assign({}, T.oasis), sponge: sponge.splice(0, sponge.length), dl: doLearn, ts: Ledger.topicSet };
@@ -12903,6 +12877,7 @@ try {
     return inBox(st, () => {
       st.step++;
       if (ev.dt) { tickState(ev.dt); st.ticks++; }
+      if (ev.text != null) st.texts.add(ev.text);
       if (ev.text == null) { st.trace.push({ s: null, d: '', thr: T.thr, ten: S.tension, del: T.delta }); return ''; }
       const m = measure(ev.text); applyState(m);
       let dec = m.decision;
@@ -12956,7 +12931,7 @@ try {
   /* a gate replay arm, with the tick layer (poll) and storyteller layer (library reads: every mtbe inputs, on/off cycles, gaps, delayed triggers after commits) composed in */
   function* armGen(R, arm, real0, topics) {
     const o = arm.o, st = newState(real0, topics, o), lib = libReads(R.seed + 7), E = arm.events;
-    const v = { name: arm.name, pts: st.trace }; R.view.arms.push(v); arm.st = st;
+    const v = { name: arm.name, pts: st.trace }; R.view.arms.push(v); arm.st = st; (R.sts || (R.sts = [])).push(st);
     const mt = o.mtbe || 0;
     for (let i = 0; i < E.length; i++) {
       const dt = o.poll ? ((i + 1) % o.poll === 0 ? o.poll : 0) : (E[i].dt == null ? 1 : E[i].dt);
@@ -13105,13 +13080,31 @@ try {
     const R = { id: ++SIM.runs, t: Date.now(), kind: best.kind, c: best, seed: hash(best.id + ':' + SIM.runs), why: best.why + ' (salience ' + f3(best.sal) + ', highest of ' + pool.length + ' ' + best.kind + ' candidates not yet run this cycle)' };
     SIM.cur = R; SIM.q.push({ g: runGen(R), R: R });
   }
+  /* what a run learned goes back into the live system the same way every other input does (ingestInput, src 'sim'): the result and every term the sandbox gate learned (concept nodes + links), a ledger fact for the finding, every note the run replayed (learned again at the live gate's own weights, spread on idle slices), and the terms into the agent whose subject it is */
+  const SIM_AGENT = { arm: 'Dictator', equiv: 'Levy', dag: 'Oasis', sketch: 'Dictator', question: 'Transcriber', world: 'Sponge' };
+  function learnBack(R, rec) {
+    const c = R.c, terms = new Map(), texts = new Set();
+    (R.sts || []).forEach((st) => { st.learned.forEach((v, k) => terms.set(k, (terms.get(k) || 0) + 1)); st.texts.forEach((t) => texts.add(t)); });
+    const tl = [...terms.keys()], head = 'Simulation (speculative) · ' + R.kind + ' · ' + c.title + '\n' + rec.result, CH = 120;
+    const send = (chunk, learn) => ingestInput(head, { src: 'sim', pipe: false, pulse: false, heard: false, w: 1.4, learn: learn, terms: chunk.length ? chunk : undefined, off: () => cgIngest(chunk, { src: 'sim', w: 1.4 }) });
+    send(tl.slice(0, CH), true);
+    /* identical work that is already waiting in the ingest queue (the same term or note from an earlier run) is not queued twice; nothing is dropped */
+    const rest = tl.slice(CH).filter((t) => !SIM.pendT.has(t)); rest.forEach((t) => SIM.pendT.add(t));
+    for (let i = 0; i < rest.length; i += CH) { const ch = rest.slice(i, i + CH); ingestDefer(() => { ch.forEach((t) => SIM.pendT.delete(t)); send(ch, false); SIM.back.terms += ch.length; }); }
+    SIM.back.terms += Math.min(CH, tl.length);
+    try { Ledger.add('fact', 'simulation: ' + R.kind + ' · ' + c.title, rec.result, 1, 'sim'); SIM.back.facts++; } catch (e) { /* quiet */ }
+    texts.forEach((t) => { if (SIM.pendN.has(t)) return; SIM.pendN.add(t); ingestDefer(() => { SIM.pendN.delete(t); ingestInput(t, { src: 'sim', pipe: false, pulse: false, heard: false, w: 1, off: () => cgIngest(learnToks(t), { src: 'sim' }) }); SIM.back.notes++; }); });
+    let ag = null; try { ag = R.kind === 'agent' ? c.agent : agByName(SIM_AGENT[R.kind]); } catch (e) { ag = null; }
+    if (ag && ag.mem && tl.length) { try { remember(ag, tl, 0.6); SIM.back.mem += tl.length; rec.agent = ag.name; } catch (e) { /* quiet */ } }
+    rec.learned = { terms: tl.length, notes: texts.size, agent: rec.agent || '' };
+  }
   function finish(R) {
     const c = R.c, t = Date.now();
     const rec = { id: R.id, t: t, kind: R.kind, why: R.why, title: c.title, params: R.params || {}, result: R.text || '', ms: Math.round(performance.now() - R.t0) };
     SIM.log.push(rec); SIM.cur = null; SIM.last = rec;
-    try { ingestInput('Simulation (speculative) · ' + R.kind + ' · ' + c.title + '\n' + rec.result, { src: 'sim', pipe: false, pulse: false, heard: false, off: () => [] }); } catch (e) { /* quiet */ }
+    try { learnBack(R, rec); } catch (e) { SIM.err = 'learnBack: ' + String(e && e.message || e); }
     const keys = [].concat(c.saKey ? [c.saKey] : [], c.saKeys || []).filter((k) => k && (k === c.saKey || (SA.pending && SA.pending.has(k)) || SA.done[k]));
-    const short = { run: R.id, t: t, kind: R.kind, text: rec.result, params: rec.params };
+    const short = { run: R.id, t: t, kind: R.kind, text: rec.result, params: rec.params, learned: rec.learned };
     keys.forEach((k) => { (SIM.att[k] || (SIM.att[k] = [])).push(short); });
     try { if (c.doc) (c.doc.sim || (c.doc.sim = [])).push(short); } catch (e) { /* quiet */ }
     if (c.saKey || c.doc || keys.length) SIM.ins.push({ t: t, run: R.id, kind: R.kind, title: 'Simulation · ' + c.title, body: rec.result, params: rec.params, rel: c.why, key: c.saKey || keys[0] || '' });
@@ -13229,7 +13222,8 @@ try {
   try {
     Object.assign(window.Oroboro || (window.Oroboro = {}), { sim: {
       open: openSim, close: closeSim, isOpen: () => SIM.open,
-      stats: () => ({ runs: SIM.log.length, total: SIM.runs, steps: SIM.steps, queued: SIM.q.length, busy: !!SIM.cur, ms: Math.round(SIM.ms), slices: SIM.slices, plans: SIM.plans, cycle: SIM.cycle, frames: SIM.frames, insights: SIM.ins.length, attached: Object.keys(SIM.att).length, nanFix: SIM.nanFix || 0, err: SIM.err || '' }),
+      stats: () => ({ runs: SIM.log.length, total: SIM.runs, steps: SIM.steps, queued: SIM.q.length, busy: !!SIM.cur, ms: Math.round(SIM.ms), slices: SIM.slices, plans: SIM.plans, cycle: SIM.cycle, frames: SIM.frames, insights: SIM.ins.length, attached: Object.keys(SIM.att).length, nanFix: SIM.nanFix || 0, back: Object.assign({}, SIM.back), ing: { q: ING.q.length, done: ING.done, queued: ING.queued, ready: !!BG.ready }, err: SIM.err || '' }),
+      learned: () => { const o = { ledger: 0, nodes: 0, total: Ledger.d.entries.length, meshNodes: CG.list.length, links: CG.llist.length, mem: {} }; Ledger.d.entries.forEach((e) => { if (e.src === 'sim') o.ledger++; }); CG.list.forEach((n) => { if (n.src === 'sim') o.nodes++; }); try { AG.forEach((a) => { o.mem[a.name] = a.mem ? a.mem.size : 0; }); } catch (e) { /* quiet */ } return o; },
       log: () => SIM.log.slice(), insights: () => SIM.ins.slice(), att: (k) => SIM.att[k] || null, view: () => SIM.view
     } });
   } catch (e) { /* quiet */ }
