@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-06.65-token-safety",
-  "parent": "189775e",
-  "note": "Credential safety: /sync <token> now links the device like /sync token <token>; every text entry path (composer, dock, Talk, Mind, voice, /say, search box, ingestInput) routes /sync before anything logs or learns the line and replaces any GitHub token-shaped string with ••••; on load, after a token is saved and before every sync push, token-shaped strings left in chat, ledger, mesh, agent memory, Mind and the localStorage journal are scrubbed to ••••."
+  "id": "2026-12-06.66-iphone",
+  "parent": "274d558",
+  "note": "iPhone layout, cosmetic only: one-row thumb-sized toolbar covering every window (Sim and Insights included); Art and Mind open as full-width sheets with a close button instead of stacked floating cards, and start closed on a phone so the world is visible; in Talk the world button, mic and mic note move clear of the input row; the toolbar steps aside while the keyboard is up. Desktop unchanged."
 }

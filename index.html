@@ -833,7 +833,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-06.65-token-safety', parent: '189775e' };
+const BUILD = { id: '2026-12-06.66-iphone', parent: '274d558' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -13292,6 +13292,86 @@ try {
       learned: () => { const o = { ledger: 0, nodes: 0, total: Ledger.d.entries.length, meshNodes: CG.list.length, links: CG.llist.length, mem: {} }; Ledger.d.entries.forEach((e) => { if (e.src === 'sim') o.ledger++; }); CG.list.forEach((n) => { if (n.src === 'sim') o.nodes++; }); try { AG.forEach((a) => { o.mem[a.name] = a.mem ? a.mem.size : 0; }); } catch (e) { /* quiet */ } return o; },
       log: () => SIM.log.slice(), insights: () => SIM.ins.slice(), att: (k) => SIM.att[k] || null, view: () => SIM.view
     } });
+  } catch (e) { /* quiet */ }
+})();
+} catch (e) { /* quiet */ }
+
+/* ---- Phone layout (cosmetic and layout only): the windows, buttons and behaviours are the ones already there; on a phone they sit in a tidy bottom toolbar, open as sheets that fit the screen, and stay clear of the chat input and the keyboard. Desktop is untouched. ---- */
+try {
+(function () {
+  const PHQ = '(max-width:760px), (pointer:coarse) and (max-height:520px)';
+  const CSS = [
+    '@media ' + PHQ + '{',
+    /* toolbar: all seven buttons fit in one row, thumb-sized */
+    '#winbar{gap:4px;padding-left:calc(6px + var(--sal));padding-right:calc(6px + var(--sar))}',
+    '#winbar button{flex:1 1 0;min-width:0;padding:0 2px;font-size:clamp(10.5px,3vw,13px);letter-spacing:0;border-radius:22px;text-overflow:clip;overflow:hidden}',
+    /* floating Art/Mind (and a floated Talk/Architect) become full-width sheets above the toolbar: no stacking cards, nothing dragged off screen */
+    '.win.aw-float:not(#w-talk){left:0!important;right:0!important;top:calc(var(--sat) + 48px)!important;bottom:calc(var(--winbar) + var(--sab))!important;width:auto!important;height:auto!important;border-radius:16px 16px 0 0!important;transform:none!important;max-width:none!important}',
+    '#w-talk.aw-float{left:0!important;right:0!important;top:calc(var(--top) + var(--sat))!important;bottom:calc(var(--winbar) + var(--sab))!important;width:auto!important;height:auto!important;border-radius:0!important;transform:none!important}',
+    '.aw-rz{display:none!important}',
+    '.win .tbtn{min-width:44px;min-height:44px}',
+    '.aw-tb{position:relative;min-height:44px}',
+    '.ph-x{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--ink);font-size:17px;line-height:1;display:grid;place-items:center;z-index:3}',
+    /* Talk: "world", the mic and the mic note move up out of the message area so the input row, Send included, is clear */
+    'body.winbar.talk:not(.meshonly) #back.on{top:calc(var(--sat) + 2px);bottom:auto;left:calc(8px + var(--sal));right:auto;height:36px;padding:0 12px;font-size:13px}',
+    'body.winbar.talk:not(.meshonly) #mic{top:calc(var(--sat) + 0px);bottom:auto;right:calc(56px + var(--sar));width:44px;height:44px}',
+    'body.winbar.talk:not(.meshonly) #spInterim,body.winbar.talk:not(.meshonly) #spNote{top:calc(var(--sat) + 80px);bottom:auto;left:calc(8px + var(--sal));right:calc(8px + var(--sar));max-width:none}',
+    /* an open Art or Mind sheet is the whole view: the world's own buttons wait behind it (as they already do for Insights) */
+    'body.phsheet #hotbar,body.phsheet #chatDock,body.phsheet #mic,body.phsheet #spInterim,body.phsheet #spNote,body.phsheet #grpSheet,body.phsheet #cleanNote{display:none!important}',
+    'body.phsheet #libHud,body.phsheet #driftHud,body.phsheet #endlessHud,body.phsheet #clockHud,body.phsheet #plates,body.phsheet #buildStamp,body.phsheet #resumeNote,body.phsheet #resumeTag,body.phsheet #back{visibility:hidden}',
+    /* the composer clears the home bar and sits right on the keyboard */
+    '#w-talk .specline{padding-left:12px;padding-right:12px;font-size:11px;line-height:1.35}',
+    '#quick{-webkit-overflow-scrolling:touch}',
+    '}',
+    /* a short (landscape) phone: the mic note shares the header row instead of covering the messages */
+    '@media (pointer:coarse) and (max-height:520px){body.winbar.talk:not(.meshonly) #spInterim,body.winbar.talk:not(.meshonly) #spNote{top:calc(var(--sat) + 4px);left:calc(110px + var(--sal));right:calc(112px + var(--sar));padding:3px 8px;font-size:10px;line-height:1.25;max-height:32px;overflow:hidden;z-index:75}}',
+    /* keyboard up: the toolbar steps aside so the input sits right on the keyboard */
+    'body.kbd #winbar{display:none}',
+    'body.kbd{--winbar:0px;--sab:0px}'
+  ].join('');
+  const st = document.createElement('style'); st.id = 'phoneCss'; st.textContent = CSS; document.head.appendChild(st);
+
+  const mq = window.matchMedia ? window.matchMedia(PHQ) : { matches: false };
+  /* a close button on the Art and Mind sheets (they only had a pill) */
+  const addClose = () => {
+    [['art', 'Art'], ['mind', 'Mind']].forEach((p) => {
+      try {
+        const el = document.getElementById('w-' + p[0]); if (!el || el.querySelector('.ph-x')) return;
+        const tb = el.querySelector(':scope > .tb'); if (!tb) return;
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'ph-x'; b.setAttribute('aria-label', 'Close ' + p[1]); b.textContent = '✕';
+        b.style.display = 'none'; tb.appendChild(b);
+        b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); try { Oroboro.winbar.toggle(p[0]); } catch (er) { /* quiet */ } });
+        b.addEventListener('pointerdown', (e) => e.stopPropagation());
+      } catch (e) { /* quiet */ }
+    });
+    document.querySelectorAll('.ph-x').forEach((b) => { b.style.display = mq.matches ? '' : 'none'; });
+  };
+  addClose(); [800, 2500, 6000].forEach((t) => setTimeout(addClose, t));
+  try { (mq.addEventListener ? mq.addEventListener('change', addClose) : mq.addListener && mq.addListener(addClose)); } catch (e) { /* quiet */ }
+
+  /* body.phsheet while an Art or Mind sheet is open on a phone */
+  const sheetSync = () => { try { const on = mq.matches && ['w-art', 'w-mind'].some((id) => { const e = document.getElementById(id); return !!(e && e.classList.contains('on') && getComputedStyle(e).display !== 'none'); }); document.body.classList.toggle('phsheet', on); } catch (e) { /* quiet */ } };
+  try { const mo = new MutationObserver(sheetSync); const hook = () => ['w-art', 'w-mind'].forEach((id) => { const e = document.getElementById(id); if (e && !e.dataset.phObs) { e.dataset.phObs = '1'; mo.observe(e, { attributes: true, attributeFilter: ['class'] }); } }); hook(); [800, 2500, 6000].forEach((t) => setTimeout(() => { hook(); sheetSync(); }, t)); const hostEl = document.getElementById('wins'); if (hostEl) new MutationObserver(() => { hook(); sheetSync(); }).observe(hostEl, { childList: true }); } catch (e) { /* quiet */ }
+  try { (mq.addEventListener ? mq.addEventListener('change', sheetSync) : mq.addListener && mq.addListener(sheetSync)); } catch (e) { /* quiet */ }
+
+  /* start clean on a phone: the world first; Art and Mind are one tap on the toolbar (only until the first touch) */
+  let touched = false; ['pointerdown', 'keydown'].forEach((ev) => addEventListener(ev, () => { touched = true; }, { capture: true, passive: true }));
+  const clean = () => { try { if (touched || !mq.matches || !window.Oroboro || !Oroboro.winbar) return; ['art', 'mind'].forEach((id) => { if (Oroboro.winbar.isOpen(id)) Oroboro.winbar.toggle(id); }); } catch (e) { /* quiet */ } };
+  [1200, 3000, 6000].forEach((t) => setTimeout(clean, t));
+
+  /* keyboard: when the visual viewport shrinks under a focused input, drop the toolbar gap (see body.kbd) */
+  try {
+    const vv = window.visualViewport; let ref = Math.max(innerHeight, vv ? vv.height : 0);
+    const upd = () => {
+      try {
+        const v = window.visualViewport; if (!v) return; const ae = document.activeElement, typing = !!(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName));
+        if (!typing) ref = Math.max(innerHeight, v.height);
+        document.body.classList.toggle('kbd', typing && mq.matches && ref - v.height > 120);
+      } catch (e) { /* quiet */ }
+    };
+    if (vv) { vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd); }
+    document.addEventListener('focusin', upd); document.addEventListener('focusout', () => setTimeout(upd, 50));
+    addEventListener('orientationchange', () => setTimeout(() => { ref = Math.max(innerHeight, (window.visualViewport || {}).height || 0); upd(); }, 400));
   } catch (e) { /* quiet */ }
 })();
 } catch (e) { /* quiet */ }
