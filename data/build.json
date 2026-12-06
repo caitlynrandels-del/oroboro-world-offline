@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.51-box",
-  "parent": "9fdd41b",
-  "note": "When the site loads, only a centered chat box is visible. Everything else stays loaded and running underneath (world, engine, agents, train, ingest, head start, listening, all switches). The system is the box: window.OroboroBox = Object.freeze({ ask(text), subscribe(fn) }). ask is a smart hook: it spreads the input over the system's own stored weights, feeds every subsystem that overlap energy reaches through existing entry points, then returns compute_reply plus adapt_speech. The visible chat calls only that hook. Every toggle and checkbox is forced on at load and written back to the stored toggle box. Additive: one style block, one script, BUILD line and build.json only."
+  "id": "2026-12-05.52-links",
+  "parent": "90f934e",
+  "note": "Visible chat renders http(s) URLs in both sides as real links (target=_blank, rel=noopener noreferrer), built with textContent and anchor elements, never innerHTML from message text. When a sent message contains URLs, each page is read in the background and folded in through Oroboro.ingest.scan, Ledger.add (phrase, source 'link:<url>'), and RW.mem \u2014 not through visible chat lines. Wikipedia uses the official Action extract API (origin=*) and REST summary; OpenAlex, arXiv (via OpenAlex, and export.arxiv.org if CORS allows), and Gutenberg (Gutendex, plus official plain-text if CORS allows) use their CORS-enabled endpoints. Other sites are read only by a direct CORS fetch. No third-party proxies. HTML is stripped with DOMParser (script/style removed). If the read finishes within about 2.8s it is used for this reply; otherwise it is folded in afterward. Failures are silent. Additive: oro_box.js, BUILD, build.json."
 }
