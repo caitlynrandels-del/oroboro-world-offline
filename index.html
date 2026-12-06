@@ -833,7 +833,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-06.61-antsescape', parent: '596b06a' };
+const BUILD = { id: '2026-12-06.62-no-limits-2', parent: '6a582c1' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -1073,6 +1073,11 @@ const Ledger = {
     if (!KV.ok || !KV.db || BXS.noSave || SCR.act || !this.d) return;
     try {
       const tx = KV.db.transaction('boxes', 'readwrite'), st = tx.objectStore('boxes');
+      /* IndexedDB writes started while a page is being torn down may not commit, so whatever changed since the last write also goes to a one-shot localStorage journal (removed once the IDB write completes, or merged and removed at the next load) */
+      let jtok = '';
+      if (this.flying && this.flying.size) this.flying.forEach((e) => this.touched.add(e));
+      if (this.touched.size) { const tok = Date.now() + ':' + Math.random().toString(36).slice(2, 6); try { localStorage.setItem('oro.ledj', JSON.stringify({ tok, es: [...this.touched] })); jtok = tok; } catch (e) { /* too big for localStorage: the IDB write below still tries */ } }
+      if (jtok) tx.addEventListener('complete', () => { try { const j = JSON.parse(localStorage.getItem('oro.ledj') || 'null'); if (j && j.tok === jtok) localStorage.removeItem('oro.ledj'); } catch (e) { /* quiet */ } });
       if (this.struct && this.d) {
         const arr = this.d.entries, gen = ledGen(), CH = 1000, n = Math.ceil(arr.length / CH);
         for (let i = 0; i < n; i++) st.put(arr.slice(i * CH, (i + 1) * CH), 'ledc:' + gen + ':' + i);
@@ -1083,10 +1088,7 @@ const Ledger = {
         tx.addEventListener('complete', () => { if (this.mig) { rawDel(BXK + 'ledger'); rawDel('oro.ledger.v2'); this.mig = false; } });
       } else if (this.touched.size) {
         const es = [...this.touched]; this.touched.clear(); const CH = 1000;
-        /* IndexedDB writes started while a page is being torn down may not commit, so the same few entries also go to a one-shot localStorage journal (removed once the IDB write completes, or merged and removed at the next load) */
-        const tok = Date.now() + ':' + Math.random().toString(36).slice(2, 6); let jok = false; try { localStorage.setItem('oro.ledj', JSON.stringify({ tok, es })); jok = true; } catch (e) { /* too big for localStorage: the IDB write below still tries */ }
         for (let i = 0; i < es.length; i += CH) { const k = ledDKey(); st.put(es.slice(i, i + CH), k); (this.dkeys = this.dkeys || []).push(k); }
-        if (jok) tx.addEventListener('complete', () => { try { const j = JSON.parse(localStorage.getItem('oro.ledj') || 'null'); if (j && j.tok === tok) localStorage.removeItem('oro.ledj'); } catch (e) { /* quiet */ } });
       }
     } catch (e) { /* quiet */ }
   },
@@ -1130,13 +1132,15 @@ function ledDeltaKick() {
 async function ledDelta() {
   const L = Ledger; if (!KV.ok || !L.d || BXS.noSave) return;
   if (SCR.act) { ledDeltaKick(); return; }
-  if (L.struct) { ledKick(0); return; }
+  if (L.struct) ledKick(0); /* removals wait for the next whole generation, but additions keep going out as deltas meanwhile */
   if (!L.touched.size) return;
   const es = [...L.touched]; L.touched.clear(); const CH = 1000;
+  L.flying = L.flying || new Set(); es.forEach((e) => L.flying.add(e)); /* in flight until the write completes; a page close journals them too */
   for (let i = 0; i < es.length; i += CH) {
     const k = ledDKey(), rec = es.slice(i, i + CH);
     const ok = await kvTx('readwrite', (st) => st.put(rec, k));
     if (ok) { (L.dkeys = L.dkeys || []).push(k); L.dwrote = (L.dwrote || 0) + rec.length; } else { rec.forEach((e) => L.touched.add(e)); KV.fail++; }
+    rec.forEach((e) => L.flying.delete(e));
     if (i + CH < es.length) await kvIdle(40);
   }
   if (L.touched.size) ledDeltaKick();
@@ -1149,7 +1153,7 @@ function ledKick(ms) {
 async function ledCycle() {
   const L = Ledger; if (L.cyc || !KV.ok || !L.d || BXS.noSave) return;
   if (SCR.act) { ledKick(2000); return; }
-  L.cyc = true; L.dirty = false; L.struct = false; L.touched.clear();
+  L.cyc = true; L.dirty = false; L.struct = false; /* touched stays: those entries still go out as deltas, so nothing depends on this generation finishing before the page closes */
   const since = Date.now(), arr = L.d.entries.slice(), gen = ledGen(), CH = 1000, n = Math.ceil(arr.length / CH), created = L.d.created;
   let ok = true;
   try {
@@ -2772,7 +2776,7 @@ const coarseW = matchMedia('(pointer:coarse)').matches;
 const W = { ready: false, err: '', man: null, F: 0, packs: new Map(), lru: [], pages: new Map(), live: new Map(), t0: performance.now() };
 const WS = Object.assign({ v: 1, built: '', born: now(), life: 0, reads: 0, chunks: 0, commits: 0, buffers: 0, recycles: 0, recombines: 0, live: 0, liveLog: [], visited: '', off: {}, links: [], thoughts: [], agents: null, cam: null, qf: {}, auto: true, answerShown: 0 }, store.get(WK, {}));
 ['links', 'thoughts', 'liveLog'].forEach((k) => { if (!Array.isArray(WS[k])) WS[k] = []; }); if (WS.agents != null && !Array.isArray(WS.agents)) WS.agents = null; if (WS.cam && typeof WS.cam !== 'object') WS.cam = null; if (typeof WS.visited !== 'string') WS.visited = ''; ['off', 'qf'].forEach((k) => { if (!WS[k] || typeof WS[k] !== 'object') WS[k] = {}; }); ['life', 'reads', 'chunks', 'commits', 'buffers', 'recycles', 'recombines', 'live'].forEach((k) => { if (!Number.isFinite(WS[k])) WS[k] = 0; });
-const saveW = () => { if (!W.ready) return; WS.visited = b64of(W.vis); WS.agents = AG.map((a) => ({ n: a.name, p: [a.x, a.y, a.z].map((v) => Math.round(v)), f: a.file, mem: [...a.mem].sort((x, y) => y[1] - x[1]).slice(0, 40).map(([k, v]) => [k, +v.toFixed(2)]), buf: a.buf.slice(0, 8), reads: a.reads, last: a.last }));
+const saveW = () => { if (!W.ready) return; WS.visited = b64of(W.vis); WS.agents = AG.map((a) => ({ n: a.name, p: [a.x, a.y, a.z].map((v) => Math.round(v)), f: a.file, mem: [...a.mem].sort((x, y) => y[1] - x[1]).map(([k, v]) => [k, +v.toFixed(2)]), buf: a.buf.slice(0, 8), reads: a.reads, last: a.last }));
   WS.links = L.slice(-900).map((l) => [l.a, l.b, +l.w.toFixed(2), l.term, l.t, l.c || l.t]); WS.cam = { t: CAM.t.map((v) => +v.toFixed(1)), yaw: +CAM.yaw.toFixed(3), pitch: +CAM.pitch.toFixed(3), d: +CAM.d.toFixed(2) };
   const ok = store.set(WK, WS); if (!ok) { WS.thoughts = WS.thoughts.slice(-10); WS.links = WS.links.slice(-400); store.set(WK, WS); } };
 function b64of(u8) { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s); }
@@ -2902,7 +2906,7 @@ function makeAgents() {
 const STG = ['Isolate', 'Reduce', 'Process', 'Reconcile', 'Recombine', 'Observable'];
 const CODEY = /^[\s{}\[\]();,<>=+\-*/'"`|\\.:#0-9a-f]*$/i;
 function memTop(a, n = 5) { return [...a.mem].sort((x, y) => y[1] - x[1]).slice(0, n).map((x) => x[0]); }
-function remember(a, terms, w) { terms.forEach((t) => a.mem.set(t, (a.mem.get(t) || 0) + w)); if (a.mem.size > 80) { const s = [...a.mem].sort((x, y) => y[1] - x[1]).slice(0, 60); a.mem = new Map(s); } for (const [k, v] of a.mem) a.mem.set(k, v * 0.995); }
+function remember(a, terms, w) { terms.forEach((t) => a.mem.set(t, (a.mem.get(t) || 0) + w)); /* no size prune: an agent keeps every term it has met; weights still decay */ for (const [k, v] of a.mem) a.mem.set(k, v * 0.995); }
 const globalSeen = new Map();
 const WSTOP = new Set('true false none null good bad new old yes value values field fields param params args kwargs result results output input default label labels title note notes item items info id ids row rows col cols count total min max mean std sum avg tmp temp misc util utils helper helpers object string number int float bool list dict array map set get run runs step steps time date year day days score scores mode type types name names path paths file files line lines version https http www wiki wikipedia html json csv utf8 encoding import export const return self none'.split(' '));
 const HER = (() => { const s = new Set([...LEX]); Object.keys(COMP).forEach((k) => s.add(k.toLowerCase())); ['oasis', 'nexus', 'genesis', 'levy', 'dictator', 'transcriber', 'sponge', 'damper', 'delta', 'polarity', 'mesh', 'synapse', 'node', 'loop', 'quest', 'relay', 'firewall', 'scoot', 'makar', 'reconcile', 'recombine', 'isolate', 'salience', 'commit', 'buffer', 'recycle', 'orb', 'pip', 'skeletal', 'launcher', 'avalanche', 'equivalence', 'observable'].forEach((x) => s.add(x)); return s; })();
@@ -3557,7 +3561,9 @@ BXPRUNE.mesh = (d, t) => { const keep = t === 0 ? 150 : t === 1 ? 60 : 20; const
 const SRC_SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const SP = { rec: null, want: false, on: false, hearing: false, interim: '', fails: 0, lastStart: 0, note: '', count: 0, phrases: 0, last: '', paused: false, worked: false, timer: 0, hT: 0, armed: false };
 const SPSTOP = new Set('the and but for with from that this these those you your they them their our not can could will would should just like have has had than then there here what when where who how why very really about into over under out also more most some any all are was were been being its his her she him let get got did does done too yes yeah okay one two now still even only well say said saying going want need know think mean much many such own same other another because while which whose whom'.split(' '));
-const spTerms = (text) => { const out = []; (String(text).toLowerCase().match(/[a-z][a-z'’-]{2,}/g) || []).forEach((w) => { w = w.replace(/’/g, "'").replace(/^['-]+|['-]+$/g, ''); if (w.length >= 3 && !SPSTOP.has(w) && !STOP.has(w) && !out.includes(w)) out.push(w); }); return out.slice(0, 14); };
+const spShow = (text) => { const out = []; (String(text).toLowerCase().match(/[a-z][a-z'’-]{2,}/g) || []).forEach((w) => { w = w.replace(/’/g, "'").replace(/^['-]+|['-]+$/g, ''); if (w.length >= 3 && !SPSTOP.has(w) && !STOP.has(w) && !out.includes(w)) out.push(w); }); return out.slice(0, 14); };
+/* learning terms for speech: every token, de-duplicated, no stopword/length filter or count cap (spShow is display only) */
+const spTerms = (text) => [...new Set(learnToks(text))];
 const spSecureNote = () => (location.protocol === 'file:' ? 'Voice works on the https page (not from a file) — /say works here.' : !window.isSecureContext ? 'Voice needs a secure (https) page — /say works here.' : '');
 function spNote(t) { SP.note = t || ''; spRender(); }
 function spRender() {
@@ -3612,7 +3618,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && SP
 const agByName = (n) => { try { return AG.find((a) => a.name === n); } catch (e) { return null; } };
 function speechIngest(text, via) {
   text = String(text || '').replace(/\s+/g, ' ').trim(); if (!text) return null;
-  const terms = spTerms(text); CG.stats.phrases++; SP.phrases++; SP.last = text.slice(0, 160); T.msgU++; T.lastMsg = now();
+  const terms = spTerms(text), shown = spShow(text); CG.stats.phrases++; SP.phrases++; SP.last = text.slice(0, 160); T.msgU++; T.lastMsg = now();
   addMsg('u', (via === 'voice' ? '🎙 ' : '/say ') + text);
   try {
     const hit = (typeof natResolve === 'function') && natResolve(text);
@@ -3641,14 +3647,14 @@ function speechIngest(text, via) {
   for (let i = 1; i < fileOf.length; i++) { if (fileOf[i - 1][1] !== fileOf[i][1]) { try { addLink(fileOf[i - 1][1], fileOf[i][1], 'voice', 1.2); syn++; } catch (e) { /* quiet */ } } }
   /* … and by the corpus of her own repos (snippet index) */
   let hits = []; try { hits = Corpus.search(text, 2).filter((x) => x && x.score >= 3); } catch (e) { hits = []; }
-  hits.forEach((x) => { const rn = String(x.repo || x.title || '').split(/[\/ ·:]/)[0].toLowerCase().slice(0, 36); if (rn.length >= 3) { const r = cgNode(rn, 1.5, 'repo'); ns.slice(0, 3).forEach((n) => cgLink(n, r, 1.2, false)); } });
+  hits.forEach((x) => { const rn = String(x.repo || x.title || '').split(/[\/ ·:]/)[0].toLowerCase().slice(0, 36); if (rn.length >= 3) { const r = cgNode(rn, 1.5, 'repo'); ns.forEach((n) => cgLink(n, r, 1.2, false)); } });
   /* …and to the heaviest existing concept, so a new phrase is never an island */
   const hv = cgHeavy(); if (hv && ns.length && !ns.includes(hv)) cgLink(ns[0], hv, 1, false);
   const d = agByName('Dictator'), tr = agByName('Transcriber');
-  [d, tr].forEach((a) => { if (a && a.mem) terms.slice(0, 6).forEach((t) => a.mem.set(t, (a.mem.get(t) || 0) + 1)); });
-  try { if (W.ready) { if (d) think(d, 'Heard: “' + text.slice(0, 70) + '”', 'u'); if (tr) think(tr, 'Transcribed → ' + terms.slice(0, 4).join(' · ') + ' — ' + touched + ' concepts, ' + syn + ' new synapses.', 'c'); } } catch (e) { /* quiet */ }
+  [d, tr].forEach((a) => { if (a && a.mem) terms.forEach((t) => a.mem.set(t, (a.mem.get(t) || 0) + 1)); });
+  try { if (W.ready) { if (d) think(d, 'Heard: “' + text.slice(0, 70) + '”', 'u'); if (tr) think(tr, 'Transcribed → ' + shown.slice(0, 4).join(' · ') + ' — ' + touched + ' concepts, ' + syn + ' new synapses.', 'c'); } } catch (e) { /* quiet */ }
   try { if (tgOn('learn')) { Ledger.add('phrase', text, '', 0.8, 'voice'); terms.forEach((t) => Ledger.add('topic', t, '', 0.6, 'voice')); Ledger.save(); } renderLedger(); } catch (e) { /* quiet */ }
-  T.msgT++; addMsg('t', terms.length ? 'Transcriber: ' + terms.slice(0, 6).join(' · ') + ' → ' + touched + ' concepts' + (CG.stats.born > born0 ? ' (' + (CG.stats.born - born0) + ' new)' : '') + (files ? ', ' + files + ' repo files' : '') + (hits.length ? ', ' + hits.map((x) => String(x.repo || x.title).split(/[\/ ·:]/)[0]).slice(0, 2).join(' + ') : '') + '.' : 'Transcriber: heard you — nothing new to connect yet.', { src: 'voice' });
+  T.msgT++; addMsg('t', shown.length ? 'Transcriber: ' + shown.slice(0, 6).join(' · ') + ' → ' + touched + ' concepts' + (CG.stats.born > born0 ? ' (' + (CG.stats.born - born0) + ' new)' : '') + (files ? ', ' + files + ' repo files' : '') + (hits.length ? ', ' + hits.map((x) => String(x.repo || x.title).split(/[\/ ·:]/)[0]).slice(0, 2).join(' + ') : '') + '.' : 'Transcriber: heard you — nothing new to connect yet.', { src: 'voice' });
   try { renderMini(); } catch (e) { /* quiet */ } try { bxDirty('mesh'); bxDirty('endless'); bxDirty('speech'); bxDirty('mind'); } catch (e) { /* quiet */ }
   return { terms, nodes: touched, syn };
 }
@@ -3807,7 +3813,7 @@ const nosToks = (t) => String(t).split(/[·\-\s_]+/).filter((x) => x.length >= 3
 function nosIndex() {
   if (NOS.n > CG.list.length) { NOS.idx.clear(); NOS.n = 0; }
   const end = Math.min(CG.list.length, NOS.n + 4000);
-  for (; NOS.n < end; NOS.n++) { const nd = CG.list[NOS.n]; nosToks(nd.t).forEach((tok) => { let s = NOS.idx.get(tok); if (!s) NOS.idx.set(tok, (s = [])); s.push(nd); if (s.length > 12) s.shift(); }); }
+  for (; NOS.n < end; NOS.n++) { const nd = CG.list[NOS.n]; nosToks(nd.t).forEach((tok) => { let s = NOS.idx.get(tok); if (!s) NOS.idx.set(tok, (s = [])); s.push(nd); }); }
 }
 /* NOS linking has no per-call term cap and no per-call link budget. The nodes are made at once (callers use them); the linking work runs as a generator on idle slices so a long text never stalls a frame. */
 const NOSQ = { q: [], on: false };
@@ -3824,7 +3830,7 @@ function nosPump() {
       while (NOSQ.q.length) {
         const j = NOSQ.q[0]; let r;
         try { r = j.g.next(); } catch (e) { r = { done: true }; }
-        if (r.done) { NOSQ.q.shift(); try { nosIndex(); NOS.lastMs = j.ms + (performance.now() - j.t0); } catch (e) { /* quiet */ } }
+        if (r.done) { NOSQ.q.shift(); if (!j.x) { try { nosIndex(); NOS.lastMs = j.ms + (performance.now() - j.t0); } catch (e) { /* quiet */ } } }
         if (performance.now() - t0 > 8) break;
       }
     }
@@ -4499,7 +4505,7 @@ function worldCleanup(why) {
         if (!prev) { seen.set(id, e); keep.push(e); return; }
         c.ledgerDup++;
         if (cleanProtected(e) && !cleanProtected(prev)) { const i = keep.indexOf(prev); keep[i] = e; seen.set(id, e); }
-        else { prev.n = Math.max(Number(prev.n) || 1, Number(e.n) || 1); prev.w = Math.max(Number(prev.w) || 0, Number(e.w) || 0); }
+        else { prev.n = Math.max(Number(prev.n) || 1, Number(e.n) || 1); prev.w = Math.max(Number(prev.w) || 0, Number(e.w) || 0); const pv = String(prev.val || ''), ev = String(e.val || ''); if (ev && pv.indexOf(ev) < 0) prev.val = pv ? pv + ' · ' + ev : ev; if ((+e.t || 0) > (+prev.t || 0)) prev.t = e.t; } /* exact type|key copies merge into one; a differing value is kept, so the merge loses nothing */
       });
       const keep2 = keep.filter((e) => { if (cleanJunk(e)) { c.ledgerJunk++; return false; } return true; });
       if (keep2.length !== Ledger.d.entries.length) {
@@ -4616,25 +4622,28 @@ function legoBrick(tok, port, ref, src, w) {
 function legoHarvest() {
   if (!legoOn()) return 0;
   let n = 0;
-  const addToks = (text, ref, src, w) => {
-    try {
-      content(tokenize(String(text || ''))).filter((t) => t.length >= 3 && !/^\d/.test(t)).slice(0, 8).forEach((t) => { if (legoBrick(t, legoPortFor(t), ref, src, w)) n++; });
-    } catch (e) {}
-  };
-  try {
-    Ledger.d.entries.forEach((e) => {
-      if (!e || !e.key) return;
-      if (e.type !== 'phrase' && e.type !== 'topic' && e.type !== 'fact' && e.type !== 'taught') return;
-      const ref = { type: e.type, key: e.key, src: e.src || '', seed: !!e.seed };
-      addToks(e.key + ' ' + (e.val || ''), ref, e.src || 'ledger', Number(e.w) || 1);
-    });
-  } catch (e) {}
-  try { AG.forEach((a) => memTop(a, 8).forEach((t) => { if (legoBrick(t, legoPortFor(t), { type: 'memory', key: a.name, src: 'agent' }, 'memory', 1)) n++; })); } catch (e) {}
-  if (LEGO.bricks.size > 280) {
-    const arr = [...LEGO.bricks.values()].sort((a, b) => b.w - a.w).slice(0, 240);
-    LEGO.bricks = new Map(arr.map((b) => [b.i, b]));
-  }
+  /* every token of every ledger phrase/topic/fact/taught entry and every agent memory term becomes a brick candidate (no per-entry slice, no length/digit filter); the ledger pass runs on idle slices */
+  try { AG.forEach((a) => memTop(a, a.mem ? a.mem.size : 0).forEach((t) => { if (legoBrick(t, legoPortFor(t), { type: 'memory', key: a.name, src: 'agent' }, 'memory', 1)) n++; })); } catch (e) {}
+  if (!LEGO.hv) { LEGO.hv = true; NOSQ.q.push({ g: legoHarvestGen(), ms: 0, t0: performance.now(), x: 1 }); nosKick(0); }
   return n;
+}
+function* legoHarvestGen() {
+  try {
+    const es = Ledger.d.entries.slice();
+    for (const e of es) {
+      if (!e || !e.key) continue;
+      if (e.type !== 'phrase' && e.type !== 'topic' && e.type !== 'fact' && e.type !== 'taught') continue;
+      const ref = { type: e.type, key: e.key, src: e.src || '', seed: !!e.seed }, w = Number(e.w) || 1;
+      try { learnToks(e.key + ' ' + (e.val || '')).forEach((t) => { if (legoBrick(t, legoPortFor(t), ref, e.src || 'ledger', w)) LEGO.harvested = (LEGO.harvested || 0) + 1; }); } catch (err) {}
+      yield;
+    }
+  } finally {
+    if (LEGO.bricks.size > 280) {
+      const arr = [...LEGO.bricks.values()].sort((a, b) => b.w - a.w).slice(0, 240);
+      LEGO.bricks = new Map(arr.map((b) => [b.i, b]));
+    }
+    LEGO.hv = false; LEGO.passes = (LEGO.passes || 0) + 1;
+  }
 }
 function legoSnap() {
   if (!legoOn() || SCR.act) return null;
@@ -5818,7 +5827,7 @@ const KN = { list: [], byId: new Map(), sig: new Map(), ti: new Map(), id: 0, ai
 const KNCAP = () => ((typeof coarseW !== 'undefined' && coarseW) ? 360 : 520);
 const knOn = () => !!KNS.on;
 const KNSTOP = new Set('the and for with that this from into are was were has have had not but you your our its they them then than also more most such each other some many much very can will would could should may might just like one two three use used using via per see new old data file files repo repos page pages note notes json csv txt html readme md py js docs doc main src test tests run runs value values result results'.split(' '));
-function knTermsOf(text, n) { const c = new Map(); try { content(tokenize(String(text || ''))).forEach((t) => { if (t.length < 3 || t.length > 24 || /^\d/.test(t) || KNSTOP.has(t) || (typeof WSTOP !== 'undefined' && WSTOP.has(t))) return; c.set(t, (c.get(t) || 0) + 1 + (HER && HER.has(t) ? 0.6 : 0)); }); } catch (e) { /* quiet */ } return [...c].sort((a, b) => b[1] - a[1]).slice(0, n || 8).map((x) => x[0]); }
+function knTermsOf(text, n) { const c = new Map(); try { learnToks(text).forEach((t) => { if (!t) return; c.set(t, (c.get(t) || 0) + 1 + (HER && HER.has(t) ? 0.6 : 0)); }); } catch (e) { /* quiet */ } return [...c].sort((a, b) => b[1] - a[1]).map((x) => x[0]); }
 function knIndex(it, add) { it.tm.forEach((t) => { let s = KN.ti.get(t); if (!s) { if (!add) return; KN.ti.set(t, (s = new Set())); } add ? s.add(it.id) : s.delete(it.id); if (!add && !s.size) KN.ti.delete(t); }); }
 const knSig = (tm) => tm.slice(0, 4).slice().sort().join('|');
 function knPut(it) { KN.list.push(it); KN.byId.set(it.id, it); KN.sig.set(knSig(it.tm), it.id); knIndex(it, true); }
@@ -5827,7 +5836,7 @@ function knDrop(it) { knIndex(it, false); KN.byId.delete(it.id); if (KN.sig.get(
   try { const b = boxRead('knowledge'); if (!b || typeof b !== 'object' || !Array.isArray(b.items)) return;
     if (b.stats && typeof b.stats === 'object') Object.keys(KN.stats).forEach((k) => { if (k === 'by') { if (b.stats.by && typeof b.stats.by === 'object') KN.stats.by = Object.assign({}, b.stats.by); } else if (Number.isFinite(b.stats[k])) KN.stats[k] = b.stats[k]; });
     KN.id = Number.isFinite(b.id) ? b.id : 0; KN.stats.sessions++;
-    b.items.forEach((a) => { if (!Array.isArray(a) || !Number.isFinite(a[0]) || typeof a[1] !== 'string' || !Array.isArray(a[2])) return; const it = { id: a[0], n: a[1], tm: a[2].filter((x) => typeof x === 'string').slice(0, 6), p: Array.isArray(a[3]) ? a[3].slice(0, 6) : [], g: +a[4] || 1, c: clamp(+a[5] || 0.3, 0.01, 0.99), by: String(a[6] || ''), t: +a[7] || Date.now(), s: String(a[8] || ''), u: +a[9] || 0, h: Array.isArray(a[10]) ? a[10].slice(-4) : [], pt: Array.isArray(a[11]) ? a[11].slice(0, 6) : [] }; if (!it.tm.length || KN.byId.has(it.id)) return; knPut(it); if (it.id > KN.id) KN.id = it.id; if (it.g > KN.stats.maxGen) KN.stats.maxGen = it.g; });
+    b.items.forEach((a) => { if (!Array.isArray(a) || !Number.isFinite(a[0]) || typeof a[1] !== 'string' || !Array.isArray(a[2])) return; const it = { id: a[0], n: a[1], tm: a[2].filter((x) => typeof x === 'string'), p: Array.isArray(a[3]) ? a[3].slice(0, 6) : [], g: +a[4] || 1, c: clamp(+a[5] || 0.3, 0.01, 0.99), by: String(a[6] || ''), t: +a[7] || Date.now(), s: String(a[8] || ''), u: +a[9] || 0, h: Array.isArray(a[10]) ? a[10].slice(-4) : [], pt: Array.isArray(a[11]) ? a[11].slice(0, 6) : [] }; if (!it.tm.length || KN.byId.has(it.id)) return; knPut(it); if (it.id > KN.id) KN.id = it.id; if (it.g > KN.stats.maxGen) KN.stats.maxGen = it.g; });
     KN.restored = KN.list.length;
   } catch (e) { /* quiet */ }
 })();
@@ -5839,11 +5848,11 @@ function knFromKn(it) { return knRef('kn', it.id, it.n, it.tm, it.c, it.g, { it 
 function knSrc(kind) {
   try {
     if (kind === 'repo' && W.ready && W.hubs.length) { const hb = W.hubs[(Math.random() * W.hubs.length) | 0]; const tm = knTermsOf(String(hb.name).replace(/[-_]/g, ' ') + ' ' + (hb.desc || ''), 8); return tm.length >= 2 ? knRef('repo', hb.name, hb.name, tm, 0.62) : null; }
-    if (kind === 'file' && W.ready && W.F) { let i = -1; for (let k = 0; k < 12; k++) { const j = (Math.random() * W.F) | 0; if (W.vis[j] || k > 8) { i = j; break; } } if (i < 0) return null; const tm = [...new Set([...(W.lt && W.lt[i] || []), ...(W.fkw[i] || [])])].filter((t) => t.length >= 3 && !KNSTOP.has(t)).slice(0, 8); return tm.length >= 2 ? knRef('file', W.fpath[i], rname(i) + '/' + base(i), tm, W.vis[i] ? 0.55 : 0.45, 0, { repo: rname(i) }) : null; }
-    if (kind === 'hop' && typeof HOP !== 'undefined' && HOP.docs && HOP.docs.length) { const d = HOP.docs[(Math.random() * HOP.docs.length) | 0]; const tm = knTermsOf(d.title + ' ' + String(d.text || '').slice(0, 500), 8); return tm.length >= 2 ? knRef('hop', d.id, 'Library: ' + d.title, tm, 0.58) : null; }
-    if (kind === 'led' && typeof Ledger !== 'undefined' && Ledger.d.entries.length) { const es = Ledger.d.entries; for (let k = 0; k < 6; k++) { const e = es[(Math.random() * es.length) | 0]; if (!e || e.src === 'knowledge') continue; const tm = knTermsOf(e.key + ' ' + String(e.val || '').slice(0, 300), 8); if (tm.length >= 2) return knRef('led', e.type + '|' + e.key.slice(0, 60), 'ledger ' + e.type + ': ' + e.key, tm, clamp(0.4 + (e.w || 1) * 0.04, 0.3, 0.75)); } return null; }
+    if (kind === 'file' && W.ready && W.F) { let i = -1; for (let k = 0; k < 12; k++) { const j = (Math.random() * W.F) | 0; if (W.vis[j] || k > 8) { i = j; break; } } if (i < 0) return null; const tm = [...new Set([...(W.lt && W.lt[i] || []), ...(W.fkw[i] || [])])].filter(Boolean); return tm.length >= 2 ? knRef('file', W.fpath[i], rname(i) + '/' + base(i), tm, W.vis[i] ? 0.55 : 0.45, 0, { repo: rname(i) }) : null; }
+    if (kind === 'hop' && typeof HOP !== 'undefined' && HOP.docs && HOP.docs.length) { const d = HOP.docs[(Math.random() * HOP.docs.length) | 0]; const tm = knTermsOf(d.title + ' ' + String(d.text || ''), 0); return tm.length >= 2 ? knRef('hop', d.id, 'Library: ' + d.title, tm, 0.58) : null; }
+    if (kind === 'led' && typeof Ledger !== 'undefined' && Ledger.d.entries.length) { const es = Ledger.d.entries; for (let k = 0; k < 6; k++) { const e = es[(Math.random() * es.length) | 0]; if (!e || e.src === 'knowledge') continue; const tm = knTermsOf(e.key + ' ' + String(e.val || ''), 0); if (tm.length >= 2) return knRef('led', e.type + '|' + e.key.slice(0, 60), 'ledger ' + e.type + ': ' + e.key, tm, clamp(0.4 + (e.w || 1) * 0.04, 0.3, 0.75)); } return null; }
     if (kind === 'cmp' && typeof CMP !== 'undefined' && CMP.list.length) { const c = CMP.list[(Math.random() * CMP.list.length) | 0]; const tm = cmpTerms(c).slice(0, 8); return tm.length >= 2 ? knRef('cmp', c.name, 'composite ' + c.name, tm, clamp(0.45 + Math.sqrt(c.size) * 0.04, 0.4, 0.8), 0, { cmp: c }) : null; }
-    if (kind === 'mem' && AG.length) { const a = AG[(Math.random() * AG.length) | 0]; const tm = memTop(a, 8).filter((t) => t.length >= 3 && !KNSTOP.has(t)); return tm.length >= 2 ? knRef('mem', a.name, a.name + '’s memory', tm, 0.5) : null; }
+    if (kind === 'mem' && AG.length) { const a = AG[(Math.random() * AG.length) | 0]; const tm = memTop(a, a.mem.size); return tm.length >= 2 ? knRef('mem', a.name, a.name + '’s memory', tm, 0.5) : null; }
     if (kind === 'kn' && KN.list.length) return knFromKn(knWeighted(KN.list));
   } catch (e) { /* quiet */ }
   return null;
@@ -5858,12 +5867,12 @@ function knPartner(A, kinds, not) {
     for (const kind of kinds.slice().sort(() => Math.random() - 0.5)) {
       try {
         if (kind === 'kn') { const s = KN.ti.get(t); if (s && s.size) { const ids = [...s]; const pool = ids.map((i) => KN.byId.get(i)).filter((it) => it && !bad(knFromKn(it))); if (pool.length) return knFromKn(knWeighted(pool)); } }
-        if (kind === 'file' && W.ready) { const fl = W.kwi.get(t); if (fl && fl.length) { const i = fl[(Math.random() * fl.length) | 0]; const tm = [...new Set([t, ...(W.lt && W.lt[i] || []), ...(W.fkw[i] || [])])].filter((x) => x.length >= 3 && !KNSTOP.has(x)).slice(0, 8); const r = knRef('file', W.fpath[i], rname(i) + '/' + base(i), tm, W.vis[i] ? 0.55 : 0.45, 0, { repo: rname(i) }); if (!bad(r)) return r; } }
-        if (kind === 'hop' && typeof HOP !== 'undefined' && HOP.docs && HOP.docs.length) { for (let k = 0; k < 40; k++) { const d = HOP.docs[(Math.random() * HOP.docs.length) | 0]; if (d.low && d.low.indexOf(t) >= 0) { const tm = [t, ...knTermsOf(d.title + ' ' + String(d.text || '').slice(0, 500), 8).filter((x) => x !== t)].slice(0, 8); const r = knRef('hop', d.id, 'Library: ' + d.title, tm, 0.58); if (!bad(r)) return r; break; } } }
+        if (kind === 'file' && W.ready) { const fl = W.kwi.get(t); if (fl && fl.length) { const i = fl[(Math.random() * fl.length) | 0]; const tm = [...new Set([t, ...(W.lt && W.lt[i] || []), ...(W.fkw[i] || [])])].filter(Boolean); const r = knRef('file', W.fpath[i], rname(i) + '/' + base(i), tm, W.vis[i] ? 0.55 : 0.45, 0, { repo: rname(i) }); if (!bad(r)) return r; } }
+        if (kind === 'hop' && typeof HOP !== 'undefined' && HOP.docs && HOP.docs.length) { for (let k = 0; k < 40; k++) { const d = HOP.docs[(Math.random() * HOP.docs.length) | 0]; if (d.low && d.low.indexOf(t) >= 0) { const tm = [t, ...knTermsOf(d.title + ' ' + String(d.text || ''), 0).filter((x) => x !== t)]; const r = knRef('hop', d.id, 'Library: ' + d.title, tm, 0.58); if (!bad(r)) return r; break; } } }
         if (kind === 'cmp' && typeof CMP !== 'undefined') { const c = CMP.list.find((c) => cmpTerms(c).slice(0, 8).includes(t)); if (c) { const r = knRef('cmp', c.name, 'composite ' + c.name, cmpTerms(c).slice(0, 8), clamp(0.45 + Math.sqrt(c.size) * 0.04, 0.4, 0.8), 0, { cmp: c }); if (!bad(r)) return r; } }
-        if (kind === 'repo' && W.ready) { const hb = W.hubs.find((h) => (String(h.name).toLowerCase() + ' ' + String(h.desc || '').toLowerCase()).indexOf(t) >= 0); if (hb) { const tm = [t, ...knTermsOf(String(hb.name).replace(/[-_]/g, ' ') + ' ' + (hb.desc || ''), 8).filter((x) => x !== t)].slice(0, 8); const r = knRef('repo', hb.name, hb.name, tm, 0.62); if (!bad(r)) return r; } }
-        if (kind === 'led' && typeof Ledger !== 'undefined') { const e = Ledger.idx.get('topic|' + t) || Ledger.d.entries.find((x) => x.src !== 'knowledge' && String(x.key).toLowerCase().indexOf(t) >= 0); if (e) { const tm = [t, ...knTermsOf(e.key + ' ' + String(e.val || '').slice(0, 300), 8).filter((x) => x !== t)].slice(0, 8); const r = knRef('led', e.type + '|' + String(e.key).slice(0, 60), 'ledger ' + e.type + ': ' + e.key, tm, clamp(0.4 + (e.w || 1) * 0.04, 0.3, 0.75)); if (!bad(r)) return r; } }
-        if (kind === 'mem') { const a = AG.find((a) => a.mem && a.mem.has(t)); if (a) { const r = knRef('mem', a.name, a.name + '’s memory', [t, ...memTop(a, 8).filter((x) => x !== t)].slice(0, 8), 0.5); if (!bad(r)) return r; } }
+        if (kind === 'repo' && W.ready) { const hb = W.hubs.find((h) => (String(h.name).toLowerCase() + ' ' + String(h.desc || '').toLowerCase()).indexOf(t) >= 0); if (hb) { const tm = [t, ...knTermsOf(String(hb.name).replace(/[-_]/g, ' ') + ' ' + (hb.desc || ''), 0).filter((x) => x !== t)]; const r = knRef('repo', hb.name, hb.name, tm, 0.62); if (!bad(r)) return r; } }
+        if (kind === 'led' && typeof Ledger !== 'undefined') { const e = Ledger.idx.get('topic|' + t) || Ledger.d.entries.find((x) => x.src !== 'knowledge' && String(x.key).toLowerCase().indexOf(t) >= 0); if (e) { const tm = [t, ...knTermsOf(e.key + ' ' + String(e.val || ''), 0).filter((x) => x !== t)]; const r = knRef('led', e.type + '|' + String(e.key).slice(0, 60), 'ledger ' + e.type + ': ' + e.key, tm, clamp(0.4 + (e.w || 1) * 0.04, 0.3, 0.75)); if (!bad(r)) return r; } }
+        if (kind === 'mem') { const a = AG.find((a) => a.mem && a.mem.has(t)); if (a) { const r = knRef('mem', a.name, a.name + '’s memory', [t, ...memTop(a, a.mem.size).filter((x) => x !== t)], 0.5); if (!bad(r)) return r; } }
       } catch (e) { /* quiet */ }
     }
   }
@@ -5871,7 +5880,7 @@ function knPartner(A, kinds, not) {
 }
 /* deterministic synthesis on her own terms: Isolate → Reduce → Process → Reconcile → Recombine */
 function knSynth(P, agent, mode) {
-  const iso = P.map((p) => p.tm.filter((t) => t && !KNSTOP.has(t)));                                         /* Isolate */
+  const iso = P.map((p) => p.tm.filter((t) => t));                                         /* Isolate */
   const red = iso.map((tm) => tm.slice(0, 5));                                                                 /* Reduce */
   const cnt = new Map(); red.forEach((tm, k) => tm.forEach((t, j) => cnt.set(t, (cnt.get(t) || 0) + 1 + (5 - j) * 0.05 + (P[k].g || 0) * 0.02))); /* Process */
   const shared = [...cnt].filter(([t]) => red.filter((tm) => tm.includes(t)).length >= 2).sort((a, b) => b[1] - a[1]).map((x) => x[0]);
@@ -6432,7 +6441,7 @@ function wqFeed(r, q) {
   try {
     const wr = ingestInput(text, { src: 'web', w: 1, pulse: false, heard: false, off: () => (cgOn() ? cgIngest(learnToks(text), { w: 1, src: 'web' }) : []) });
     try { if (cgOn()) { const ns = wr.ns || []; ns.forEach((n) => { if (n && n.src !== 'caitlyn' && n.src !== 'voice') n.src = n.src || 'web'; });
-      const qn = CG.map.get(q) || cgNode(q, 1, 'web'); ns.slice(0, 3).forEach((n) => cgLink(qn, n, 1, false)); } } catch (e) { /* quiet */ }
+      const qn = CG.map.get(q) || cgNode(q, 1, 'web'); ns.forEach((n) => cgLink(qn, n, 1, false)); } } catch (e) { /* quiet */ }
     try { Ledger.add('fact', (q + ' — ' + (r.ti || r.s)), text, 0.6, 'web:' + r.s); Ledger.save(); } catch (e) { /* quiet */ }
     try { const nx = agByName('Nexus'); if (nx && nx.mem) learnToks(text).forEach((t) => nx.mem.set(t, (nx.mem.get(t) || 0) + 0.5)); } catch (e) { /* quiet */ }
     WQ.fed++; WQ.last = q + ' (' + r.s + ')';
@@ -6625,7 +6634,7 @@ try { window.oroScrubbing = () => !!SCR.act; } catch (e) { /* quiet */ }
    node plus printable strings from the first megabyte. Raw bytes are never
    written to localStorage. Failures stay quiet (no on-screen error).
    ========================================================================== */
-const IMP = { read: 1048576, feed: 24000, strings: 20000, files: 40 };
+const IMP = { read: Infinity, feed: Infinity, strings: Infinity, files: Infinity };
 function impExt(name) { const m = String(name || '').match(/\.([A-Za-z0-9]{1,12})$/); return m ? m[1].toLowerCase() : ''; }
 function impAudio(f) { return /^audio\//.test(f.type) || /\.(mp3|m4a|aac|wav|ogg|flac|opus)$/i.test(f.name); }
 function impTextishMime(t, ext) {
@@ -6643,38 +6652,20 @@ function impUtf8Text(u8) {
   if (s.length && bad / s.length >= 0.02) return null;
   return s;
 }
-function impStrings(u8, cap) {
-  cap = cap || IMP.strings; let out = '', run = '';
-  const push = () => { if (run.length >= 4) { if (out) out += '\n'; out += run; } run = ''; };
-  for (let i = 0; i < u8.length && out.length < cap; i++) {
+async function impStrings(u8, cap) {
+  /* no size cap: printable runs from the whole file, scanned in slices with idle yields so a big binary never stalls the page */
+  cap = cap || IMP.strings; const parts = []; let run = '', sz = 0;
+  const push = () => { if (run.length >= 4) { parts.push(run); sz += run.length + 1; } run = ''; };
+  for (let i = 0; i < u8.length && sz < cap; i++) {
     const b = u8[i];
     if (b >= 32 && b <= 126) { run += String.fromCharCode(b); if (run.length > 400) push(); }
     else push();
+    if ((i & 262143) === 262143) await kvIdle(200);
   }
   push();
-  return out.slice(0, cap);
+  const out = parts.join('\n');
+  return cap === Infinity ? out : out.slice(0, cap);
 }
-function impMeta(f) {
-  const ext = impExt(f.name), mime = f.type || '';
-  let when = ''; try { if (f.lastModified) when = new Date(f.lastModified).toISOString(); } catch (e) { /* quiet */ }
-  return (String(f.name || 'file') + (ext ? ' · ' + ext : '') + (mime ? ' · ' + mime : '') + ' · ' + (f.size || 0) + ' B' + (when ? ' · ' + when : '')).slice(0, 300);
-}
-function impFeed(text, title, src) {
-  src = src || 'import';
-  const body = (String(title || '') + (text ? '. ' + String(text) : '')).replace(/\s+/g, ' ').trim();
-  if (!body) return;
-  try {
-    const ir = ingestInput(body, { src: src, pulse: false, heard: false, w: 1.6, learn: (typeof tgOn !== 'function' || tgOn('learn')), off: () => (cgOn() ? cgIngest(learnToks(body), { w: 1.2, src: src }) : []) });
-    try { if (cgOn()) {
-      const ns = ir.ns || [];
-      const label = String(title || '').replace(/\.[A-Za-z0-9]{1,12}$/, '').slice(0, 40);
-      if (label) { const qn = CG.map.get(label) || cgNode(label, 1.4, src); ns.slice(0, 6).forEach((n) => cgLink(qn, n, 1, false)); }
-    } } catch (e) { /* quiet */ }
-    try { Ledger.add('fact', String(title || 'import'), body, 0.8, 'import'); Ledger.save(); } catch (e) { /* quiet */ }
-  } catch (e) { /* quiet */ }
-  try { bxDirty('mesh'); bxDirty('mind'); } catch (e) { /* quiet */ }
-}
-function impIsLedger(obj) { return !!(obj && typeof obj === 'object' && Array.isArray(obj.entries)); }
 async function impOne(f) {
   if (!f) return { kind: 'empty' };
   const ext = impExt(f.name);
@@ -6686,7 +6677,7 @@ async function impOne(f) {
   if (impTextishMime(f.type, ext)) { impFeed(impUtf8Text(u8) || '', f.name, 'import'); return { kind: 'text' }; }
   const decoded = impUtf8Text(u8);
   if (decoded != null && decoded.replace(/\s+/g, '').length >= 8) { impFeed(decoded, f.name, 'import'); return { kind: 'text' }; }
-  const strs = impStrings(u8, IMP.strings); impFeed(impMeta(f) + (strs ? '\n' + strs : ''), f.name, 'import');
+  const strs = await impStrings(u8, IMP.strings); impFeed(impMeta(f) + (strs ? '\n' + strs : ''), f.name, 'import');
   return { kind: 'binary' };
 }
 async function impFiles(list, o) {
@@ -9958,7 +9949,7 @@ try {
     const toks = String(text || '').split(/\s+/).filter(Boolean).slice(0, 48);
     const nV = (typeof AWM !== 'undefined' && AWM.V) ? AWM.V.length : 642;
     MW.tokens = toks.map(function (tok, i) { return { t: tok, i: mindHash(tok) % nV, at: now + i * 40 }; });
-    MW.text = String(text || '').slice(0, 400);
+    MW.text = String(text || '');
     try { const el = document.getElementById('mwStream'); if (el) el.textContent = MW.text; } catch (e) { /* quiet */ }
   }
   function mindGenerate(opts) {

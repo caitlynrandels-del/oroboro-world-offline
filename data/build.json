@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-06.61-antsescape",
-  "parent": "596b06a",
-  "note": "The marching ants are back in their Art-window lanes. Now and then one or two, urged out by ingest novelty, explore, listening or MIDI spikes, glow or node weight, wander across the pointer-events:none overlay and are steered home to rejoin a lane. No hard cap: a low, state-driven chance naturally keeps escapees to one or two at a time."
+  "id": "2026-12-06.62-no-limits-2",
+  "parent": "6a582c1",
+  "note": "The remaining learning limits are gone: agent memory keeps every term (no 80→60 prune, all of it saved), web/import/voice links reach every new node, speech learns every token, Lego harvests every token on idle slices, Knowledge terms are unfiltered, the NOS index keeps every node per token, imports read whole files with no count/size caps, and the mind stream text is unclipped. Ledger deltas keep going out while a whole-generation write is pending (a reload mid-cleanup no longer loses additions), and the ledger dedupe now keeps a differing value when it merges exact copies. Marching and roaming ants untouched."
 }
