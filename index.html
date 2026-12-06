@@ -701,7 +701,7 @@ const BXPRUNE = {};
    written to IDB, verified, then removed. If IndexedDB is unavailable (KV.ok false) everything behaves exactly as before. ---------- */
 const KVX = window.__ORO_KV || { ok: false, data: {}, led: null, ledKeys: [], ledD: [], ledDKeys: [] };
 const KV = { ok: !!KVX.ok, data: KVX.data || {}, pend: new Map(), busy: false, timer: 0, wrote: 0, fail: 0, persisted: null, mig: {}, seq: 0, db: null, flushes: 0 };
-const KVBOX = new Set(['mesh', 'lattice', 'strings', 'ingest', 'layers', 'knowledge', 'loops', 'webcache', 'relabel', 'synapses', 'thoughts', 'agents', 'chat']);
+const KVBOX = new Set(['mesh', 'lattice', 'strings', 'ingest', 'layers', 'knowledge', 'loops', 'webcache', 'relabel', 'synapses', 'thoughts', 'agents', 'chat', 'sim']);
 const KVKEY = new Set(['oro.cache.v2', 'oro.index.v2', 'oro.repos.v2']);
 let kvDbP = null;
 const kvDb = () => kvDbP || (kvDbP = new Promise((res) => { try { const r = indexedDB.open('oroboro-boxes', 1); r.onupgradeneeded = () => { try { r.result.createObjectStore('boxes'); } catch (e) { /* quiet */ } }; r.onsuccess = () => { KV.db = r.result; res(r.result); }; r.onerror = () => res(null); r.onblocked = () => res(null); } catch (e) { res(null); } }));
@@ -833,7 +833,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-06.62-no-limits-2', parent: '6a582c1' };
+const BUILD = { id: '2026-12-06.63-sim', parent: 'a3cbc8a' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -12438,7 +12438,8 @@ try {
     { id: 'arch', label: 'Arch', title: 'Architect panel' },
     { id: 'art', label: 'Art', title: 'Art window' },
     { id: 'mind', label: 'Mind', title: 'Mind window' },
-    { id: 'insights', label: 'Insights', title: 'Insights' }
+    { id: 'insights', label: 'Insights', title: 'Insights' },
+    { id: 'sim', label: 'Sim', title: 'Sim' }
   ];
   const btns = {};
   ITEMS.forEach((it) => {
@@ -12484,6 +12485,9 @@ try {
     if (id === 'insights') {
       try { return document.body.classList.contains('insightsopen') || (typeof insightsOpen !== 'undefined' && !!insightsOpen); } catch (e) { return false; }
     }
+    if (id === 'sim') {
+      try { return document.body.classList.contains('simopen') || !!window.simOpen; } catch (e) { return false; }
+    }
     return false;
   }
   function syncBar() {
@@ -12521,6 +12525,9 @@ try {
     } else if (id === 'insights') {
       if (on) { if (typeof closeInsights === 'function') closeInsights(); }
       else { if (typeof openInsights === 'function') openInsights(); }
+    } else if (id === 'sim') {
+      if (on) { if (typeof window.closeSim === 'function') window.closeSim(); }
+      else { if (typeof window.openSim === 'function') window.openSim(); }
     }
     syncBar();
   }
@@ -12740,6 +12747,23 @@ try {
       const ver = (kb.meta && kb.meta.version) ? kb.meta.version : '';
       meta.textContent = n + ' insights, newest first, all curated findings from the Hopper library' + (withRef ? ' · ' + withRef + ' with a resolved source link' : '') + (ver ? ' · library ' + ver : '') + (HOP.full ? '' : ' · core copy') + '.';
     }
+    try {
+      const sims = (window.Oroboro && window.Oroboro.sim) ? window.Oroboro.sim.insights() : [];
+      for (let i = sims.length - 1; i >= 0; i--) {
+        const sm = sims[i];
+        const post = el('article', { class: 'ins-post', 'data-sim': String(sm.run) });
+        const head = el('div', { class: 'ins-date' });
+        let when = ''; try { when = new Date(sm.t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }); } catch (e2) { /* quiet */ }
+        head.appendChild(document.createTextNode(when));
+        head.appendChild(el('span', { class: 'ins-round', text: 'system simulation · speculative' }));
+        post.appendChild(head);
+        if (sm.rel) post.appendChild(el('span', { class: 'ins-sec', text: sm.rel }));
+        post.appendChild(el('h3', { class: 'ins-title', text: sm.title }));
+        post.appendChild(el('div', { class: 'ins-body', text: sm.body }));
+        post.appendChild(el('span', { class: 'ins-sec', text: Object.keys(sm.params || {}).map(function (k) { return k + ' ' + sm.params[k]; }).join(' · ') }));
+        feed.appendChild(post);
+      }
+    } catch (e) { /* quiet */ }
     if (!rows.length) {
       feed.appendChild(el('p', { class: 'ins-empty', text: 'No insights are in the loaded library yet.' }));
       return;
@@ -12757,6 +12781,7 @@ try {
       post.appendChild(el('h3', { class: 'ins-title', text: r.title }));
       post.appendChild(el('div', { class: 'ins-body', text: r.body }));
       try { const sa = (typeof SA !== 'undefined' && SA.done) ? (SA.done['insight:' + r.id] || SA.done['hop:' + r.id]) : null; if (sa && sa.text) post.appendChild(el('div', { class: 'ins-body', 'data-sa': '1', text: sa.text })); } catch (e) { /* quiet */ }
+      try { const sm = window.Oroboro && window.Oroboro.sim ? (window.Oroboro.sim.att('insight:' + r.id) || window.Oroboro.sim.att('hop:' + r.id)) : null; if (sm && sm.length) post.appendChild(el('div', { class: 'ins-sec', 'data-sim': '1', text: 'system simulation · speculative — ' + sm[sm.length - 1].text })); } catch (e) { /* quiet */ }
       if (r.refs && r.refs.length) {
         const box = el('div', { class: 'ins-refs' });
         box.appendChild(el('b', { text: 'References' }));
@@ -12823,6 +12848,391 @@ try {
     Object.assign(window.Oroboro || (window.Oroboro = {}), { insights: { open: openInsights, close: closeInsights, render: insRender, entries: function () { return insEntries((typeof HOP !== 'undefined' && HOP && HOP.kb) || {}); } } });
   } catch (e) { /* quiet */ }
   try { window.openInsights = openInsights; window.closeInsights = closeInsights; } catch (e) { /* quiet */ }
+})();
+} catch (e) { /* quiet */ }
+
+/* ---- Sim window (additive): the system runs its own simulations on idle time, with a live preview.
+   Every run replays material the system already holds through its own machinery — measure(), applyState(), the Oasis gate
+   (learnFrom with its sponge + damper), tickState() (the tick layer) and library reads (the storyteller beat) — inside a sandbox:
+   the real state matrix, gate, sponge and ledger are snapshotted before each step and restored after it, and doLearn only records
+   what the sandbox would have learned. Nothing is scripted: outcomes are whatever those functions produce. Results go back in through
+   ingestInput (src 'sim'); runs that bear on a self-answer or Hopper open question are attached to it and posted to Insights. ---- */
+try {
+(function () {
+  const SIM = { q: [], on: false, runs: 0, steps: 0, log: [], ins: [], att: {}, done: {}, agg: {}, cycle: 1, view: null, open: false, ms: 0, slices: 0, plans: 0, cur: null };
+  try {
+    const b = boxRead('sim');
+    if (b && typeof b === 'object') {
+      if (Array.isArray(b.log)) SIM.log = b.log; if (Array.isArray(b.ins)) SIM.ins = b.ins;
+      if (b.att && typeof b.att === 'object') SIM.att = b.att; if (b.done && typeof b.done === 'object') SIM.done = b.done;
+      if (b.agg && typeof b.agg === 'object') SIM.agg = b.agg; SIM.runs = +b.runs || SIM.log.length; SIM.cycle = +b.cycle || 1; if (b.lastKind && typeof b.lastKind === 'object') SIM.lastKind = b.lastKind;
+    }
+  } catch (e) { /* quiet */ }
+  try { SA.sim = SIM.att; } catch (e) { /* quiet */ }
+  let saveT = 0;
+  function simSave() { clearTimeout(saveT); saveT = setTimeout(() => { try { boxWrite('sim', { v: 1, log: SIM.log, ins: SIM.ins, att: SIM.att, done: SIM.done, agg: SIM.agg, runs: SIM.runs, cycle: SIM.cycle, lastKind: SIM.lastKind || {} }); } catch (e) { /* quiet */ } }, 1500); }
+  function rng(seed) { let a = seed >>> 0; return function () { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function hash(s) { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  const f3 = (x) => (Number.isFinite(x) ? (+x).toFixed(3) : '—');
+  const sgn = (x) => (x > 0 ? '+' : x < 0 ? '−' : '±') + Math.abs(x).toFixed(3);
+
+  /* ---------- sandbox around the real machinery ---------- */
+  /* the sandbox starts from the real state; a component that is not a finite number in the live page (the live Δ can go NaN on its own) starts at its rest value instead, and that is counted */
+  const fin = (o) => { const r = {}; for (const k in o) { const v = o[k]; if (Number.isFinite(v)) r[k] = v; else { r[k] = Number.isFinite(REST[k]) ? REST[k] : 0; SIM.nanFix = (SIM.nanFix || 0) + 1; } } return r; };
+  function snapReal() { return { S: fin(S), red: fin(reduced), whole: fin(whole), thr: Number.isFinite(T.thr) ? T.thr : REST_THR, sal: Number.isFinite(T.salience) ? T.salience : 0, delta: Number.isFinite(T.delta) ? T.delta : 0, sponge: sponge.map((o) => Object.assign({}, o)) }; }
+  function newState(from, topics, o) {
+    o = o || {};
+    return { S: Object.assign({}, from.S), red: Object.assign({}, from.red), whole: Object.assign({}, from.whole), thr: o.thr != null ? o.thr : from.thr, sal: from.sal, delta: from.delta, oasis: { commit: 0, buffer: 0, recycle: 0 }, sponge: from.sponge.map((x) => Object.assign({}, x)),
+      learned: new Map(), base: topics, keep: o.keep || Infinity, step: 0, n: 0, ticks: 0, commits: 0, shocks: 0, floored: 0, capped: 0, cwin: [], decs: [], trace: [], dsum: 0, due: [] };
+  }
+  function enter(st) {
+    const real = { S: Object.assign({}, S), red: Object.assign({}, reduced), whole: Object.assign({}, whole), thr: T.thr, sal: T.salience, delta: T.delta, lastMsg: T.lastMsg, stage: T.stage, oasis: Object.assign({}, T.oasis), sponge: sponge.splice(0, sponge.length), dl: doLearn, ts: Ledger.topicSet };
+    Object.assign(S, st.S); Object.assign(reduced, st.red); Object.assign(whole, st.whole); T.thr = st.thr; T.salience = st.sal; T.delta = st.delta; T.lastMsg = 0; Object.assign(T.oasis, st.oasis); st.sponge.forEach((x) => sponge.push(x));
+    doLearn = function (text, toks) { (toks || []).forEach((x) => st.learned.set(x, st.step)); };
+    Ledger.topicSet = function () { return { has: (w) => st.base.has(w) || (st.learned.has(w) && st.step - st.learned.get(w) < st.keep) }; };
+    return real;
+  }
+  function leave(st, real) {
+    st.S = Object.assign({}, S); st.red = Object.assign({}, reduced); st.whole = Object.assign({}, whole); st.thr = T.thr; st.sal = T.salience; st.delta = T.delta; st.oasis = Object.assign({}, T.oasis); st.sponge = sponge.splice(0, sponge.length);
+    Object.assign(S, real.S); Object.assign(reduced, real.red); Object.assign(whole, real.whole); T.thr = real.thr; T.salience = real.sal; T.delta = real.delta; T.lastMsg = real.lastMsg; T.stage = real.stage; Object.assign(T.oasis, real.oasis); real.sponge.forEach((x) => sponge.push(x));
+    doLearn = real.dl; Ledger.topicSet = real.ts;
+  }
+  function inBox(st, fn) { const real = enter(st); try { return fn(); } finally { leave(st, real); } }
+  /* one step of the composed world: tick layer, then (if there is input) measure → state → Oasis gate */
+  function stepOne(st, ev, o) {
+    return inBox(st, () => {
+      st.step++;
+      if (ev.dt) { tickState(ev.dt); st.ticks++; }
+      if (ev.text == null) { st.trace.push({ s: null, d: '', thr: T.thr, ten: S.tension, del: T.delta }); return ''; }
+      const m = measure(ev.text); applyState(m);
+      let dec = m.decision;
+      if (o.floor && dec === 'recycle' && m.novelty >= 1 - o.floor) { dec = 'buffer'; st.floored++; }
+      if (o.capK && dec === 'commit' && st.cwin.filter((s) => st.step - s < (o.capW || 1e9)).length >= o.capK) { dec = 'buffer'; st.capped++; }
+      if (ev.force) dec = ev.force;
+      const thr0 = T.thr;
+      learnFrom(ev.text, m, dec, 'sim');
+      if (dec === 'commit') { st.commits++; st.cwin.push(st.step); }
+      if (T.thr > thr0 + 1e-9) st.shocks++;
+      st.n++; st.decs.push(dec); st.dsum += T.delta;
+      st.trace.push({ s: m.salience, d: dec, thr: T.thr, ten: S.tension, del: T.delta, nov: m.novelty, res: m.res });
+      return dec;
+    });
+  }
+  function measureOnly(topics, text) { const st = newState(snapReal(), topics); return inBox(st, () => measure(text)); }
+  const sig = (st) => [st.S.energy, st.S.valence, st.S.coherence, st.S.tension, st.S.curiosity, st.thr];
+  const sigDist = (a, b) => { const x = sig(a), y = sig(b); let d = 0, n = 0; for (let i = 0; i < x.length; i++) { d += Math.abs(x[i] - y[i]); n += Math.abs(y[i]); } return { abs: d / x.length, rel: n ? d / n : 0 }; };
+
+  /* ---------- what the system holds about a question: its own notes, ledger and chat ---------- */
+  const docText = (d) => (d.title || '') + (d.text ? ': ' + d.text : '');
+  function material(text, notId) {
+    const out = [];
+    try { (typeof hopSearch === 'function' ? hopSearch(text, (HOP.docs && HOP.docs.length) || 5) : []).forEach((d) => { if (d.id !== notId) out.push(docText(d)); }); } catch (e) { /* quiet */ }
+    try { const l = Ledger.match(text); if (l && l.val) out.push(String(l.key) + ': ' + String(l.val)); } catch (e) { /* quiet */ }
+    if (!out.length) { try { (window.Oroboro.getChat() || []).forEach((m) => { if (m && m.k === 'u') out.push(String(m.text)); }); } catch (e) { /* quiet */ } }
+    return out;
+  }
+  function libReads(seed) { const r = rng(seed), D = (HOP && HOP.docs) || []; return () => (D.length ? docText(D[(r() * D.length) | 0]) : null); }
+  function tsArms() { try { return (HOP.kb.results.tickstory.arms) || []; } catch (e) { return []; } }
+  function defMtbe() { const a = tsArms().find((x) => /storyteller plain/i.test(x.d) && /mtbe\s*(\d+)/i.test(x.d)); return a ? +a.d.match(/mtbe\s*(\d+)/i)[1] : null; }
+  function parseArm(desc) {
+    const d = String(desc || '').toLowerCase(), o = {}; let m;
+    if ((m = d.match(/keepalive\s*(\d+)/)) || (m = d.match(/window\s*(\d+)/))) o.keep = +m[1];
+    if ((m = d.match(/poll(?: every)?\s*(\d+)/))) o.poll = +m[1];
+    if ((m = d.match(/rare_floor\s*([\d.]+)/))) o.floor = +m[1];
+    if ((m = d.match(/cap_gate\s*k\s*=\s*(\d+)/))) o.capK = +m[1];
+    if (/storyteller/.test(d) && !/storyteller off/.test(d)) o.story = true;
+    if (/trigger/.test(d)) { o.story = true; o.trig = true; }
+    if (/cycle/.test(d)) o.cycles = true;
+    if (/gap/.test(d)) o.gaps = true;
+    if (/full/.test(d) && o.story) { o.cycles = true; o.gaps = true; o.trig = true; }
+    if ((m = d.match(/mtbe\s*(\d+)/))) o.mtbe = +m[1];
+    if (o.story && !o.mtbe) o.mtbe = defMtbe();
+    if (o.capK) o.capW = o.keep || o.mtbe || defMtbe();
+    return o;
+  }
+  const oStr = (o) => Object.keys(o).filter((k) => o[k] !== undefined && o[k] !== null && o[k] !== false).map((k) => k + (o[k] === true ? '' : '=' + o[k])).join(' ') || 'plain';
+
+  /* ---------- run builders ---------- */
+  /* a gate replay arm, with the tick layer (poll) and storyteller layer (library reads: every mtbe inputs, on/off cycles, gaps, delayed triggers after commits) composed in */
+  function* armGen(R, arm, real0, topics) {
+    const o = arm.o, st = newState(real0, topics, o), lib = libReads(R.seed + 7), E = arm.events;
+    const v = { name: arm.name, pts: st.trace }; R.view.arms.push(v); arm.st = st;
+    const mt = o.mtbe || 0;
+    for (let i = 0; i < E.length; i++) {
+      const dt = o.poll ? ((i + 1) % o.poll === 0 ? o.poll : 0) : (E[i].dt == null ? 1 : E[i].dt);
+      const dec = stepOne(st, { text: E[i].text, dt: dt, force: E[i].force }, o); SIM.steps++; yield;
+      if (o.trig && dec === 'commit' && mt) st.due.push(st.step + Math.max(1, Math.round(mt / 4)));
+      while (st.due.length && st.due[0] <= st.step) { st.due.shift(); const t = lib(); if (t) { stepOne(st, { text: t, dt: 0 }, o); st.lib = (st.lib || 0) + 1; SIM.steps++; yield; } }
+      if (o.story && mt && (i + 1) % mt === 0 && !o.trig) {
+        if (!o.cycles || Math.floor(i / mt) % 2 === 0) { const t = lib(); if (t) { stepOne(st, { text: t, dt: 0 }, o); st.lib = (st.lib || 0) + 1; SIM.steps++; yield; } }
+      }
+      if (o.story && mt && o.cycles && o.trig && (i + 1) % mt === 0 && Math.floor(i / mt) % 2 === 0) { const t = lib(); if (t) { stepOne(st, { text: t, dt: 0 }, o); st.lib = (st.lib || 0) + 1; SIM.steps++; yield; } }
+      if (o.gaps && mt && (i + 1) % mt === 0) { for (let g = 0; g < Math.max(1, Math.round(mt / 4)); g++) { stepOne(st, { text: null, dt: 1 }, o); SIM.steps++; yield; } }
+    }
+    return st;
+  }
+  const P = (st) => (st.n ? st.commits / st.n : 0);
+  const meanD = (st) => (st.n ? st.dsum / st.n : 0);
+  function partition(n, K, mode, seed) {
+    K = Math.max(1, Math.min(n, K)); const g = new Array(n);
+    if (mode === 'random') { const r = rng(seed); for (let i = 0; i < n; i++) g[i] = (r() * K) | 0; }
+    else for (let i = 0; i < n; i++) g[i] = Math.floor(i * K / n);
+    const parts = []; for (let i = 0; i < n; i++) { (parts[g[i]] || (parts[g[i]] = [])).push(i); }
+    return parts.filter(Boolean);
+  }
+  function eqSpec(k) {
+    k = String(k || ''); let m;
+    if ((m = k.match(/random_K(\d+)/))) return { K: +m[1], mode: 'random' };
+    if ((m = k.match(/organ_chunks_(\d+)/))) return { K: +m[1], mode: 'contig', drop: /drop_last/.test(k) };
+    if ((m = k.match(/grid_(\d+)x(\d+)x(\d+)/))) return { K: +m[1] * +m[2] * +m[3], mode: 'contig' };
+    if ((m = k.match(/_K(\d+)/))) return { K: +m[1], mode: 'contig' };
+    if (/singleton/.test(k)) return { K: Infinity, mode: 'contig' };
+    if (/mixed/.test(k)) return { K: 5, mode: 'contig' };
+    if (/NEGCTRL/.test(k)) return { K: 9, mode: 'contig', drop: true };
+    if (/async_vs_sync/.test(k)) return { K: Infinity, mode: 'contig', sync: true };
+    if ((m = k.match(/window_k(\d+)/))) return { K: Infinity, mode: 'contig', keep: +m[1], poll: (k.match(/poll(\d+)/) || [])[1] ? +k.match(/poll(\d+)/)[1] : 0 };
+    return { K: Infinity, mode: 'contig' }; /* positive controls: whole-loaded window, layer off */
+  }
+  function* runGen(R) {
+    const c = R.c, real0 = snapReal(), topics = Ledger.topicSet(); yield;
+    R.view = { kind: R.kind, id: R.id, arms: [] }; SIM.view = R.view;
+    const mat = material(c.text, c.doc && c.doc.id); yield;
+    const E = mat.map((t) => ({ text: t, dt: 1 }));
+    if (R.kind === 'arm') {
+      const o = parseArm(c.desc); R.params = { arm: c.arm, knobs: oStr(o), inputs: E.length, seed: R.seed };
+      const base = yield* armGen(R, { name: 'BASE', o: {}, events: E }, real0, topics);
+      const alt = yield* armGen(R, { name: c.arm, o: o, events: E }, real0, topics);
+      const dp = P(alt) - P(base); const ag = SIM.agg[c.id] || (SIM.agg[c.id] = { n: 0, s: 0, s2: 0 }); ag.n++; ag.s += dp; ag.s2 += dp * dp;
+      const mean = ag.s / ag.n, se = ag.n > 1 ? Math.sqrt(Math.max(0, ag.s2 / ag.n - mean * mean) / (ag.n - 1)) : 0;
+      const rep = c.rep ? ' Hopper pass-3 reported for this arm: P(overt) ' + c.rep.p + ', Δ ' + c.rep.dp + ' — a different system (tank model); this is my own gate on my own notes.' : '';
+      R.text = 'Arm ' + c.arm + ' (' + oStr(o) + ') vs BASE, replaying ' + E.length + ' of my own notes on “' + clip(c.title, 80) + '” through tick + Oasis gate' + (alt.lib ? ' with ' + alt.lib + ' storyteller library reads' : '') + ': P(commit) ' + f3(P(alt)) + ' vs ' + f3(P(base)) + ' (Δ ' + sgn(dp) + (ag.n > 1 ? '; ' + ag.n + ' runs mean ' + sgn(mean) + ' ± ' + f3(se) : '') + '), damper spikes ' + alt.shocks + ' vs ' + base.shocks + ', tick fraction ' + f3(alt.ticks / Math.max(1, alt.step)) + ' vs ' + f3(base.ticks / Math.max(1, base.step)) + ', mean Δ residual ' + f3(meanD(alt)) + ' vs ' + f3(meanD(base)) + (alt.floored ? ', floor kept ' + alt.floored : '') + (alt.capped ? ', cap held back ' + alt.capped : '') + '.' + rep;
+      R.metrics = { pA: P(alt), pB: P(base), dp: dp, shocksA: alt.shocks, shocksB: base.shocks };
+    } else if (R.kind === 'equiv') {
+      const sp = eqSpec(c.k), n = E.length; R.params = { test: c.k, K: sp.K === Infinity ? n : sp.K, mode: sp.mode, drop: !!sp.drop, keep: sp.keep || 'all', inputs: n, seed: R.seed };
+      const ref = yield* armGen(R, { name: 'whole-seq', o: {}, events: E }, real0, topics);
+      let parts = partition(n, sp.K === Infinity ? n : sp.K, sp.mode, R.seed); if (sp.drop && parts.length > 1) parts = parts.slice(0, -1);
+      const CE = parts.map((p) => ({ text: p.map((i) => E[i].text).join('\n'), dt: sp.sync ? 0 : p.length, idx: p }));
+      if (sp.sync) CE.push({ text: null, dt: n });
+      const alt = yield* armGen(R, { name: 'chunked', o: { keep: sp.keep, poll: sp.poll }, events: CE }, real0, topics);
+      const per = new Array(n).fill('recycle'); let ci = 0; CE.forEach((ch) => { if (!ch.idx) return; const d = alt.decs[ci++]; ch.idx.forEach((i) => { per[i] = d; }); });
+      let flips = 0, censA = 0, censB = 0; for (let i = 0; i < n; i++) { if (per[i] !== ref.decs[i]) flips++; if (per[i] === 'commit') censA++; if (ref.decs[i] === 'commit') censB++; }
+      const sd = sigDist(alt, ref), exact = sd.abs < 1e-9 && flips === 0;
+      const rep = c.rep ? ' Hopper pass-3 reported for this test: ' + c.rep + ' (tank model).' : '';
+      R.text = 'Equivalence “' + c.k + '”: ' + n + ' of my own notes as ' + parts.length + ' chunk' + (parts.length === 1 ? '' : 's') + ' vs one at a time, same total tick time' + (sp.keep ? ', topic window ' + sp.keep : '') + ': ' + (exact ? 'exactly equal' : 'not equal') + ' — census ' + censA + ' vs ' + censB + ' committed, final-state residual ' + f3(sd.abs) + ' (relative ' + f3(sd.rel) + '), decision flips ' + flips + '.' + rep;
+      R.metrics = { exact: exact, flips: flips, residual: sd.abs, rel: sd.rel, census: [censA, censB] };
+    } else if (R.kind === 'sketch') {
+      const pd = (() => { const r = rng(R.seed + 3); return 0.6 + r() * 0.35; })(); const fl = (parseArm('rare_floor 0.25').floor);
+      R.params = { p_detect: +pd.toFixed(3), rare_event_floor: fl, commit_mode: 'atomic vs partial', inputs: E.length, seed: R.seed, colonize_gate: 'no colonize mechanic here — left out' };
+      const base = yield* armGen(R, { name: 'BASE', o: {}, events: E }, real0, topics);
+      const r = rng(R.seed + 11); const seen = E.filter(() => r() < pd);
+      const obs = yield* armGen(R, { name: 'p_detect', o: {}, events: seen }, real0, topics);
+      const flo = yield* armGen(R, { name: 'floor', o: { floor: fl }, events: E }, real0, topics);
+      /* atomic commit: neighbouring notes that share a gate term form one transaction; the group commits only if every member would */
+      const groups = []; let g = []; E.forEach((ev, i) => { const a = content(tokenize(ev.text)); const prev = i ? content(tokenize(E[i - 1].text)) : []; if (g.length && !a.some((t) => prev.includes(t))) { groups.push(g); g = []; } g.push(i); }); if (g.length) groups.push(g);
+      const ok = groups.map((gr) => gr.every((i) => base.decs[i] === 'commit'));
+      const AE = []; groups.forEach((gr, k) => gr.forEach((i) => AE.push({ text: E[i].text, dt: 1, force: ok[k] ? 'commit' : (base.decs[i] === 'commit' ? 'buffer' : null) })));
+      const atom = yield* armGen(R, { name: 'atomic', o: {}, events: AE }, real0, topics);
+      const bias = base.commits ? obs.commits / base.commits : 0;
+      R.text = 'Experiment sketch, composed from my gate: BASE commits ' + base.commits + '/' + base.n + '. p_detect ' + pd.toFixed(2) + ' (observer sees ' + seen.length + ' of ' + E.length + '): ' + obs.commits + ' commits observed, heat-trace bias ' + f3(bias) + ' (observed/true), residual vs BASE ' + f3(sigDist(obs, base).abs) + '. rare_event_floor ' + fl + ': kept ' + flo.floored + ' novel inputs from recycling, commits ' + flo.commits + ', residual ' + f3(sigDist(flo, base).abs) + '. Atomic commit over ' + groups.length + ' term-sharing groups: ' + atom.commits + ' commits survive vs ' + base.commits + ' partial, residual ' + f3(sigDist(atom, base).abs) + '. colonize_gate not run (no colonize mechanic to compose it from).';
+      R.metrics = { bias: bias, floorKept: flo.floored, atomic: atom.commits, partial: base.commits };
+    } else if (R.kind === 'dag') {
+      const n = E.length, terms = E.map((ev) => new Set(content(tokenize(ev.text)))); const reach = []; let edges = 0;
+      for (let j = 0; j < n; j++) { reach[j] = new Set(); for (let i = 0; i < j; i++) { for (const t of terms[i]) { if (terms[j].has(t)) { reach[j].add(i); edges++; break; } } } if (j % 8 === 0) yield; }
+      /* transitive reduction: drop i→j when some k (i<k<j) with i→k and k→j exists */
+      const anc = []; let kept = 0;
+      for (let j = 0; j < n; j++) { const a = new Set(); [...reach[j]].sort((x, y) => y - x).forEach((i) => { if (!a.has(i)) { kept++; a.add(i); (anc[i] || new Set()).forEach((x) => a.add(x)); } }); anc[j] = a; if (j % 8 === 0) yield; }
+      /* partial-order replay: Kahn order that takes the latest ready note first (as far from timestamp order as the dependencies allow) */
+      const indeg = new Array(n).fill(0), out = Array.from({ length: n }, () => []); for (let j = 0; j < n; j++) reach[j].forEach((i) => { indeg[j]++; out[i].push(j); });
+      const ready = []; for (let i = 0; i < n; i++) if (!indeg[i]) ready.push(i); const order = [];
+      while (ready.length) { ready.sort((x, y) => x - y); const i = ready.pop(); order.push(i); out[i].forEach((j) => { if (--indeg[j] === 0) ready.push(j); }); }
+      let moved = 0; order.forEach((i, k) => { if (i !== k) moved++; });
+      R.params = { inputs: n, edges: edges, kept: kept, reordered: moved, seed: R.seed };
+      const ts = yield* armGen(R, { name: 'timestamp', o: {}, events: E }, real0, topics);
+      const po = yield* armGen(R, { name: 'partial-order', o: {}, events: order.map((i) => E[i]) }, real0, topics);
+      const sd = sigDist(po, ts);
+      R.text = 'Event DAG from ' + n + ' of my own notes (edge = shared gate term, earlier → later): ' + edges + ' edges, transitive reduction keeps ' + kept + ' (' + (edges ? f3(1 - kept / edges) : '0') + ' reduction). Partial-order replay moved ' + moved + ' notes; final signature residual vs timestamp replay ' + f3(sd.abs) + ' (relative ' + f3(sd.rel) + '), commits ' + po.commits + ' vs ' + ts.commits + ' — ' + (sd.abs < 1e-9 && po.commits === ts.commits ? 'reproduced' : 'not reproduced') + '.';
+      R.metrics = { edges: edges, kept: kept, moved: moved, residual: sd.abs };
+    } else if (R.kind === 'question' || R.kind === 'world') {
+      const Q = { text: c.text, dt: 1 };
+      const cold = yield* armGen(R, { name: 'cold', o: {}, events: [Q] }, real0, topics);
+      const warm = yield* armGen(R, { name: 'warm', o: {}, events: E.concat([Q]) }, real0, topics);
+      const rest = R.kind === 'world' ? yield* armGen(R, { name: 'rest', o: {}, events: E.concat([Q]) }, Object.assign(snapReal(), { S: Object.assign({}, REST), red: Object.assign({}, REST), whole: Object.assign({}, REST), thr: REST_THR, sponge: [] }), topics) : null;
+      const qc = cold.trace[cold.trace.length - 1] || {}, qw = warm.trace[warm.trace.length - 1] || {};
+      R.params = { question: clip(c.text, 120), related: E.length, seed: R.seed };
+      R.text = (R.kind === 'world' ? 'My own recent inputs replayed from the current state' : 'Question “' + clip(c.text, 100) + '” asked cold vs after reading ' + E.length + ' related items I hold') + ': salience ' + f3(qc.s) + ' → ' + f3(qw.s) + ', resonance ' + f3(qc.res) + ' → ' + f3(qw.res) + ', novelty ' + f3(qc.nov) + ' → ' + f3(qw.nov) + ', gate ' + (cold.decs[0] || '—') + ' → ' + (warm.decs[warm.decs.length - 1] || '—') + (rest ? '; from the rest state instead: P(commit) ' + f3(P(rest)) + ' vs ' + f3(P(warm)) + ', final-state residual ' + f3(sigDist(rest, warm).abs) : '') + '.';
+      R.metrics = { cold: qc.s, warm: qw.s, decCold: cold.decs[0], decWarm: warm.decs[warm.decs.length - 1] };
+    } else if (R.kind === 'agent') {
+      const a = c.agent, BE = (a.buf || []).map(([f, ts]) => ({ text: (ts || []).join(' ') + ' ' + (typeof base === 'function' ? base(f) : ''), dt: 1 }));
+      const now0 = yield* armGen(R, { name: 'now', o: {}, events: BE }, real0, topics);
+      const rest = yield* armGen(R, { name: 'rest-thr', o: {}, events: BE }, Object.assign({}, real0, { thr: REST_THR }), topics);
+      R.params = { agent: a.name, buffered: BE.length, thr: +T.thr.toFixed(3), seed: R.seed };
+      R.text = a.name + ' came back to ' + BE.length + ' buffered item' + (BE.length === 1 ? '' : 's') + ': ' + now0.commits + ' would commit at the current gate (thr ' + f3(real0.thr) + '), ' + rest.commits + ' at the rest gate (thr ' + f3(REST_THR) + '); buffered again ' + now0.decs.filter((d) => d === 'buffer').length + ', recycled ' + now0.decs.filter((d) => d === 'recycle').length + '.';
+      R.metrics = { now: now0.commits, rest: rest.commits, n: BE.length };
+    }
+    finish(R);
+  }
+
+  /* ---------- the system's own choice of what to run next ---------- */
+  function candidates() {
+    const C = [];
+    try {
+      (HOP.docs || []).forEach((d) => {
+        if (d.id === 'au') C.push({ id: 'hop:au', kind: 'dag', title: d.title, text: docText(d), doc: d, saKey: 'hop:au', why: 'Hopper open question (Not tested)' });
+        else if (d.id === 'exp') C.push({ id: 'hop:exp', kind: 'sketch', title: d.title, text: docText(d), doc: d, saKey: 'hop:exp', why: 'Hopper experiment sketch' });
+        else if (/^ts-/.test(d.id) && d.id !== 'ts-base' && !/^ts-n/.test(d.id)) { const arm = d.id.slice(3), a = tsArms().find((x) => x.arm === arm); C.push({ id: 'hop:' + d.id, kind: 'arm', arm: arm, desc: a ? a.d : d.title, rep: a ? { p: a.p, dp: a.dp } : null, title: d.title, text: docText(d), doc: d, saKey: 'hop:' + d.id, why: 'tick/storyteller arm ' + arm }); }
+        else if (/^eq-/.test(d.id) && d.id !== 'eq-h') C.push({ id: 'hop:' + d.id, kind: 'equiv', k: d.id.slice(3), rep: d.text, title: d.title, text: docText(d), doc: d, saKey: 'hop:' + d.id, why: 'equivalence test ' + d.id.slice(3) });
+      });
+    } catch (e) { /* quiet */ }
+    try {
+      const seen = new Set();
+      SA.retry.concat(SA.q).forEach((j) => { const k = saKey(j); if (seen.has(k) || (SA.done[k] && SA.done[k].text)) return; seen.add(k); C.push({ id: 'sa:' + k, kind: 'question', title: clip(j.q, 90), text: String(j.q), saKey: k, doc: j.doc || null, why: 'self-answer question I could not answer from knowledge' }); });
+    } catch (e) { /* quiet */ }
+    try { AG.forEach((a) => { if (a.buf && a.buf.length) C.push({ id: 'ag:' + a.name, kind: 'agent', agent: a, title: a.name + ' buffer', text: a.buf.map(([, ts]) => (ts || []).join(' ')).join(' '), why: a.name + '’s buffered thoughts (“timestamp it, come back”)', saKeys: a.buf.map(([, ts]) => 'buf:' + ((ts || [])[0] || '')) }); }); } catch (e) { /* quiet */ }
+    try { const u = (window.Oroboro.getChat() || []).filter((m) => m && m.k === 'u'); if (u.length) C.push({ id: 'world', kind: 'world', title: 'world state', text: String(u[u.length - 1].text), why: 'my own world state (current vs rest)' }); } catch (e) { /* quiet */ }
+    return C;
+  }
+  function* planGen() {
+    SIM.plans++; const C = candidates(); if (!C.length) return; const topics = Ledger.topicSet(); yield;
+    let fresh = C.filter((c) => SIM.done[c.id] !== SIM.cycle); if (!fresh.length) { SIM.cycle++; fresh = C; }
+    /* each source of its own machinery takes turns (the kind whose last run is oldest goes first); within it, the Oasis measure picks: highest salience under the current state */
+    const lastKind = SIM.lastKind || (SIM.lastKind = {}); const kinds = [...new Set(fresh.map((c) => c.kind))].sort((a, b) => (lastKind[a] || 0) - (lastKind[b] || 0));
+    const pool = fresh.filter((c) => c.kind === kinds[0]);
+    let best = null, bs = -Infinity;
+    for (const c of pool) { let s = 0; try { s = measureOnly(topics, c.text).salience; } catch (e) { s = 0; } c.sal = s; if (s > bs) { bs = s; best = c; } yield; }
+    if (!best) return;
+    lastKind[best.kind] = Date.now();
+    SIM.done[best.id] = SIM.cycle;
+    const R = { id: ++SIM.runs, t: Date.now(), kind: best.kind, c: best, seed: hash(best.id + ':' + SIM.runs), why: best.why + ' (salience ' + f3(best.sal) + ', highest of ' + pool.length + ' ' + best.kind + ' candidates not yet run this cycle)' };
+    SIM.cur = R; SIM.q.push({ g: runGen(R), R: R });
+  }
+  function finish(R) {
+    const c = R.c, t = Date.now();
+    const rec = { id: R.id, t: t, kind: R.kind, why: R.why, title: c.title, params: R.params || {}, result: R.text || '', ms: Math.round(performance.now() - R.t0) };
+    SIM.log.push(rec); SIM.cur = null; SIM.last = rec;
+    try { ingestInput('Simulation (speculative) · ' + R.kind + ' · ' + c.title + '\n' + rec.result, { src: 'sim', pipe: false, pulse: false, heard: false, off: () => [] }); } catch (e) { /* quiet */ }
+    const keys = [].concat(c.saKey ? [c.saKey] : [], c.saKeys || []).filter((k) => k && (k === c.saKey || (SA.pending && SA.pending.has(k)) || SA.done[k]));
+    const short = { run: R.id, t: t, kind: R.kind, text: rec.result, params: rec.params };
+    keys.forEach((k) => { (SIM.att[k] || (SIM.att[k] = [])).push(short); });
+    try { if (c.doc) (c.doc.sim || (c.doc.sim = [])).push(short); } catch (e) { /* quiet */ }
+    if (c.saKey || c.doc || keys.length) SIM.ins.push({ t: t, run: R.id, kind: R.kind, title: 'Simulation · ' + c.title, body: rec.result, params: rec.params, rel: c.why, key: c.saKey || keys[0] || '' });
+    simSave(); logAdd(rec);
+    try { if (window.insightsOpen && window.Oroboro.insights) window.Oroboro.insights.render(); } catch (e) { /* quiet */ }
+  }
+
+  /* ---------- idle pump: no cap on count or length; 8 ms slices so the page stays responsive ---------- */
+  function kick(ms) {
+    if (SIM.on) return; SIM.on = true;
+    setTimeout(() => { const run = () => { SIM.on = false; pump(); }; try { if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 3000 }); else run(); } catch (e) { run(); } }, ms == null ? 60 : ms);
+  }
+  function pump() {
+    let wait = 40;
+    try {
+      if (document.hidden || (typeof SCR !== 'undefined' && SCR.act)) wait = 1500;
+      else {
+        if (!SIM.q.length) SIM.q.push({ g: planGen() });
+        const t0 = performance.now(); SIM.slices++;
+        while (SIM.q.length) {
+          const j = SIM.q[0]; if (j.R && !j.R.t0) j.R.t0 = performance.now();
+          let r; try { r = j.g.next(); } catch (e) { r = { done: true }; SIM.err = String(e && e.message || e); if (j.R) SIM.cur = null; }
+          if (r.done) SIM.q.shift();
+          if (performance.now() - t0 > 8) break;
+        }
+        SIM.ms += performance.now() - t0;
+      }
+    } catch (e) { /* quiet */ }
+    kick(wait);
+  }
+  setTimeout(() => kick(0), 4000);
+
+  /* ---------- window ---------- */
+  const CSS = [
+    '#w-sim{z-index:52}',
+    '#w-sim .sim-cv{display:block;width:100%;height:min(42vh,320px);background:#05070d;border-bottom:1px solid rgba(0,212,255,.18)}',
+    '#simLog{padding:6px 12px 18px;font-family:var(--mono);font-size:11px;line-height:1.45;color:var(--ink)}',
+    '#simLog .sim-row{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06);word-break:break-word}',
+    '#simLog time{color:var(--cyan);margin-right:6px}',
+    '#simLog .sim-k{color:var(--amber);margin-right:6px}',
+    '#simLog .sim-w{display:block;color:var(--dim)}',
+    'body.simopen #chatDock,body.simopen #hotbar,body.simopen #mic,body.simopen #spInterim,body.simopen #spNote,body.simopen #grpSheet,body.simopen #cleanNote{display:none!important}',
+    'body.simopen #libHud,body.simopen #driftHud,body.simopen #endlessHud,body.simopen #clockHud,body.simopen #plates,body.simopen #buildStamp,body.simopen #resumeNote,body.simopen #resumeTag{visibility:hidden}'
+  ].join('');
+  const st = document.createElement('style'); st.id = 'simCss'; st.textContent = CSS; document.head.appendChild(st);
+  const hhmmss = (t) => { try { return new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }); } catch (e) { return ''; } };
+  function ensureWin() {
+    let el = document.getElementById('w-sim'); if (el) return el;
+    const host = document.getElementById('wins') || document.body;
+    el = document.createElement('section'); el.className = 'win sheet'; el.id = 'w-sim'; el.setAttribute('data-win', 'sim'); el.setAttribute('aria-label', 'Sim');
+    el.innerHTML = '<div class="tb"><span class="tt" aria-hidden="true">◎</span><span class="tag">speculative</span><button class="tbtn" type="button" data-sim-close="1" aria-label="Close Sim">✕</button></div><canvas class="sim-cv" id="simCv" aria-label="Simulation preview"></canvas><div class="wb" id="simScroll"><div id="simLog"></div></div>';
+    host.appendChild(el);
+    el.querySelector('[data-sim-close]').addEventListener('click', () => { try { closeSim(); } catch (e) { /* quiet */ } });
+    return el;
+  }
+  function rowEl(r) {
+    const d = document.createElement('div'); d.className = 'sim-row';
+    const tm = document.createElement('time'); tm.textContent = hhmmss(r.t); d.appendChild(tm);
+    const k = document.createElement('span'); k.className = 'sim-k'; k.textContent = r.kind; d.appendChild(k);
+    d.appendChild(document.createTextNode(r.result));
+    const w = document.createElement('span'); w.className = 'sim-w'; w.textContent = 'why: ' + r.why + ' · ' + Object.keys(r.params || {}).map((x) => x + ' ' + r.params[x]).join(' · '); d.appendChild(w);
+    return d;
+  }
+  function logAdd(r) { if (!SIM.open) return; const L = document.getElementById('simLog'); if (L) L.insertBefore(rowEl(r), L.firstChild); }
+  function logRender() { const L = document.getElementById('simLog'); if (!L) return; L.textContent = ''; for (let i = SIM.log.length - 1; i >= 0; i--) L.appendChild(rowEl(SIM.log[i])); }
+  const COLS = ['#00d4ff', '#ff006e', '#ffb703', '#7cff6b', '#b388ff', '#ffffff'];
+  let raf = 0; SIM.frames = 0;
+  function draw(ts) {
+    raf = 0; if (!SIM.open) return;
+    const cv = document.getElementById('simCv'); if (!cv) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.max(1, cv.clientWidth), H = Math.max(1, cv.clientHeight);
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    const x = cv.getContext('2d'); if (!x) return; x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    x.fillStyle = '#05070d'; x.fillRect(0, 0, W, H);
+    x.strokeStyle = 'rgba(255,255,255,.06)'; x.lineWidth = 1; for (let g = 1; g < 4; g++) { x.beginPath(); x.moveTo(0, H * g / 4); x.lineTo(W, H * g / 4); x.stroke(); }
+    const v = SIM.view, ph = (ts || 0) / 1000;
+    if (!v || !v.arms.length) { x.strokeStyle = 'rgba(0,212,255,.5)'; x.beginPath(); x.arc(W / 2, H / 2, 10 + 6 * Math.sin(ph * 3), 0, 6.2832); x.stroke(); }
+    else {
+      let mx = 2; v.arms.forEach((a) => { mx = Math.max(mx, a.pts.length); });
+      const pad = 8, X = (i) => pad + (W - 2 * pad) * i / (mx - 1), Y = (s) => H - pad - (H - 2 * pad) * Math.max(0, Math.min(1, s));
+      v.arms.forEach((a, k) => {
+        const col = COLS[k % COLS.length], pts = a.pts, live = k === v.arms.length - 1 && SIM.cur;
+        x.globalAlpha = live ? 1 : 0.55;
+        x.strokeStyle = col; x.lineWidth = 1.4; x.beginPath(); let on = false;
+        for (let i = 0; i < pts.length; i++) { const p = pts[i]; if (p.s == null) { on = false; continue; } if (!on) { x.moveTo(X(i), Y(p.s)); on = true; } else x.lineTo(X(i), Y(p.s)); }
+        x.stroke();
+        x.setLineDash([3, 4]); x.lineWidth = 1; x.beginPath(); for (let i = 0; i < pts.length; i++) { const yy = Y(pts[i].thr); if (i) x.lineTo(X(i), yy); else x.moveTo(X(i), yy); } x.stroke(); x.setLineDash([]);
+        x.globalAlpha *= 0.5; x.strokeStyle = '#ffffff'; x.beginPath(); for (let i = 0; i < pts.length; i++) { const yy = Y(pts[i].del * 2); if (i) x.lineTo(X(i), yy); else x.moveTo(X(i), yy); } x.stroke();
+        x.globalAlpha = live ? 1 : 0.55;
+        for (let i = 0; i < pts.length; i++) { const p = pts[i]; if (p.d !== 'commit') continue; x.fillStyle = col; x.beginPath(); x.arc(X(i), Y(p.s), 2.2, 0, 6.2832); x.fill(); }
+        if (live && pts.length) { const p = pts[pts.length - 1], yy = Y(p.s == null ? p.thr : p.s); x.strokeStyle = col; x.beginPath(); x.arc(X(pts.length - 1), yy, 4 + 3 * (0.5 + 0.5 * Math.sin(ph * 8)), 0, 6.2832); x.stroke(); }
+      });
+      x.globalAlpha = 1;
+      const sweep = (ph * 0.25) % 1; x.fillStyle = 'rgba(0,212,255,.08)'; x.fillRect(pad + (W - 2 * pad) * sweep - 1, 0, 2, H);
+    }
+    SIM.frames++;
+    if (!document.hidden) raf = requestAnimationFrame(draw);
+  }
+  function openSim() {
+    const el = ensureWin(); SIM.open = true; try { window.simOpen = true; } catch (e) { /* quiet */ }
+    el.classList.add('on'); document.body.classList.add('simopen'); logRender();
+    if (!raf) raf = requestAnimationFrame(draw);
+    try { if (window.Oroboro && window.Oroboro.winbar && window.Oroboro.winbar.sync) window.Oroboro.winbar.sync(); } catch (e) { /* quiet */ }
+  }
+  function closeSim() {
+    SIM.open = false; try { window.simOpen = false; } catch (e) { /* quiet */ }
+    const el = document.getElementById('w-sim'); if (el) el.classList.remove('on'); document.body.classList.remove('simopen');
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    try { if (window.Oroboro && window.Oroboro.winbar && window.Oroboro.winbar.sync) window.Oroboro.winbar.sync(); } catch (e) { /* quiet */ }
+  }
+  ensureWin();
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && SIM.open) { e.preventDefault(); closeSim(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && SIM.open && !raf) raf = requestAnimationFrame(draw); });
+  try { window.openSim = openSim; window.closeSim = closeSim; window.simOpen = false; } catch (e) { /* quiet */ }
+  try {
+    Object.assign(window.Oroboro || (window.Oroboro = {}), { sim: {
+      open: openSim, close: closeSim, isOpen: () => SIM.open,
+      stats: () => ({ runs: SIM.log.length, total: SIM.runs, steps: SIM.steps, queued: SIM.q.length, busy: !!SIM.cur, ms: Math.round(SIM.ms), slices: SIM.slices, plans: SIM.plans, cycle: SIM.cycle, frames: SIM.frames, insights: SIM.ins.length, attached: Object.keys(SIM.att).length, nanFix: SIM.nanFix || 0, err: SIM.err || '' }),
+      log: () => SIM.log.slice(), insights: () => SIM.ins.slice(), att: (k) => SIM.att[k] || null, view: () => SIM.view
+    } });
+  } catch (e) { /* quiet */ }
 })();
 } catch (e) { /* quiet */ }
 
