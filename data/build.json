@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.49-adaptspeech",
-  "parent": "5b763b1",
-  "note": "Additive adapt_speech wrap on the talk-window compose output only. Plain JS style heuristics (register, cadence, tone, closeness); no LLM. A generic rhythm-grid helper (BPM to step_duration_ms, 16-step bars, '1' = trigger, '.' = rest, form lookup, step parser) shapes sentence rhythm; no song data. Listening-sense tempo and MIDI velocity may lightly inform cadence if already running. Existing writer, lookups, and other site code are unchanged."
+  "id": "2026-12-05.50-computereply",
+  "parent": "547e198",
+  "note": "Talk-window reply is now computed: output = f(input, system state). Input is encoded onto the stored concept nodes, strings, lattice clasps and ingest n-gram tables, activation spreads over the existing link, string, synapse and adjacency weights, and the reply is a walk along the system's own stored word sequences by their stored transition counts. The input and output are folded back through the existing ingest scan, ledger and memory. adapt_speech stays the final pass. The old frame writer is left in place but unused for talk replies; the mind window is unchanged."
 }
