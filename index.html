@@ -833,7 +833,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-06.64-limits-3', parent: '612b63a' };
+const BUILD = { id: '2026-12-06.65-token-safety', parent: '189775e' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -988,6 +988,9 @@ const STOP = new Set('a an the and or but if then so of to in on at for with fro
 const POS = new Set('love great good awesome yes thanks thank nice happy beautiful works working perfect amazing proud hope glad enjoy cool wow better best joy safe calm warm'.split(' '));
 const NEG = new Set('hate bad awful no stuck broken broke error fail failed failing wrong sad tired angry frustrated confused lost worried afraid scared hurt pain can\'t cant worst stress stressed anxious overwhelmed'.split(' '));
 const tokenize = (t) => (t.toLowerCase().match(/[a-z0-9][a-z0-9'’\-]*/g) || []).map((x) => x.replace(/’/g, "'"));
+/* credential safety (not a learning limit): a GitHub token-shaped string is never logged, learned or stored. secText replaces it with •••• wherever text enters or is written. */
+const SECRET_RE = /(^|[^A-Za-z0-9])(?:github_pat_|gh[pousr]_)[A-Za-z0-9_]{20,}/gi, SECRET_PRE = /(?:github_pat_|gh[pousr]_)/i;
+function secText(s) { return typeof s === 'string' && s.length > 24 && SECRET_PRE.test(s) ? s.replace(SECRET_RE, '$1••••') : s; }
 const content = (toks) => toks.filter((w) => w.length > 2 && !STOP.has(w));
 /* learning takes every token: no length floor, no stopword drop (content() stays for the Oasis gate, search and display) */
 const learnToks = (text) => tokenize(String(text == null ? '' : text));
@@ -1051,7 +1054,7 @@ const Ledger = {
   },
   get size() { return this.d.entries.length; },
   add(type, key, val, w = 1, src = 'chat') {
-    key = String(key).trim(); if (!key) return null;
+    key = secText(String(key).trim()); if (!key) return null; if (typeof val === 'string') val = secText(val);
     const id = type + '|' + key; let e = this.idx.get(id);
     if (e) { this.touched.add(e); e.n++; e.w = Math.min(50, e.w + w); e.t = now(); if (val != null && val !== '') e.val = String(val); }
     else {
@@ -1246,6 +1249,8 @@ function doLearn(text, toks, w, src) {
    o.heard === false keeps a background text from firing standing "when I hear…" rules; o.off() is what that source did on its own when NOS is off. */
 function ingestInput(text, o) {
   o = o || {}; text = String(text == null ? '' : text);
+  if (/^\s*\/sync(\s|$)/i.test(text)) { try { syIntercept(text.trim()); } catch (e) { /* quiet */ } return { m: measure(''), r: null, ns: [], sync: true }; } /* a /sync line is a command from every input path, never something to learn */
+  text = secText(text);
   const m = measure(text); applyState(m);
   if (o.pipe !== false) runPipeline();
   if (o.pulse === undefined) pulse(); else if (o.pulse !== false) pulse(o.pulse);
@@ -1817,6 +1822,7 @@ const log = $('#log'), inp = $('#inp');
 let chat = store.get(K.chat, []); if (!Array.isArray(chat)) chat = []; chat = chat.filter((m) => m && typeof m.text === 'string' && typeof m.k === 'string'); let lastUser = '';
 const saveChat = () => store.set(K.chat, chat);
 function addMsg(kind, text, o = {}, persist = true) {
+  text = secText(text);
   const el = h('div', { class: 'msg ' + kind }); el.append(h('div', { class: 'tx', text }));
   if (o.links && o.links.length) el.append(h('div', { class: 'links' }, o.links.map((l) => { const u = safeUrl(l.u); return u ? h('a', { href: u, target: '_blank', rel: 'noopener noreferrer', text: '↗ ' + (l.t || u).slice(0, 80) }) : null; })));
   if (kind === 't' && o.src) {
@@ -2038,9 +2044,10 @@ function natMaybeLearn(text) {
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { natResolve: natResolve, natRun: natRun }); } catch (e) {}
 
 async function handle(raw) {
-  const text = raw.trim(); if (!text) return;
+  let text = raw.trim(); if (!text) return;
   try { if (SCR.act && !/^\/scrub(\s|$)/i.test(text)) scrubLive(); } catch (e) { /* quiet */ } /* typing anything returns to live first */
   if (typeof syIntercept === 'function' && syIntercept(text)) return; /* /sync runs before the chat logs or learns the line, so a token never lands in chat or the ledger */
+  text = secText(text);
   if (typeof wqIntercept === 'function' && wqIntercept(text)) return; /* /search on|off|status and /web <q>; other /search <q> continues below and also asks the web */
   addMsg('u', text); T.msgU++; T.lastMsg = now();
   let m = ingestInput(text).m; const dec = m.decision; /* the same measure → state → pipeline → pulse → learn → NOS path every other input takes */
@@ -2699,7 +2706,7 @@ $('#bMeshOnly').onclick = () => meshOnly(true); $('#meshOn').onchange = (e) => {
 
 /* ---------- net / search / github UI ---------- */
 $('#diag').onclick = diagnostics;
-$('#sForm').addEventListener('submit', async (e) => { e.preventDefault(); const q = $('#sQ').value.trim(); if (!q) return; $('#sOut').textContent = 'searching…'; try { renderHits($('#sOut'), await webSearch(q, $('#sMode').value)); } catch (er) { $('#sOut').textContent = errNote(er); } });
+$('#sForm').addEventListener('submit', async (e) => { e.preventDefault(); const q = secText($('#sQ').value.trim()); if (!q) return; $('#sOut').textContent = 'searching…'; try { renderHits($('#sOut'), await webSearch(q, $('#sMode').value)); } catch (er) { $('#sOut').textContent = errNote(er); } });
 $('#ghScan').onclick = () => ghScan($('#ghUser').value, { force: true }).then(() => Corpus.build(false)).then(renderGh).catch(() => {});
 $('#ghIndex').onclick = () => { $('#ghNote').textContent = 'indexing…'; const iv = setInterval(renderGh, 1500); Corpus.build(true).finally(() => { clearInterval(iv); renderGh(); }); };
 $('#ghQ').oninput = renderGh; $('#ghUser').value = cfg.user;
@@ -3618,6 +3625,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && SP
 const agByName = (n) => { try { return AG.find((a) => a.name === n); } catch (e) { return null; } };
 function speechIngest(text, via) {
   text = String(text || '').replace(/\s+/g, ' ').trim(); if (!text) return null;
+  if (/^\/sync(\s|$)/i.test(text)) { try { syIntercept(text); } catch (e) { /* quiet */ } return null; }
+  text = secText(text);
   const terms = spTerms(text), shown = spShow(text); CG.stats.phrases++; SP.phrases++; SP.last = text.slice(0, 160); T.msgU++; T.lastMsg = now();
   addMsg('u', (via === 'voice' ? '🎙 ' : '/say ') + text);
   try {
@@ -6290,13 +6299,13 @@ async function syRun(mode) { /* pull → merge into the running world → push t
   SY.busy = (async () => {
     try {
       const id = await syGist(); if (!id) return 'skipped';
-      const rem = await syPull(id); let loc = syLocal(); const c = syCombine(loc, rem);
+      const rem = await syPull(id); try { await secScrub('sync'); } catch (e) { /* quiet */ } let loc = syLocal(); const c = syCombine(loc, rem);
       if (c.changed.length) { c.changed.forEach(([bid, d, nw]) => { try { if (SYA[bid]) SYA[bid](d, c.same, nw); } catch (e) { syLog('apply', bid, e && e.message); } }); SY.merges++;
-        try { bxSaveAll(true); boardSave(); } catch (e) { /* quiet */ } loc = syLocal(); }
+        try { await secScrub('sync'); } catch (e) { /* quiet */ } try { bxSaveAll(true); boardSave(); } catch (e) { /* quiet */ } loc = syLocal(); }
       const out = syCombine(loc, rem).boxes; const sig = sySig(out);
       if (rem && sig === sySig(rem.boxes)) { SY.pushSig = sig; return 'in step'; }
       if (sig === SY.pushSig && mode !== 'now') return 'in step';
-      const body = await syPack(out); if (!body) return 'too big';
+      let body = await syPack(out); if (!body) return 'too big'; body = secText(body);
       const r = await syApi('/gists/' + id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: syJ({ files: { [SY.file]: { content: body } } }) });
       if (!r.ok) throw new Error('push failed (' + r.status + ')');
       SY.pushSig = sig; SY.remote = await syUnpack(body); SY.etag = ''; SY.lastPush = Date.now(); SY.pushes++; return 'pushed';
@@ -6324,13 +6333,14 @@ function syBoot() { /* starts timers only once a token exists on this device */
 function syIntercept(text) {
   try {
     if (!/^\/sync(\s|$)/i.test(text)) return false;
-    const parts = text.trim().split(/\s+/).slice(1), w = (parts[0] || 'status').toLowerCase();
+    const parts = text.trim().split(/\s+/).slice(1); if (/^(github_pat_|gh[pousr]_)[A-Za-z0-9_]{20,}$/.test(parts[0] || '')) parts.unshift('token'); /* /sync <token> is /sync token <token> */
+    const w = (parts[0] || 'status').toLowerCase();
     const say = (t) => { try { T.msgT++; addMsg('t', t, { src: 'rule' }); } catch (e) { /* quiet */ } };
     const done = (p) => { Promise.resolve(p).then((r) => { const st = r === 'pushed' ? 'Synced — merged and saved to your gist.' : r === 'in step' ? 'Synced — this device and your gist are in step.' : r === 'too big' ? 'Sync skipped this round (the state is over the gist size limit).' : SY.dead ? 'Your token was refused by GitHub — make a new one and use /sync token again.' : r === 'idle' && !syOn() ? '' : 'Sync will try again shortly.'; if (st) say(st); }).catch(() => {}); };
     addMsg('u', w === 'token' ? '/sync token ••••' : text.trim().slice(0, 80), {}, w !== 'token');
     if (w === 'token') { const tok = (parts[1] || '').trim();
       if (!/^(github_pat_|gh[pousr]_)[A-Za-z0-9_]{20,}$/.test(tok)) { say('That doesn’t look like a GitHub token. Use /sync token followed by a token that has Gists access (read and write).'); return true; }
-      rawSet(SY.tokK, tok); SY.on = true; SY.dead = false; SY.hold = 0; SY.etag = ''; try { tgSync(); tgRender(); } catch (e) { /* quiet */ } syBoot();
+      rawSet(SY.tokK, tok); SY.on = true; SY.dead = false; SY.hold = 0; SY.etag = ''; try { tgSync(); tgRender(); } catch (e) { /* quiet */ } syBoot(); try { secScrub('token'); } catch (e) { /* quiet */ }
       say('Token saved on this device only (never in the page or the repo). Syncing…'); done(syRun('now')); return true; }
     if (w === 'gist') { const id = (parts[1] || '').trim(); if (!/^[0-9a-f]{20,40}$/i.test(id)) { say('Usage: /sync gist <gist id> — the long id at the end of the gist’s address.'); return true; } rawSet(SY.gidK, id); SY.etag = ''; SY.remote = null; say('Gist set.' + (syTok() ? ' Syncing…' : ' Add a token with /sync token to start.')); if (syTok()) done(syRun('now')); return true; }
     if (w === 'on' || w === 'off') { tgSet('sync', w === 'on'); say('Sync: ' + (syOn() ? 'on — ' + syRead() : w === 'on' ? 'on, waiting for a token — /sync token <token>' : 'off — this device keeps its own copy')); return true; }
@@ -6342,6 +6352,60 @@ function syIntercept(text) {
     return true;
   } catch (e) { return true; }
 }
+/* ---------- token scrub: any token-shaped string left in chat, ledger, mesh, agent memory, Mind or the localStorage journal becomes •••• (on load, after a token is saved, and before each sync push) ---------- */
+const SEC = { n: 0, runs: 0, last: 0, busy: null };
+function secScrub(why) {
+  if (SEC.busy) return SEC.busy;
+  SEC.busy = (async () => {
+    let n = 0; const yld = () => new Promise((r) => setTimeout(r, 0));
+    try {
+      const frag = new Set(); let tk = ''; try { tk = rawGet(SY.tokK) || ''; } catch (e) { tk = ''; } if (tk) { frag.add(tk); tokenize(tk).forEach((x) => { if (x.length >= 8) frag.add(x); }); }
+      const SHAPE = /^(?=.*\d)(?=.*[a-z])[a-z0-9]{20,}$/, HEX = /^[0-9a-f]+$/;
+      const termBad = (t) => typeof t === 'string' && (frag.has(t) || (t.length >= 20 && SHAPE.test(t) && !HEX.test(t)));
+      const clean = (x) => { if (typeof x !== 'string' || x.length < 8) return x; let y = secText(x); if (tk && y.indexOf(tk) >= 0) y = y.split(tk).join('••••'); return y; };
+      const wordBad = (x) => typeof x === 'string' && x.length >= 20 && x.split(/[^A-Za-z0-9]+/).some((w) => termBad(w.toLowerCase())); /* the learned forms of a token: its words, alone or inside a phrase */
+      const cleanW = (x) => { let y = clean(x); if (typeof y === 'string' && y.length >= 20) y = y.replace(/[A-Za-z0-9]{20,}/g, (w) => (termBad(w.toLowerCase()) ? '••••' : w)); return y; };
+      /* chat */
+      let cc = 0; chat.forEach((m) => { const x = cleanW(m.text); if (x !== m.text) { m.text = x; cc++; } });
+      try { document.querySelectorAll('#log .msg .tx').forEach((el) => { const x = cleanW(el.textContent); if (x !== el.textContent) el.textContent = x; }); } catch (e) { /* quiet */ }
+      try { document.querySelectorAll('#w-mind .ln .tx').forEach((el) => { const x = cleanW(el.textContent); if (x !== el.textContent) el.textContent = x; }); } catch (e) { /* quiet */ }
+      if (cc) { saveChat(); n += cc; }
+      /* ledger (in slices) */
+      let lc = 0; const es = Ledger.d ? Ledger.d.entries.slice() : [];
+      for (let i = 0; i < es.length; i++) {
+        const e = es[i]; if (!e) continue;
+        const learned = e.type === 'topic' || e.type === 'phrase', k2 = clean(e.key), v2 = learned ? cleanW(e.val) : clean(e.val), kb = learned && (e.type === 'topic' ? termBad(e.key) : false) || (learned && wordBad(e.key));
+        if (k2 !== e.key || v2 !== e.val || kb) {
+          lc++; if (v2 !== e.val) { e.val = v2; Ledger.touched.add(e); }
+          if (k2 !== e.key || kb) { Ledger.remove(e); if (!kb) { e.key = k2; const id = e.type + '|' + k2; if (!Ledger.idx.has(id)) { Ledger.d.entries.push(e); Ledger.idx.set(id, e); Ledger.touched.add(e); } } }
+        }
+        if (i % 4000 === 3999) await yld();
+      }
+      if (lc) { Ledger.dirty = true; Ledger.struct = true; try { Ledger.save(true); } catch (e) { /* quiet */ } n += lc; }
+      /* mesh: nodes whose term is token-shaped go, with their links */
+      const bad = CG.list.filter((nd) => termBad(nd.t));
+      if (bad.length) {
+        const gone = new Set(bad);
+        bad.forEach((nd) => { CG.map.delete(nd.t); nd.ls.forEach((l) => { CG.lk.delete(l.k); const o = l.a === nd ? l.b : l.a; if (o && o.ls) o.ls.delete(l); }); });
+        CG.list = CG.list.filter((nd) => !gone.has(nd)); CG.llist = CG.llist.filter((l) => !gone.has(l.a) && !gone.has(l.b)); if (Array.isArray(CG.top)) CG.top = CG.top.filter((nd) => !gone.has(nd));
+        n += bad.length; try { bxDirty('mesh'); } catch (e) { /* quiet */ }
+      }
+      /* agent memory */
+      let ac = 0; try { AG.forEach((a) => { for (const k of [...a.mem.keys()]) if (termBad(k)) { a.mem.delete(k); ac++; } (a.buf || []).forEach((b) => { if (b && Array.isArray(b[1])) { const f = b[1].filter((t) => !termBad(t)); if (f.length !== b[1].length) { ac += b[1].length - f.length; b[1] = f; } } }); if (Array.isArray(a.terms) && a.terms.some(termBad)) { a.terms = a.terms.filter((t) => !termBad(t)); ac++; } }); } catch (e) { /* quiet */ }
+      if (ac) { n += ac; try { bxDirty('agents'); } catch (e) { /* quiet */ } }
+      /* Mind (sponge) */
+      let mc = 0; try { sponge.forEach((x) => { const t = cleanW(x.text); if (t !== x.text) { x.text = t; mc++; } if (Array.isArray(x.c)) { const f = x.c.filter((t2) => !termBad(t2)); if (f.length !== x.c.length) { x.c = f; mc++; } } }); } catch (e) { /* quiet */ }
+      if (mc) { n += mc; try { bxDirty('mind'); } catch (e) { /* quiet */ } }
+      /* localStorage copies, the journal included (never the sync token itself) */
+      try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (!k || k === SY.tokK) continue; const v = localStorage.getItem(k); if (typeof v !== 'string' || v.length < 24) continue; const y = /chat|ledg|ledj/i.test(k) ? cleanW(v) : clean(v); if (y !== v) { localStorage.setItem(k, y); n++; } } } catch (e) { /* quiet */ }
+    } catch (e) { SEC.err = String(e && e.message || e); }
+    if (n) { try { bxSaveAll(true); } catch (e) { /* quiet */ } }
+    SEC.n += n; SEC.runs++; SEC.last = n; SEC.why = why || ''; SEC.busy = null; return n;
+  })();
+  return SEC.busy;
+}
+try { setTimeout(() => { try { secScrub('load'); } catch (e) { /* quiet */ } }, 4000); setTimeout(() => { try { secScrub('load+'); } catch (e) { /* quiet */ } }, 40000); } catch (e) { /* quiet */ }
+try { Object.assign(window.Oroboro || (window.Oroboro = {}), { sec: { scrub: secScrub, text: secText, stats: () => ({ n: SEC.n, runs: SEC.runs, last: SEC.last, err: SEC.err || '' }) } }); } catch (e) { /* quiet */ }
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { sync: { status: () => ({ on: syOn(), linked: !!syTok(), gist: !!rawGet(SY.gidK), lastPull: SY.lastPull, lastPush: SY.lastPush, merges: SY.merges, pulls: SY.pulls, pushes: SY.pushes }), now: () => syRun('now'), merge: syMerge } }); } catch (e) { /* quiet */ }
 try { syBoot(); } catch (e) { /* quiet */ }
 /* ==========================================================================
@@ -11705,6 +11769,8 @@ try {
     const talk = (text) => {
       text = String(text || '').replace(/\s+/g, ' ').trim();
       if (!text || MC.busy) return;
+      if (/^\/sync(\s|$)/i.test(text)) { try { syIntercept(text); } catch (e) { /* quiet */ } line('Oroboro', 'Sync commands run in Talk; open it to see the reply.'); return; }
+      text = secText(text);
       MC.busy = true;
       line('Caitlyn', text);
       let out = '';

@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-06.64-limits-3",
-  "parent": "612b63a",
-  "note": "Last learning limits removed: Lego keeps every brick (no 280→240 prune, no minimum length), Knowledge synthesis keeps every term, composite labels and the NOS index take any token, agents commit/buffer every term, cleanup no longer trims thoughts, synapses or chat, the Hopper seed keeps the full note text, the mind stream stamps every token. What each Sim run learns now goes back into the live system through ingestInput (src sim)."
+  "id": "2026-12-06.65-token-safety",
+  "parent": "189775e",
+  "note": "Credential safety: /sync <token> now links the device like /sync token <token>; every text entry path (composer, dock, Talk, Mind, voice, /say, search box, ingestInput) routes /sync before anything logs or learns the line and replaces any GitHub token-shaped string with ••••; on load, after a token is saved and before every sync push, token-shaped strings left in chat, ledger, mesh, agent memory, Mind and the localStorage journal are scrubbed to ••••."
 }
