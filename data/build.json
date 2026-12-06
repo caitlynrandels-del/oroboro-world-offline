@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-06.57-self-answer",
-  "parent": "9c7ef22",
-  "note": "The engine tries to answer its own questions (curiosity asks, quest title, Hopper/KN open questions) with the same machinery that answers her, before waiting. Existing match signals only; unanswered questions are retried on idle time, with no new caps or answer clips."
+  "id": "2026-12-06.58-no-limits",
+  "parent": "134b202",
+  "note": "No learning or linking limits: every token is learned, NOS links without a term cap or per-call budget (spread over idle slices), notes are re-learned, agent and input clips are gone, and the growing boxes (Ledger, mesh, lattice, caches\u2026) live in IndexedDB with a one-time migration from localStorage. Agent buffer questions join the self-answer queue."
 }
