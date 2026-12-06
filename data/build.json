@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-05.48-ingestfix",
-  "parent": "4858e7c",
-  "note": "Fix the public ingest harvester and in-page hook. Actions now replays harvested data/feed, data/books and data/ingest onto the latest main before pushing, so a later index.html commit cannot reject the run (no force-push). Pattern shards roll at the existing size cap. Novelty is measured before a stream is folded, so explore stays near 70% instead of climbing because every token already looks known. arXiv uses HTTPS. Standard Ebooks uses the public new-releases feed (full OPDS is patrons-only). Gutenberg leaves a window for Standard Ebooks and polite Internet Archive PD/CC texts. The in-page allowlist no longer includes www.gutenberg.org."
+  "id": "2026-12-05.49-adaptspeech",
+  "parent": "5b763b1",
+  "note": "Additive adapt_speech wrap on the talk-window compose output only. Plain JS style heuristics (register, cadence, tone, closeness); no LLM. A generic rhythm-grid helper (BPM to step_duration_ms, 16-step bars, '1' = trigger, '.' = rest, form lookup, step parser) shapes sentence rhythm; no song data. Listening-sense tempo and MIDI velocity may lightly inform cadence if already running. Existing writer, lookups, and other site code are unchanged."
 }
