@@ -833,7 +833,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-06.66-iphone', parent: '274d558' };
+const BUILD = { id: '2026-12-06.67-network', parent: '3a7f340' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -1251,6 +1251,7 @@ function ingestInput(text, o) {
   o = o || {}; text = String(text == null ? '' : text);
   if (/^\s*\/sync(\s|$)/i.test(text)) { try { syIntercept(text.trim()); } catch (e) { /* quiet */ } return { m: measure(''), r: null, ns: [], sync: true }; } /* a /sync line is a command from every input path, never something to learn */
   text = secText(text);
+  if (!o.net) { try { netOut(text, o); } catch (e) { /* quiet: the network never stops local input */ } } /* shared: every input also goes to the network (replays from it don't echo back) */
   const m = measure(text); applyState(m);
   if (o.pipe !== false) runPipeline();
   if (o.pulse === undefined) pulse(); else if (o.pulse !== false) pulse(o.pulse);
@@ -6159,7 +6160,6 @@ var SY = { tokK: 'oro.sync.token', gidK: 'oro.sync.gist', file: 'oroboro-world-s
   on: !(TGB && TGB.sync === false), busy: null, booted: false, dead: false, hold: 0, etag: '', remote: null, rtext: '', pushSig: '',
   sig: '', due: 0, lastPull: 0, lastPush: 0, lastVis: 0, merges: 0, pulls: 0, pushes: 0, note: '', iv: 0 };
 var SYIDS = ['progress', 'agents', 'synapses', 'thoughts', 'mesh', 'endless', 'speech', 'mind', 'ledger', 'chat', 'quest', 'roam', 'prefs', 'board', 'composites'];
-var SYMAX = 950000; /* the gist API returns file contents whole up to ~1 MB */
 function syTok() { try { return rawGet('oro.sync.token') || ''; } catch (e) { return ''; } }
 function syOn() { try { return !!(SY && SY.on && syTok()); } catch (e) { return false; } }
 function syRead() { try { if (!syTok()) return 'this device only · /sync token links it'; if (!SY.on) return 'paused'; return (SY.dead ? 'token needs renewing' : 'last sync ' + (SY.lastPull ? bxAgo(Math.max(SY.lastPull, SY.lastPush)) : '—')) + ' · ' + SY.merges + ' merges'; } catch (e) { return '—'; } }
@@ -6247,16 +6247,9 @@ const SYWORLD = new Set(['synapses', 'agents']); /* file-index bound: only merge
 async function syGz(s) { const cs = new Blob([s]).stream().pipeThrough(new CompressionStream('gzip')); return b64of(new Uint8Array(await new Response(cs).arrayBuffer())); }
 async function syPack(boxes) {
   const st = { oroSync: 1, app: 'oroboro-world', t: Date.now(), built: syBuilt(boxes), boxes };
-  let s = syJ(st); const big = () => new Blob([s]).size > SYMAX;
-  const z = async () => { if (new Blob([s]).size > 200000 && typeof CompressionStream === 'function') { try { s = syJ({ oroSync: 1, z: 'gzip', t: st.t, d: await syGz(syJ(st)) }); } catch (e) { /* keep plain */ } } };
-  await z(); if (!big()) return s;
-  /* too big: trim only derived data (live log, sponge, the mesh mirror that IndexedDB keeps in full), never synapses */
-  if (boxes.thoughts) boxes.thoughts = { at: boxes.thoughts.at, d: Object.assign({}, boxes.thoughts.d, { liveLog: [] }) };
-  if (boxes.mind) boxes.mind = { at: boxes.mind.at, d: Object.assign({}, boxes.mind.d, { sponge: [] }) };
-  s = syJ(st); await z(); if (!big()) return s;
-  if (boxes.mesh && boxes.mesh.d && Array.isArray(boxes.mesh.d.nodes)) { const d = boxes.mesh.d, keep = Math.floor(d.nodes.length / 2); boxes.mesh = { at: boxes.mesh.at, d: Object.assign({}, d, { nodes: d.nodes.slice(0, keep), links: (d.links || []).filter((l) => l[0] < keep && l[1] < keep) }) }; }
-  s = syJ(st); await z(); if (!big()) return s;
-  syLog('state is larger than the gist limit; skipped this push'); return null;
+  let s = syJ(st);
+  if (new Blob([s]).size > 200000 && typeof CompressionStream === 'function') { try { s = syJ({ oroSync: 1, z: 'gzip', t: st.t, d: await syGz(syJ(st)) }); } catch (e) { /* keep plain */ } }
+  return s; /* whole state, nothing trimmed (no size cap): a large file is read back through raw_url */
 }
 async function syUnpack(text) { try { let o = JSON.parse(text); if (o && o.z === 'gzip' && typeof o.d === 'string') o = JSON.parse(TD.decode(await gunz(u8of(o.d)))); return o && o.oroSync && syObj(o.boxes) ? o : null; } catch (e) { return null; } }
 async function syApi(path, opt) {
@@ -6352,7 +6345,7 @@ function syIntercept(text) {
     return true;
   } catch (e) { return true; }
 }
-/* ---------- token scrub: any token-shaped string left in chat, ledger, mesh, agent memory, Mind or the localStorage journal becomes •••• (on load, after a token is saved, and before each sync push) ---------- */
+/* ---------- token scrub: any token-shaped string left in chat, ledger, mesh, agent memory, Mind, the lattice, strings, derived knowledge or the localStorage journal becomes •••• (on load, after a token is saved, and before each sync push) ---------- */
 const SEC = { n: 0, runs: 0, last: 0, busy: null };
 function secScrub(why) {
   if (SEC.busy) return SEC.busy;
@@ -6396,6 +6389,20 @@ function secScrub(why) {
       /* Mind (sponge) */
       let mc = 0; try { sponge.forEach((x) => { const t = cleanW(x.text); if (t !== x.text) { x.text = t; mc++; } if (Array.isArray(x.c)) { const f = x.c.filter((t2) => !termBad(t2)); if (f.length !== x.c.length) { x.c = f; mc++; } } }); } catch (e) { /* quiet */ }
       if (mc) { n += mc; try { bxDirty('mind'); } catch (e) { /* quiet */ } }
+      /* lattice, strings and derived knowledge: the learned forms of a token go here too (they travel with the shared network) */
+      let xc = 0;
+      try { for (const [a, v] of [...LT.al]) if (termBad(a) || wordBad(a) || termBad(v.t) || wordBad(v.t)) { LT.al.delete(a); try { delete ltConceptAliases[a]; } catch (e) { /* quiet */ } xc++; }
+        LT.nodes.forEach((g) => { [...g.labels].forEach((x) => { if (termBad(x) || wordBad(x)) { g.labels.delete(x); xc++; } }); });
+        for (const [k, e] of [...LT.syn]) if (wordBad(k) || termBad(e.a) || termBad(e.b) || wordBad(e.a) || wordBad(e.b)) { LT.syn.delete(k); xc++; }
+        for (const k of [...LT.made.keys()]) if (termBad(k) || wordBad(k)) { LT.made.delete(k); xc++; }
+        if (xc) LT.dirty = true; } catch (e) { /* quiet */ }
+      let sc2 = 0;
+      try { for (const [k, x] of [...STR.sl]) if (termBad(x.a) || termBad(x.b) || wordBad(x.a) || wordBad(x.b)) { STR.sl.delete(k); sc2++; }
+        if (STR.restored) for (const [k, r] of [...STR.restored]) if (wordBad(k) || termBad(k) || (Array.isArray(r[5]) && r[5].some((t) => termBad(t)))) { STR.restored.delete(k); sc2++; }
+        if (sc2) STR.dirty = true; } catch (e) { /* quiet */ }
+      let kc = 0;
+      try { KN.list.slice().forEach((it) => { if (it.tm.some((t) => termBad(t))) { knDrop(it); kc++; return; } const n2 = cleanW(it.n), s2 = cleanW(it.s); if (n2 !== it.n || s2 !== it.s) { it.n = n2; it.s = s2; kc++; } }); } catch (e) { /* quiet */ }
+      if (xc || sc2 || kc) { n += xc + sc2 + kc; try { ltSave(true); strSave(true); boxWrite('knowledge', knSerial()); } catch (e) { /* quiet */ } }
       /* localStorage copies, the journal included (never the sync token itself) */
       try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (!k || k === SY.tokK) continue; const v = localStorage.getItem(k); if (typeof v !== 'string' || v.length < 24) continue; const y = /chat|ledg|ledj/i.test(k) ? cleanW(v) : clean(v); if (y !== v) { localStorage.setItem(k, y); n++; } } } catch (e) { /* quiet */ }
     } catch (e) { SEC.err = String(e && e.message || e); }
@@ -13375,6 +13382,158 @@ try {
   } catch (e) { /* quiet */ }
 })();
 } catch (e) { /* quiet */ }
+
+/* ==========================================================================
+   NETWORK — the world is shared. Whatever this page learns uploads in the background (snapshots of the same boxes the gist sync
+   carries, plus the lattice, strings and derived knowledge); every visitor loads the latest merged state, and every input that
+   reaches ingestInput is also posted as an event that other open pages feed through their own ingestInput, live.
+   Add-only: snapshots and events are only ever inserted; merging is the sync's union (syCombine / SYA), never an overwrite.
+   Offline-safe: if the network can't be reached the page behaves exactly as before. The anon key is public by design.
+   ========================================================================== */
+var SHN = { url: 'https://gohgrafxzfjeskqhiyft.supabase.co',
+  key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdvaGdyYWZ4emZqZXNrcWhpeWZ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1ODU4MTEsImV4cCI6MjExMjE2MTgxMX0.Y6VVsLUzcxJZMSt6JH2gNiGrGAOYUOoZ7dwJXex6vDY',
+  cid: '', wmK: 'oro.net.ev', qK: 'oro.net.q', sidK: 'oro.net.sid', chunk: 1000000, every: 1800000, t0: Date.now(), /* snapshot pacing fits the free database (≈1 MB a snapshot); nothing is dropped between them: inputs go out as events at once */
+  q: [], seen: new Set(), wm: 0, sid: '', remote: null, busy: null, up: 0, lastUp: 0, lastDown: 0, lastEv: 0, upSig: '', sig: '', changed: 0,
+  own: new Set(['agent', 'lego', 'self-answer', 'hopper', 'caitlyn', 'quest', 'roam', 'github', 'conversation', 'sim']), ownN: 0, rx: [], ws: null, wsOk: false, wsRef: 0, hb: 0, poll: 0, reach: null, ups: 0, downs: 0, evIn: 0, evOut: 0, err: '', booted: false };
+var SHNX = ['lattice', 'strings', 'knowledge']; /* learned boxes the network carries beyond the gist set */
+try { SHN.cid = Math.random().toString(36).slice(2) + Date.now().toString(36); SHN.mine = new Set(JSON.parse(rawGet('oro.net.cids') || '[]')); SHN.mine.add(SHN.cid); rawSet('oro.net.cids', syJ([...SHN.mine])); SHN.wm = +rawGet(SHN.wmK) || 0; SHN.sid = rawGet(SHN.sidK) || ''; const q = JSON.parse(rawGet(SHN.qK) || '[]'); if (Array.isArray(q)) SHN.q = q; } catch (e) { /* quiet */ }
+const netLog = (...a) => { try { console.info('[net]', ...a); } catch (e) { /* quiet */ } };
+function netH(extra) { return Object.assign({ apikey: SHN.key, Authorization: 'Bearer ' + SHN.key, 'Content-Type': 'application/json' }, extra || {}); }
+async function netGet(path) { const r = await fetch(SHN.url + '/rest/v1/' + path, { cache: 'no-store', headers: netH() }); if (!r.ok) throw new Error('get ' + r.status); SHN.reach = true; return r.json(); }
+async function netPost(table, rows, o) { o = o || {}; const body = syJ(rows);
+  const r = await fetch(SHN.url + '/rest/v1/' + table, { method: 'POST', cache: 'no-store', keepalive: !!o.keep && body.length < 60000, headers: netH({ Prefer: o.ret ? 'return=representation' : 'return=minimal' }), body });
+  if (!r.ok) throw new Error('post ' + table + ' ' + r.status); SHN.reach = true; return o.ret ? r.json() : null; }
+function netSaveWm() { try { rawSet(SHN.wmK, String(SHN.wm)); } catch (e) { /* quiet */ } }
+function netSaveQ() { try { rawSet(SHN.qK, syJ(SHN.q)); } catch (e) { /* quiet */ } }
+/* ---------- events out: every ingestInput (except replays from the network and /sync) ---------- */
+function netOut(text, o) {
+  if (!SHN || !SHN.cid || (o && o.net)) return; text = secText(String(text == null ? '' : text)); if (!text.trim()) return;
+  const p = { text, s: (o && o.src) || 'typed', cid: SHN.cid };
+  if (SHN.own.has(p.s)) { SHN.ownN++; SHN.changed = SHN.changed || Date.now(); return; } /* the world's own reading (every page runs it from the same files): its learning travels in the snapshot, not as an event */
+  if (o) { if (Array.isArray(o.terms)) p.terms = o.terms.map((x) => secText(String(x))); if (typeof o.w === 'number') p.w = o.w; if (o.file != null) p.file = o.file; ['pipe', 'pulse', 'learn'].forEach((k) => { if (o[k] !== undefined && typeof o[k] !== 'function') p[k] = o[k]; }); }
+  SHN.q.push({ src: 'visitor', kind: 'input', payload: p }); SHN.evOut++; netFlushSoon();
+}
+function netFlushSoon() { if (SHN.ft) return; SHN.ft = setTimeout(() => { SHN.ft = 0; netFlush(false); }, 2000); }
+async function netFlush(keep) {
+  if (!SHN.q.length || SHN.fl) return; SHN.fl = true; const batch = SHN.q.splice(0, SHN.q.length);
+  try { /* keepalive bodies must stay under 64 KB: on the way out, send in pieces that fit */
+    if (keep) { let part = [], sz = 2; for (const r of batch) { const n = syJ(r).length + 1; if (part.length && sz + n > 58000) { netPost('world_events', part, { keep: true }).catch(() => {}); part = []; sz = 2; } part.push(r); sz += n; } if (part.length) await netPost('world_events', part, { keep: true }); }
+    else { const got = await netPost('world_events', batch, { ret: true }); (got || []).forEach((r) => { SHN.seen.add(r.id); }); }
+    SHN.lastEv = Date.now(); netSaveQ();
+  } catch (e) { SHN.q = batch.concat(SHN.q); netSaveQ(); SHN.err = String(e.message || e); SHN.reach = false; } finally { SHN.fl = false; netPaint(); }
+}
+/* ---------- events in: through ingestInput, deduped by event id and by this tab's id ---------- */
+function netIn(row) {
+  try {
+    if (!row || !Number.isFinite(+row.id)) return; const id = +row.id; if (SHN.seen.has(id)) return; SHN.seen.add(id);
+    const p = row.payload || {}; const mine = p.cid === SHN.cid || (SHN.mine && SHN.mine.has(p.cid));
+    if (id > SHN.wm) { SHN.wm = id; netSaveWm(); }
+    if (mine || row.kind !== 'input' || typeof p.text !== 'string' || !p.text.trim()) return;
+    const terms = Array.isArray(p.terms) ? p.terms.filter((x) => typeof x === 'string') : null, w = typeof p.w === 'number' ? p.w : 1;
+    SHN.evIn++; SHN.rx.push(p.text.slice(0, 120)); if (SHN.rx.length > 20) SHN.rx.shift(); /* status readout only */
+    ingestDefer(() => { ingestInput(p.text, { net: true, src: 'visitor', w: w, terms: terms || undefined, file: p.file, pipe: p.pipe === undefined ? false : p.pipe, pulse: p.pulse === undefined ? false : p.pulse, learn: p.learn, heard: false,
+      off: () => (cgOn() ? cgIngest(terms || learnToks(p.text), { w: w, src: 'visitor' }) : []) }); return true; });
+  } catch (e) { /* quiet */ }
+}
+async function netCatchUp() { /* every event after the watermark, oldest first, page by page (no cap) */
+  for (;;) { const rows = await netGet('world_events?select=id,created_at,src,kind,payload&id=gt.' + SHN.wm + '&order=id.asc&limit=1000'); if (!Array.isArray(rows)) return; rows.forEach(netIn); SHN.lastDown = Date.now(); if (rows.length < 1000) return; }
+}
+/* ---------- live: Supabase Realtime (Phoenix) on world_events INSERT; polling if the socket can't hold ---------- */
+function netLive() {
+  try {
+    if (SHN.ws || typeof WebSocket !== 'function') return; const ws = new WebSocket(SHN.url.replace(/^http/, 'ws') + '/realtime/v1/websocket?apikey=' + SHN.key + '&vsn=1.0.0'); SHN.ws = ws;
+    const send = (topic, event, payload) => { try { ws.send(syJ({ topic, event, payload, ref: String(++SHN.wsRef) })); } catch (e) { /* quiet */ } };
+    ws.onopen = () => { send('realtime:public:world_events', 'phx_join', { config: { broadcast: { self: false }, presence: { key: '' }, postgres_changes: [{ event: 'INSERT', schema: 'public', table: 'world_events' }] }, access_token: SHN.key });
+      clearInterval(SHN.hb); SHN.hb = setInterval(() => send('phoenix', 'heartbeat', {}), 25000); };
+    ws.onmessage = (m) => { try { const x = JSON.parse(m.data); if (!x) return;
+      if (x.event === 'phx_reply' && x.topic === 'realtime:public:world_events') { if (x.payload && x.payload.status === 'ok') { SHN.wsOk = true; netCatchUp().catch(() => {}); } else { SHN.wsOk = false; } netPaint(); }
+      else if (x.event === 'postgres_changes') { const d = x.payload && x.payload.data; const rec = (d && (d.record || d.new)) || (x.payload && x.payload.record); if (rec) { netIn(rec); SHN.lastDown = Date.now(); netPaint(); } }
+      else if (x.event === 'system' && x.payload && x.payload.status === 'error') { SHN.wsOk = false; SHN.err = String(x.payload.message || 'realtime'); netPaint(); }
+      else if (x.event === 'phx_error' || x.event === 'phx_close') { SHN.wsOk = false; netPaint(); } } catch (e) { /* quiet */ } };
+    ws.onclose = () => { SHN.ws = null; SHN.wsOk = false; clearInterval(SHN.hb); netPaint(); setTimeout(netLive, 15000); };
+    ws.onerror = () => { SHN.wsOk = false; };
+  } catch (e) { SHN.ws = null; }
+}
+function netPollTick() { try { if (SHN.wsOk || document.hidden) return; netCatchUp().then(netPaint).catch(() => { SHN.reach = false; netPaint(); }); } catch (e) { /* quiet */ } }
+/* ---------- snapshots: whole state, gzip, split across rows when large (no trimming); the last piece is marked last ---------- */
+function netLocal() { const o = syLocal(); try { ltSave(true); strSave(true); boxWrite('knowledge', knSerial()); } catch (e) { /* quiet */ } SHNX.forEach((id) => { const d = boxRead(id); if (d !== undefined && d !== null) o[id] = { at: (BXM[id] && BXM[id].savedAt) || Date.now(), d }; }); return o; }
+async function netLatest() { const r = await netGet('world_snapshots?select=id,created_at,sid:state->>sid,n:state->>n&state->>last=eq.true&order=id.desc&limit=1'); return Array.isArray(r) && r[0] ? r[0] : null; }
+async function netFetchSnap(sid) {
+  const rows = []; let from = 0; for (;;) { const r = await netGet('world_snapshots?select=id,state&state->>sid=eq.' + encodeURIComponent(sid) + '&order=id.asc&offset=' + from + '&limit=50'); if (!Array.isArray(r)) break; rows.push(...r); if (r.length < 50) break; from += r.length; }
+  const parts = rows.map((r) => r.state).filter((s) => s && typeof s.d === 'string').sort((a, b) => a.i - b.i); if (!parts.length || parts.length !== +parts[0].n) return null;
+  let s = parts.map((p) => p.d).join(''); if (parts[0].z === 'gzip') s = TD.decode(await gunz(u8of(s))); const o = JSON.parse(s); return o && syObj(o.boxes) ? o : null;
+}
+const SHNA = { /* add-only appliers for the extra boxes */
+  knowledge(d) { if (!syObj(d) || !Array.isArray(d.items)) return; let add = 0;
+    d.items.forEach((a) => { if (!Array.isArray(a) || !Number.isFinite(a[0]) || typeof a[1] !== 'string' || !Array.isArray(a[2])) return; const tm = a[2].filter((x) => typeof x === 'string'); if (!tm.length || KN.sig.has(knSig(tm))) return;
+      const it = { id: KN.byId.has(a[0]) ? ++KN.id : a[0], n: a[1], tm, p: Array.isArray(a[3]) ? a[3] : [], g: +a[4] || 1, c: clamp(+a[5] || 0.3, 0.01, 0.99), by: String(a[6] || ''), t: +a[7] || Date.now(), s: String(a[8] || ''), u: +a[9] || 0, h: Array.isArray(a[10]) ? a[10] : [], pt: Array.isArray(a[11]) ? a[11] : [] };
+      knPut(it); if (it.id > KN.id) KN.id = it.id; if (it.g > KN.stats.maxGen) KN.stats.maxGen = it.g; add++; });
+    if (syObj(d.stats)) Object.keys(KN.stats).forEach((k) => { if (syNum(d.stats[k]) && syNum(KN.stats[k])) KN.stats[k] = Math.max(KN.stats[k], d.stats[k]); }); return add; },
+  lattice(d) { if (!syObj(d)) return; let add = 0;
+    (Array.isArray(d.al) ? d.al : []).forEach((r) => { if (!Array.isArray(r)) return; const a = ltNorm(r[0]).toLowerCase(), t = ltNorm(r[1]).toLowerCase(); if (!a || !t || a === t || LTSEEDS.has(a) || LT.al.has(a)) return; ltConceptAliases[a] = t; LT.al.set(a, { t, s: String(r[2] || 'relabel').slice(0, 10), at: +r[3] || Date.now() }); add++; });
+    (Array.isArray(d.nodes) ? d.nodes : []).forEach((r) => { if (!Array.isArray(r) || typeof r[0] !== 'string' || !Array.isArray(r[1])) return; const g = LT.nodes.get(r[0]); if (g) { r[1].forEach((x) => g.labels.add(String(x))); g.n = Math.max(g.n, r[2] | 0); if (g.labels.size > 1) LT.multi.add(g.id); return; }
+      const ng = { id: r[0], labels: new Set(r[1].map(String)), n: Math.max(1, r[2] | 0), t: +r[3] || Date.now() }; LT.nodes.set(ng.id, ng); if (ng.labels.size > 1) LT.multi.add(ng.id); add++; });
+    (Array.isArray(d.syn) ? d.syn : []).forEach((r) => { if (!Array.isArray(r) || typeof r[0] !== 'string') return; const e = LT.syn.get(r[0]); if (e) { e.s = Math.max(e.s, +r[3] || 0); e.n = Math.max(e.n, r[4] | 0); (Array.isArray(r[5]) ? r[5] : []).forEach((x) => e.ctx.add(String(x))); return; }
+      LT.syn.set(r[0], { key: r[0], a: String(r[1]), b: String(r[2]), s: +r[3] || 1, n: Math.max(1, r[4] | 0), ctx: new Set(Array.isArray(r[5]) ? r[5].map(String) : []), t: +r[6] || Date.now() }); add++; });
+    (Array.isArray(d.made) ? d.made : []).forEach((r) => { if (Array.isArray(r) && typeof r[0] === 'string' && !LT.made.has(r[0])) { LT.made.set(r[0], { s: +r[1] || 1, k: r[2] === 'f' ? 'f' : 'c', t: +r[3] || Date.now() }); add++; } });
+    if (syObj(d.links)) ['c', 'f', 'k'].forEach((k) => { if (syNum(d.links[k])) LT.links[k] = Math.max(LT.links[k] || 0, d.links[k]); }); LT.reinf = Math.max(LT.reinf, d.reinf | 0); LT.reads = Math.max(LT.reads, d.reads | 0); LT.cycles = Math.max(LT.cycles, d.cycles | 0);
+    if (add) LT.dirty = true; return add; },
+  strings(d) { if (!syObj(d)) return; let add = 0; if (!STR.restored) STR.restored = new Map();
+    (Array.isArray(d.rows) ? d.rows : []).forEach((r) => { if (Array.isArray(r) && typeof r[0] === 'string' && !STR.restored.has(r[0]) && !STR.map.has(r[0])) { STR.restored.set(r[0], r); add++; } });
+    (Array.isArray(d.sl) ? d.sl : []).forEach((r) => { if (!Array.isArray(r) || typeof r[0] !== 'string' || typeof r[1] !== 'string') return; const kk = r[0] < r[1] ? r[0] + '|' + r[1] : r[1] + '|' + r[0]; if (STR.sl.has(kk)) return; STR.sl.set(kk, { a: r[0], b: r[1], w: clamp(+r[2] || 1, 0.3, 6), born: +r[3] || Date.now(), t: +r[4] || Date.now() }); add++; });
+    STR.fires = Math.max(STR.fires, d.fires | 0); STR.slMade = Math.max(STR.slMade, d.slMade | 0); if (add) STR.dirty = true; return add; },
+};
+async function netMerge(rem) { /* the sync's own pull → merge → apply, with the network snapshot as the remote */
+  if (!rem) return 0; try { await secScrub('net'); } catch (e) { /* quiet */ }
+  const c = syCombine(syLocal(), rem); let n = 0;
+  c.changed.forEach(([bid, d, nw]) => { try { if (SYA[bid]) { SYA[bid](d, c.same, nw); n++; } } catch (e) { netLog('apply', bid, e && e.message); } });
+  SHNX.forEach((id) => { try { const r = rem.boxes[id]; if (r && r.d && SHNA[id](r.d)) n++; } catch (e) { netLog('apply', id, e && e.message); } });
+  if (syNum(rem.ev) && rem.ev > SHN.wm) { /* events the snapshot already holds */ SHN.wm = rem.ev; netSaveWm(); }
+  if (n) { try { await secScrub('net'); } catch (e) { /* quiet */ } try { bxSaveAll(true); boardSave(); } catch (e) { /* quiet */ } }
+  return n;
+}
+async function netPull() { const lt = await netLatest(); if (!lt || !lt.sid) return 0; if (lt.sid === SHN.sid && SHN.remote) return 0;
+  const rem = await netFetchSnap(lt.sid); if (!rem) return 0; SHN.remote = rem; SHN.sid = lt.sid; try { rawSet(SHN.sidK, lt.sid); } catch (e) { /* quiet */ } SHN.downs++; SHN.lastDown = Date.now(); return netMerge(rem); }
+function netSigLocal() { try { return sySigLocal() + '|' + KN.list.length + '|' + LT.syn.size + '|' + LT.nodes.size + '|' + STR.sl.size; } catch (e) { return sySigLocal(); } }
+async function netUpload(why) {
+  if (SCR.act) return 'scrub'; if (SHN.busy) return SHN.busy;
+  SHN.busy = (async () => {
+    try {
+      try { await netPull(); } catch (e) { /* offline pull: still try to upload what this page has */ }
+      try { await secScrub('net'); } catch (e) { /* quiet */ }
+      const loc = netLocal(), out = syCombine(loc, SHN.remote).boxes; SHNX.forEach((id) => { if (loc[id]) out[id] = loc[id]; });
+      const sig = sySig(out); if (sig === SHN.upSig) return 'same'; if (SHN.remote && sig === sySig(SHN.remote.boxes)) { SHN.upSig = sig; return 'same'; }
+      const st = { oroSync: 1, app: 'oroboro-world', t: Date.now(), built: syBuilt(out), ev: SHN.wm, boxes: out };
+      let s = secText(syJ(st)); const tk = syTok(); if (tk && s.indexOf(tk) >= 0) s = s.split(tk).join('••••');
+      let z = ''; if (typeof CompressionStream === 'function') { try { s = await syGz(s); z = 'gzip'; } catch (e) { z = ''; } }
+      const sid = SHN.cid + '.' + st.t, n = Math.max(1, Math.ceil(s.length / SHN.chunk)), keep = why === 'leave';
+      for (let i = 0; i < n; i++) await netPost('world_snapshots', [{ src: 'page', state: { sid, i, n, z, t: st.t, built: st.built, ev: st.ev, last: i === n - 1, d: s.slice(i * SHN.chunk, (i + 1) * SHN.chunk) } }], { keep });
+      SHN.upSig = sig; SHN.sid = sid; try { rawSet(SHN.sidK, sid); } catch (e) { /* quiet */ } SHN.remote = { built: st.built, boxes: out, ev: st.ev }; SHN.ups++; SHN.lastUp = Date.now(); SHN.up = s.length; return 'up';
+    } catch (e) { SHN.err = String(e && e.message || e); SHN.reach = false; return 'quiet'; } finally { setTimeout(() => { SHN.busy = null; netPaint(); }, 0); }
+  })();
+  return SHN.busy;
+}
+/* ---------- tiny indicator under the build stamp ---------- */
+function netPaint() { try { const el = document.getElementById('netStamp'); if (!el) return; const last = Math.max(SHN.lastUp, SHN.lastDown, SHN.lastEv);
+  el.textContent = SHN.reach === false ? '○ this device' : SHN.reach ? ((SHN.wsOk ? '● shared · live' : '◐ shared') + (last ? ' · ' + bxAgo(last) : '')) : '◌ joining'; } catch (e) { /* quiet */ } }
+function netBoot() {
+  if (SHN.booted) return; SHN.booted = true;
+  try { const st = document.createElement('style'); st.textContent = '#netStamp{position:fixed;z-index:16;top:calc(var(--sat) + 59px);right:calc(6px + var(--sar));font:10px/1.2 ui-monospace,Menlo,monospace;color:rgba(224,224,255,.55);letter-spacing:.04em;pointer-events:none;text-align:right;text-shadow:0 1px 3px #000}'
+      + 'body.archopen #netStamp,body.quiet #netStamp,body.insightsopen #netStamp,body.simopen #netStamp,body.phsheet #netStamp{visibility:hidden}'; document.head.appendChild(st);
+    const el = document.createElement('div'); el.id = 'netStamp'; el.setAttribute('aria-hidden', 'true'); document.body.appendChild(el); netPaint(); } catch (e) { /* quiet */ }
+  let waited = 0; const first = async () => { if (!(W.ready || W.err || waited > 40)) { waited++; setTimeout(first, 1500); return; }
+    try { await netPull(); } catch (e) { SHN.reach = false; SHN.err = String(e && e.message || e); }
+    try { await netCatchUp(); } catch (e) { /* quiet */ } netPaint(); if (SHN.q.length) netFlush(false); netLive(); SHN.sig = netSigLocal(); };
+  setTimeout(first, 1200);
+  SHN.poll = setInterval(netPollTick, 15000);
+  setInterval(() => { try { const s = netSigLocal(); /* runs while the tab is in the background too: what she does there keeps uploading */ if (s !== SHN.sig) { SHN.sig = s; SHN.changed = SHN.changed || Date.now(); }
+    if (SHN.changed && Date.now() - SHN.lastUp > SHN.every && Date.now() - SHN.changed > 15000) { SHN.changed = 0; netUpload('tick'); } netPaint(); } catch (e) { /* quiet */ } }, 10000);
+  const leave = () => { try { netFlush(true); if (W.ready && Date.now() - SHN.t0 > 300000 && Date.now() - SHN.lastUp > 300000 && netSigLocal() !== SHN.upSig) { SHN.changed = 0; netUpload('leave'); } } catch (e) { /* quiet */ } };
+  document.addEventListener('visibilitychange', () => { try { if (document.hidden) leave(); else { if (!SHN.ws) netLive(); netCatchUp().then(netPaint).catch(() => {}); } } catch (e) { /* quiet */ } });
+  addEventListener('pagehide', leave);
+}
+try { Object.assign(window.Oroboro || (window.Oroboro = {}), { net: { status: () => ({ cid: SHN.cid, reach: SHN.reach, live: SHN.wsOk, sid: SHN.sid, wm: SHN.wm, ups: SHN.ups, downs: SHN.downs, evIn: SHN.evIn, evOut: SHN.evOut, own: SHN.ownN, queued: SHN.q.length, lastUp: SHN.lastUp, lastDown: SHN.lastDown, upBytes: SHN.up, err: SHN.err, rx: SHN.rx.slice() }), upload: () => netUpload('now'), pull: netPull, flush: () => netFlush(false) } }); } catch (e) { /* quiet */ }
+try { netBoot(); } catch (e) { /* quiet */ }
 
 })();
 </script>
