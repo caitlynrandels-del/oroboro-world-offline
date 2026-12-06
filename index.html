@@ -366,9 +366,14 @@ body.quiet.world:not(.talk) #spInterim,body.quiet.world:not(.talk) #spNote{botto
 #hbBoard{border-color:rgba(255,183,3,.7);color:#ffd36b}
 body.quiet #grpSheet{bottom:calc(var(--sab) + 64px)}
 body.quiet #chatDock{right:auto;pointer-events:none}body.quiet #chatDock>*{pointer-events:auto}
-/* ---- chat-first shell (presentation only): on load the chat is the only window. Everything else is kept laid out and running, just not shown (visibility, never display:none), and is reached from the ☰ menu. ---- */
+/* ---- chat-first shell (presentation only): on load the Mind chat is the only window. Everything else is kept laid out and running, just not shown (visibility, never display:none), and is reached from the ☰ menu. ---- */
 body.co:not(.meshonly) #world,body.co:not(.meshonly) #mesh,body.co:not(.meshonly) #top,body.co:not(.meshonly) #driftHud,body.co:not(.meshonly) #libHud,body.co:not(.meshonly) #clockHud,body.co:not(.meshonly) #endlessHud,body.co:not(.meshonly) #plates,body.co:not(.meshonly) #buildStamp,body.co:not(.meshonly) #netStamp,body.co:not(.meshonly) #orb,body.co:not(.meshonly) #hotbar,body.co:not(.meshonly) #winbar,body.co:not(.meshonly) #chatDock,body.co:not(.meshonly) #mic,body.co:not(.meshonly) #resumeNote,body.co:not(.meshonly) #resumeTag,body.co:not(.meshonly) #cleanNote,body.co:not(.meshonly) #back,body.co:not(.meshonly) #grpSheet,body.co:not(.meshonly):not(.co-art) #w-art,body.co:not(.meshonly):not(.co-art) #awRoam,body.co:not(.meshonly):not(.co-mind) #w-mind{visibility:hidden!important;pointer-events:none!important}
+/* Talk, when opened from the menu, fills under the ☰ */
 body.co:not(.meshonly) #w-talk:not(.aw-float){top:0!important;bottom:var(--sab)!important;padding-top:calc(var(--sat) + 52px)!important}
+/* Mind chat as the start screen: the whole window stays in the tree and running; only the chat (#mwChat: log, Message, Mic, Send) is shown. Title bar and resize handle stay in the layout tree but are not seen, so they don't sit under the ☰ or cover the input. */
+body.co:not(.meshonly).co-mind #w-mind.on{visibility:visible!important;pointer-events:auto!important;position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:auto!important;height:auto!important;max-width:none!important;border-radius:0!important;transform:none!important;box-shadow:none!important;border:0!important;z-index:50!important;padding-top:calc(var(--sat) + 52px)!important;box-sizing:border-box!important}
+body.co:not(.meshonly).co-mind #w-mind > .tb,body.co:not(.meshonly).co-mind #w-mind > .aw-rz,body.co:not(.meshonly).co-mind #w-mind .ph-x{visibility:hidden!important;pointer-events:none!important;position:absolute!important;height:0!important;width:0!important;overflow:hidden!important;margin:0!important;padding:0!important;border:0!important}
+body.co:not(.meshonly).co-mind #w-mind .wb,body.co:not(.meshonly).co-mind #w-mind #mwChat,body.co:not(.meshonly).co-mind #mwBar{pointer-events:auto!important}
 #shBtn{position:fixed;z-index:90;top:calc(var(--sat) + 4px);left:calc(6px + var(--sal));width:44px;height:44px;min-width:44px;border-radius:22px;border:1.5px solid rgba(0,212,255,.55);background:rgba(13,5,24,.92);color:#00d4ff;font:600 20px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;display:grid;place-items:center;padding:0;-webkit-tap-highlight-color:transparent}
 #shBtn[aria-expanded=true]{background:linear-gradient(135deg,rgba(0,212,255,.35),rgba(123,44,191,.6));color:#fff;box-shadow:0 0 14px rgba(0,212,255,.45)}
 #shMenu{position:fixed;z-index:91;top:calc(var(--sat) + 54px);left:calc(6px + var(--sal));width:min(340px,calc(100vw - 12px - var(--sal) - var(--sar)));max-height:calc(100vh - var(--sat) - var(--sab) - 64px);max-height:calc(100dvh - var(--sat) - var(--sab) - 64px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:16px;border:1px solid rgba(0,212,255,.35);background:rgba(13,5,24,.97);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 18px 50px rgba(0,0,0,.6);padding:6px;display:none;font:14px/1.3 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#ececff}
@@ -386,7 +391,7 @@ body.co:not(.meshonly) #w-talk:not(.aw-float){top:0!important;bottom:var(--sab)!
 #shMenu .shSep{height:1px;background:rgba(0,212,255,.18);margin:4px 8px}
 </style>
 </head>
-<body class="co"><canvas id="world" aria-label="Oroboro world — 3D space of every repo file"></canvas>
+<body class="co co-mind"><canvas id="world" aria-label="Oroboro world — 3D space of every repo file"></canvas>
 <canvas id="mesh" aria-label="Particle mesh visualizer"></canvas>
 
 <div id="top">
@@ -851,7 +856,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-06.68-chatfirst', parent: '135e7b3' };
+const BUILD = { id: '2026-12-06.69-mindchat', parent: 'a149fba' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -13556,8 +13561,8 @@ try { netBoot(); } catch (e) { /* quiet */ }
 /* ==========================================================================
    CHAT-FIRST SHELL — presentation only. Nothing here touches learning, simulation, the network, ingestInput or the render loops.
    body.co (set in the page's own <body> tag, styled in the head) keeps every window, panel and canvas laid out and running but not shown,
-   so the chat (Talk: the conversation, its input and Send) is the only thing on screen. The ☰ menu opens each existing window through the
-   same opener the toolbar uses, grouped under ▾ sections; "Chat only" closes them again. The network line lives in the menu.
+   so the Mind chat (the conversation, Message, Mic and Send) is the only thing on screen. The ☰ menu opens each existing window through the
+   same opener the toolbar uses, grouped under ▾ sections; "Chat only" closes them again and returns here. Talk is in ▾ Windows. The network line lives in the menu.
    ========================================================================== */
 try { (function () {
   const B = document.body, Q = (s) => document.querySelector(s), WBR = () => (window.Oroboro && window.Oroboro.winbar) || null;
@@ -13565,11 +13570,17 @@ try { (function () {
   const tog = (id) => { try { if (WBR()) WBR().toggle(id); } catch (e) { /* quiet */ } };
   const co = () => B.classList.contains('co');
   let userLeft = false;
-  function closeAll() { ['board', 'arch', 'insights', 'sim'].forEach((id) => { if (isOpen(id)) tog(id); }); ['art', 'mind'].forEach((id) => { B.classList.remove('co-' + id); if (B.classList.contains('co-opened-' + id)) { B.classList.remove('co-opened-' + id); if (isOpen(id)) tog(id); } }); }
-  function chatOnly() { userLeft = false; closeAll(); B.classList.add('co'); if (!isOpen('talk')) tog('talk'); setTimeout(() => { try { const i = Q('#inp'); if (i && !('ontouchstart' in window)) i.focus(); } catch (e) { /* quiet */ } }, 60); }
-  function worldView() { userLeft = true; B.classList.remove('co'); if (isOpen('talk')) tog('talk'); }
+  function ensureMind() { B.classList.add('co-mind'); if (!isOpen('mind')) { try { if (window.Oroboro && window.Oroboro.mind && typeof window.Oroboro.mind.show === 'function') window.Oroboro.mind.show(true); else tog('mind'); } catch (e) { tog('mind'); } } }
+  function closeAll() {
+    ['talk', 'board', 'arch', 'insights', 'sim'].forEach((id) => { if (isOpen(id)) tog(id); });
+    B.classList.remove('co-art');
+    if (B.classList.contains('co-opened-art')) { B.classList.remove('co-opened-art'); if (isOpen('art')) tog('art'); }
+  }
+  function chatOnly() { userLeft = false; closeAll(); B.classList.add('co'); ensureMind(); setTimeout(() => { try { const i = Q('#mwInp'); if (i && !('ontouchstart' in window)) i.focus(); } catch (e) { /* quiet */ } }, 60); }
+  function worldView() { userLeft = true; B.classList.remove('co'); }
   function shown(id) { if (!isOpen(id)) return false; return (id === 'art' || id === 'mind') && co() ? B.classList.contains('co-' + id) : true; }
   function toggleWindow(id) {
+    if (id === 'mind' && co() && shown('mind')) return; /* already the start screen: don't close it from the menu */
     if (id === 'art' || id === 'mind') {
       if (shown(id)) { B.classList.remove('co-' + id); if (B.classList.contains('co-opened-' + id)) { B.classList.remove('co-opened-' + id); if (isOpen(id)) tog(id); } else if (!co()) tog(id); }
       else { B.classList.add('co-' + id); if (!isOpen(id)) { B.classList.add('co-opened-' + id); tog(id); } }
@@ -13581,12 +13592,11 @@ try { (function () {
   const attr = (s, a) => { try { const e = Q(s); return e ? e.getAttribute(a) : null; } catch (e2) { return null; } };
   const SECT = { quest: 'Quest', updates: 'Updates', physics: 'Physics', layers: 'Layers', train: 'Train', lattice: 'Lattice', tele: 'Telemetry & demos', ledger: 'Learning ledger', hopper: 'Library · Hopper', jukebox: 'Jukebox · listening', mesh: 'Mesh controls', net: 'Search & GitHub scan', toggles: 'Toggles', boxes: 'Boxes · saved state', conn: 'Connectivity & sources', cfg: 'Boot hook · reset' };
   const netTxt = () => { try { const s = window.Oroboro.net.status(), el = document.getElementById('netStamp'); return (el && el.textContent || '—') + '\nevents in ' + s.evIn + ' · out ' + s.evOut + ' · snapshots up ' + s.ups + ' / down ' + s.downs + (s.err ? '\n' + s.err : ''); } catch (e) { return 'network not started'; } };
-  /* the menu: groups of entries; each entry { t: label, st: () => state text, on: () => boolean, run: () => action } */
   const win = (id, t) => ({ t, on: () => shown(id), st: () => (shown(id) ? 'open ✓' : ''), run: () => toggleWindow(id) });
   const MENU = [
     { g: 'Windows', open: true, items: [
-      { t: '💬 Chat only (close everything)', on: () => co() && isOpen('talk') && !isOpen('arch') && !isOpen('insights') && !isOpen('sim') && !isOpen('board'), st: () => (co() ? 'here' : ''), run: chatOnly },
-      win('board', 'Whiteboard'), win('art', 'Art'), win('mind', 'Mind'), win('insights', 'Insights'), win('sim', 'Sim'), win('arch', 'Architect panel')] },
+      { t: '💬 Chat only (close everything)', on: () => co() && shown('mind') && !isOpen('talk') && !isOpen('arch') && !isOpen('insights') && !isOpen('sim') && !isOpen('board'), st: () => (co() && shown('mind') && !isOpen('talk') ? 'here' : ''), run: chatOnly },
+      win('talk', 'Talk'), win('board', 'Whiteboard'), win('art', 'Art'), win('mind', 'Mind'), win('insights', 'Insights'), win('sim', 'Sim'), win('arch', 'Architect panel')] },
     { g: 'Architect panel', items: [], sect: true },
     { g: 'World', items: [
       { t: 'World view (everything as before)', on: () => !co(), st: () => (!co() ? 'on ✓' : ''), run: worldView },
@@ -13629,11 +13639,13 @@ try { (function () {
   document.addEventListener('click', (e) => { if (menu.classList.contains('on') && !menu.contains(e.target) && e.target !== btn) setMenu(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.classList.contains('on')) setMenu(false); });
   document.body.appendChild(btn); document.body.appendChild(menu);
-  /* on load (everyone, phone and desktop): the chat, once the world has assembled and the chat window can show */
-  let tries = 0; const first = () => { try { if (userLeft || !co()) return; if (!isOpen('talk')) tog('talk'); if (isOpen('talk') || tries++ > 200) return; setTimeout(first, 300); } catch (e) { /* quiet */ } };
-  first(); [800, 2500, 6000].forEach((t) => setTimeout(() => { try { if (!userLeft && co() && !isOpen('talk')) tog('talk'); } catch (e) { /* quiet */ } }, t));
+  /* on load (everyone, phone and desktop): the Mind chat, and reopen it if the existing phone start-clean would close it */
+  const hold = () => { try { if (userLeft || !co()) return; if (isOpen('talk')) tog('talk'); ensureMind(); } catch (e) { /* quiet */ } };
+  hold();
+  [400, 800, 1300, 2500, 3200, 6000, 6500, 8000].forEach((t) => setTimeout(hold, t));
   try { Object.assign(window.Oroboro || (window.Oroboro = {}), { shell: { menu: setMenu, chatOnly, worldView } }); } catch (e) { /* quiet */ }
 })(); } catch (e) { /* quiet */ }
+
 
 })();
 </script>

@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-06.68-chatfirst",
-  "parent": "135e7b3",
-  "note": "Chat-first shell, presentation only: on load everyone sees just the chat (conversation, input and Send). Every other window, panel, toolbar and view stays laid out and running, only not shown, and is reached from the ☰ menu (▾ Windows, Architect panel sections, World, Controls, Network, About). Chat only closes them again. No learning, simulation, network or render code changed."
+  "id": "2026-12-06.69-mindchat",
+  "parent": "a149fba",
+  "note": "Chat-first start is the Mind window's own chat (Message, Mic and Send). Talk moves into the ☰ ▾ Windows menu. Presentation only: on load everyone sees just that chat; other windows stay laid out and running, only not shown, and open from the menu. Chat only returns here. No learning, simulation, network or render code changed."
 }
