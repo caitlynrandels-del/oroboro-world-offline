@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-06.62-no-limits-2",
-  "parent": "6a582c1",
-  "note": "The remaining learning limits are gone: agent memory keeps every term (no 80→60 prune, all of it saved), web/import/voice links reach every new node, speech learns every token, Lego harvests every token on idle slices, Knowledge terms are unfiltered, the NOS index keeps every node per token, imports read whole files with no count/size caps, and the mind stream text is unclipped. Ledger deltas keep going out while a whole-generation write is pending (a reload mid-cleanup no longer loses additions), and the ledger dedupe now keeps a differing value when it merges exact copies. Marching and roaming ants untouched."
+  "id": "2026-12-06.63-sim",
+  "parent": "a3cbc8a",
+  "note": "Sim window (toolbar button, speculative): the system picks its own simulations — Hopper open questions and experiment sketch, the tick/storyteller arms and equivalence tests, self-answer questions it could not answer, agents' buffered thoughts and its own world state — and runs them on idle time through its own gate, tick and storyteller machinery in a sandbox, with a live preview and a timestamped run log. Results go back through ingestInput (src sim), attach to the question they bear on, and post to Insights as 'system simulation · speculative'."
 }
