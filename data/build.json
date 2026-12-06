@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-06.60-antsroam",
-  "parent": "3c4d971",
-  "note": "The marching ants roam the whole app on a full-screen pointer-events:none overlay (safe-area aware, DPR-capped, paused while the tab is hidden). Count, colour, speed, gait and wander still come from the world's own consensus; they emerge from the Art window and turn at the edges. The window, its button and commands stay as they are."
+  "id": "2026-12-06.61-antsescape",
+  "parent": "596b06a",
+  "note": "The marching ants are back in their Art-window lanes. Now and then one or two, urged out by ingest novelty, explore, listening or MIDI spikes, glow or node weight, wander across the pointer-events:none overlay and are steered home to rejoin a lane. No hard cap: a low, state-driven chance naturally keeps escapees to one or two at a time."
 }
