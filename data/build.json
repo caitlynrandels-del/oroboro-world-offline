@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-06.54-insights",
-  "parent": "88d58be",
-  "note": "Additive Insights window: a standalone blog of Hopper-library insights (timestamps from each pass/round date, newest first, with resolved source links). Toggle it from the window toolbar. Closed by default. Architect is unchanged."
+  "id": "2026-12-06.55-one-ingest-path",
+  "parent": "4c6f9c7",
+  "note": "One ingest path: every input (typed chat, hopper notes, voice, web, import, agent and sim events, roam, lego, midi, github, search, quest, Mind-window talk) goes through the same measure \u2192 state \u2192 learnFrom \u2192 nosIngest path chat uses. handle() calls the shared ingestInput(); chat output is unchanged."
 }

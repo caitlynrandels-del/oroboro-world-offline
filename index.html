@@ -757,7 +757,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-06.54-insights', parent: '88d58be' };
+const BUILD = { id: '2026-12-06.55-one-ingest-path', parent: '4c6f9c7' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -1037,25 +1037,65 @@ function applyState(m) {
   for (const k in S) { reduced[k] = lerp(reduced[k], S[k], 0.5); whole[k] = lerp(whole[k], S[k], 0.08); }
   T.delta = Object.keys(S).reduce((s, k) => s + Math.abs(reduced[k] - whole[k]), 0) / 5;
 }
-function learnFrom(text, m, dec) {
+function learnFrom(text, m, dec, src) {
   const wmul = dec === 'commit' ? 1 : dec === 'buffer' ? 0.4 : 0;
   T.oasis[dec]++;
   if (dec === 'commit') { T.thr = Math.min(0.8, T.thr + 0.07); releaseSponge(m.c); } /* damper: spike raises the bar */
-  if (dec === 'buffer') { sponge.push({ text, c: m.c, t: now() }); while (sponge.length > 8) { const o = sponge.shift(); doLearn(o.text, tokenize(o.text), 0.4); } return; }
-  if (wmul) doLearn(text, m.toks, wmul);
+  if (dec === 'buffer') { sponge.push({ text, c: m.c, t: now(), src }); while (sponge.length > 8) { const o = sponge.shift(); doLearn(o.text, tokenize(o.text), 0.4, o.src); } return; }
+  if (wmul) doLearn(text, m.toks, wmul, src);
 }
 function releaseSponge(c) {
-  for (let i = sponge.length - 1; i >= 0; i--) if (sponge[i].c.some((w) => c.includes(w))) { const o = sponge.splice(i, 1)[0]; doLearn(o.text, tokenize(o.text), 0.6); }
+  for (let i = sponge.length - 1; i >= 0; i--) if (sponge[i].c.some((w) => c.includes(w))) { const o = sponge.splice(i, 1)[0]; doLearn(o.text, tokenize(o.text), 0.6, o.src); }
 }
-function doLearn(text, toks, w) {
+function doLearn(text, toks, w, src) {
   const c = content(toks);
-  c.filter((x) => x.length >= 4).forEach((x) => Ledger.add('topic', x, '', 0.5 * w));
+  c.filter((x) => x.length >= 4).forEach((x) => Ledger.add('topic', x, '', 0.5 * w, src));
   for (let n = 2; n <= 3; n++) for (let i = 0; i + n <= toks.length; i++) {
     const g = toks.slice(i, i + n); if (g.every((x) => STOP.has(x))) continue;
     if (STOP.has(g[0]) && STOP.has(g[n - 1])) continue;
-    Ledger.add('phrase', g.join(' '), '', 0.3 * w);
+    Ledger.add('phrase', g.join(' '), '', 0.3 * w, src);
   }
   Ledger.save();
+}
+/* ---------- ONE INGEST PATH ----------
+   Everything that reaches the engine takes the route typed chat takes: measure → applyState → (pipeline) → pulse → learnFrom (Oasis gate, doLearn into the Ledger) → nosIngest
+   (NOS links into the mesh, CG nodes and links, world files) — minus the chat echo and the reply. handle() itself calls this, so there is one path, not two.
+   o.src tags the entry/nodes; o.terms / o.file / o.w keep a source's own term list, file and weight; o.pipe/o.pulse/o.learn switch off the pipeline, the pulse or learnFrom,
+   o.heard === false keeps a background text from firing standing "when I hear…" rules; o.off() is what that source did on its own when NOS is off. */
+function ingestInput(text, o) {
+  o = o || {}; text = String(text == null ? '' : text);
+  const m = measure(text); applyState(m);
+  if (o.pipe !== false) runPipeline();
+  if (o.pulse === undefined) pulse(); else if (o.pulse !== false) pulse(o.pulse);
+  if (o.learn !== false) learnFrom(text, m, text.startsWith('/') ? 'recycle' : m.decision, o.src);
+  const w = typeof o.w === 'function' ? o.w(m) : o.w;
+  let r = null;
+  if (text[0] !== '/') { try { if (nosOn()) r = nosIngest(text, { terms: o.terms, src: o.src, w: w, file: o.file, heard: o.heard }); else if (o.off) r = { ns: o.off(m) || [] }; } catch (e) { /* quiet */ } }
+  return { m: m, r: r, ns: (r && r.ns) || [] };
+}
+/* deferred ingest: inputs that arrive in bulk (hopper notes at seed, a repo scan) are queued and fed through ingestInput a few at a time on idle time; nothing is dropped.
+   A queued fn that returns false stays at the head and is retried later (tab hidden, time scrub, world not ready, toggle off). */
+const ING = { q: [], on: false, done: 0, queued: 0 };
+function ingestDefer(fn) { ING.q.push(fn); ING.queued++; ingestKick(60); }
+function ingestKick(ms) {
+  if (ING.on) return; ING.on = true;
+  setTimeout(() => { const run = () => { ING.on = false; ingestStep(); }; try { if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 2500 }); else run(); } catch (e) { run(); } }, ms);
+}
+function ingestStep() {
+  let wait = 150;
+  try {
+    if (document.hidden || SCR.act || !BG.ready) { wait = 1500; }
+    else {
+      const t0 = performance.now(); let n = 0;
+      while (ING.q.length) {
+        let ok = true; try { ok = ING.q[0]() !== false; } catch (e) { ok = true; /* quiet: a failed item is not retried forever */ }
+        if (!ok) { wait = 2000; break; }
+        ING.q.shift(); ING.done++; n++;
+        if (performance.now() - t0 > 8) break;
+      }
+    }
+  } catch (e) { /* quiet */ }
+  if (ING.q.length) ingestKick(wait);
 }
 function tickState(dt) {
   const k = (tau) => 1 - Math.exp(-dt / tau);
@@ -1160,7 +1200,7 @@ async function ghScan(user, { quiet = false, force = false } = {}) {
     let all = [];
     for (let p = 1; p <= 5; p++) { const d = await gh('/users/' + enc(user) + '/repos?per_page=100&sort=pushed&page=' + p, { ttl: force ? 1 : 600000 }); if (!Array.isArray(d)) throw new Error(d && d.message || 'unexpected reply'); all = all.concat(d); if (d.length < 100) break; }
     const repos = all.map(mapRepo); const out = { user, t: now(), repos, via: 'api.github.com', rate: GHR.core.rem, seed: false }; store.set(K.repos, out);
-    repos.forEach((r) => Ledger.add('repo', r.name, (r.desc || r.lang || '').slice(0, 300), 0.5, 'github')); Ledger.save();
+    repos.forEach((r) => { Ledger.add('repo', r.name, (r.desc || r.lang || '').slice(0, 300), 0.5, 'github'); const tx = r.name + '. ' + (r.desc || r.lang || '').slice(0, 300); ingestDefer(() => { ingestInput(tx, { src: 'github', w: 0.8, pipe: false, pulse: false, heard: false, off: () => [] }); return true; }); }); Ledger.save();
     T.lastEvent = 'scanned ' + repos.length + ' repos'; renderGh(); renderLedger(); return out;
   } catch (e) { setNet('ghcore', 'bad', errNote(e)); if ($('#ghNote')) $('#ghNote').textContent = ghCache() ? 'Showing the list already in this browser.' : 'Showing the built-in snapshot.'; T.lastEvent = 'using snapshot'; renderGh(); return ghCache(); }
   finally { GH.busy = false; }
@@ -1273,7 +1313,7 @@ function renderHits(box, r, learnable = true) {
   box.append(h('p', { class: 'muted', text: 'via ' + r.via.join(', ') + (r.notes.length ? ' · skipped: ' + r.notes.join(' · ') : '') }));
   r.res.forEach((x) => { const u = safeUrl(x.url);
     box.append(h('div', { class: 'hit' }, h('span', { class: 'chip ' + (x.source.startsWith('own') ? 'c1' : ''), text: x.source }), ' ', u ? h('a', { href: u, target: '_blank', rel: 'noopener noreferrer', text: x.title || u }) : h('b', { text: x.title }), h('p', { text: clip(x.snippet, 420) }),
-      learnable ? h('button', { class: 'btn sm', style: 'margin-top:6px', text: '→ ledger', onclick: (ev) => { Ledger.add('fact', (r.q + ' — ' + x.title).slice(0, 200), clip(x.snippet, 600), 1, 'search'); Ledger.save(); ev.target.textContent = '✓ learned'; renderLedger(); } }) : null)); });
+      learnable ? h('button', { class: 'btn sm', style: 'margin-top:6px', text: '→ ledger', onclick: (ev) => { Ledger.add('fact', (r.q + ' — ' + x.title).slice(0, 200), clip(x.snippet, 600), 1, 'search'); Ledger.save(); try { ingestInput(clip(x.snippet, 600), { src: 'search', w: 1, pipe: false, pulse: false, heard: false, off: () => [] }); } catch (e) { /* quiet */ } ev.target.textContent = '✓ learned'; renderLedger(); } }) : null)); });
 }
 function renderGh() {
   if (!$('#ghList')) return; const d = ghData(), q = ($('#ghQ').value || '').toLowerCase(), L = $('#ghList'); L.textContent = ''; const s = Corpus.stats();
@@ -1285,7 +1325,7 @@ function renderGh() {
 async function readmeToLedger(user, r, btn) {
   btn.disabled = true; btn.textContent = '…';
   try { const txt = await rawText(user, r.name, r.branch || 'main', 'README.md'); const clean = clip(txt.replace(/```[\s\S]*?```/g, ' ').replace(/[#>*_`|]/g, ' '), 700);
-    Ledger.add('fact', 'README ' + r.name, clean, 1, 'github'); doLearn(clean.slice(0, 450), tokenize(clean.slice(0, 450)), 0.5); Ledger.save(); renderLedger(); btn.textContent = '✓ learned'; }
+    Ledger.add('fact', 'README ' + r.name, clean, 1, 'github'); ingestInput(clean.slice(0, 450), { src: 'github', w: 1, pipe: false, pulse: false, heard: false, learn: false, off: () => [] }); doLearn(clean.slice(0, 450), tokenize(clean.slice(0, 450)), 0.5, 'github'); Ledger.save(); renderLedger(); btn.textContent = '✓ learned'; }
   catch (e) { btn.textContent = 'failed: ' + errNote(e).slice(0, 40); btn.disabled = false; }
 }
 
@@ -1608,8 +1648,7 @@ async function handle(raw) {
   if (typeof syIntercept === 'function' && syIntercept(text)) return; /* /sync runs before the chat logs or learns the line, so a token never lands in chat or the ledger */
   if (typeof wqIntercept === 'function' && wqIntercept(text)) return; /* /search on|off|status and /web <q>; other /search <q> continues below and also asks the web */
   addMsg('u', text); T.msgU++; T.lastMsg = now();
-  let m = measure(text); const dec = m.decision; applyState(m); runPipeline(); pulse(); learnFrom(text, m, text.startsWith('/') ? 'recycle' : dec);
-  if (text[0] !== '/') { try { if (nosOn()) nosIngest(text); } catch (e) { /* quiet */ } }
+  let m = ingestInput(text).m; const dec = m.decision; /* the same measure → state → pipeline → pulse → learn → NOS path every other input takes */
   if (text[0] === '/') { try { const learned = natMaybeLearn(text); } catch (e) {} const done = await command(text); if (done !== false) { lastUser = text; return; } }
   try {
     const meant = natMaybeLearn(text);
@@ -1650,7 +1689,7 @@ async function doSearchReply(q, m, mode = 'auto') {
   const r = await webSearch(q.trim(), mode); typing(false); T.persona = 'search';
   if (!r.res.length) return reply('Searched “' + q.slice(0, 80) + '” — nothing came back. ' + (r.notes[0] ? r.notes[0] + '. ' : '') + (mode === 'own' && !Corpus.stats().repos ? 'Your repo index isn’t built yet — /index builds it. ' : '') + 'Check Connectivity in the architect panel. Connection first, then the question.', { src: 'search' }, m);
   const top = r.res[0], ex = (top.excerpt || top.snippet || '').slice(0, 320);
-  Ledger.add('fact', (q + ' — ' + top.title).slice(0, 200), ex, 0.8, 'search'); Ledger.save();
+  Ledger.add('fact', (q + ' — ' + top.title).slice(0, 200), ex, 0.8, 'search'); Ledger.save(); try { if (ex) ingestInput(ex, { src: 'search', w: 1, pipe: false, pulse: false, heard: false, off: () => [] }); } catch (e) { /* quiet */ }
   let body = (top.source.startsWith('own') ? 'From your own work — ' : 'Reduced to the top hit — ') + top.title + ': ' + ex + (r.res.length > 1 ? '\nAlso: ' + r.res.slice(1, 3).map((x) => x.title).join(' · ') : '');
   reply(body + '\n(via ' + r.via.join(', ') + ')', { src: top.source.startsWith('own') ? 'own work' : 'search', links: r.res.slice(0, 3).map((x) => ({ t: x.title, u: x.url })) }, m);
 }
@@ -1723,7 +1762,7 @@ function questShort() { if (!QD) return 'n/a'; return Q.status === 'new' ? 'not 
 function questPrompt() { if (!QD) return ''; return 'You are on a quest (“' + QD.title + '”): ' + questShort() + ' chapters read. When complete you deliver a first-person synthesis of the findings.' + (Q.status === 'complete' && Q.answer ? ' Your answer so far: ' + Q.answer.slice(0, 500) : ''); }
 function questInit() {
   if (!QD) return;
-  if (!Ledger.idx.has('fact|quest: brief')) { Ledger.add('fact', 'quest: brief', QD.brief, 2, 'quest'); QD.chapters.forEach((c) => c.kw.forEach((k) => k.length > 3 && Ledger.add('topic', k, '', 0.4, 'quest'))); Ledger.save(true); }
+  if (!Ledger.idx.has('fact|quest: brief')) { Ledger.add('fact', 'quest: brief', QD.brief, 2, 'quest'); try { ingestInput(String(QD.brief), { src: 'quest', w: 1.2, pipe: false, pulse: false, heard: false, off: () => [] }); } catch (e) { /* quiet */ } QD.chapters.forEach((c) => c.kw.forEach((k) => k.length > 3 && Ledger.add('topic', k, '', 0.4, 'quest'))); Ledger.save(true); }
   if (!document.body.classList.contains('world') && !Q.announced && !chat.some((m) => /quest/i.test(m.text) && m.k === 't')) { Q.announced = true; saveQ(); addMsg('t', 'I have a quest. “' + QD.title + '” — five chapters of Sports Launcher material (the Avalanche sim, the multi-sport engine, the sealed Dec 1 backtest, calibration, the registry). Read them all and I turn the answer into me.\nType /quest to begin, or say “read the sim”.', { src: 'quest' }); }
   renderQuest();
 }
@@ -1731,7 +1770,7 @@ function chapterMsg(c, n) { return 'Chapter ' + n + '/' + qTotal() + ' — ' + c
 function questRead(i, via) {
   if (!QD) return; const c = QD.chapters[i]; if (!c) return;
   const first = !Q.read[c.id]; if (first) { Q.read[c.id] = now(); if (Q.status === 'new') { Q.status = 'active'; Q.started = now(); }
-    Ledger.add('fact', 'quest: ' + c.title, c.digest.join(' ').slice(0, 700), 2, 'quest'); c.findings.forEach((f) => Ledger.add('fact', 'quest finding ' + f.id + ' (' + f.tag + ')', f.say, 2, 'quest')); Ledger.save(); }
+    Ledger.add('fact', 'quest: ' + c.title, c.digest.join(' ').slice(0, 700), 2, 'quest'); c.findings.forEach((f) => Ledger.add('fact', 'quest finding ' + f.id + ' (' + f.tag + ')', f.say, 2, 'quest')); try { ingestInput(c.digest.join(' ') + ' ' + c.findings.map((f) => f.say).join(' '), { src: 'quest', w: 1.2, pipe: false, pulse: false, heard: false, off: () => [] }); } catch (e) { /* quiet */ } Ledger.save(); }
   T.msgT++; addMsg('t', chapterMsg(c, i + 1) + (first ? '' : '\n(already read — no extra progress)'), { src: 'quest', tag: 'quest ' + qDone() + '/' + qTotal() });
   pulse(0.8); T.lastEvent = 'quest chapter ' + (i + 1) + ' read';
   if (Q.status === 'active' && qDone() === qTotal()) { Q.status = 'complete'; Q.finished = now(); saveQ(); renderQuest(); setTimeout(() => questAnswer(true), 1300); return; }
@@ -1837,9 +1876,10 @@ function roamTick() {
   if (!R.started) R.started = now();
   const text = bgText(f), pos = R.pos[f.p] || 0, chunk = text.slice(pos, pos + 24000);
   const freq = {}; content(tokenize(chunk)).filter((w) => w.length >= 4 && !/^\d/.test(w)).forEach((w) => (freq[w] = (freq[w] || 0) + 1));
-  Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 6).forEach(([w]) => Ledger.add('topic', w, '', 0.12, 'roam'));
+  const rtop = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 6).map((x) => x[0]); rtop.forEach((w) => Ledger.add('topic', w, '', 0.12, 'roam'));
+  try { if (rtop.length) ingestInput(rtop.join(' '), { src: 'roam', w: 0.5, terms: rtop, pipe: false, pulse: false, heard: false, off: () => (cgOn() ? cgIngest(rtop, { src: 'roam', w: 0.5 }) : []) }); } catch (e) { /* quiet */ }
   R.pos[f.p] = pos + 24000; R.chunks++;
-  if (R.pos[f.p] >= text.length) { R.done[f.p] = now(); Ledger.add('fact', 'roam: ' + f.p, (f.k === 'summary' ? '[summary of a ' + Math.round(f.orig / 1024) + ' KB log] ' : '') + roamSummary(f, text), 0.4, 'roam'); }
+  if (R.pos[f.p] >= text.length) { R.done[f.p] = now(); Ledger.add('fact', 'roam: ' + f.p, (f.k === 'summary' ? '[summary of a ' + Math.round(f.orig / 1024) + ' KB log] ' : '') + roamSummary(f, text), 0.4, 'roam'); try { ingestInput(String(roamSummary(f, text)).slice(0, 1200), { src: 'roam', w: 0.8, pipe: false, pulse: false, heard: false, off: () => [] }); } catch (e) { /* quiet */ } }
   Ledger.save(); saveR();
 }
 /* what the agents have read so far — only roamed files are “known” */
@@ -2102,6 +2142,7 @@ async function hopDecode(b64) { return JSON.parse(new TextDecoder().decode(await
 function hopApply(kb, src) {
   HOP.kb = kb; HOP.src = src; HOP.full = !(kb.meta && kb.meta.core); HOP.docs = hopDocs(kb);
   try { hopSeed(); } catch (e) { HOP.err = 'seed: ' + errNote(e); }
+  try { hopIngestQueue(); } catch (e) { /* quiet */ }
   try { if ($('details[data-sec=hopper]').open) hopRender(); hopSum(); } catch (e) { /* quiet */ }
 }
 async function hopLoad() {
@@ -2129,11 +2170,26 @@ function hopSeed() {
   try { if ($('details[data-sec=ledger]').open) renderLedger(); } catch (e) { /* quiet */ }
   return n;
 }
+/* every hopper note goes through the shared ingest path with its FULL text (title + text), once per note id, a few per idle slice so ~460 notes never stall a frame */
+const HOPQ = { set: new Set() };
+function hopDocSrc(d) { return d.kind === 'note' ? 'caitlyn' : 'hopper'; }
+function hopIngestDoc(d, w) {
+  const text = d.title + '. ' + d.text, a = AG.find((x) => x.name === HOP_AGENT[d.kind]) || AG[0], file = a && a.file;
+  return ingestInput(text, { src: hopDocSrc(d), w: w, file: file, pipe: false, pulse: false, heard: false,
+    off: () => (cgOn() ? cgIngest(content(tokenize(text)).filter((x) => x.length >= 4 && !/^\d/.test(x)).slice(0, 4), { src: hopDocSrc(d), w: w, file: file }) : []) });
+}
+function hopIngestQueue() {
+  HOPS.ing = HOPS.ing || {};
+  HOP.docs.forEach((d) => {
+    if (HOPS.ing[d.id] || HOPQ.set.has(d.id)) return; HOPQ.set.add(d.id);
+    ingestDefer(() => { if (!tgOn('hopper') || !AG.length) return false; if (!HOPS.ing[d.id]) { hopIngestDoc(d, 0.9); HOPS.ing[d.id] = 1; } HOPQ.set.delete(d.id); store.set(HOPK, HOPS); return true; });
+  });
+}
 function hopAgents() {
   if (HOP.aseeded || !HOP.kb) return;
   try { if (!AG.length) return; } catch (e) { return; }
   AG.forEach((a) => { const t = HOP_TERMS[a.name]; if (t) remember(a, t, 2); });
-  try { Object.values(HOP_TERMS).forEach((t) => cgIngest(t, { src: 'hopper', w: 1.1 })); } catch (e) { /* quiet */ }
+  try { Object.values(HOP_TERMS).forEach((t) => ingestInput(t.join(' '), { src: 'hopper', w: 1.1, terms: t, pipe: false, pulse: false, heard: false, off: () => cgIngest(t, { src: 'hopper', w: 1.1 }) })); } catch (e) { /* quiet */ }
   HOP.aseeded = true;
   try { CAITLYN_NOTES.forEach((n) => think(AG[0], 'Note from Caitlyn: “' + n.t + '”', 'c')); } catch (e) { /* quiet */ }
   try { think(AG[0], 'Hopper library loaded — ' + HOP.docs.length + ' speculative notes (passes 1–3 + 143 majors). I will read them one at a time.', 'c'); } catch (e) { /* quiet */ }
@@ -2145,7 +2201,7 @@ function hopTick() {
   const d = HOP.docs[HOPS.read % HOP.docs.length]; HOPS.read++; HOP.tickN++;
   a = AG.find((x) => x.name === HOP_AGENT[d.kind]) || AG[0];
   const terms = content(tokenize(d.title + ' ' + d.text.slice(0, 240))).filter((w) => w.length >= 4 && !/^\d/.test(w)).slice(0, 5);
-  try { remember(a, terms, 0.8); if (nosOn()) nosLink(terms.slice(0, 4), { src: 'hopper', w: 0.9 }); else if (cgOn()) cgIngest(terms.slice(0, 4), { src: 'hopper', w: 0.9, file: a.file }); } catch (e) { /* quiet */ }
+  try { remember(a, terms, 0.8); if (!HOPQ.set.has(d.id)) { hopIngestDoc(d, 0.9); HOPS.ing = HOPS.ing || {}; HOPS.ing[d.id] = 1; } } catch (e) { /* quiet */ } /* the whole note, not its first five terms */
   if (HOP.tickN % 3 === 1) { try { think(a, 'Hopper · ' + d.kind + ': ' + clip(d.title, 90) + ' (speculative)', 'c'); } catch (e) { /* quiet */ } }
   store.set(HOPK, HOPS);
 }
@@ -2589,7 +2645,7 @@ function questTouch(a, i) {
   if (!QD || Q.status === 'complete') return; let hit = false;
   W.qmap.forEach((list, ci) => { if (list.includes(i)) { WS.qf[i] = 1; hit = true; const c = QD.chapters[ci];
     if (!Q.read[c.id] && list.every((j) => WS.qf[j])) { Q.read[c.id] = now(); if (Q.status === 'new') { Q.status = 'active'; Q.started = now(); }
-      Ledger.add('fact', 'quest: ' + c.title, c.digest.join(' ').slice(0, 700), 2, 'quest'); c.findings.forEach((f) => Ledger.add('fact', 'quest finding ' + f.id + ' (' + f.tag + ')', f.say, 2, 'quest'));
+      Ledger.add('fact', 'quest: ' + c.title, c.digest.join(' ').slice(0, 700), 2, 'quest'); c.findings.forEach((f) => Ledger.add('fact', 'quest finding ' + f.id + ' (' + f.tag + ')', f.say, 2, 'quest')); try { ingestInput(c.digest.join(' ') + ' ' + c.findings.map((f) => f.say).join(' '), { src: 'quest', w: 1.2, pipe: false, pulse: false, heard: false, off: () => [] }); } catch (e) { /* quiet */ }
       think(a, 'Bundle: ' + c.title.toLowerCase() + ' — read. ' + qDone() + '/' + qTotal() + '.', 'q');
       if (qDone() === qTotal()) { Q.status = 'complete'; Q.finished = now(); Q.answer = questSynth(); Q.answered = true; Ledger.add('fact', 'quest: my answer', Q.answer.slice(0, 900), 3, 'quest'); W.answerAt = performance.now() + 2500; WS.answerShown = 0; }
       saveQ(); Ledger.save(); try { renderQuest(); } catch (e) { /* panel closed */ } } } });
@@ -2968,9 +3024,10 @@ function cgIngest(terms, o) {
   return ns;
 }
 function cgAgent(a, how) { /* called by commit / buffer / recycle: what an agent reads becomes concepts */
-  if (nosOn() && how === 'commit' && (a.terms || []).length) { try { nosLink(a.terms.slice(0, 4), { src: 'agent', w: 1.4 }); } catch (e) { /* quiet */ } }
-  if (!cgOn()) return; const terms = (a.terms || []).slice(0, how === 'commit' ? 5 : 3); if (!terms.length) return;
-  const ns = cgIngest(terms, { w: how === 'commit' ? 1.4 : how === 'buffer' ? 0.7 : 0.3, src: 'agent', file: a.file }); if (how === 'commit' && ns.length) ns[0].w += 0.5;
+  if (!cgOn()) { if (nosOn() && how === 'commit' && (a.terms || []).length) { try { nosLink(a.terms.slice(0, 4), { src: 'agent', w: 1.4 }); } catch (e) { /* quiet */ } } return; }
+  const terms = (a.terms || []).slice(0, how === 'commit' ? 5 : 3); if (!terms.length) return;
+  const w = how === 'commit' ? 1.4 : how === 'buffer' ? 0.7 : 0.3;
+  const ns = ingestInput(terms.join(' '), { src: 'agent', w: w, terms: terms, file: a.file, pipe: false, pulse: false, heard: false, off: () => cgIngest(terms, { w: w, src: 'agent', file: a.file }) }).ns; if (how === 'commit' && ns.length) ns[0].w += 0.5;
 }
 function cgPoolInit() {
   const s = new Set(); try { if (W.ready) W.kwi.forEach((v, k) => { if (k.length >= 4 && k.length <= 24 && !WSTOP.has(k)) s.add(k); }); } catch (e) { /* later */ }
@@ -3177,8 +3234,7 @@ function speechIngest(text, via) {
       return { command: true, rule: true };
     }
   } catch (e) { /* fall through to transcribe path */ }
-  const m = measure(text); applyState(m); runPipeline(); pulse(1.5); CG.boostUntil = Date.now() + 8000; /* only my own growth engine leans in; Δ, Damper and the Oasis gate follow their natural course */
-  try { if (tgOn('learn')) learnFrom(text, m, m.decision); } catch (e) { /* quiet */ }
+  let m; try { m = ingestInput(text, { src: 'voice', pulse: 1.5, heard: false, learn: tgOn('learn') }).m; } catch (e) { m = measure(text); } CG.boostUntil = Date.now() + 8000; /* the same shared path typed chat takes; only my own growth engine leans in; Δ, Damper and the Oasis gate follow their natural course */
   let touched = 0, born0 = CG.stats.born, files = 0, syn = 0;
   const ns = cgIngest(terms, { w: 2 + m.salience * 2, src: 'voice' }); touched = ns.length; CG.stats.voice += ns.length;
   /* connect to what already exists: by the repo/snippet keyword index (files) … */
@@ -3357,15 +3413,15 @@ function nosIndex() {
 function nosLink(terms, o) {
   const t0 = performance.now(); o = o || {}; nosIndex();
   const budget = (T.fps && T.fps < 30) ? Math.min(15, NOS.budget) : NOS.budget; let made = 0;
-  const ns = cgIngest(terms.slice(0, 10), { w: o.w || 1.6, src: o.src || 'nos' });
+  const ns = cgIngest(terms.slice(0, 10), { w: o.w || 1.6, src: o.src || 'nos', file: o.file });
   ns.forEach((n) => { n.last = now(); const seen = new Set([n]);
     nosToks(n.t).forEach((tok) => (NOS.idx.get(tok) || []).forEach((m) => { if (made >= budget || seen.has(m) || CG.map.get(m.t) !== m) return; seen.add(m); cgLink(n, m, 1, false); made++; }));
     try { const fl = W.ready && W.kwi.get(n.t); if (fl && fl.length) { const f = fl[0]; if (!n.f.includes(f)) { n.f.push(f); if (n.f.length > 3) n.f.shift(); } W.hot[f] = 1; for (let k = 1; k < Math.min(fl.length, 4) && made < budget; k++) { addLink(f, fl[k], n.t, 1.2); W.hot[fl[k]] = 1; made++; } } } catch (e) { /* world not ready */ } });
   try { const hv = cgHeavy(); if (hv && ns[0] && hv !== ns[0]) { cgLink(ns[0], hv, 1, false); made++; } } catch (e) { /* quiet */ }
   nosIndex(); NOS.links += made; NOS.calls++; NOS.lastMs = performance.now() - t0;
-  return { nodes: ns.length, links: made, ms: NOS.lastMs };
+  return { nodes: ns.length, links: made, ms: NOS.lastMs, ns: ns };
 }
-function nosIngest(text) { const terms = content(tokenize(text)).filter((w) => w.length >= 3 && !/^\d/.test(w)); const r = terms.length ? nosLink(terms, { src: 'chat', w: 2 }) : null; try { if (typeof ruleTick === 'function') ruleTick({ heard: text, terms: terms, why: 'ingest' }); } catch (e) {} return r; }
+function nosIngest(text, o) { o = o || {}; const terms = o.terms || content(tokenize(text)).filter((w) => w.length >= 3 && !/^\d/.test(w)); const r = terms.length ? nosLink(terms, { src: o.src || 'chat', w: o.w || 2, file: o.file }) : null; try { if (o.heard !== false && typeof ruleTick === 'function') ruleTick({ heard: text, terms: terms, why: 'ingest' }); } catch (e) {} return r; }
 
 /* ---------- clock + hearing hint ---------- */
 function clockTick() {
@@ -4171,11 +4227,10 @@ function legoSnap() {
   if (CG.map.has(name) || LEGO.builds.some((x) => x.name === name && x.live)) return null;
   const terms = parts.map((p) => p.tok);
   const links0 = CG.llist.length, syn0 = (typeof L !== 'undefined' ? L.length : 0);
-  const ns = cgIngest(terms, { src: 'lego', w: 1.3 });
+  const ns = ingestInput(terms.join(' '), { src: 'lego', w: 1.3, terms: terms, pipe: false, pulse: false, heard: false, off: () => cgIngest(terms, { src: 'lego', w: 1.3 }) }).ns;
   const node = cgNode(name, 1.6, 'lego');
   node.lego = 1; node.legoId = name;
   ns.forEach((n) => { if (n && n !== node) cgLink(node, n, 1.2, false); });
-  try { if (typeof nosOn === 'function' && nosOn()) nosLink(terms, { src: 'lego', w: 1.2 }); } catch (e) {}
   try { const a = AG[(Math.random() * AG.length) | 0]; if (a) think(a, 'Snapped a Lego: ' + name + ' (' + parts.map((p) => p.port).join('+') + ')', 'c'); } catch (e) {}
   const build = { i: Math.random().toString(36).slice(2, 8), name: name, parts: parts.map((p) => ({ tok: p.tok, port: p.port, refs: (p.refs || []).slice(0, 4) })), t: Date.now(), links0: links0, syn0: syn0, live: true, pending: true, kept: false };
   LEGO.builds.push(build); if (LEGO.builds.length > 40) LEGO.builds = LEGO.builds.slice(-40);
@@ -5942,8 +5997,7 @@ function wqFeed(r, q) {
   const text = wqClean(r.ti && r.x && r.x.toLowerCase().indexOf(String(r.ti).toLowerCase()) < 0 ? r.ti + '. ' + r.x : r.x).slice(0, 300); if (!text) return;
   WQ.feeding = true;
   try {
-    const m = measure(text); applyState(m); runPipeline(); learnFrom(text, m, m.decision);
-    try { if (nosOn()) nosIngest(text); } catch (e) { /* quiet */ }
+    ingestInput(text, { src: 'web', pulse: false, heard: false });
     try { if (cgOn()) { const terms = content(tokenize(text)).filter((w) => w.length >= 3 && !/^\d/.test(w)).slice(0, 8); const ns = cgIngest(terms, { w: 1, src: 'web' }); ns.forEach((n) => { if (n && n.src !== 'caitlyn' && n.src !== 'voice') n.src = n.src || 'web'; });
       const qn = CG.map.get(q) || cgNode(q, 1, 'web'); ns.slice(0, 3).forEach((n) => cgLink(qn, n, 1, false)); } } catch (e) { /* quiet */ }
     try { Ledger.add('fact', (q + ' — ' + (r.ti || r.s)).slice(0, 200), text, 0.6, 'web:' + r.s); Ledger.save(); } catch (e) { /* quiet */ }
@@ -6177,9 +6231,7 @@ function impFeed(text, title, src) {
   const body = (String(title || '') + (text ? '. ' + String(text) : '')).replace(/\s+/g, ' ').trim().slice(0, IMP.feed);
   if (!body) return;
   try {
-    const m = measure(body); applyState(m); runPipeline();
-    try { if (typeof tgOn !== 'function' || tgOn('learn')) learnFrom(body, m, m.decision); } catch (e) { /* quiet */ }
-    try { if (nosOn()) nosLink(content(tokenize(body)).filter((w) => w.length >= 3 && !/^\d/.test(w)).slice(0, 12), { src: src, w: 1.6 }); } catch (e) { /* quiet */ }
+    ingestInput(body, { src: src, pulse: false, heard: false, w: 1.6, learn: (typeof tgOn !== 'function' || tgOn('learn')), terms: content(tokenize(body)).filter((w) => w.length >= 3 && !/^\d/.test(w)).slice(0, 12) });
     try { if (cgOn()) {
       const terms = content(tokenize(body)).filter((w) => w.length >= 3 && !/^\d/.test(w)).slice(0, 12);
       const ns = cgIngest(terms, { w: 1.2, src: src });
@@ -7436,7 +7488,7 @@ try {
       const line = n.name + ' ' + n.dyn;
       const det = 'MIDI ' + n.midi + ' · ' + (n.hz ? n.hz.toFixed(1) + ' Hz · ' : '') + n.dur.toFixed(2) + 's · v' + n.vel + ' ' + n.dyn;
       try { if (typeof Ledger !== 'undefined' && Ledger.add) { Ledger.add('phrase', line, det, 0.7, 'midi'); Ledger.add('topic', n.name, det, 0.45, 'midi'); Ledger.save(); } } catch (e) { /* quiet */ }
-      try { if (typeof cgIngest === 'function') cgIngest([n.name, n.dyn], { w: 1.1, src: 'midi' }); } catch (e) { /* quiet */ }
+      try { if (typeof ingestInput === 'function') ingestInput(line, { src: 'midi', w: 1.1, terms: [n.name, n.dyn], pipe: false, pulse: false, heard: false, off: () => cgIngest([n.name, n.dyn], { w: 1.1, src: 'midi' }) }); } catch (e) { /* quiet */ }
       try { mdFeedKey(n.midi, n.vel); } catch (e) { /* quiet */ }
       if (asText) MD.phrase.push(line);
     } catch (e) { /* quiet */ }
@@ -9489,6 +9541,7 @@ function rwFeed(text, role) { /* returns what was learned from this one message 
   try { terms.slice(0, 6).forEach((t) => trPush(TR.cargo.terms, t, 8)); if (AG.length) { remember(AG[RW.turn % AG.length], terms.slice(0, 5), 0.8); remember(AG[(RW.turn + 3) % AG.length], terms.slice(0, 5), 0.5); } } catch (e) { /* quiet */ }
   if (role === 'in') {
     try { terms.forEach((t) => { const e = Ledger.add('topic', t, '', 0.5, 'conversation'); }); } catch (e) { /* quiet */ }
+    try { ingestInput(text, { src: 'conversation', pulse: false, heard: false, off: () => [] }); } catch (e) { /* quiet */ }
     const f = rwParseFacts(text);
     f.aliases.forEach((a) => { try { const msg = ltAliasCmd(a[0] + '=' + a[1]); const ok = /^Clasped/.test(msg); tl.facts.push({ kind: 'alias', a: a[0], b: a[1], ok, msg }); if (ok) { tl.aliases++; const e1 = Ledger.add('phrase', a[0] + ' = ' + a[1] + ' (alias)', a[0] + ' is another word for ' + a[1], 2, 'conversation'); if (e1) { e1.speaker = PW.speaker; tl.ledger++; } } } catch (e) { /* quiet */ } });
     f.facts.forEach((x) => { try { const had = Ledger.idx.has('fact|' + x.subj.slice(0, 240)); const e = Ledger.add('fact', x.subj, x.text, 2, 'conversation'); if (e) { e.speaker = PW.speaker; if (!had) tl.ledger++; } const e2 = Ledger.add('phrase', x.text.slice(0, 200), x.text, 1, 'conversation'); if (e2) e2.speaker = PW.speaker; Ledger.save();
@@ -9902,6 +9955,7 @@ try {
                 const note = extract.slice(0, 280) + (url ? ' Source: ' + via + ' ' + url : ' Source: ' + via);
                 Ledger.add('fact', (q + ' — ' + title).slice(0, 200), note, 0.7, 'web:' + via.toLowerCase());
                 Ledger.save();
+                try { ingestInput(extract.slice(0, 280), { src: 'web', pipe: false, pulse: false, heard: false, off: () => [] }); } catch (e2) { /* quiet */ }
               } catch (e) { /* quiet */ }
               const shown = use[0] || title;
               if (shown) rwLookFollow('Looked it up: the term is “' + shown + '” … (' + via + ')');
@@ -9984,7 +10038,7 @@ try {
       } catch (e) { /* quiet */ }
       const sent = (typeof wqSent === 'function' ? wqSent(extract, 1) : extract.slice(0, 200));
       const note = { term: k, via, url, text: sent, linked };
-      try { Ledger.add('phrase', ('looked up ' + k).slice(0, 200), (sent + ' Source: ' + via + (url ? ' ' + url : '')).slice(0, 1200), 0.6, 'web:' + String(top.s || via).toLowerCase()); Ledger.save(); } catch (e) { /* quiet */ }
+      try { Ledger.add('phrase', ('looked up ' + k).slice(0, 200), (sent + ' Source: ' + via + (url ? ' ' + url : '')).slice(0, 1200), 0.6, 'web:' + String(top.s || via).toLowerCase()); Ledger.save(); if (sent) ingestInput(String(sent), { src: 'web', pipe: false, pulse: false, heard: false, off: () => [] }); } catch (e) { /* quiet */ }
       CUR.n++;
       if (job.cb) { try { job.cb(note); } catch (e) { /* quiet */ } } else { RW.found.push(note); }
     } catch (e) { /* quiet */ } finally { CUR.busy = false; WQ.busy = false; try { if (WQ.q.length || WQ.low.length) wqPump(); } catch (e) { /* quiet */ } if (CUR.q.length) curPump(); }
