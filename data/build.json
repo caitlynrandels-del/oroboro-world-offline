@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-06.53-wintoolbar",
-  "parent": "21c0201",
-  "note": "Additive mobile window toolbar: one toggle each for Talk, Board, Architect, Art and Mind, reusing the existing show/hide functions. Existing chrome is lifted by the toolbar height so nothing is covered. Nothing else is redesigned or changed."
+  "id": "2026-12-06.54-insights",
+  "parent": "88d58be",
+  "note": "Additive Insights window: a standalone blog of Hopper-library insights (timestamps from each pass/round date, newest first, with resolved source links). Toggle it from the window toolbar. Closed by default. Architect is unchanged."
 }
