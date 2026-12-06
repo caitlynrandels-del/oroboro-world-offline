@@ -833,7 +833,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-06.67-network', parent: '3a7f340' };
+const BUILD = { id: '2026-12-06.67b-network', parent: '9036e62' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -13527,7 +13527,7 @@ function netBoot() {
   setTimeout(first, 1200);
   SHN.poll = setInterval(netPollTick, 15000);
   setInterval(() => { try { const s = netSigLocal(); /* runs while the tab is in the background too: what she does there keeps uploading */ if (s !== SHN.sig) { SHN.sig = s; SHN.changed = SHN.changed || Date.now(); }
-    if (SHN.changed && Date.now() - SHN.lastUp > SHN.every && Date.now() - SHN.changed > 15000) { SHN.changed = 0; netUpload('tick'); } netPaint(); } catch (e) { /* quiet */ } }, 10000);
+    if (SHN.changed && Date.now() - SHN.changed > 15000 && ((SHN.reach && !SHN.sid) /* the network has no snapshot yet: seed it */ || Date.now() - Math.max(SHN.lastUp, SHN.t0) > SHN.every)) { SHN.changed = 0; netUpload('tick'); } netPaint(); } catch (e) { /* quiet */ } }, 10000);
   const leave = () => { try { netFlush(true); if (W.ready && Date.now() - SHN.t0 > 300000 && Date.now() - SHN.lastUp > 300000 && netSigLocal() !== SHN.upSig) { SHN.changed = 0; netUpload('leave'); } } catch (e) { /* quiet */ } };
   document.addEventListener('visibilitychange', () => { try { if (document.hidden) leave(); else { if (!SHN.ws) netLive(); netCatchUp().then(netPaint).catch(() => {}); } } catch (e) { /* quiet */ } });
   addEventListener('pagehide', leave);

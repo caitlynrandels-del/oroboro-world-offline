@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-06.67-network",
-  "parent": "3a7f340",
+  "id": "2026-12-06.67b-network",
+  "parent": "9036e62",
   "note": "Shared network: this page uploads what it learns in the background (snapshots of the synced boxes plus lattice, strings and derived knowledge, token-scrubbed, chunked, never trimmed); visitors load the latest merged state (add-only union) and every input that reaches ingestInput is shared live with other open pages over Supabase Realtime, with polling as a fallback. Offline it behaves as before. A small status line sits under the build stamp. Gist sync no longer trims large state."
 }
