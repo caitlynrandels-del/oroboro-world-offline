@@ -856,7 +856,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-07.70-simshare', parent: '6914359' };
+const BUILD = { id: '2026-12-07.70b-simshare', parent: '30887a5' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -13644,25 +13644,35 @@ try {
   }
   function flushNow() { try { scan(); if (SS.ft) { clearTimeout(SS.ft); SS.ft = 0; } emit(true); if (SS.wt) { clearTimeout(SS.wt); SS.wt = 0; } SS.dirty = true; writeBox(); } catch (e) { /* quiet */ } }
   /* --- hooks the sim, the self-answer step, the network and the sync call --- */
-  try { addEventListener('pagehide', () => { try { scan(); emit(true); netFlush(true); writeBox(); } catch (e) { /* quiet */ } }); } catch (e) { /* quiet */ }
+  try { addEventListener('pagehide', () => { try { scan(); emit(true); netFlush(true); writeBox(); kvFlushNow(); } catch (e) { /* quiet */ } }); } catch (e) { /* quiet */ }
   window.__simShareHook = () => { try { scan(); } catch (e) { /* quiet */ } };
   window.__simShareIn = (p) => { try { const n = takeIn(p, false); if (n) SS.last = Date.now(); return n; } catch (e) { return 0; } };
   window.__simShareFlush = flushNow;
   SYM.simshare = (a, b) => { if (!isO(b)) return a; if (!isO(a)) return union([b]); return union([a, b]); };
   SYA.simshare = (d) => { takeIn(d, false); };
   /* --- start: this device's own saved copy first (the self-answers come back after a reload), then the earlier posts go out once --- */
+  /* a page that opens takes in every insight event since the snapshot it loaded, so nothing depends on what this device managed to save before it closed */
+  async function catchUp() {
+    try {
+      let from = (typeof SHN !== 'undefined' && SHN.remote && Number.isFinite(+SHN.remote.ev)) ? +SHN.remote.ev : 0, n = 0;
+      for (;;) { const rows = await netGet('world_events?select=id,payload&kind=eq.insight&id=gt.' + from + '&order=id.asc&limit=200'); if (!Array.isArray(rows) || !rows.length) break;
+        rows.forEach((r) => { if (r && r.payload) n += takeIn(r.payload, true); }); from = +rows[rows.length - 1].id; if (rows.length < 200) break; }
+      SS.caught = Date.now(); if (n) render();
+    } catch (e) { SS.caught = -1; }
+  }
+  function catchWait() { try { if (typeof SHN === 'undefined') return; if (SHN.reach !== null && (SHN.lastDown > 0 || Date.now() - SHN.t0 > 20000)) { catchUp(); return; } if ((SS.cw = (SS.cw || 0) + 1) < 90) setTimeout(catchWait, 1000); } catch (e) { /* quiet */ } }
   function start() {
     try {
       if (!live()) { if ((SS.tries = (SS.tries || 0) + 1) < 60) setTimeout(start, 500); return; }
       let d; try { d = boxRead('simshare'); } catch (e) { d = undefined; } if (isO(d)) takeIn(d, true);
       let done = ''; try { done = rawGet(BK) || ''; } catch (e) { /* quiet */ }
       SS.first = done ? 'seen' : 'backlog'; scan(); SS.first = ''; try { rawSet(BK, '1'); } catch (e) { /* quiet */ }
-      SS.dirty = true; writeBox(); SS.restored = true; render();
+      SS.dirty = true; writeBox(); SS.restored = true; render(); catchWait();
     } catch (e) { /* quiet */ }
   }
   setTimeout(start, 0);
   setInterval(() => { try { scan(); } catch (e) { /* quiet */ } }, 5000);
-  try { Object.assign(window.Oroboro || (window.Oroboro = {}), { simshare: { status: () => ({ ins: live() ? live().SIM.ins.length : 0, att: live() ? Object.keys(live().SIM.att).length : 0, sa: (() => { try { return Object.keys(SA.done).length; } catch (e) { return 0; } })(), sentOut: { ins: SS.txI, att: SS.txA, sa: SS.txS }, rows: SS.rows, received: { ins: SS.rxI, att: SS.rxA, sa: SS.rxS }, last: SS.last, restored: SS.restored, queued: SS.buf.length }), flush: flushNow } }); } catch (e) { /* quiet */ }
+  try { Object.assign(window.Oroboro || (window.Oroboro = {}), { simshare: { status: () => ({ ins: live() ? live().SIM.ins.length : 0, att: live() ? Object.keys(live().SIM.att).length : 0, sa: (() => { try { return Object.keys(SA.done).length; } catch (e) { return 0; } })(), sentOut: { ins: SS.txI, att: SS.txA, sa: SS.txS }, rows: SS.rows, received: { ins: SS.rxI, att: SS.rxA, sa: SS.rxS }, last: SS.last, restored: SS.restored, caught: SS.caught || 0, queued: SS.buf.length }), flush: flushNow } }); } catch (e) { /* quiet */ }
 })();
 } catch (e) { /* quiet */ }
 
