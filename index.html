@@ -856,7 +856,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-06.69-mindchat', parent: 'a149fba' };
+const BUILD = { id: '2026-12-07.70-simshare', parent: '6914359' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -1437,6 +1437,7 @@ function saApply(job, hit) {
   const key = saKey(job);
   SA.done[key] = { q: job.q, text: hit.text, src: hit.src, signal: hit.signal, where: job.where, t: Date.now() };
   SA.n++;
+  try { if (window.__simShareHook) window.__simShareHook(); } catch (e) { /* quiet */ }
   SA.log.push({ q: job.q, key: key, signal: hit.signal, src: hit.src, where: job.where, text: hit.text });
   try {
     const blob = String(job.q) + '\n' + String(hit.text);
@@ -12940,6 +12941,7 @@ try {
   } catch (e) { /* quiet */ }
   try { SA.sim = SIM.att; } catch (e) { /* quiet */ }
   let saveT = 0;
+  try { window.__simShare = { SIM: SIM, SA: SA, save: () => simSave() }; } catch (e) { /* quiet */ } /* shared with the network: the Insights posts, their annotations and the self-answers */
   function simSave() { clearTimeout(saveT); saveT = setTimeout(() => { try { boxWrite('sim', { v: 1, log: SIM.log, ins: SIM.ins, att: SIM.att, done: SIM.done, agg: SIM.agg, runs: SIM.runs, cycle: SIM.cycle, lastKind: SIM.lastKind || {} }); } catch (e) { /* quiet */ } }, 1500); }
   function rng(seed) { let a = seed >>> 0; return function () { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function hash(s) { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -13205,6 +13207,7 @@ try {
     try { if (c.doc) (c.doc.sim || (c.doc.sim = [])).push(short); } catch (e) { /* quiet */ }
     if (c.saKey || c.doc || keys.length) SIM.ins.push({ t: t, run: R.id, kind: R.kind, title: 'Simulation · ' + c.title, body: rec.result, params: rec.params, rel: c.why, key: c.saKey || keys[0] || '' });
     simSave(); logAdd(rec);
+    try { if (window.__simShareHook) window.__simShareHook(); } catch (e) { /* quiet */ }
     try { if (window.insightsOpen && window.Oroboro.insights) window.Oroboro.insights.render(); } catch (e) { /* quiet */ }
   }
 
@@ -13451,6 +13454,7 @@ function netIn(row) {
     if (!row || !Number.isFinite(+row.id)) return; const id = +row.id; if (SHN.seen.has(id)) return; SHN.seen.add(id);
     const p = row.payload || {}; const mine = p.cid === SHN.cid || (SHN.mine && SHN.mine.has(p.cid));
     if (id > SHN.wm) { SHN.wm = id; netSaveWm(); }
+    if (row.kind === 'insight') { if (!mine && window.__simShareIn) window.__simShareIn(p); return; } /* simulation posts, annotations and self-answers: merged add-only into this page's own */
     if (mine || row.kind !== 'input' || typeof p.text !== 'string' || !p.text.trim()) return;
     const terms = Array.isArray(p.terms) ? p.terms.filter((x) => typeof x === 'string') : null, w = typeof p.w === 'number' ? p.w : 1;
     SHN.evIn++; SHN.rx.push(p.text.slice(0, 120)); if (SHN.rx.length > 20) SHN.rx.shift(); /* status readout only */
@@ -13479,7 +13483,7 @@ function netLive() {
 }
 function netPollTick() { try { if (SHN.wsOk || document.hidden) return; netCatchUp().then(netPaint).catch(() => { SHN.reach = false; netPaint(); }); } catch (e) { /* quiet */ } }
 /* ---------- snapshots: whole state, gzip, split across rows when large (no trimming); the last piece is marked last ---------- */
-function netLocal() { const o = syLocal(); try { ltSave(true); strSave(true); boxWrite('knowledge', knSerial()); } catch (e) { /* quiet */ } SHNX.forEach((id) => { const d = boxRead(id); if (d !== undefined && d !== null) o[id] = { at: (BXM[id] && BXM[id].savedAt) || Date.now(), d }; }); return o; }
+function netLocal() { try { if (window.__simShareFlush) window.__simShareFlush(); } catch (e) { /* quiet */ } const o = syLocal(); try { ltSave(true); strSave(true); boxWrite('knowledge', knSerial()); } catch (e) { /* quiet */ } SHNX.forEach((id) => { const d = boxRead(id); if (d !== undefined && d !== null) o[id] = { at: (BXM[id] && BXM[id].savedAt) || Date.now(), d }; }); return o; }
 async function netLatest() { const r = await netGet('world_snapshots?select=id,created_at,sid:state->>sid,n:state->>n&state->>last=eq.true&order=id.desc&limit=1'); return Array.isArray(r) && r[0] ? r[0] : null; }
 async function netFetchSnap(sid) {
   const rows = []; let from = 0; for (;;) { const r = await netGet('world_snapshots?select=id,state&state->>sid=eq.' + encodeURIComponent(sid) + '&order=id.asc&offset=' + from + '&limit=50'); if (!Array.isArray(r)) break; rows.push(...r); if (r.length < 50) break; from += r.length; }
@@ -13557,6 +13561,110 @@ function netBoot() {
 }
 try { Object.assign(window.Oroboro || (window.Oroboro = {}), { net: { status: () => ({ cid: SHN.cid, reach: SHN.reach, live: SHN.wsOk, sid: SHN.sid, wm: SHN.wm, ups: SHN.ups, downs: SHN.downs, evIn: SHN.evIn, evOut: SHN.evOut, own: SHN.ownN, queued: SHN.q.length, lastUp: SHN.lastUp, lastDown: SHN.lastDown, upBytes: SHN.up, err: SHN.err, rx: SHN.rx.slice() }), upload: () => netUpload('now'), pull: netPull, flush: () => netFlush(false) } }); } catch (e) { /* quiet */ }
 try { netBoot(); } catch (e) { /* quiet */ }
+
+/* ==========================================================================
+   SIMULATION INSIGHTS ARE SHARED — the Insights tab's "system simulation · speculative" posts (SIM.ins), the sim notes attached to
+   library posts and questions (SIM.att) and the self-answers (SA.done) travel on the same network as everything else the world learns:
+   they ride in the snapshots (box 'simshare', in SYIDS, union-merged by id so nothing is lost or doubled) and each new one also goes out
+   at once as a world_events row of kind 'insight', which other open pages merge into their own state within seconds (a page that was
+   closed gets it from the catch-up). The self-answers are now saved, so they survive a reload. Add-only; offline nothing changes.
+   ========================================================================== */
+try {
+(function () {
+  const BK = 'oro.net.simbk'; /* set once this device has put its earlier posts on the network */
+  const SS = { ids: new WeakMap(), sent: new Set(), buf: [], ft: 0, wt: 0, dirty: false, txI: 0, txA: 0, txS: 0, rxI: 0, rxA: 0, rxS: 0, rows: 0, last: 0, restored: false };
+  try { if (typeof KVBOX !== 'undefined' && KVBOX && KVBOX.add) KVBOX.add('simshare'); } catch (e) { /* quiet */ }
+  try { if (typeof BOXINFO !== 'undefined' && BOXINFO && !BOXINFO.simshare) BOXINFO.simshare = ['Shared simulation insights, annotations and self-answers', 1]; } catch (e) { /* quiet */ }
+  try { if (Array.isArray(SYIDS) && !SYIDS.includes('simshare')) SYIDS.push('simshare'); } catch (e) { /* quiet */ }
+  const isO = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+  const str = (x) => (typeof x === 'string' ? x : x == null ? '' : String(x));
+  const fh = (s) => { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
+  const prim = (o) => { const r = {}; if (isO(o)) Object.keys(o).forEach((k) => { const v = o[k]; r[k] = typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string' ? v : v == null ? '' : str(v); }); return r; };
+  const live = () => { try { const h = window.__simShare; return h && h.SIM && Array.isArray(h.SIM.ins) && isO(h.SIM.att) ? h : null; } catch (e) { return null; } };
+  /* --- shapes (anything arriving from the network is cleaned to these) --- */
+  function cIns(x) { if (!isO(x) || !Number.isFinite(+x.t) || typeof x.title !== 'string' || typeof x.body !== 'string') return null;
+    return { t: +x.t, run: Number.isFinite(+x.run) ? +x.run : 0, kind: str(x.kind), title: x.title, body: x.body, params: prim(x.params), rel: str(x.rel), key: str(x.key) }; }
+  function cAtt(x) { if (!isO(x) || !Number.isFinite(+x.t) || typeof x.text !== 'string') return null; const o = { run: Number.isFinite(+x.run) ? +x.run : 0, t: +x.t, kind: str(x.kind), text: x.text, params: prim(x.params) }; if (isO(x.learned)) o.learned = prim(x.learned); return o; }
+  function cSa(x) { if (!isO(x) || typeof x.text !== 'string' || !x.text.trim()) return null; const o = { q: str(x.q), text: x.text, src: str(x.src), signal: Number.isFinite(+x.signal) ? +x.signal : x.signal == null ? 0 : str(x.signal), where: str(x.where), t: Number.isFinite(+x.t) ? +x.t : 0 }; return o; }
+  const idIns = (x) => [x.run, x.kind, x.key, fh(x.title + '\n' + x.body + '\n' + syJ(x.params))].join('|');
+  const idAtt = (x) => [x.run, x.kind, fh(x.text)].join('|');
+  const byT = (a, b) => (a.t - b.t) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  /* --- the union of any number of boxes {ins, att, sa}: by id, earliest copy kept, sorted so the result is the same on every page --- */
+  function union(list) {
+    const ins = new Map(), att = {}, sa = {};
+    list.forEach((b) => { if (!isO(b)) return;
+      (Array.isArray(b.ins) ? b.ins : []).forEach((r) => { const c = cIns(r); if (!c) return; const id = idIns(c), o = ins.get(id); if (!o || c.t < o.c.t) ins.set(id, { id, c }); });
+      if (isO(b.att)) Object.keys(b.att).forEach((k) => { const m = att[k] || (att[k] = new Map()); (Array.isArray(b.att[k]) ? b.att[k] : []).forEach((r) => { const c = cAtt(r); if (!c) return; const id = idAtt(c), o = m.get(id); if (!o || c.t < o.c.t) m.set(id, { id, c }); }); });
+      if (isO(b.sa)) Object.keys(b.sa).forEach((k) => { const c = cSa(b.sa[k]); if (!c) return; const o = sa[k]; if (!o || c.t < o.t) sa[k] = c; }); });
+    const out = { v: 1, ins: [...ins.values()].sort(byT).map((o) => o.c), att: {}, sa: {} };
+    Object.keys(att).sort().forEach((k) => { const a = [...att[k].values()].sort(byT).map((o) => o.c); if (a.length) out.att[k] = a; });
+    Object.keys(sa).sort().forEach((k) => { out.sa[k] = sa[k]; });
+    return out;
+  }
+  /* --- the live state as a box --- */
+  function liveBox() { const h = live(); const sa = {}; try { Object.keys(SA.done).forEach((k) => { sa[k] = SA.done[k]; }); } catch (e) { /* quiet */ } return { ins: h ? h.SIM.ins : [], att: h ? h.SIM.att : {}, sa }; }
+  function idOfIns(x) { let i = SS.ids.get(x); if (i === undefined) { const c = cIns(x); i = c ? idIns(c) : null; try { SS.ids.set(x, i); } catch (e) { /* quiet */ } } return i; }
+  function idOfAtt(x) { let i = SS.ids.get(x); if (i === undefined) { const c = cAtt(x); i = c ? idAtt(c) : null; try { SS.ids.set(x, i); } catch (e) { /* quiet */ } } return i; }
+  function render() { try { if (window.insightsOpen && window.Oroboro && window.Oroboro.insights) window.Oroboro.insights.render(); } catch (e) { /* quiet */ } }
+  function touchBox() { SS.dirty = true; if (SS.wt) return; SS.wt = setTimeout(() => { SS.wt = 0; writeBox(); }, 1500); }
+  function writeBox() { try { if (!SS.dirty) return; SS.dirty = false; boxWrite('simshare', union([liveBox()])); } catch (e) { /* quiet */ } }
+  /* --- take a box (from the network, the gist, or this device's own copy) into the live state: add-only, in place --- */
+  function takeIn(d, quiet) {
+    const h = live(); if (!h || !isO(d)) return 0; const SIMm = h.SIM; let add = 0, sorted = false;
+    const have = new Set(); SIMm.ins.forEach((x) => { const i = idOfIns(x); if (i) have.add(i); });
+    (Array.isArray(d.ins) ? d.ins : []).forEach((r) => { const c = cIns(r); if (!c) return; const id = idIns(c); if (have.has(id)) return; have.add(id); try { SS.ids.set(c, id); } catch (e) { /* quiet */ } SIMm.ins.push(c); SS.sent.add('i:' + id); add++; sorted = true; SS.rxI++; });
+    if (sorted) SIMm.ins.sort((a, b) => a.t - b.t);
+    if (isO(d.att)) Object.keys(d.att).forEach((k) => { const src = Array.isArray(d.att[k]) ? d.att[k] : []; let arr = SIMm.att[k], has = null, any = false;
+      src.forEach((r) => { const c = cAtt(r); if (!c) return; if (!arr) arr = SIMm.att[k] = []; if (!has) { has = new Set(); arr.forEach((x) => { const i = idOfAtt(x); if (i) has.add(i); }); } const id = idAtt(c); if (has.has(id)) return; has.add(id); try { SS.ids.set(c, id); } catch (e) { /* quiet */ } arr.push(c); SS.sent.add('a:' + k + '|' + id); add++; any = true; SS.rxA++; });
+      if (any) arr.sort((a, b) => a.t - b.t); });
+    if (isO(d.sa)) Object.keys(d.sa).forEach((k) => { const c = cSa(d.sa[k]); if (!c) return; const cur = SA.done[k]; if (cur && cur.text) { SS.sent.add('s:' + k); return; }
+      SA.done[k] = c; SS.sent.add('s:' + k); try { SA.pending.delete(k); } catch (e) { /* quiet */ } add++; SS.rxS++; });
+    if (add) { SS.last = Date.now(); try { h.save(); } catch (e) { /* quiet */ } touchBox(); if (!quiet) render(); }
+    return add;
+  }
+  /* --- what this page made that the network doesn't have yet → one event row per ~50 KB, sent within seconds --- */
+  function scan() {
+    const h = live(); const first = SS.first; let n = 0; if (!h) return 0;
+    h.SIM.ins.forEach((x) => { const id = idOfIns(x); if (!id) return; const k = 'i:' + id; if (SS.sent.has(k)) return; SS.sent.add(k); if (first === 'seen') return; SS.buf.push(['i', null, cIns(x)]); n++; SS.txI++; });
+    Object.keys(h.SIM.att).forEach((key) => { (Array.isArray(h.SIM.att[key]) ? h.SIM.att[key] : []).forEach((x) => { const id = idOfAtt(x); if (!id) return; const k = 'a:' + key + '|' + id; if (SS.sent.has(k)) return; SS.sent.add(k); if (first === 'seen') return; SS.buf.push(['a', key, cAtt(x)]); n++; SS.txA++; }); });
+    try { Object.keys(SA.done).forEach((key) => { const c = cSa(SA.done[key]); if (!c) return; const k = 's:' + key; if (SS.sent.has(k)) return; SS.sent.add(k); if (first === 'seen') return; SS.buf.push(['s', key, c]); n++; SS.txS++; }); } catch (e) { /* quiet */ }
+    if (n) { touchBox(); if (!SS.ft) SS.ft = setTimeout(() => { SS.ft = 0; emit(); }, 700); }
+    return n;
+  }
+  function emit(force) {
+    try {
+      if (!SS.buf.length || typeof SHN === 'undefined' || !SHN.cid) return;
+      if (!force && (Date.now() - SHN.t0 < 10000 || (SHN.reach === null && Date.now() - SHN.t0 < 45000))) { if (!SS.ft) SS.ft = setTimeout(() => { SS.ft = 0; emit(); }, 3000); return; } /* a page that has just opened first takes in what the network already holds, so a first visit doesn't send what everyone else already shared */
+      const items = SS.buf.splice(0, SS.buf.length);
+      let row = { cid: SHN.cid, ins: [], att: {}, sa: {} }, sz = 80;
+      const push = () => { if (!row.ins.length && !Object.keys(row.att).length && !Object.keys(row.sa).length) return; SHN.q.push({ src: 'visitor', kind: 'insight', payload: row }); SS.rows++; row = { cid: SHN.cid, ins: [], att: {}, sa: {} }; sz = 80; };
+      items.forEach(([t, k, c]) => { if (!c) return; const n = syJ(c).length + (k ? k.length : 0) + 8; if (sz + n > 50000) push(); sz += n; if (t === 'i') row.ins.push(c); else if (t === 'a') (row.att[k] || (row.att[k] = [])).push(c); else row.sa[k] = c; });
+      push(); try { netSaveQ(); } catch (e) { /* quiet */ } netFlushSoon();
+    } catch (e) { /* quiet */ }
+  }
+  function flushNow() { try { scan(); if (SS.ft) { clearTimeout(SS.ft); SS.ft = 0; } emit(true); if (SS.wt) { clearTimeout(SS.wt); SS.wt = 0; } SS.dirty = true; writeBox(); } catch (e) { /* quiet */ } }
+  /* --- hooks the sim, the self-answer step, the network and the sync call --- */
+  try { addEventListener('pagehide', () => { try { scan(); emit(true); netFlush(true); writeBox(); } catch (e) { /* quiet */ } }); } catch (e) { /* quiet */ }
+  window.__simShareHook = () => { try { scan(); } catch (e) { /* quiet */ } };
+  window.__simShareIn = (p) => { try { const n = takeIn(p, false); if (n) SS.last = Date.now(); return n; } catch (e) { return 0; } };
+  window.__simShareFlush = flushNow;
+  SYM.simshare = (a, b) => { if (!isO(b)) return a; if (!isO(a)) return union([b]); return union([a, b]); };
+  SYA.simshare = (d) => { takeIn(d, false); };
+  /* --- start: this device's own saved copy first (the self-answers come back after a reload), then the earlier posts go out once --- */
+  function start() {
+    try {
+      if (!live()) { if ((SS.tries = (SS.tries || 0) + 1) < 60) setTimeout(start, 500); return; }
+      let d; try { d = boxRead('simshare'); } catch (e) { d = undefined; } if (isO(d)) takeIn(d, true);
+      let done = ''; try { done = rawGet(BK) || ''; } catch (e) { /* quiet */ }
+      SS.first = done ? 'seen' : 'backlog'; scan(); SS.first = ''; try { rawSet(BK, '1'); } catch (e) { /* quiet */ }
+      SS.dirty = true; writeBox(); SS.restored = true; render();
+    } catch (e) { /* quiet */ }
+  }
+  setTimeout(start, 0);
+  setInterval(() => { try { scan(); } catch (e) { /* quiet */ } }, 5000);
+  try { Object.assign(window.Oroboro || (window.Oroboro = {}), { simshare: { status: () => ({ ins: live() ? live().SIM.ins.length : 0, att: live() ? Object.keys(live().SIM.att).length : 0, sa: (() => { try { return Object.keys(SA.done).length; } catch (e) { return 0; } })(), sentOut: { ins: SS.txI, att: SS.txA, sa: SS.txS }, rows: SS.rows, received: { ins: SS.rxI, att: SS.rxA, sa: SS.rxS }, last: SS.last, restored: SS.restored, queued: SS.buf.length }), flush: flushNow } }); } catch (e) { /* quiet */ }
+})();
+} catch (e) { /* quiet */ }
 
 /* ==========================================================================
    CHAT-FIRST SHELL — presentation only. Nothing here touches learning, simulation, the network, ingestInput or the render loops.

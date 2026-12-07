@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-06.69-mindchat",
-  "parent": "a149fba",
-  "note": "Chat-first start is the Mind window's own chat (Message, Mic and Send). Talk moves into the ☰ ▾ Windows menu. Presentation only: on load everyone sees just that chat; other windows stay laid out and running, only not shown, and open from the menu. Chat only returns here. No learning, simulation, network or render code changed."
+  "id": "2026-12-07.70-simshare",
+  "parent": "6914359",
+  "note": "The Insights tab's simulation posts (system simulation · speculative), the sim notes attached to library posts and questions, and the self-answers now travel on the shared network: they ride in the snapshots (union-merged by id, nothing lost or doubled) and each new one goes out at once as a live 'insight' event that other open pages merge into their own Insights. Self-answers are saved, so they survive a reload. Add-only; no other learning, simulation, shell or render code changed."
 }
