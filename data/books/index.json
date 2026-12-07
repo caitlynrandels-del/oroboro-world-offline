@@ -1,13 +1,9 @@
 {
   "v": 1,
-  "updated": "2026-12-07T18:57:42Z",
-  "books": 10559,
-  "extracts": 11370,
+  "updated": "2026-12-07T20:27:38Z",
+  "books": 10567,
+  "extracts": 11420,
   "shards": [
-    "data/ingest/shard-20261207184133-1.jsonl.gz",
-    "data/ingest/shard-20261207184207.jsonl.gz",
-    "data/ingest/shard-20261207184208.jsonl.gz",
-    "data/ingest/shard-20261207184231.jsonl.gz",
     "data/ingest/shard-20261207184231-1.jsonl.gz",
     "data/ingest/shard-20261207184304.jsonl.gz",
     "data/ingest/shard-20261207184304-1.jsonl.gz",
@@ -53,13 +49,20 @@
     "data/ingest/shard-20261207185136-1.jsonl.gz",
     "data/ingest/shard-20261207185324.jsonl.gz",
     "data/ingest/shard-20261207185324-1.jsonl.gz",
-    "data/ingest/shard-20261207185742.jsonl.gz"
+    "data/ingest/shard-20261207185742.jsonl.gz",
+    "data/ingest/shard-20261207201905.jsonl.gz",
+    "data/ingest/shard-20261207201905-1.jsonl.gz",
+    "data/ingest/shard-20261207202157.jsonl.gz",
+    "data/ingest/shard-20261207202157-1.jsonl.gz",
+    "data/ingest/shard-20261207202159.jsonl.gz",
+    "data/ingest/shard-20261207202159-1.jsonl.gz",
+    "data/ingest/shard-20261207202738.jsonl.gz"
   ],
   "latest": "data/ingest/latest.jsonl.gz",
   "cursor": {
     "gutenberg": 44444,
     "standardebooks": "se:https://standardebooks.org/ebooks/carolyn-wells/the-gold-bag",
-    "archive": "wsb-2015-5760",
+    "archive": "wsb-2015-2222",
     "current": "The Mother's Dream, and Other Poems",
     "offset": 325
   }

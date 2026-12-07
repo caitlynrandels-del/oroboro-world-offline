@@ -1,15 +1,11 @@
 {
   "v": 1,
-  "updated": "2026-12-07T18:57:42Z",
-  "count": 11370,
+  "updated": "2026-12-07T20:27:38Z",
+  "count": 11420,
   "months": [
     "2026-12"
   ],
   "shards": [
-    "data/ingest/shard-20261207184133-1.jsonl.gz",
-    "data/ingest/shard-20261207184207.jsonl.gz",
-    "data/ingest/shard-20261207184208.jsonl.gz",
-    "data/ingest/shard-20261207184231.jsonl.gz",
     "data/ingest/shard-20261207184231-1.jsonl.gz",
     "data/ingest/shard-20261207184304.jsonl.gz",
     "data/ingest/shard-20261207184304-1.jsonl.gz",
@@ -55,7 +51,14 @@
     "data/ingest/shard-20261207185136-1.jsonl.gz",
     "data/ingest/shard-20261207185324.jsonl.gz",
     "data/ingest/shard-20261207185324-1.jsonl.gz",
-    "data/ingest/shard-20261207185742.jsonl.gz"
+    "data/ingest/shard-20261207185742.jsonl.gz",
+    "data/ingest/shard-20261207201905.jsonl.gz",
+    "data/ingest/shard-20261207201905-1.jsonl.gz",
+    "data/ingest/shard-20261207202157.jsonl.gz",
+    "data/ingest/shard-20261207202157-1.jsonl.gz",
+    "data/ingest/shard-20261207202159.jsonl.gz",
+    "data/ingest/shard-20261207202159-1.jsonl.gz",
+    "data/ingest/shard-20261207202738.jsonl.gz"
   ],
   "latest": "data/ingest/latest.jsonl.gz"
 }
