@@ -852,7 +852,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-08.74b-coordinator', parent: 'aecf018' };
+const BUILD = { id: '2026-12-08.75-comparator', parent: '385413d' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -11827,11 +11827,14 @@ try {
        1 shared interface: each message goes to both through their own entry points (Talk: handle(); Mind: RW.pre → composeReply →
          adapt_speech, the same steps its chat always took). Their raw outputs land in one shared state: Talk's messages (text, source
          tag, links), Mind's reply with its drafts and scores (read-only), and the conversation so far.
-       2 reconcile: Talk's answer is a run of statements; each statement, and Mind's reply, is weighed with Mind's own pick measures
-         (relevance to the message, likelihood under the learned voice, conversation score) and ranked exactly as Mind ranks its
-         drafts (rank sum, ties to the likelier one), so a short statement and a short reply compare like for like. The one that
-         wins is the reply. Nothing is written by the coordinator itself.
-       3 feedback: the reply is handed back to Mind through its own reply hook (RW.out, then RW.post), so its conversation memory,
+       2 compare and combine (build 75): Talk's statements and Mind's texts (its reply and its top drafts) are compared word by word
+         (Mind's own word forms): what they share and what only one holds. Every splice of a statement and a Mind text at a word both
+         hold is a combination (see combine); they are weighed with Mind's own measures, how evenly they carry both sides and what
+         the comparator has learned from her replies, and the best one is the reply. Every word comes from the two outputs; nothing
+         is written by the coordinator itself. With no word in common there is nothing to splice, and the two outputs are weighed
+         as they are.
+       3 feedback: each comparison is kept with her next message as its outcome (box 'compare', synced) and shapes later
+         combinations; the reply is handed back to Mind through its own reply hook (RW.out, then RW.post), so its conversation memory,
          concept graph and her next pair learn what was actually said, whichever window it came from; Talk learned her message
          through its own input path (ingestInput) when it handled it.
        A typed /command is addressed to Talk's command line; its answer shows here as Talk gives it. */
@@ -11860,10 +11863,77 @@ try {
       };
       try { if (typeof mindWithGuard === 'function') mindWithGuard(run); else run(); } catch (e) { try { run(); } catch (e2) { /* quiet */ } }
     };
-    const weigh = (input, cands) => { /* Mind's own measures and its own rank-sum pick, over the two windows' answers */
+    /* ---- comparator memory (box 'compare'): every comparison, kept with her next message as its outcome ----
+       Like Mind's pairs, it learns from what she says next, never from its own reply alone: a word the reply carried counts as
+       taken up when her next message uses it; seen-but-not-taken-up words lose weight, so nothing it says can reinforce itself.
+       Uptake is +1 smoothed the way Mind's echo rate is, per word and per side (Talk's words, Mind's words). Shared in the
+       snapshots and the gist like every synced box (union by id). */
+    const CM = { recs: [], have: new Map(), up: new Map(), seen: new Map(), side: { talk: [0, 0], mind: [0, 0] }, wt: 0, pend: null };
+    CO.mem = CM;
+    const isOb = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+    const cRec = (r) => (isOb(r) && typeof r.id === 'string' && typeof r.reply === 'string' ? { id: r.id, t: +r.t || 0, input: String(r.input || ''), reply: r.reply, tw: Array.isArray(r.tw) ? r.tw.map(String) : [], mw: Array.isArray(r.mw) ? r.mw.map(String) : [], shared: Array.isArray(r.shared) ? r.shared.map(String) : [], next: typeof r.next === 'string' ? r.next : '' } : null);
+    const keyOf = (w) => { try { const C = window.__dlg && window.__dlg.core; const v = C ? C.vtoks(w) : [String(w).toLowerCase()]; for (const x of v) { const i = C ? C.D.id.get(x) : undefined; if (C ? (i !== undefined ? C.isW(i) : /[a-z0-9]/.test(x)) : true) return x; } } catch (e) { /* quiet */ } return ''; };
+    const keys = (s) => { const out = []; String(s || '').split(/\s+/).forEach((w) => { const k = keyOf(w); if (k) out.push(k); }); return out; };
+    const cmLearn = (r, sign) => { /* one comparison with its outcome into the uptake counts */
+      if (!r.next) return; const N = new Set(keys(r.next));
+      const one = (list, side) => { new Set(list).forEach((k) => { CM.seen.set(k, (CM.seen.get(k) || 0) + sign); if (N.has(k)) CM.up.set(k, (CM.up.get(k) || 0) + sign); CM.side[side][1] += sign; if (N.has(k)) CM.side[side][0] += sign; }); };
+      one(r.tw, 'talk'); one(r.mw, 'mind');
+    };
+    const cmTake = (r) => { r = cRec(r); if (!r) return false; const o = CM.have.get(r.id); if (o) { if (o.next || !r.next) return false; o.next = r.next; cmLearn(o, 1); cmTouch(); return true; } CM.have.set(r.id, r); CM.recs.push(r); cmLearn(r, 1); cmTouch(); return true; };
+    const cmTouch = () => { if (CM.wt) return; CM.wt = setTimeout(() => { CM.wt = 0; try { boxWrite('compare', { v: 1, recs: CM.recs.slice().sort((x, y) => x.t - y.t) }); } catch (e) { /* quiet */ } }, 1500); };
+    const cmUni = (list) => { const m = new Map(); list.forEach((b) => { if (isOb(b) && Array.isArray(b.recs)) b.recs.forEach((x) => { const c = cRec(x); if (!c) return; const o = m.get(c.id); if (!o || (!o.next && c.next)) m.set(c.id, c); }); }); return { v: 1, recs: [...m.values()].sort((x, y) => x.t - y.t) }; };
+    try { if (typeof KVBOX !== 'undefined' && KVBOX && KVBOX.add) KVBOX.add('compare'); } catch (e) { /* quiet */ }
+    try { if (typeof BOXINFO !== 'undefined' && BOXINFO && !BOXINFO.compare) BOXINFO.compare = ['Chat comparator: each comparison with her next message', 1]; } catch (e) { /* quiet */ }
+    try { if (Array.isArray(SYIDS) && !SYIDS.includes('compare')) SYIDS.push('compare'); } catch (e) { /* quiet */ }
+    const cmQ = []; const cmReady = () => !!(window.__dlg && window.__dlg.ready && window.__dlg.ready());
+    const cmIn = (d) => { if (isOb(d) && Array.isArray(d.recs)) { if (cmReady()) d.recs.forEach(cmTake); else cmQ.push(d); } }; /* her words are read in Mind's word forms, so they wait for its vocabulary */
+    try { SYM.compare = (a, b) => { if (!isOb(b)) return a; if (!isOb(a)) return cmUni([b]); return cmUni([a, b]); }; SYA.compare = cmIn; } catch (e) { /* quiet */ }
+    (function cmStart() { if (!cmReady()) { setTimeout(cmStart, 500); return; } try { const d = boxRead('compare'); cmIn(d); cmQ.splice(0, cmQ.length).forEach(cmIn); } catch (e) { /* quiet */ } })();
+    try { addEventListener('pagehide', () => { try { if (CM.wt) { clearTimeout(CM.wt); CM.wt = 0; boxWrite('compare', { v: 1, recs: CM.recs.slice().sort((x, y) => x.t - y.t) }); } } catch (e) { /* quiet */ } }); } catch (e) { /* quiet */ }
+    const upk = (k) => ((CM.up.get(k) || 0) + 1) / ((CM.seen.get(k) || 0) + 2);
+    const ups = (s) => ((CM.side[s][0]) + 1) / ((CM.side[s][1]) + 2);
+    /* ---- compare: what the two windows' outputs share and what each brings (keys = Mind's own word forms) ---- */
+    const toks = (s) => String(s || '').split(/\s+/).filter(Boolean).map((w) => ({ w, k: keyOf(w) }));
+    /* ---- combine: every splice of a Talk statement and a Mind text at a word both of them hold (one side up to that word, the
+       other from it on, in either order), so each word of a combination comes from the two outputs and the join is a word they
+       share. The combinations are weighed with Mind's own measures (relevance, voice, conversation), how evenly they carry both
+       sides, and what the comparator has learned from her replies; ranked and summed the way Mind picks its drafts. ---- */
+    const combine = (input, talkTexts, mindTexts) => {
       const C = window.__dlg && window.__dlg.core; if (!C || !C.relevance) return null;
       const R = C.recall(input), wa0 = (CO.ctx && CO.ctx.input === input && CO.ctx.ctx && CO.ctx.ctx.wa) || new Map(), wa = new Map();
       wa0.forEach((v, t) => { wa.set(t, R.words.has(t) ? v * R.echo(t) : v); }); /* the same step compose takes before it scores */
+      const M = C.convMem(CO.conv.map((x) => ({ who: x.who, text: x.text })));
+      const T = talkTexts.map((s) => ({ s, t: toks(s) })), Mi = mindTexts.map((s) => ({ s, t: toks(s) }));
+      const tk = new Set(), mk = new Set(); T.forEach((x) => x.t.forEach((y) => { if (y.k) tk.add(y.k); })); Mi.forEach((x) => x.t.forEach((y) => { if (y.k) mk.add(y.k); }));
+      const shared = [...tk].filter((k) => mk.has(k));
+      const cands = [], seen = new Set();
+      const splice = (A, B, aSide) => { /* A up to (not including) the shared word, B from it on */
+        const pos = new Map(); B.t.forEach((y, j) => { if (y.k && j < B.t.length - 1) { if (!pos.has(y.k)) pos.set(y.k, []); pos.get(y.k).push(j); } });
+        A.t.forEach((x, i) => { if (!i || !x.k || !pos.has(x.k)) return; pos.get(x.k).forEach((j) => {
+          const head = A.t.slice(0, i), tail = B.t.slice(j), text = head.map((y) => y.w).concat(tail.map((y) => y.w)).join(' ');
+          if (seen.has(text)) return; seen.add(text);
+          const hw = head.map((y) => y.k).filter(Boolean), tw2 = tail.map((y) => y.k).filter(Boolean);
+          cands.push({ text, joint: x.k, first: aSide, tw: aSide === 'talk' ? hw : tw2, mw: aSide === 'talk' ? tw2 : hw, nA: head.length, nB: tail.length });
+        }); });
+      };
+      T.forEach((a) => Mi.forEach((b) => { splice(a, b, 'talk'); splice(b, a, 'mind'); }));
+      if (!cands.length) return { shared, cands, pick: null, onlyT: [...tk].filter((k) => !mk.has(k)), onlyM: [...mk].filter((k) => !tk.has(k)) };
+      cands.forEach((c) => {
+        const seq = C.vtoks(c.text).map((t) => C.D.id.get(t)).filter((i) => i !== undefined);
+        c.rel = C.relevance(seq, wa, R); c.flu = C.fluency(seq); c.conv = C.convScore(seq, M);
+        c.both = Math.min(c.nA, c.nB) / (c.nA + c.nB);
+        const all = c.tw.map((k) => [k, 'talk']).concat(c.mw.map((k) => [k, 'mind'])); let L = 0; all.forEach(([k, s]) => { L += upk(k) * ups(s); }); c.lrn = all.length ? L / all.length : 0; /* mean uptake of the words it carries: equal for every combination until her replies have said something */
+      });
+      const rank = (f, key) => { let pv = null, pr = 0; cands.slice().sort((x, y) => f(y) - f(x)).forEach((d, i) => { const v = f(d); if (pv === null || v !== pv) { pr = i; pv = v; } d[key] = pr; }); }; /* equal values share a rank */
+      rank((d) => d.rel, 'rr'); rank((d) => d.flu, 'rf'); if (M) rank((d) => d.conv, 'rc'); rank((d) => d.both, 'rb'); rank((d) => d.lrn, 'rl');
+      let b = null, b0 = null; cands.forEach((d) => { d.s0 = d.rr + d.rf + (M ? d.rc : 0) + d.rb; d.s = d.s0 + d.rl;
+        if (!b || d.s < b.s || (d.s === b.s && d.flu > b.flu)) b = d; if (!b0 || d.s0 < b0.s0 || (d.s0 === b0.s0 && d.flu > b0.flu)) b0 = d; });
+      return { shared, cands, pick: b, unlearned: b0, onlyT: [...tk].filter((k) => !mk.has(k)), onlyM: [...mk].filter((k) => !tk.has(k)) };
+    };
+    const weigh = (input, cands) => { /* when the two outputs hold no word in common there is nothing to splice: Mind's own measures and rank-sum over both outputs */
+      const C = window.__dlg && window.__dlg.core; if (!C || !C.relevance) return null;
+      const R = C.recall(input), wa0 = (CO.ctx && CO.ctx.input === input && CO.ctx.ctx && CO.ctx.ctx.wa) || new Map(), wa = new Map();
+      wa0.forEach((v, t) => { wa.set(t, R.words.has(t) ? v * R.echo(t) : v); });
       const M = C.convMem(CO.conv.map((x) => ({ who: x.who, text: x.text })));
       cands.forEach((c) => { const seq = C.vtoks(c.text).map((t) => C.D.id.get(t)).filter((i) => i !== undefined); c.rel = C.relevance(seq, wa, R); c.flu = C.fluency(seq); c.conv = C.convScore(seq, M); });
       cands.slice().sort((x, y) => y.rel - x.rel).forEach((d, i) => { d.rr = i; });
@@ -11872,20 +11942,17 @@ try {
       let b = null; cands.forEach((d) => { d.s = d.rr + d.rf + (M ? d.rc : 0); if (!b || d.s < b.s || (d.s === b.s && d.flu > b.flu)) b = d; }); return b;
     };
     const f3 = (x) => (Number.isFinite(x) ? (+x).toFixed(Math.abs(x) >= 10 ? 1 : 3) : '–');
-    const peek = (row, st) => { /* the window reading the windows: both raw outputs and how they were weighed; closed by default */
+    const peek = (row, st) => { /* the window reading the windows: both raw outputs and the comparison; shown only when the menu switch is on */
       try {
         if (!row) return;
         const dt = document.createElement('details'); dt.className = 'peek';
         const sm = document.createElement('summary'); sm.textContent = 'Talk · Mind'; dt.appendChild(sm);
         const add = (head, body) => { const p = document.createElement('div'); p.className = 'pk'; const h = document.createElement('b'); h.textContent = head; p.appendChild(h); p.appendChild(document.createTextNode('\n' + body)); dt.appendChild(p); };
-        const sc = (c) => (c && c.s != null ? 'relevance ' + f3(c.rel) + ' · voice ' + f3(c.flu) + ' · conversation ' + f3(c.conv) + ' · rank sum ' + c.s : '');
-        const tc = st.cands.filter((c) => c.who === 'talk'), mc = st.cands.filter((c) => c.who === 'mind')[0];
         let tb = st.talk.text || '(no answer)'; if (st.talk.src) tb += '\n[' + st.talk.src + ']' + (st.talk.links.length ? ' ' + st.talk.links.map((l) => l.title).join(' · ') : '');
-        if (tc.length) { const bt = tc.slice().sort((x, y) => (x.s == null ? 0 : x.s) - (y.s == null ? 0 : y.s))[0]; tb += '\n' + tc.length + ' statement' + (tc.length > 1 ? 's' : '') + '; best: “' + bt.text + '” ' + sc(bt) + (bt === st.pick ? '  ← reply' : ''); }
         add('Talk', tb);
         let mb = st.mind.text || '(no answer)'; if (st.mind.drafts) { const L = st.mind.drafts; mb += '\n' + L.n + ' drafts; its next picks: ' + (L.top || []).slice(1, 4).map((d) => '“' + d.text + '”').join(' '); }
-        if (mc) mb += '\n' + sc(mc) + (mc === st.pick ? '  ← reply' : '');
         add('Mind', mb);
+        const c = st.cmp; if (c) { const p = c.pick; add('Compare', 'shared: ' + c.shared.join(', ') + '\nonly Talk: ' + c.onlyT.join(', ') + '\nonly Mind: ' + c.onlyM.join(', ') + '\n' + c.cands.length + ' combinations' + (p ? '; joined at “' + p.joint + '”, ' + p.first + ' first; Talk ' + p.tw.length + ' · Mind ' + p.mw.length + ' words\nrelevance ' + f3(p.rel) + ' · voice ' + f3(p.flu) + ' · conversation ' + f3(p.conv) + ' · both ' + f3(p.both) + ' · learned ' + f3(p.lrn) : '')); }
         row.appendChild(dt);
       } catch (e) { /* quiet */ }
     };
@@ -11903,6 +11970,7 @@ try {
       }
       text = secText(text);
       MC.busy = true;
+      try { if (CM.pend) { const o = CM.have.get(CM.pend); if (o && !o.next) { o.next = text; cmLearn(o, 1); cmTouch(); } CM.pend = null; } } catch (e) { /* quiet */ } /* her message is the outcome of the last comparison */
       line('Caitlyn', text);
       const wait = line('Oroboro', '…'); if (wait) wait.classList.add('wait');
       CO.conv.push({ who: 'u', text });
@@ -11915,14 +11983,16 @@ try {
         const said = got.filter((x) => x.kind === 't' || x.kind === 's');
         const tk = { who: 'talk', text: said.map((x) => x.text).join('\n'), src: said.map((x) => x.src).filter(Boolean).join(', '), links: [].concat(...said.map((x) => x.links)) };
         const mk = { who: 'mind', text: mind.text, links: [] };
-        const cands = [];
-        said.forEach((x) => { String(x.text).split(/\n+|(?<=[.!?…])\s+(?=\S)/).forEach((p) => { p = p.trim(); if (p && /[A-Za-z0-9]/.test(p)) cands.push({ who: 'talk', text: p, links: [] }); }); });
-        if (mk.text && mk.text.trim()) cands.push(mk);
-        let pick = null; if (cands.length > 1) { try { pick = weigh(text, cands); } catch (e) { pick = null; } } if (!pick) pick = cands[0] || null;
-        const st = { t: Date.now(), input: text, talk: tk, mind: { text: mind.text, drafts: mind.drafts }, cands, pick, from: pick ? pick.who : '', conv: CO.conv.length };
+        const tStat = []; said.forEach((x) => { String(x.text).split(/\n+|(?<=[.!?…])\s+(?=\S)/).forEach((p) => { p = p.trim(); if (p && /[A-Za-z0-9]/.test(p)) tStat.push(p); }); });
+        const mTexts = []; [mind.text].concat(((mind.drafts && mind.drafts.top) || []).map((d) => d && d.text)).forEach((s) => { s = String(s || '').trim(); if (s && !mTexts.includes(s)) mTexts.push(s); });
+        let cmp = null; if (tStat.length && mTexts.length) { try { cmp = combine(text, tStat, mTexts); } catch (e) { cmp = null; } }
+        let pick = cmp && cmp.pick ? { who: 'both', text: cmp.pick.text } : null;
+        if (!pick) { const cands = tStat.map((p) => ({ who: 'talk', text: p })); if (mk.text && mk.text.trim()) cands.push(mk); let w = null; if (cands.length > 1) { try { w = weigh(text, cands); } catch (e) { w = null; } } pick = w || cands[0] || null; }
+        const st = { t: Date.now(), input: text, talk: tk, mind: { text: mind.text, drafts: mind.drafts }, cmp, pick, from: pick ? pick.who : '', conv: CO.conv.length };
         CO.last = st;
         try { if (wait) wait.remove(); } catch (e) { /* quiet */ }
         if (pick) { const row = line('Oroboro', pick.text); if (row) { row._st = st; if (CO.peekOn) peek(row, st); } CO.conv.push({ who: 'o', text: pick.text }); }
+        if (pick) { const p = cmp && cmp.pick; const r = { id: (window.__dlg && window.__dlg.core ? window.__dlg.core.fh(st.t + '\n' + text + '\n' + pick.text) : String(st.t)), t: st.t, input: text, reply: pick.text, tw: p ? p.tw : (pick.who === 'talk' ? keys(pick.text) : []), mw: p ? p.mw : (pick.who === 'mind' ? keys(pick.text) : []), shared: cmp ? cmp.shared : [], next: '' }; cmTake(r); CM.pend = r.id; }
         try { mindHears(pick ? pick.text : '', mind.res); } catch (e) { /* quiet */ }
         MC.busy = false;
       });
