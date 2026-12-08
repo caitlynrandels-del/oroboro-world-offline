@@ -852,7 +852,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-08.73-merged', parent: 'f3f374f' };
+const BUILD = { id: '2026-12-08.74-coordinator', parent: '7c66d14' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -10956,6 +10956,14 @@ try {
     '#mwLog .ln.sys .tx{background:#141127;border-style:dashed;font-size:14px;color:#d6d2ec}',
     '#mwLog .src{font-size:12px;line-height:1.35;color:#9c96c4;margin:5px 10px 0}',
     '#mwLog .src a{color:#9fd8ff;text-decoration:none}',
+    '#mwLog .ln.wait .tx{color:#9c96c4}',
+    '#mwLog .peek{font-size:12px;line-height:1.4;color:#9c96c4;margin:4px 10px 0;max-width:100%}',
+    '#mwLog .peek summary{all:unset;display:inline-block;cursor:pointer;opacity:.7;font:12px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#9c96c4;text-transform:none;letter-spacing:0;padding:2px 0}',
+    '#mwLog .peek summary::-webkit-details-marker{display:none}',
+    '#mwLog .peek summary::before{content:"▸ "}',
+    '#mwLog .peek[open] summary::before{content:"▾ "}',
+    '#mwLog .peek .pk{max-height:40vh;overflow-y:auto;white-space:pre-wrap;margin:6px 0 0;padding:6px 10px;border-left:2px solid rgba(160,140,255,.45);background:rgba(255,255,255,.03);border-radius:0 8px 8px 0}',
+    '#mwLog .peek .pk b{color:#c9c4ea;font-weight:600}',
     '#mwBar{flex:0 0 auto;display:flex;gap:8px;align-items:flex-end;padding:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,255,255,.12);background:#110e20}',
     '#mwInp{flex:1 1 auto;min-height:46px;max-height:140px;resize:none;font-size:16px;line-height:1.4;padding:11px 16px;border-radius:23px;border:1px solid rgba(160,140,255,.55);background:#1a1630;color:#fff;outline:none}',
     '#mwInp:focus{border-color:#a08cff;box-shadow:0 0 0 3px rgba(160,140,255,.25)}',
@@ -10980,7 +10988,7 @@ try {
     const mic = box.querySelector('#mwMic');
     const MC = { on: true, busy: false, listen: false };
     try { window.__mwChat = MC; } catch (e) { /* quiet */ }
-    /* one bubble; under its reply, the notes its retrieval drew on (titles, linked when they have a link) */
+    /* one bubble; under a reply, the notes or links that answer carried (titles, linked when they have a link) */
     const line = (who, text, items, sys) => {
       try {
         const t = String(text == null ? '' : text).replace(/^\s+/, '');
@@ -10997,7 +11005,8 @@ try {
         }
         logEl.appendChild(d);
         logEl.scrollTop = logEl.scrollHeight;
-      } catch (e) { /* quiet */ }
+        return d;
+      } catch (e) { return null; }
     };
     /* the earlier conversation (both sides, from the conversation memory) is back on screen after a reload */
     setTimeout(() => { try { if (logEl.childElementCount) return; const c = boxRead('convo'); if (c && Array.isArray(c.turns)) c.turns.forEach((x) => { if (x && typeof x.text === 'string') line(x.who === 'u' ? 'Caitlyn' : 'Oroboro', x.text); }); } catch (e) { /* quiet */ } }, 0);
@@ -11813,61 +11822,105 @@ try {
   try { root.compute_reply = compute_reply; root.__cr = { compute: compute, encode: encode, activate: activate, tables: tables, state: CR }; } catch (e) { /* quiet */ }
   if (typeof module === 'object' && module.exports) module.exports = { compute_reply: compute_reply, compute: compute };
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this));
-    /* ONE CHAT (build 73): Talk and Mind are one conversation. A command (a /line, or a plain-language command Talk's own recogniser
-       is sure of) runs through Talk's handler and its answer shows here. Any other message: Talk's retrieval (library notes and
-       ledger, her own work, sim posts) finds what the system holds about it; that material, her whole message and her earlier turns
-       go to the drafts as source material (see the dialog glue); the reply is still drafted and picked by the system's own machinery.
-       What retrieval found is learned like every other input (ingestInput: knowledge tables, ledger, network). */
-    MC.cap = 0;
-    try { const am0 = addMsg; addMsg = function (kind, text, o) { const el = am0.apply(this, arguments); try { if (MC.cap > 0 && kind !== 'u') line('Oroboro', text, (o && o.links) ? o.links.map((l) => ({ title: l.t, u: l.u })) : null, kind === 's'); } catch (e) { /* quiet */ } return el; }; } catch (e) { /* quiet */ }
-    const chatCommand = (text) => text[0] === '/';   /* only typed /commands run as commands here; every other message is conversation (both paths) */
-    const docTx = (title, body) => (title || '') + (body ? (title ? ': ' : '') + body : '');
-    const simSearch = (q, n) => { /* Talk's library scoring (hopSearch), over the sim posts */
-      const toks = [...new Set(content(tokenize(q)).filter((w) => w.length >= 3 && !HOP_STOP.has(w)))]; if (!toks.length) return [];
-      let posts = []; try { posts = (window.Oroboro && window.Oroboro.sim && window.Oroboro.sim.insights()) || []; } catch (e) { posts = []; }
-      const need = toks.length >= 3 ? 2 : 1, by = new Map();
-      posts.forEach((x) => { const title = String(x && x.title || ''), body = String(x && x.body || ''), tl = title.toLowerCase(), bl = body.toLowerCase(); let s = 0, hits = 0;
-        toks.forEach((w) => { if (tl.includes(w)) { s += 3; hits++; } else if (bl.includes(w)) { s += 1; hits++; } });
-        const text = docTx(title, body); if (hits >= need && s > 0 && !by.has(text)) by.set(text, { text, s, title: title.replace(/^Simulation · /, ''), kind: 'sim' }); });
-      return [...by.values()].sort((a, b) => b.s - a.s).slice(0, n);
+    /* COORDINATOR (build 74): the chat window reads the two other windows. Talk (Oroboro.handle: look-ups in the library, ledger,
+       sim posts, her own work; /commands) and Mind (the dialogue engine behind composeReply) stay independent and run their own code.
+       1 shared interface: each message goes to both through their own entry points (Talk: handle(); Mind: RW.pre → composeReply →
+         adapt_speech, the same steps its chat always took). Their raw outputs land in one shared state: Talk's messages (text, source
+         tag, links), Mind's reply with its drafts and scores (read-only), and the conversation so far.
+       2 reconcile: Talk's answer is a run of statements; each statement, and Mind's reply, is weighed with Mind's own pick measures
+         (relevance to the message, likelihood under the learned voice, conversation score) and ranked exactly as Mind ranks its
+         drafts (rank sum, ties to the likelier one), so a short statement and a short reply compare like for like. The one that
+         wins is the reply. Nothing is written by the coordinator itself.
+       3 feedback: the reply is handed back to Mind through its own reply hook (RW.out, then RW.post), so its conversation memory,
+         concept graph and her next pair learn what was actually said, whichever window it came from; Talk learned her message
+         through its own input path (ingestInput) when it handled it.
+       A typed /command is addressed to Talk's command line; its answer shows here as Talk gives it. */
+    const CO = { cur: null, mirror: 0, last: null, conv: [], ctx: null };
+    MC.co = CO;
+    try { const c = boxRead('convo'); if (c && Array.isArray(c.turns)) c.turns.forEach((x) => { if (x && (x.who === 'u' || x.who === 'o') && typeof x.text === 'string' && x.text.trim()) CO.conv.push({ who: x.who, text: x.text }); }); } catch (e) { /* quiet */ }
+    try { const am0 = addMsg; addMsg = function (kind, text, o) { const el = am0.apply(this, arguments); try { if (kind !== 'u') { const it = { kind, text: String(text == null ? '' : text), src: (o && o.src) || '', links: (o && o.links) ? o.links.map((l) => ({ title: l.t, u: l.u })) : [] }; if (CO.cur) CO.cur.push(it); if (CO.mirror > 0) line('Oroboro', it.text, it.links, kind === 's'); } } catch (e) { /* quiet */ } return el; }; } catch (e) { /* quiet */ }
+    const seeMind = () => { try { const G = window.__dlg; if (G && typeof G.reply === 'function' && !G.reply.__co) { const r0 = G.reply; G.reply = function (input, ctx) { CO.ctx = { input: String(input || '').trim(), ctx }; return r0.apply(this, arguments); }; G.reply.__co = 1; } } catch (e) { /* quiet */ } };
+    const mindAnswer = (text) => { /* Mind's chat steps up to its answer */
+      let out = '', res = null;
+      const run = function () {
+        try { if (typeof RW !== 'undefined' && RW.pre) RW.pre(text, 'Caitlyn'); else if (window.__rw && window.__rw.pre) window.__rw.pre(text, 'Caitlyn'); } catch (e) { /* quiet */ }
+        try { res = (typeof composeReply === 'function') ? composeReply(text) : null; } catch (e) { res = null; }
+        out = (res && res.text != null) ? String(res.text) : (res != null ? String(res) : '');
+        try { var _adaptDraft = out; out = (typeof adapt_speech === 'function') ? adapt_speech(text, (typeof RW !== 'undefined' && RW.mem) ? RW.mem : [], { mode: 'steady', register: 'direct', pacing: 'conversational', affect: 'calm', core_voice: ['hold', 'graph', 'lattice', 'string', 'clasp', 'loop'] }, _adaptDraft) : out; if (!out) out = _adaptDraft; } catch (e) { /* quiet */ }
+      };
+      try { if (typeof mindWithGuard === 'function') mindWithGuard(run); else run(); } catch (e) { try { run(); } catch (e2) { /* quiet */ } }
+      let last = null; try { last = window.Oroboro && window.Oroboro.dialog && window.Oroboro.dialog.last(); } catch (e) { last = null; }
+      return { text: out, res, drafts: (last && last.input === text) ? last : null };
     };
-    const chatRetrieve = (text) => {
-      const out = [], add = (list) => { let mx = 0; list.forEach((x) => { if (x.s > mx) mx = x.s; }); list.forEach((x) => { if (x.text && mx > 0) out.push({ text: x.text, w: x.s / mx, title: x.title, u: x.u, kind: x.kind }); }); };
-      try { add(hopSearch(text, 3).map((d) => ({ text: docTx(d.title, d.text), s: d.s, title: d.title, u: d.u, kind: 'library' }))); } catch (e) { /* quiet */ }
-      try { const l = Ledger.match(text); if (l && l.val) out.push({ text: String(l.val), w: 1, title: String(l.key), kind: 'learned' }); } catch (e) { /* quiet */ }
-      try { if (typeof bootSearch === 'function' && bootSearch() && typeof Corpus !== 'undefined' && Corpus.search) add(Corpus.search(text, 3).filter((x) => x.score >= 5).map((x) => ({ text: docTx(x.title, x.snippet || x.excerpt || ''), s: x.score, title: x.title, u: x.url, kind: 'own work' }))); } catch (e) { /* quiet */ }
-      try { add(simSearch(text, 3)); } catch (e) { /* quiet */ }
-      return out;
+    const mindHears = (text, res) => { /* Mind's own reply hook, given the reply that was actually said */
+      const run = function () {
+        try { if (typeof RW !== 'undefined' && RW.out) RW.out(text, res); else if (window.__rw && window.__rw.out) window.__rw.out(text, res); } catch (e) { /* quiet */ }
+        try { if (typeof RW !== 'undefined' && RW.post) RW.post(); else if (window.__rw && window.__rw.post) window.__rw.post(); } catch (e) { /* quiet */ }
+      };
+      try { if (typeof mindWithGuard === 'function') mindWithGuard(run); else run(); } catch (e) { try { run(); } catch (e2) { /* quiet */ } }
     };
-    MC.retrieve = chatRetrieve;
+    const weigh = (input, cands) => { /* Mind's own measures and its own rank-sum pick, over the two windows' answers */
+      const C = window.__dlg && window.__dlg.core; if (!C || !C.relevance) return null;
+      const R = C.recall(input), wa0 = (CO.ctx && CO.ctx.input === input && CO.ctx.ctx && CO.ctx.ctx.wa) || new Map(), wa = new Map();
+      wa0.forEach((v, t) => { wa.set(t, R.words.has(t) ? v * R.echo(t) : v); }); /* the same step compose takes before it scores */
+      const M = C.convMem(CO.conv.map((x) => ({ who: x.who, text: x.text })));
+      cands.forEach((c) => { const seq = C.vtoks(c.text).map((t) => C.D.id.get(t)).filter((i) => i !== undefined); c.rel = C.relevance(seq, wa, R); c.flu = C.fluency(seq); c.conv = C.convScore(seq, M); });
+      cands.slice().sort((x, y) => y.rel - x.rel).forEach((d, i) => { d.rr = i; });
+      cands.slice().sort((x, y) => y.flu - x.flu).forEach((d, i) => { d.rf = i; });
+      if (M) cands.slice().sort((x, y) => y.conv - x.conv).forEach((d, i) => { d.rc = i; });
+      let b = null; cands.forEach((d) => { d.s = d.rr + d.rf + (M ? d.rc : 0); if (!b || d.s < b.s || (d.s === b.s && d.flu > b.flu)) b = d; }); return b;
+    };
+    const f3 = (x) => (Number.isFinite(x) ? (+x).toFixed(Math.abs(x) >= 10 ? 1 : 3) : '–');
+    const peek = (row, st) => { /* the window reading the windows: both raw outputs and how they were weighed; closed by default */
+      try {
+        if (!row) return;
+        const dt = document.createElement('details'); dt.className = 'peek';
+        const sm = document.createElement('summary'); sm.textContent = 'Talk · Mind'; dt.appendChild(sm);
+        const add = (head, body) => { const p = document.createElement('div'); p.className = 'pk'; const h = document.createElement('b'); h.textContent = head; p.appendChild(h); p.appendChild(document.createTextNode('\n' + body)); dt.appendChild(p); };
+        const sc = (c) => (c && c.s != null ? 'relevance ' + f3(c.rel) + ' · voice ' + f3(c.flu) + ' · conversation ' + f3(c.conv) + ' · rank sum ' + c.s : '');
+        const tc = st.cands.filter((c) => c.who === 'talk'), mc = st.cands.filter((c) => c.who === 'mind')[0];
+        let tb = st.talk.text || '(no answer)'; if (st.talk.src) tb += '\n[' + st.talk.src + ']' + (st.talk.links.length ? ' ' + st.talk.links.map((l) => l.title).join(' · ') : '');
+        if (tc.length) { const bt = tc.slice().sort((x, y) => (x.s == null ? 0 : x.s) - (y.s == null ? 0 : y.s))[0]; tb += '\n' + tc.length + ' statement' + (tc.length > 1 ? 's' : '') + '; best: “' + bt.text + '” ' + sc(bt) + (bt === st.pick ? '  ← reply' : ''); }
+        add('Talk', tb);
+        let mb = st.mind.text || '(no answer)'; if (st.mind.drafts) { const L = st.mind.drafts; mb += '\n' + L.n + ' drafts; its next picks: ' + (L.top || []).slice(1, 4).map((d) => '“' + d.text + '”').join(' '); }
+        if (mc) mb += '\n' + sc(mc) + (mc === st.pick ? '  ← reply' : '');
+        add('Mind', mb);
+        row.appendChild(dt);
+      } catch (e) { /* quiet */ }
+    };
     const talk = (text) => {
       text = String(text || '').replace(/\s+/g, ' ').trim();
       if (!text || MC.busy) return;
-      if (chatCommand(text)) {
+      if (text[0] === '/') { /* Talk's command line */
         if (!/^\/sync(\s|$)/i.test(text)) line('Caitlyn', secText(text)); /* a /sync line never lands in the chat */
-        MC.cap++; Promise.resolve().then(() => handle(text)).catch(() => {}).then(() => setTimeout(() => { MC.cap = Math.max(0, MC.cap - 1); }, 2500));
+        CO.mirror++; Promise.resolve().then(() => handle(text)).catch(() => {}).then(() => setTimeout(() => { CO.mirror = Math.max(0, CO.mirror - 1); }, 2500));
         return;
       }
       text = secText(text);
       MC.busy = true;
       line('Caitlyn', text);
-      let items = []; try { items = chatRetrieve(text); } catch (e) { items = []; }
-      try { window.__chatSrc = { input: text, items }; } catch (e) { /* quiet */ }
-      let out = '';
-      const run = function () {
-        try { if (typeof RW !== 'undefined' && RW.pre) RW.pre(text, 'Caitlyn'); else if (window.__rw && window.__rw.pre) window.__rw.pre(text, 'Caitlyn'); } catch (e) { /* quiet */ }
-        let res = null;
-        try { res = (typeof composeReply === 'function') ? composeReply(text) : null; } catch (e) { res = null; }
-        out = (res && res.text != null) ? String(res.text) : (res != null ? String(res) : '');
-        try { var _adaptDraft = out; out = (typeof adapt_speech === 'function') ? adapt_speech(text, (typeof RW !== 'undefined' && RW.mem) ? RW.mem : [], { mode: 'steady', register: 'direct', pacing: 'conversational', affect: 'calm', core_voice: ['hold', 'graph', 'lattice', 'string', 'clasp', 'loop'] }, _adaptDraft) : out; if (!out) out = _adaptDraft; } catch (e) { /* quiet */ }
-        try { if (typeof RW !== 'undefined' && RW.out) RW.out(out, res); else if (window.__rw && window.__rw.out) window.__rw.out(out, res); } catch (e) { /* quiet */ }
-        try { if (typeof RW !== 'undefined' && RW.post) RW.post(); else if (window.__rw && window.__rw.post) window.__rw.post(); } catch (e) { /* quiet */ }
-      };
-      try { if (typeof mindWithGuard === 'function') mindWithGuard(run); else run(); } catch (e) { try { run(); } catch (e2) { /* quiet */ } }
-      try { window.__chatSrc = null; } catch (e) { /* quiet */ }
-      if (out) line('Oroboro', out, items);
-      MC.busy = false;
-      if (items.length) setTimeout(() => { items.forEach((it) => { try { ingestInput(it.text, { src: 'retrieval', pipe: false, pulse: false, heard: false, off: () => [] }); } catch (e) { /* quiet */ } }); }, 0);
+      const wait = line('Oroboro', '…'); if (wait) wait.classList.add('wait');
+      CO.conv.push({ who: 'u', text });
+      seeMind();
+      const got = []; CO.cur = got;
+      let tp = null; try { tp = Promise.resolve(handle(text)); } catch (e) { tp = Promise.resolve(); } /* Talk starts (its look-ups wait a beat, as always) */
+      let mind = { text: '', res: null, drafts: null }; try { mind = mindAnswer(text); } catch (e) { /* quiet */ } /* Mind answers meanwhile */
+      tp.catch(() => {}).then(() => {
+        CO.cur = null;
+        const said = got.filter((x) => x.kind === 't' || x.kind === 's');
+        const tk = { who: 'talk', text: said.map((x) => x.text).join('\n'), src: said.map((x) => x.src).filter(Boolean).join(', '), links: [].concat(...said.map((x) => x.links)) };
+        const mk = { who: 'mind', text: mind.text, links: [] };
+        const cands = [];
+        said.forEach((x) => { String(x.text).split(/\n+|(?<=[.!?…])\s+(?=\S)/).forEach((p) => { p = p.trim(); if (p && /[A-Za-z0-9]/.test(p)) cands.push({ who: 'talk', text: p, links: [] }); }); });
+        if (mk.text && mk.text.trim()) cands.push(mk);
+        let pick = null; if (cands.length > 1) { try { pick = weigh(text, cands); } catch (e) { pick = null; } } if (!pick) pick = cands[0] || null;
+        const st = { t: Date.now(), input: text, talk: tk, mind: { text: mind.text, drafts: mind.drafts }, cands, pick, from: pick ? pick.who : '', conv: CO.conv.length };
+        CO.last = st;
+        try { if (wait) wait.remove(); } catch (e) { /* quiet */ }
+        if (pick) { const row = line('Oroboro', pick.text); peek(row, st); CO.conv.push({ who: 'o', text: pick.text }); }
+        try { mindHears(pick ? pick.text : '', mind.res); } catch (e) { /* quiet */ }
+        MC.busy = false;
+      });
     };
     MC.talk = talk;
     form.addEventListener('submit', (ev) => {
@@ -13618,9 +13671,7 @@ try { netBoot(); } catch (e) { /* quiet */ }
    - turn pairs: for every message it has seen answered, which words the answer used and how it started;
    - drafts + self-selection: several walks through its own counts (the voice and the knowledge sequences mixed in different
      amounts), and its own scoring picks one: rank by relevance to the message + rank by how likely the whole draft is under the
-     learned voice. No sentence frames, templates or word lists anywhere.
-   - source material (build 73): what retrieval found for the message (library notes, sim posts, ledger, her own work), her whole
-     message and her earlier turns are read like conversation turns for this one reply, so drafts can walk through them too. */
+     learned voice. No sentence frames, templates or word lists anywhere. */
 function dlgCore() {
   const BOS = 0, EOT = 1, VB = 131072;
   const D = { id: new Map([['<s>', 0], ['</t>', 1]]), w: ['<s>', '</t>'], c1: [0, 0], n1: 0, c2: new Map(), c3: new Map(), c4: new Map(), disp: new Map(), pairs: [], inv: new Map(), dfA: [0, 0], dfB: [0, 0], dfE: [0, 0], blen: 0, ids: new Set(), turns: 0,
@@ -13720,42 +13771,30 @@ function dlgCore() {
   const p1 = (w) => ((D.c1[w] || 0) + 1) / (D.n1 + D.w.length + 1);
   function pc(x, w, lower) { if (!x) return lower; const j = x.w.indexOf(w), T = x.w.length; return ((j < 0 ? 0 : x.c[j]) + T * lower) / (x.n + T); }
   const p3 = (w, a, b) => pc(ctxGet(3, k3(a, b)), w, pc(ctxGet(2, b), w, p1(w)));
-  /* the same probability under the source material (its own counts, same smoothing) */
-  const p1s = (S, w) => ((S.c1.get(w) || 0) + 1) / (S.n1 + D.w.length + 1);
-  const p3s = (S, w, a, b) => pc(S.c3.get(k3(a, b)), w, pc(S.c2.get(b), w, p1s(S, w)));
-  /* how likely the whole draft is under what it was drawn from: the voice, and the source material in the share it drew on (mu) */
-  function fluency(seq, S, mu) { const s = [BOS, BOS].concat(seq, [EOT]); let L = 0; for (let i = 2; i < s.length; i++) { let p = p3(s[i], s[i - 2], s[i - 1]); if (S && mu > 0) p = (1 - mu) * p + mu * p3s(S, s[i], s[i - 2], s[i - 1]); L += Math.log(p); } return L; }
+  function fluency(seq) { const s = [BOS, BOS].concat(seq, [EOT]); let L = 0; for (let i = 2; i < s.length; i++) L += Math.log(p3(s[i], s[i - 2], s[i - 1])); return L; }
   /* one draft: walk the learned voice (V) and the knowledge sequences (K) together; lam = the share of each step drawn from V.
      Each step is drawn by the stored counts, leaning (power g) toward words the message activates (its knowledge wa, the learned
-     answer words r, and how present a word is in the source material). Counts are used up as they are walked, so every walk ends,
-     at a learned turn end or when its counts run out. With source material, a share mu of each step is drawn from it the same way. */
-  function draft(K, wa, R, lam, rnd, g, S, mu) {
+     answer words r). Counts are used up as they are walked, so every walk ends, at a learned turn end or when its counts run out. */
+  function draft(K, wa, R, lam, rnd, g) {
     const seq = [], used = new Map(); let z = BOS, a = BOS, b = BOS;
     const imax = Math.log(1 + D.pairs.length);
-    const base = S ? 1 - mu : 1;
-    const lean = (t, i) => { const x = (wa.get(t) || 0) + (i !== undefined ? (R.r.get(i) || 0) + (S ? (S.sv.get(i) || 0) : 0) : 0); return x > 0 ? Math.pow(1 + x * (i !== undefined ? idfB(i) : imax) / imax, g) : 1; };
+    const lean = (t, i) => { const x = (wa.get(t) || 0) + (i !== undefined ? (R.r.get(i) || 0) : 0); return x > 0 ? Math.pow(1 + x * (i !== undefined ? idfB(i) : imax) / imax, g) : 1; };
     const left = (lv, key, w, c) => c - (used.get(lv + ':' + key + '>' + w) || 0);
     const any = (x, lv, key) => { for (let j = 0; j < x.w.length; j++) if (left(lv, key, x.w[j], x.c[j]) > 0) return true; return false; };
     for (;;) {
-      const cand = new Map(); let kv = null, kk = null, ks = null; /* candidates by word text */
+      const cand = new Map(); let kv = null, kk = null; /* candidates by word text */
       { let lv = 4, key = k4(z, a, b), x = ctxGet(4, key);
         if (!x || !any(x, lv, key)) { lv = 3; key = k3(a, b); x = ctxGet(3, key); }
         if (!x || !any(x, lv, key)) { lv = 2; key = b; x = ctxGet(2, key); }
         if (x) { let tot = 0; const l = []; for (let j = 0; j < x.w.length; j++) { const c = left(lv, key, x.w[j], x.c[j]); if (c > 0) { l.push(x.w[j], c); tot += c; } }
-          if (tot > 0) { kv = [lv, key]; for (let j = 0; j < l.length; j += 2) { const t = D.w[l[j]]; cand.set(t, (cand.get(t) || 0) + base * lam * l[j + 1] / tot); } } } }
-      if (S && mu > 0) {
-        let lv = 's4', key = k4(z, a, b), x = S.c4.get(key);
-        if (!x || !any(x, lv, key)) { lv = 's3'; key = k3(a, b); x = S.c3.get(key); }
-        if (!x || !any(x, lv, key)) { lv = 's2'; key = b; x = S.c2.get(key); }
-        if (x) { let tot = 0; const l = []; for (let j = 0; j < x.w.length; j++) { const c = left(lv, key, x.w[j], x.c[j]); if (c > 0) { l.push(x.w[j], c); tot += c; } }
-          if (tot > 0) { ks = [lv, key]; for (let j = 0; j < l.length; j += 2) { const t = D.w[l[j]]; cand.set(t, (cand.get(t) || 0) + mu * l[j + 1] / tot); } } } }
+          if (tot > 0) { kv = [lv, key]; for (let j = 0; j < l.length; j += 2) { const t = D.w[l[j]]; cand.set(t, (cand.get(t) || 0) + lam * l[j + 1] / tot); } } } }
       if (K && lam < 1 && b > 1 && isW(b)) {
         let w1 = null, w0 = null; for (let j = seq.length - 1; j >= 0 && !w0; j--) if (isW(seq[j])) { if (!w1) w1 = D.w[seq[j]]; else w0 = D.w[seq[j]]; }
         let lv = 'k3', key = w0 ? w0 + ' ' + w1 : null, x = key ? K.t3.get(key) : null;
         const anyK = (m) => { for (const [w, c] of m) if (left(lv, key, w, c) > 0) return true; return false; };
         if (!x || !anyK(x)) { lv = 'k2'; key = w1; x = K.t2.get(key); }
         if (x) { let tot = 0; const l = []; x.forEach((c0, w) => { const c = left(lv, key, w, c0); if (c > 0) { l.push(w, c); tot += c; } });
-          if (tot > 0) { kk = [lv, key]; for (let j = 0; j < l.length; j += 2) cand.set(l[j], (cand.get(l[j]) || 0) + base * (1 - lam) * l[j + 1] / tot); } }
+          if (tot > 0) { kk = [lv, key]; for (let j = 0; j < l.length; j += 2) cand.set(l[j], (cand.get(l[j]) || 0) + (1 - lam) * l[j + 1] / tot); } }
       }
       if (!cand.size) break;
       let tot = 0; const l = [];
@@ -13765,65 +13804,42 @@ function dlgCore() {
       const ch = wid(W);
       if (kv) { const u = kv[0] + ':' + kv[1] + '>' + ch; used.set(u, (used.get(u) || 0) + 1); }
       if (kk) { const u = kk[0] + ':' + kk[1] + '>' + W; used.set(u, (used.get(u) || 0) + 1); }
-      if (ks) { const u = ks[0] + ':' + ks[1] + '>' + ch; used.set(u, (used.get(u) || 0) + 1); }
       if (ch === EOT) break;
       seq.push(ch); z = a; a = b; b = ch;
     }
     return seq;
   }
   /* relevance: how much of what the message activates the draft carries */
-  function relevance(seq, wa, R, S) { const ws = [...new Set(seq.filter(isW))]; if (!ws.length) return 0; let s = 0; ws.forEach((w) => { s += ((wa.get(D.w[w]) || 0) + (R.r.get(w) || 0) + (S ? (S.sv.get(w) || 0) : 0)) * idfB(w); }); return s / Math.sqrt(seq.length); }
+  function relevance(seq, wa, R) { const ws = [...new Set(seq.filter(isW))]; if (!ws.length) return 0; let s = 0; ws.forEach((w) => { s += ((wa.get(D.w[w]) || 0) + (R.r.get(w) || 0)) * idfB(w); }); return s / Math.sqrt(seq.length); }
   /* short-term conversation memory: every turn so far, both sides, nearer turns weighing more (turn k back counts 1/k, so no turn is
      cut off; old ones simply fade). conn = how well a draft connects to the running conversation; rep = how much it matches what it
-     has itself just said (recency-weighted mean similarity to its own turns); copy = how much of the draft repeats, word for word
-     (runs of 4 words, or the whole draft when it is shorter), what was said in the conversation, either side, nearer turns counting
-     more (1/k). conversation score = conn - rep - copy. */
+     has itself just said (recency-weighted mean similarity to its own turns). conversation score = conn - rep. */
   function tfidf(ids) { const v = new Map(); ids.forEach((i) => { if (isW(i)) v.set(i, (v.get(i) || 0) + idfB(i)); }); let n = 0; v.forEach((x) => { n += x * x; }); return { v, n: Math.sqrt(n) }; }
   function cosv(a, b) { if (!a.n || !b.n) return 0; let d = 0; const [x, y] = a.v.size < b.v.size ? [a, b] : [b, a]; x.v.forEach((q, i) => { const r = y.v.get(i); if (r) d += q * r; }); return d / (a.n * b.n); }
   function convMem(turns) {
     if (!turns || !turns.length) return null;
-    const all = new Map(), own = [], g4 = []; let ow = 0; const gk = (ids, i, m) => ids.slice(i - m + 1, i + 1).join(',');
+    const all = new Map(), own = []; let ow = 0;
     for (let k = 1; k <= turns.length; k++) {
       const t = turns[turns.length - k], w = 1 / k, ids = t.ids || (t.ids = vtoks(t.text).map((x) => D.id.get(x)).filter((i) => i !== undefined)), f = tfidf(ids);
       if (f.n) f.v.forEach((x, i) => all.set(i, (all.get(i) || 0) + w * x / f.n));
       if (t.who === 'o' && f.n) { own.push([f, w]); ow += w; }
-      const q = new Set(); for (let m = 2; m <= 4; m++) for (let i = m - 1; i < ids.length; i++) q.add(m + ':' + gk(ids, i, m)); if (q.size) g4.push([q, w]);
     }
     let n = 0; all.forEach((x) => { n += x * x; });
-    return { all: { v: all, n: Math.sqrt(n) }, own, ow, g4, gk };
+    return { all: { v: all, n: Math.sqrt(n) }, own, ow };
   }
   function convScore(seq, M) {
     if (!M) return 0; const f = tfidf(seq); if (!f.n) return 0;
     let rep = 0; M.own.forEach(([o, w]) => { rep += w * cosv(f, o); });
-    let copy = 0; const m = Math.min(4, seq.length); if (m >= 2) { const nm = seq.length - m + 1; M.g4.forEach(([q, w]) => { let h = 0; for (let i = m - 1; i < seq.length; i++) if (q.has(m + ':' + M.gk(seq, i, m))) h++; copy += w * h / nm; }); }
-    return cosv(f, M.all) - (M.ow ? rep / M.ow : 0) - copy;
-  }
-  /* source material for one reply: each text {text, w} is read like a conversation turn (what follows what, 1-3 words back) at its
-     weight, so a draft can walk through it the way it walks the voice; sv = how present each word is across it (weight x idf, max 1). */
-  function source(src) {
-    if (!src || !src.length) return null;
-    const S = { c1: new Map(), n1: 0, c2: new Map(), c3: new Map(), c4: new Map(), sv: new Map(), disp: new Map(), n: 0 };
-    src.forEach((x) => {
-      const w = +x.w, raw = vtoks(x && x.text, true); if (!(w > 0) || !raw.length) return; S.n++;
-      const t = raw.map((r) => wid(r.toLowerCase()));
-      raw.forEach((r, i) => { if (i === 0 || /^[.?!:]$/.test(raw[i - 1])) return; let d = S.disp.get(t[i]); if (!d) { d = {}; S.disp.set(t[i], d); } d[r] = (d[r] || 0) + w; });
-      const s = [BOS, BOS, BOS].concat(t, [EOT]);
-      for (let i = 3; i < s.length; i++) { S.c1.set(s[i], (S.c1.get(s[i]) || 0) + w); S.n1 += w; bump(S.c2, s[i - 1], s[i], w); bump(S.c3, k3(s[i - 2], s[i - 1]), s[i], w); bump(S.c4, k4(s[i - 3], s[i - 2], s[i - 1]), s[i], w); }
-      new Set(t.filter(isW)).forEach((u) => S.sv.set(u, (S.sv.get(u) || 0) + w * idfB(u)));
-    });
-    let mx = 0; S.sv.forEach((v) => { if (v > mx) mx = v; }); if (mx > 0) S.sv.forEach((v, u) => S.sv.set(u, v / mx));
-    return S.n ? S : null;
+    return cosv(f, M.all) - (M.ow ? rep / M.ow : 0);
   }
   /* drafts, then its own pick, ranks of equal standing: relevance to the message; how likely the whole draft is under the learned
-     voice and the source material it drew on (its log-probability, word by word to the turn end); and, when there is a conversation so far, its conversation
+     voice (its log-probability, word by word to the learned turn end); and, when there is a conversation so far, its conversation
      score (connects to what has been said, not a repeat of what it just said).
      It drafts for as long as its thinking time allows (a platform constraint: the page runs on one thread), so a faster device
      simply weighs more drafts. */
   function compose(input, K, wa, opt) {
     opt = opt || {}; const rnd = opt.rnd || Math.random, t0 = Date.now(), wall = opt.wall || 700; D.cc = new Map();
     const R = recall(input), lams = [1, 0.75, 0.5, 0.25], gs = [1, 2, 4], drafts = [], seen = new Set();
-    const S = source(opt.src), mus = S ? [0, 0.25, 0.5, 0.75] : [0]; /* mu = share of each step drawn from the source material */
-    const muF = mus.reduce((a, x) => a + x, 0) / mus.length; /* every draft's fluency is read under the same mix, so drafts walked at different shares compare fairly */
     { const w2 = new Map(); wa.forEach((v, t) => { w2.set(t, R.words.has(t) ? v * R.echo(t) : v); }); wa = w2; }
     let n = 0;
     const M = convMem(opt.conv);
@@ -13834,20 +13850,20 @@ function dlgCore() {
       let b = null; drafts.forEach((d) => { d.s = d.rr + d.rf + (M ? d.rc : 0); if (!b || d.s < b.s || (d.s === b.s && d.flu > b.flu)) b = d; }); return b;
     };
     for (;;) {
-      const lam = lams[n % lams.length], g = gs[Math.floor(n / lams.length) % gs.length], mu = mus[Math.floor(n / (lams.length * gs.length)) % mus.length];
-      const seq = draft(K, wa, R, lam, rnd, g, S, mu); n++;
+      const lam = lams[n % lams.length], g = gs[Math.floor(n / lams.length) % gs.length];
+      const seq = draft(K, wa, R, lam, rnd, g); n++;
       const key = seq.join(',');
-      if (seq.length && !seen.has(key)) { seen.add(key); drafts.push({ seq, lam, g, mu, rel: relevance(seq, wa, R, S), flu: fluency(seq, S, muF), conv: convScore(seq, M) }); }
-      if (opt.n ? n >= opt.n : (Date.now() - t0 > wall && n >= lams.length * gs.length * mus.length)) break;
+      if (seq.length && !seen.has(key)) { seen.add(key); drafts.push({ seq, lam, g, rel: relevance(seq, wa, R), flu: fluency(seq), conv: convScore(seq, M) }); }
+      if (opt.n ? n >= opt.n : (Date.now() - t0 > wall && n >= lams.length * gs.length)) break;
     }
     D.cc = null;
     const top = drafts.length ? pickBest() : null;
-    return { best: top, drafts, n, R, S, ms: Date.now() - t0 };
+    return { best: top, drafts, n, R, ms: Date.now() - t0 };
   }
-  function render(seq, readable, S) {
+  function render(seq, readable) {
     let out = '', cap = true;
     seq.forEach((i) => {
-      const t = D.w[i]; let d = t; const m = D.disp.get(i) || (S && S.disp.get(i));
+      const t = D.w[i]; let d = t; const m = D.disp.get(i);
       if (m) { let bc = -1; for (const f in m) if (m[f] > bc) { bc = m[f]; d = f; } }
       if (PUN.test(t)) { out += t; if (/[.?!]/.test(t)) cap = true; return; }
       if (cap) { d = d.charAt(0).toUpperCase() + d.slice(1); cap = false; }
@@ -13857,7 +13873,7 @@ function dlgCore() {
     if (out && !/[.?!]$/.test(out)) out += '.';
     return out;
   }
-  return { D, isW, vtoks, wid, fh, freeze, ctxGet, learnVoice, learnPair, recall, fluency, draft, compose, render };
+  return { D, isW, vtoks, wid, fh, freeze, ctxGet, learnVoice, learnPair, recall, fluency, relevance, convMem, convScore, draft, compose, render };
 }
 /* ==========================================================================
    CONVERSATION LEARNING (additive). The Mind chat learns how conversation goes the way the world learns everything else: from examples.
@@ -13870,9 +13886,6 @@ function dlgCore() {
    2 self-selection: replies are drafts walked through its own counts, picked by its own scoring (see dlgCore).
    3 knowledge vs voice: the knowledge (ingest n-grams, ledger, Hopper, derived items) still decides what a draft can carry; the word order
      is scored by the learned voice. Web lookups and self-answers keep going into knowledge and the Talk log, not out as extra Mind lines.
-   4 source material (build 73, one chat): what the chat's retrieval found for her message (Talk's library and ledger look-ups, sim posts,
-     her own work), her whole message and her earlier turns (turn k back weighs 1/k, as in the conversation memory) are handed to the
-     drafts as material to walk through, not only to score with. Its own earlier replies get the self weight, 0, here too.
    Learned pairs are shared: box 'dialog' in the snapshots (union by id, add-only) and live world_events rows of kind 'pair'.
    ========================================================================== */
 try {
@@ -13940,14 +13953,11 @@ try {
     input = String(input || '').trim(); if (!input || !DLG.D.pairs.length) return '';
     try { if (DS.lastOut) take({ a: DS.lastOut, b: input, w: 1, t: Date.now() }, true); } catch (e) { /* quiet */ }
     cvAdd('u', input);
-    const src = []; let nRet = 0;
-    try { const C = window.__chatSrc; if (C && C.input === input && Array.isArray(C.items)) C.items.forEach((x) => { if (x && x.text && +x.w > 0) { src.push({ text: String(x.text), w: +x.w }); nRet++; } }); } catch (e) { /* quiet */ }
-    for (let k = 1; k <= CV.turns.length; k++) { const t = CV.turns[CV.turns.length - k], w = (t.who === 'o' ? SELF_W : 1) / k; if (w > 0) src.push({ text: t.text, w }); } /* k = 1 is this message */
-    const r = DLG.compose(input, ctx && ctx.K, (ctx && ctx.wa) || new Map(), { conv: CV.turns, src });
+    const r = DLG.compose(input, ctx && ctx.K, (ctx && ctx.wa) || new Map(), { conv: CV.turns });
     if (!r.best) return '';
-    const text = DLG.render(r.best.seq, ctx && ctx.readable, r.S);
-    DS.last = { t: Date.now(), input, n: r.n, ms: r.ms, pick: { text, rel: +r.best.rel.toFixed(3), flu: +r.best.flu.toFixed(2), conv: +(r.best.conv || 0).toFixed(3), lam: r.best.lam, g: r.best.g, mu: r.best.mu }, memory: CV.turns.length, retrieved: nRet, sources: src.length,
-      top: r.drafts.slice().sort((x, y) => x.s - y.s).slice(0, 5).map((d) => ({ text: DLG.render(d.seq, ctx && ctx.readable, r.S), rel: +d.rel.toFixed(3), flu: +d.flu.toFixed(2), conv: +(d.conv || 0).toFixed(3), lam: d.lam, g: d.g, mu: d.mu })) };
+    const text = DLG.render(r.best.seq, ctx && ctx.readable);
+    DS.last = { t: Date.now(), input, n: r.n, ms: r.ms, pick: { text, rel: +r.best.rel.toFixed(3), flu: +r.best.flu.toFixed(2), conv: +(r.best.conv || 0).toFixed(3), lam: r.best.lam, g: r.best.g }, memory: CV.turns.length,
+      top: r.drafts.slice().sort((x, y) => x.s - y.s).slice(0, 5).map((d) => ({ text: DLG.render(d.seq, ctx && ctx.readable), rel: +d.rel.toFixed(3), flu: +d.flu.toFixed(2), conv: +(d.conv || 0).toFixed(3), lam: d.lam, g: d.g })) };
     DS.pendingIn = input;
     return text;
   }
