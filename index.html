@@ -852,7 +852,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-08.74-coordinator', parent: '7c66d14' };
+const BUILD = { id: '2026-12-08.74b-coordinator', parent: 'aecf018' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -11835,7 +11835,8 @@ try {
          concept graph and her next pair learn what was actually said, whichever window it came from; Talk learned her message
          through its own input path (ingestInput) when it handled it.
        A typed /command is addressed to Talk's command line; its answer shows here as Talk gives it. */
-    const CO = { cur: null, mirror: 0, last: null, conv: [], ctx: null };
+    const CO = { cur: null, mirror: 0, last: null, conv: [], ctx: null, peekOn: false };
+    try { CO.peekOn = rawGet('chat.peek') === '1'; } catch (e) { /* quiet */ }
     MC.co = CO;
     try { const c = boxRead('convo'); if (c && Array.isArray(c.turns)) c.turns.forEach((x) => { if (x && (x.who === 'u' || x.who === 'o') && typeof x.text === 'string' && x.text.trim()) CO.conv.push({ who: x.who, text: x.text }); }); } catch (e) { /* quiet */ }
     try { const am0 = addMsg; addMsg = function (kind, text, o) { const el = am0.apply(this, arguments); try { if (kind !== 'u') { const it = { kind, text: String(text == null ? '' : text), src: (o && o.src) || '', links: (o && o.links) ? o.links.map((l) => ({ title: l.t, u: l.u })) : [] }; if (CO.cur) CO.cur.push(it); if (CO.mirror > 0) line('Oroboro', it.text, it.links, kind === 's'); } } catch (e) { /* quiet */ } return el; }; } catch (e) { /* quiet */ }
@@ -11888,6 +11889,10 @@ try {
         row.appendChild(dt);
       } catch (e) { /* quiet */ }
     };
+    CO.setPeek = (on) => { /* off by default: one reply per message; on, each reply gets a closed line that opens Talk's and Mind's raw outputs */
+      CO.peekOn = !!on; try { rawSet('chat.peek', on ? '1' : '0'); } catch (e) { /* quiet */ }
+      try { logEl.querySelectorAll('.ln').forEach((r) => { const o = r.querySelector('.peek'); if (o) o.remove(); if (CO.peekOn && r._st) peek(r, r._st); }); } catch (e) { /* quiet */ }
+    };
     const talk = (text) => {
       text = String(text || '').replace(/\s+/g, ' ').trim();
       if (!text || MC.busy) return;
@@ -11917,7 +11922,7 @@ try {
         const st = { t: Date.now(), input: text, talk: tk, mind: { text: mind.text, drafts: mind.drafts }, cands, pick, from: pick ? pick.who : '', conv: CO.conv.length };
         CO.last = st;
         try { if (wait) wait.remove(); } catch (e) { /* quiet */ }
-        if (pick) { const row = line('Oroboro', pick.text); peek(row, st); CO.conv.push({ who: 'o', text: pick.text }); }
+        if (pick) { const row = line('Oroboro', pick.text); if (row) { row._st = st; if (CO.peekOn) peek(row, st); } CO.conv.push({ who: 'o', text: pick.text }); }
         try { mindHears(pick ? pick.text : '', mind.res); } catch (e) { /* quiet */ }
         MC.busy = false;
       });
@@ -14164,6 +14169,7 @@ try { (function () {
       { t: 'Grouping (opens in world view)', on: () => false, st: () => '', run: () => { worldView(); setTimeout(() => click('#hbGroup'), 80); } },
       { t: 'Clean up the world', on: () => false, st: () => '', run: () => click('#cleanBtn') }] },
     { g: 'Controls', items: [
+      { t: 'Show Talk and Mind outputs under replies', on: () => !!(window.__mwChat && window.__mwChat.co && window.__mwChat.co.peekOn), st: () => (window.__mwChat && window.__mwChat.co && window.__mwChat.co.peekOn ? 'on ✓' : 'off'), run: () => { try { const C = window.__mwChat.co; C.setPeek(!C.peekOn); } catch (e) { /* quiet */ } } },
       { t: 'Voice (mic)', on: () => attr('#mic', 'aria-checked') === 'true', st: () => (attr('#mic', 'aria-checked') === 'true' ? 'on ✓' : 'off'), run: () => click('#mic') },
       { t: 'Jukebox ♪', on: () => false, st: () => '', run: () => click('#jbBtn') },
       { t: 'Smart drift', on: () => attr('#driftSwHud', 'aria-checked') === 'true', st: () => (attr('#driftSwHud', 'aria-checked') === 'true' ? 'on ✓' : 'off'), run: () => click('#driftSwHud') },
