@@ -1,13 +1,9 @@
 {
   "v": 1,
-  "updated": "2026-12-08T00:54:22Z",
+  "updated": "2026-12-08T02:36:25Z",
   "books": 10567,
-  "extracts": 11506,
+  "extracts": 11549,
   "shards": [
-    "data/ingest/shard-20261207184422.jsonl.gz",
-    "data/ingest/shard-20261207184422-1.jsonl.gz",
-    "data/ingest/shard-20261207184445.jsonl.gz",
-    "data/ingest/shard-20261207184445-1.jsonl.gz",
     "data/ingest/shard-20261207184516.jsonl.gz",
     "data/ingest/shard-20261207184516-1.jsonl.gz",
     "data/ingest/shard-20261207184546.jsonl.gz",
@@ -61,7 +57,14 @@
     "data/ingest/shard-20261208003928-1.jsonl.gz",
     "data/ingest/shard-20261208003944.jsonl.gz",
     "data/ingest/shard-20261208003944-1.jsonl.gz",
-    "data/ingest/shard-20261208005422.jsonl.gz"
+    "data/ingest/shard-20261208005422.jsonl.gz",
+    "data/ingest/shard-20261208022428.jsonl.gz",
+    "data/ingest/shard-20261208022428-1.jsonl.gz",
+    "data/ingest/shard-20261208022806.jsonl.gz",
+    "data/ingest/shard-20261208022806-1.jsonl.gz",
+    "data/ingest/shard-20261208022807.jsonl.gz",
+    "data/ingest/shard-20261208022807-1.jsonl.gz",
+    "data/ingest/shard-20261208023625.jsonl.gz"
   ],
   "latest": "data/ingest/latest.jsonl.gz",
   "cursor": {
