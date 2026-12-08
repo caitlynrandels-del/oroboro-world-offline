@@ -856,7 +856,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-07.71-dialog', parent: '259ced3' };
+const BUILD = { id: '2026-12-08.72-memory', parent: 'a21e057' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -13710,28 +13710,53 @@ function dlgCore() {
   }
   /* relevance: how much of what the message activates the draft carries */
   function relevance(seq, wa, R) { const ws = [...new Set(seq.filter(isW))]; if (!ws.length) return 0; let s = 0; ws.forEach((w) => { s += ((wa.get(D.w[w]) || 0) + (R.r.get(w) || 0)) * idfB(w); }); return s / Math.sqrt(seq.length); }
-  /* drafts, then its own pick, two ranks of equal standing: relevance to the message, and how likely the whole draft is under the
-     learned voice (its log-probability, word by word to the learned turn end).
+  /* short-term conversation memory: every turn so far, both sides, nearer turns weighing more (turn k back counts 1/k, so no turn is
+     cut off; old ones simply fade). conn = how well a draft connects to the running conversation; rep = how much it matches what it
+     has itself just said (recency-weighted mean similarity to its own turns). conversation score = conn - rep. */
+  function tfidf(ids) { const v = new Map(); ids.forEach((i) => { if (isW(i)) v.set(i, (v.get(i) || 0) + idfB(i)); }); let n = 0; v.forEach((x) => { n += x * x; }); return { v, n: Math.sqrt(n) }; }
+  function cosv(a, b) { if (!a.n || !b.n) return 0; let d = 0; const [x, y] = a.v.size < b.v.size ? [a, b] : [b, a]; x.v.forEach((q, i) => { const r = y.v.get(i); if (r) d += q * r; }); return d / (a.n * b.n); }
+  function convMem(turns) {
+    if (!turns || !turns.length) return null;
+    const all = new Map(), own = []; let ow = 0;
+    for (let k = 1; k <= turns.length; k++) {
+      const t = turns[turns.length - k], w = 1 / k, ids = t.ids || (t.ids = vtoks(t.text).map((x) => D.id.get(x)).filter((i) => i !== undefined)), f = tfidf(ids);
+      if (f.n) f.v.forEach((x, i) => all.set(i, (all.get(i) || 0) + w * x / f.n));
+      if (t.who === 'o' && f.n) { own.push([f, w]); ow += w; }
+    }
+    let n = 0; all.forEach((x) => { n += x * x; });
+    return { all: { v: all, n: Math.sqrt(n) }, own, ow };
+  }
+  function convScore(seq, M) {
+    if (!M) return 0; const f = tfidf(seq); if (!f.n) return 0;
+    let rep = 0; M.own.forEach(([o, w]) => { rep += w * cosv(f, o); });
+    return cosv(f, M.all) - (M.ow ? rep / M.ow : 0);
+  }
+  /* drafts, then its own pick, ranks of equal standing: relevance to the message; how likely the whole draft is under the learned
+     voice (its log-probability, word by word to the learned turn end); and, when there is a conversation so far, its conversation
+     score (connects to what has been said, not a repeat of what it just said).
      It drafts for as long as its thinking time allows (a platform constraint: the page runs on one thread), so a faster device
      simply weighs more drafts. */
   function compose(input, K, wa, opt) {
     opt = opt || {}; const rnd = opt.rnd || Math.random, t0 = Date.now(), wall = opt.wall || 700; D.cc = new Map();
     const R = recall(input), lams = [1, 0.75, 0.5, 0.25], gs = [1, 2, 4], drafts = [], seen = new Set();
     { const w2 = new Map(); wa.forEach((v, t) => { w2.set(t, R.words.has(t) ? v * R.echo(t) : v); }); wa = w2; }
-    let n = 0, top = null, lastImp = 0;
+    let n = 0;
+    const M = convMem(opt.conv);
     const pickBest = () => {
       drafts.slice().sort((x, y) => y.rel - x.rel).forEach((d, i) => { d.rr = i; });
       drafts.slice().sort((x, y) => y.flu - x.flu).forEach((d, i) => { d.rf = i; });
-      let b = null; drafts.forEach((d) => { d.s = d.rr + d.rf; if (!b || d.s < b.s || (d.s === b.s && d.flu > b.flu)) b = d; }); return b;
+      if (M) drafts.slice().sort((x, y) => y.conv - x.conv).forEach((d, i) => { d.rc = i; });
+      let b = null; drafts.forEach((d) => { d.s = d.rr + d.rf + (M ? d.rc : 0); if (!b || d.s < b.s || (d.s === b.s && d.flu > b.flu)) b = d; }); return b;
     };
     for (;;) {
       const lam = lams[n % lams.length], g = gs[Math.floor(n / lams.length) % gs.length];
       const seq = draft(K, wa, R, lam, rnd, g); n++;
       const key = seq.join(',');
-      if (seq.length && !seen.has(key)) { seen.add(key); drafts.push({ seq, lam, g, rel: relevance(seq, wa, R), flu: fluency(seq) }); const b = pickBest(); if (b !== top) { top = b; lastImp = n; } }
+      if (seq.length && !seen.has(key)) { seen.add(key); drafts.push({ seq, lam, g, rel: relevance(seq, wa, R), flu: fluency(seq), conv: convScore(seq, M) }); }
       if (opt.n ? n >= opt.n : (Date.now() - t0 > wall && n >= lams.length * gs.length)) break;
     }
     D.cc = null;
+    const top = drafts.length ? pickBest() : null;
     return { best: top, drafts, n, R, ms: Date.now() - t0 };
   }
   function render(seq, readable) {
@@ -13751,8 +13776,10 @@ function dlgCore() {
 }
 /* ==========================================================================
    CONVERSATION LEARNING (additive). The Mind chat learns how conversation goes the way the world learns everything else: from examples.
-   1 exchanges: every Mind chat turn is learned as a pair with the turn before it (her message after its reply, weight 1; its reply
-     after her message, weight 0.6, the same split the chat fold already gives the ledger). Seeded from open conversation data shipped
+   1 exchanges: her message is learned as a pair with the reply before it (weight 1). Its own replies are not learned as examples
+     (build 72): a reply is drawn from its own counts, so learning it adds no new evidence and only multiplies what it already prefers,
+     which is how one sentence took over a long chat. Pairs from earlier builds that were its own replies (the only pairs weighted 0.6)
+     are kept in the shared list but learned with the same self weight, 0. Seeded from open conversation data shipped
      in data/dialogue.js: public-domain plays (Wilde, Shaw; Project Gutenberg, licence text removed) and OpenAssistant oasst1 English
      threads (Apache-2.0). Sources and licences ride inside the file (meta).
    2 self-selection: replies are drafts walked through its own counts, picked by its own scoring (see dlgCore).
@@ -13763,6 +13790,12 @@ function dlgCore() {
 try {
 (function () {
   const DLG = dlgCore();
+  const SELF_W = 0; /* weight its own replies get as examples; see the note above */
+  const CV = { turns: [], wt: 0 }; /* short-term conversation memory, both sides, kept in IndexedDB (box 'convo') */
+  try { if (typeof KVBOX !== 'undefined' && KVBOX && KVBOX.add) KVBOX.add('convo'); } catch (e) { /* quiet */ }
+  try { if (typeof BOXINFO !== 'undefined' && BOXINFO && !BOXINFO.convo) BOXINFO.convo = ['Mind chat conversation memory (this device)', 1]; } catch (e) { /* quiet */ }
+  function cvAdd(who, text) { text = String(text || '').trim(); if (!text) return; CV.turns.push({ who, text, t: Date.now() }); if (!CV.wt) CV.wt = setTimeout(() => { CV.wt = 0; cvSave(); }, 1200); }
+  function cvSave() { try { boxWrite('convo', { v: 1, turns: CV.turns.map((x) => ({ who: x.who, text: x.text, t: x.t })) }); } catch (e) { /* quiet */ } }
   const DS = { seed: 0, seedT: 0, ready: false, loading: false, err: '', learned: 0, rx: 0, tx: 0, rows: 0, last: null, pendingIn: null, lastOut: '', list: [], have: new Set(), buf: [], ft: 0, wt: 0, dirty: false, meta: null, q: [] };
   try { if (typeof KVBOX !== 'undefined' && KVBOX && KVBOX.add) KVBOX.add('dialog'); } catch (e) { /* quiet */ }
   try { if (typeof BOXINFO !== 'undefined' && BOXINFO && !BOXINFO.dialog) BOXINFO.dialog = ['Conversation pairs the Mind chat learned from', 1]; } catch (e) { /* quiet */ }
@@ -13774,7 +13807,8 @@ try {
   function take(p, mine) {
     p = cP(p); if (!p) return false; const id = pid(p); if (DS.have.has(id)) return false; DS.have.add(id);
     DS.list.push(p); DS.dirty = true; touch();
-    if (DS.loading) DS.q.push(p); else DLG.learnPair(p.a, p.b, p.w);
+    const lw = p.w === 0.6 ? SELF_W : p.w; /* 0.6 marked its own replies in build 71 */
+    if (lw > 0) { if (DS.loading) DS.q.push(Object.assign({}, p, { w: lw })); else DLG.learnPair(p.a, p.b, lw); }
     if (mine) { DS.buf.push(p); DS.tx++; if (!DS.ft) DS.ft = setTimeout(() => { DS.ft = 0; emit(); }, 700); } else DS.rx++;
     DS.learned++;
     return true;
@@ -13817,11 +13851,12 @@ try {
   function reply(input, ctx) {
     input = String(input || '').trim(); if (!input || !DLG.D.pairs.length) return '';
     try { if (DS.lastOut) take({ a: DS.lastOut, b: input, w: 1, t: Date.now() }, true); } catch (e) { /* quiet */ }
-    const r = DLG.compose(input, ctx && ctx.K, (ctx && ctx.wa) || new Map(), {});
+    cvAdd('u', input);
+    const r = DLG.compose(input, ctx && ctx.K, (ctx && ctx.wa) || new Map(), { conv: CV.turns });
     if (!r.best) return '';
     const text = DLG.render(r.best.seq, ctx && ctx.readable);
-    DS.last = { t: Date.now(), input, n: r.n, ms: r.ms, pick: { text, rel: +r.best.rel.toFixed(3), flu: +r.best.flu.toFixed(2), lam: r.best.lam, g: r.best.g },
-      top: r.drafts.slice().sort((x, y) => x.s - y.s).slice(0, 5).map((d) => ({ text: DLG.render(d.seq, ctx && ctx.readable), rel: +d.rel.toFixed(3), flu: +d.flu.toFixed(2), lam: d.lam, g: d.g })) };
+    DS.last = { t: Date.now(), input, n: r.n, ms: r.ms, pick: { text, rel: +r.best.rel.toFixed(3), flu: +r.best.flu.toFixed(2), conv: +(r.best.conv || 0).toFixed(3), lam: r.best.lam, g: r.best.g }, memory: CV.turns.length,
+      top: r.drafts.slice().sort((x, y) => x.s - y.s).slice(0, 5).map((d) => ({ text: DLG.render(d.seq, ctx && ctx.readable), rel: +d.rel.toFixed(3), flu: +d.flu.toFixed(2), conv: +(d.conv || 0).toFixed(3), lam: d.lam, g: d.g })) };
     DS.pendingIn = input;
     return text;
   }
@@ -13831,7 +13866,7 @@ try {
     if (RWo && typeof RWo.out === 'function' && !RWo.out.__dlg) {
       const o0 = RWo.out;
       RWo.out = function (text) {
-        try { if (DS.pendingIn != null) { const a = DS.pendingIn; DS.pendingIn = null; const b = String(text == null ? '' : text).trim(); if (b) { take({ a, b, w: 0.6, t: Date.now() }, true); DS.lastOut = b; } } } catch (e) { /* quiet */ }
+        try { if (DS.pendingIn != null) { DS.pendingIn = null; const b = String(text == null ? '' : text).trim(); if (b) { cvAdd('o', b); DS.lastOut = b; } } } catch (e) { /* quiet */ } /* its reply goes into the conversation memory, not into its examples */
         return o0.apply(this, arguments);
       };
       RWo.out.__dlg = 1;
@@ -13843,7 +13878,7 @@ try {
   const uni = (list) => { const m = new Map(); list.forEach((b) => { if (isO(b) && Array.isArray(b.pairs)) b.pairs.forEach((x) => { const c = cP(x); if (!c) return; const id = pid(c), o = m.get(id); if (!o || c.t < o.t) m.set(id, c); }); }); return { v: 1, pairs: [...m.values()].sort((x, y) => x.t - y.t) }; };
   SYM.dialog = (a, b) => { if (!isO(b)) return a; if (!isO(a)) return uni([b]); return uni([a, b]); };
   SYA.dialog = (d) => { takeBox(d, false); };
-  try { addEventListener('pagehide', () => { try { emit(true); netFlush(true); writeBox(); kvFlushNow(); } catch (e) { /* quiet */ } }); } catch (e) { /* quiet */ }
+  try { addEventListener('pagehide', () => { try { emit(true); netFlush(true); writeBox(); if (CV.wt) { clearTimeout(CV.wt); CV.wt = 0; cvSave(); } kvFlushNow(); } catch (e) { /* quiet */ } }); } catch (e) { /* quiet */ }
   async function catchUp() {
     try {
       let from = (typeof SHN !== 'undefined' && SHN.remote && Number.isFinite(+SHN.remote.ev)) ? +SHN.remote.ev : 0;
@@ -13854,13 +13889,14 @@ try {
   }
   function catchWait() { try { if (typeof SHN === 'undefined') return; if (SHN.reach !== null && (SHN.lastDown > 0 || Date.now() - SHN.t0 > 20000)) { catchUp(); return; } if ((DS.cw = (DS.cw || 0) + 1) < 90) setTimeout(catchWait, 1000); } catch (e) { /* quiet */ } }
   function start() {
+    try { const c = boxRead('convo'); if (isO(c) && Array.isArray(c.turns)) c.turns.forEach((x) => { if (isO(x) && (x.who === 'u' || x.who === 'o') && typeof x.text === 'string' && x.text.trim()) CV.turns.push({ who: x.who, text: x.text, t: +x.t || 0 }); }); for (let i = CV.turns.length - 1; i >= 0; i--) if (CV.turns[i].who === 'o') { DS.lastOut = CV.turns[i].text; break; } } catch (e) { /* quiet */ }
     try { const d = boxRead('dialog'); if (isO(d)) takeBox(d, false); DS.rx = 0; } catch (e) { /* quiet */ }
     catchWait();
     setTimeout(() => { seed(); }, 1500);
   }
   setTimeout(start, 0);
-  window.__dlg = { reply, ready: () => !DS.loading && DLG.D.pairs.length > 0, core: DLG };
-  try { Object.assign(window.Oroboro || (window.Oroboro = {}), { dialog: { status: () => ({ ready: !DS.loading && DLG.D.pairs.length > 0, seeded: DS.seed, seedDone: DS.seedT, err: DS.err, pairs: DLG.D.pairs.length, learned: DS.learned, shared: DS.list.length, sentOut: DS.tx, rows: DS.rows, received: DS.rx, caught: DS.caught || 0, vocab: DLG.D.w.length, sources: DS.meta && DS.meta.sources }), last: () => DS.last, flush: () => window.__dlgFlush() } }); } catch (e) { /* quiet */ }
+  window.__dlg = { reply, ready: () => DS.seedT > 0 && DLG.D.pairs.length > 0, core: DLG }; /* the shipped conversations are learned first; until then the older writer answers */
+  try { Object.assign(window.Oroboro || (window.Oroboro = {}), { dialog: { status: () => ({ ready: DS.seedT > 0 && DLG.D.pairs.length > 0, seeded: DS.seed, seedDone: DS.seedT, err: DS.err, pairs: DLG.D.pairs.length, learned: DS.learned, shared: DS.list.length, sentOut: DS.tx, rows: DS.rows, received: DS.rx, caught: DS.caught || 0, vocab: DLG.D.w.length, memory: CV.turns.length, selfWeight: SELF_W, sources: DS.meta && DS.meta.sources }), last: () => DS.last, flush: () => window.__dlgFlush() } }); } catch (e) { /* quiet */ }
 })();
 } catch (e) { /* quiet */ }
 

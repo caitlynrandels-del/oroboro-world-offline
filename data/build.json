@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-07.71-dialog",
-  "parent": "259ced3",
-  "note": "The Mind chat learns conversation from examples. Every Mind chat turn is learned as a pair with the turn before it, and it starts from open conversation data in data/dialogue.js (public-domain Wilde and Shaw plays from Project Gutenberg; OpenAssistant oasst1 English threads, Apache-2.0). A reply is several drafts walked through its own counts (the learned voice mixed with its knowledge), and its own scoring picks one: relevance to the message plus how likely the whole draft is under the learned voice. No templates or word lists. One message in, one reply out: unprompted self-answers and look-ups stay in knowledge and the Talk log instead of posting extra Mind lines. Learned pairs are shared add-only (box 'dialog' in the snapshots, live 'pair' events)."
+  "id": "2026-12-08.72-memory",
+  "parent": "a21e057",
+  "note": "Mind chat conversation memory. Its reply pick now also weighs the running conversation (every turn, both sides, nearer turns weighing more; kept in IndexedDB box 'convo' so it survives a reload): drafts that connect to what has been said rank higher, and drafts that match what it has just said rank lower. It no longer learns its own replies as examples (they come from its own counts, so learning them only amplified its own favourite and let one sentence take over a long chat); earlier pairs that were its own replies (weight 0.6) are learned with the same weight, 0. Her messages after its replies are still learned and shared as before."
 }
