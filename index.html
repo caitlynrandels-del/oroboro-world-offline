@@ -727,34 +727,44 @@ const kvDb = () => kvDbP || (kvDbP = new Promise((res) => { try { const r = inde
 const kvTx = async (mode, fn) => { try { const d = await kvDb(); if (!d) return undefined; return await new Promise((res) => { let out; const tx = d.transaction('boxes', mode); const rq = fn(tx.objectStore('boxes')); if (rq && typeof rq === 'object' && 'onsuccess' in rq) rq.onsuccess = () => { out = rq.result; }; tx.oncomplete = () => res(mode === 'readonly' ? out : true); tx.onerror = tx.onabort = () => res(undefined); }); } catch (e) { return undefined; } };
 const kvIdle = (ms) => new Promise((r) => { try { if (window.requestIdleCallback) requestIdleCallback(() => r(), { timeout: ms || 250 }); else setTimeout(r, 0); } catch (e) { setTimeout(r, 0); } });
 if (KV.ok) { kvDb(); try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then((v) => { KV.persisted = !!v; }, () => { KV.persisted = false; }); } catch (e) { /* quiet */ } }
-function kvQueue(key, get, after) { KV.pend.set(key, { get, after }); kvKick(); }
+function kvQueue(key, get, after) { KV.pend.delete(key); KV.pend.set(key, { get, after }); kvKick(); } /* a newer write of the same key replaces the older and goes to the back */
 function kvKick(ms) {
   if (KV.timer) return;
   KV.timer = setTimeout(() => { const run = () => { KV.timer = 0; kvFlush(); }; try { if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 3000 }); else run(); } catch (e) { run(); } }, ms == null ? 1500 : ms);
 }
-async function kvFlush() {
+async function kvFlush() { /* build 76: every queued record is handed to IndexedDB at once, each in its own transaction (the browser carries them out in order in its
+   own process, so none waits on this page's event loop for the one before it), and it stays queued until its own write has committed. Before, the queue was
+   taken out first and written one by one, with an idle wait after each, so on a busy page the last boxes were still waiting when it was closed. */
   if (BXS.noSave) return;
-  if (KV.busy) { kvKick(1000); return; }
   if (SCR.act) { kvKick(2000); return; }
-  KV.busy = true; const items = [...KV.pend]; KV.pend.clear(); KV.flushes++;
-  try {
-    for (const [key, it] of items) {
-      let rec; try { rec = it.get(); } catch (e) { continue; }
-      if (rec === undefined) continue;
-      const ok = await kvTx('readwrite', (st) => st.put(rec, key));
-      if (ok) { KV.wrote++; if (it.after) { try { it.after(rec); } catch (e) { /* quiet */ } } }
-      else { KV.fail++; if (!KV.pend.has(key)) KV.pend.set(key, it); }
-      await kvIdle();
-    }
-  } finally { KV.busy = false; }
-  if (KV.pend.size) kvKick(KV.fail ? 3000 : 1500);
+  if (!KV.db) { await kvDb(); if (!KV.db) { kvKick(3000); return; } }
+  KV.flushes++;
+  for (const [key, it] of [...KV.pend]) {
+    let rec; try { rec = it.get(); } catch (e) { KV.pend.delete(key); continue; }
+    if (rec === undefined) { KV.pend.delete(key); continue; }
+    if (it.fl === rec) continue; /* this very copy is already on its way */
+    it.fl = rec; const t0 = performance.now();
+    try {
+      const tx = KV.db.transaction('boxes', 'readwrite'); tx.objectStore('boxes').put(rec, key);
+      tx.oncomplete = () => { (KV.ms || (KV.ms = {}))[key] = performance.now() - t0; KV.wrote++; if (KV.pend.get(key) === it && it.get() === rec) KV.pend.delete(key); if (it.after) { try { it.after(rec); } catch (e) { /* quiet */ } } if (KV.pend.get(key) === it && it.fl !== it.get()) kvKick(0); };
+      tx.onabort = tx.onerror = () => { KV.fail++; it.fl = null; kvKick(3000); };
+    } catch (e) { KV.fail++; it.fl = null; kvKick(3000); }
+  }
 }
-function kvFlushNow() { /* tab hiding or closing: write everything pending in one transaction, no waiting */
+function kvFlushNow() { /* tab hiding or closing: everything still queued goes out at once, each record in its own transaction (one large
+   record can no longer hold the small ones back: they are written first, ordered by how long each key's last write took) */
   if (!KV.ok || !KV.db || BXS.noSave || SCR.act) return;
-  const items = [...KV.pend]; if (!items.length) return; KV.pend.clear();
-  try { const tx = KV.db.transaction('boxes', 'readwrite'), st = tx.objectStore('boxes'); items.forEach(([k, it]) => { try { const r = it.get(); if (r !== undefined) { st.put(r, k); if (it.after) tx.addEventListener('complete', () => { try { it.after(r); } catch (e) { /* quiet */ } }); } } catch (e) { /* quiet */ } }); } catch (e) { items.forEach(([k, it]) => KV.pend.set(k, it)); }
+  const items = [...KV.pend]; if (!items.length) return; const ms = KV.ms || {};
+  items.sort((a, b) => (ms[a[0]] || 0) - (ms[b[0]] || 0));
+  items.forEach(([k, it]) => {
+    try { const r = it.get(); if (r === undefined) { if (KV.pend.get(k) === it) KV.pend.delete(k); return; }
+      if (it.fl === r) return; it.fl = r; /* already on its way from an earlier flush of this same page hide */
+      const tx = KV.db.transaction('boxes', 'readwrite'); tx.objectStore('boxes').put(r, k);
+      tx.addEventListener('complete', () => { if (KV.pend.get(k) === it) KV.pend.delete(k); KV.wrote++; if (it.after) { try { it.after(r); } catch (e) { /* quiet */ } } });
+    } catch (e) { /* quiet: it stays queued */ }
+  });
 }
-function kvBoxRead(id) { /* → data or undefined. IDB copy wins unless a newer localStorage copy exists (older build wrote after us); a localStorage-only box is migrated once */
+function kvBoxRead0(id) { /* → data or undefined. IDB copy wins unless a newer localStorage copy exists (older build wrote after us); a localStorage-only box is migrated once */
   const rec = KV.data['kv:box:' + id], s = rawGet(BXK + id); let lsEnv = null;
   if (s != null) { try { lsEnv = JSON.parse(s); if (!lsEnv || typeof lsEnv !== 'object' || lsEnv.id !== id || !('data' in lsEnv)) lsEnv = null; } catch (e) { lsEnv = null; } }
   let pick = null, from = '';
@@ -767,12 +777,90 @@ function kvBoxRead(id) { /* → data or undefined. IDB copy wins unless a newer 
   else if (s != null) rawDel(BXK + id); /* stale localStorage copy; the IDB copy is the newer one */
   return env.data;
 }
-function kvBoxWrite(id, data) {
+function kvBoxWrite0(id, data) {
   const info = BOXINFO[id] || [id, 1]; const rec = { id, label: info[0], v: info[1], savedAt: Date.now(), data };
   KV.data['kv:box:' + id] = rec; BXM[id] = { v: info[1], savedAt: rec.savedAt, size: 0, where: 'idb', rev: ++KV.seq };
   kvQueue('kv:box:' + id, () => KV.data['kv:box:' + id], () => { rawDel(BXK + id); const lg = Object.keys(BOXMAP).find((k) => BOXMAP[k] === id); if (lg) rawDel(lg); });
   boxIndexSave(); return true;
 }
+/* ---------- build 76: record journal. Every record a box holds (a comparison, a conversation turn, a learned pair, a ledger entry…) is
+   written on its own, the moment it exists, to a second IndexedDB database ('oroboro-recs' / 'r'), so it never waits behind a large box
+   rewrite in 'oroboro-boxes'. The loader reads it before the app starts; boxRead puts journalled records back into their box, and once a
+   box copy that holds them has committed, they are removed from the journal (it is a write-ahead log; the box stays the copy). ---------- */
+const RJX = (window.__ORO_KV && window.__ORO_KV.rj) || {};
+const RJLS = 'oro.rj.', RJ_LS_BYTES = 600000; /* the journal's first home is localStorage: written synchronously, so it holds even when IndexedDB is still busy
+   with large box writes as the page goes away; a record moves to the IndexedDB journal only if localStorage is full */
+try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k || k.indexOf(RJLS) !== 0) continue; const kk = k.slice(RJLS.length), p = kk.indexOf('\u0001'); if (p < 0) continue;
+  const raw = localStorage.getItem(k); let v; try { v = JSON.parse(raw); } catch (e) { continue; } const bx = kk.slice(0, p); (RJX[bx] || (RJX[bx] = [])).push({ k: kk, v, ls: raw.length + kk.length }); } } catch (e) { /* quiet */ }
+const RJ = { db: null, p: null, q: new Map(), ver: new Map(), live: {}, hs: {}, ref: new WeakMap(), sched: false, wrote: 0, fail: 0, merged: {} };
+try { RJ.lsB = new Map(); Object.keys(RJX).forEach((b) => RJX[b].forEach((x) => { if (x.ls) RJ.lsB.set(x.k, x.ls); })); } catch (e) { /* quiet */ }
+const rjFields = ['recs', 'turns', 'pairs', 'items', 'list', 'rows', 'entries', 'events', 'notes'];
+const RJBOX = new Set(['compare', 'convo', 'dialog', 'chat', 'speech']), RJLSBOX = new Set(['compare', 'convo', 'chat', 'speech']); /* the boxes that are logs of records (each one added once, kept); the
+   others hold the current state of things (positions, links, caches) and are written whole as before */
+const rjArr = (d) => { if (Array.isArray(d)) return '[]'; if (!d || typeof d !== 'object') return null; for (const f of rjFields) if (Array.isArray(d[f])) return f; return null; };
+const rjH = (str) => { let h1 = 0x811c9dc5, h2 = 0x01000193; for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619); h2 = Math.imul(h2 ^ c, 2246822519); } return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36); };
+const rjDb = () => RJ.p || (RJ.p = new Promise((res) => { try { const r = indexedDB.open('oroboro-recs', 1); r.onupgradeneeded = () => { try { r.result.createObjectStore('r'); } catch (e) { /* quiet */ } }; r.onsuccess = () => { RJ.db = r.result; res(r.result); }; r.onerror = r.onblocked = () => res(null); } catch (e) { res(null); } }));
+function rjPut(box, k, v) {
+  if (!KV.ok || BXS.noSave || SCR.act) return; const key = box + '\u0001' + k;
+  RJ.q.set(key, v); RJ.ver.set(key, (RJ.ver.get(key) || 0) + 1); (RJ.live[box] || (RJ.live[box] = new Set())).add(key);
+  if (!RJ.sched) { RJ.sched = true; queueMicrotask(rjGo); }
+}
+function rjGo() {
+  RJ.sched = false; if (!RJ.q.size) return;
+  if (!RJ.lsFull) { RJ.lsB = RJ.lsB || new Map(); let used = 0; RJ.lsB.forEach((n) => { used += n; });
+    for (const [k, v] of [...RJ.q]) { if (!RJLSBOX.has(k.slice(0, k.indexOf('\u0001')))) continue; /* the ledger and Mind's pair list (both large, both with their own deltas) use the IndexedDB journal */ const sv = JSON.stringify(v), n = sv.length + k.length; if (used + n - (RJ.lsB.get(k) || 0) > RJ_LS_BYTES) break; /* localStorage is shared with the small boxes: the journal keeps to its share and the rest goes to IndexedDB */
+      try { localStorage.setItem(RJLS + k, sv); used += n - (RJ.lsB.get(k) || 0); RJ.lsB.set(k, n); RJ.q.delete(k); RJ.lsN = (RJ.lsN || 0) + 1; } catch (e) { RJ.lsFull = true; break; } }
+    if (!RJ.q.size) return; }
+  if (!RJ.db) { rjDb().then((d) => { if (d) rjGo(); }); return; }
+  const items = [...RJ.q]; RJ.q.clear();
+  const back = () => { RJ.fail++; items.forEach(([k, v]) => { if (!RJ.q.has(k)) RJ.q.set(k, v); }); setTimeout(rjGo, 1000); };
+  try { const tx = RJ.db.transaction('r', 'readwrite'), st = tx.objectStore('r'); items.forEach(([k, v]) => st.put(v, k)); tx.oncomplete = () => { RJ.wrote += items.length; }; tx.onabort = back; }
+  catch (e) { back(); }
+}
+function rjDone(keys) { /* a box copy holding these records has committed: drop them from the journal unless one was written again since */
+  const del = keys.filter(([k, v]) => RJ.ver.get(k) === v && !RJ.q.has(k)); if (!del.length) return;
+  del.forEach(([k]) => { if (RJ.lsB && RJ.lsB.has(k)) { try { localStorage.removeItem(RJLS + k); } catch (e) { /* quiet */ } RJ.lsB.delete(k); } }); RJ.lsFull = false;
+  if (!RJ.db) { del.forEach(([k, v]) => { if (RJ.ver.get(k) === v) { RJ.ver.delete(k); const b = k.split('\u0001')[0]; if (RJ.live[b]) RJ.live[b].delete(k); } }); return; }
+  try { const tx = RJ.db.transaction('r', 'readwrite'), st = tx.objectStore('r'); del.forEach(([k]) => st.delete(k)); tx.oncomplete = () => { del.forEach(([k, v]) => { if (RJ.ver.get(k) === v) { RJ.ver.delete(k); const b = k.split('\u0001')[0]; if (RJ.live[b]) RJ.live[b].delete(k); } }); }; } catch (e) { /* quiet */ }
+}
+function rjItemKey(box, x) { /* records with an id are kept by id (their latest state); the rest by content */
+  if (x.id != null && (typeof x.id === 'string' || typeof x.id === 'number')) { const sg = JSON.stringify(x); if (RJ.ref.get(x) === sg) return null; RJ.ref.set(x, sg); return 'i:' + x.id; }
+  let h = RJ.ref.get(x); if (h === undefined) { h = rjH(JSON.stringify(x)); RJ.ref.set(x, h); }
+  const hs = RJ.hs[box] || (RJ.hs[box] = new Set()); if (hs.has(h)) return null; hs.add(h); return 'h:' + h;
+}
+const rjA = (d, f) => (f === '[]' ? d : d[f]);
+function rjNote(id, data) { if (!RJBOX.has(id)) return; const f = rjArr(data); if (!f) return; rjA(data, f).forEach((x) => { if (!x || typeof x !== 'object') return; const k = rjItemKey(id, x); if (k) rjPut(id, k, { f, x }); }); }
+function rjMerge(id, data) {
+  const js = RJX[id]; if (RJ.merged[id]) return data; RJ.merged[id] = 1;
+  const f0 = rjArr(data); const hs = RJ.hs[id] || (RJ.hs[id] = new Set());
+  if (f0) rjA(data, f0).forEach((x) => { if (x && typeof x === 'object') { if (x.id != null) RJ.ref.set(x, JSON.stringify(x)); else { const h = rjH(JSON.stringify(x)); RJ.ref.set(x, h); hs.add(h); } } });
+  if (!js || !js.length) return data;
+  let d = data, f = f0; if (!f) { if (d !== undefined && d !== null) return data; f = js[0].v && js[0].v.f; if (!f) return data; d = f === '[]' ? [] : { v: 1 }; if (f !== '[]') d[f] = []; }
+  const arr = rjA(d, f), byId = new Map(); arr.forEach((x, i) => { if (x && x.id != null) byId.set(x.id, i); });
+  let n = 0;
+  js.forEach(({ k, v }) => { if (!v || v.f !== f || !v.x || typeof v.x !== 'object') return; const x = v.x; RJ.ver.set(k, 1); (RJ.live[id] || (RJ.live[id] = new Set())).add(k);
+    if (x.id != null) { const i = byId.get(x.id); if (i === undefined) { byId.set(x.id, arr.length); arr.push(x); n++; } else if (JSON.stringify(arr[i]) !== JSON.stringify(x)) { arr[i] = x; n++; } }
+    else { const h = rjH(JSON.stringify(x)); if (!hs.has(h)) { hs.add(h); arr.push(x); n++; } } });
+  if (n && arr.every((x) => x && typeof x === 'object' && Number.isFinite(+x.t))) arr.sort((a, b) => a.t - b.t);
+  RJ.mergedN = (RJ.mergedN || 0) + n;
+  if (n) { const rec = KV.data['kv:box:' + id]; if (rec && rec.data === data) rec.data = d; else if (!rec) mem['box:' + id] = d; }
+  return d;
+}
+function kvBoxRead(id) { if (RJCP && id in RJCP.d) return RJCP.d[id]; return rjMerge(id, kvBoxRead0(id)); } /* a box whose whole copy is still to be written reads as its latest */
+var RJCP = { t: {}, d: {} }; const RJ_CP_MS = 20000; /* how long a box whose records are all in the journal waits before its whole copy is rewritten */
+function rjCheckpoint(id) { clearTimeout(RJCP.t[id]); delete RJCP.t[id]; if (!(id in RJCP.d)) return; const d = RJCP.d[id]; delete RJCP.d[id]; kvBoxWrite1(id, d); }
+function kvBoxWrite(id, data) {
+  let f = null; try { f = RJBOX.has(id) ? rjArr(data) : null; if (f) rjNote(id, data); } catch (e) { f = null; }
+  if (f && RJ.db && !RJ.fail) { mem['box:' + id] = data; RJCP.d[id] = data; if (!RJCP.t[id]) RJCP.t[id] = setTimeout(() => rjCheckpoint(id), RJ_CP_MS); return true; }
+  return kvBoxWrite1(id, data);
+}
+function kvBoxWrite1(id, data) {
+  const ok = kvBoxWrite0(id, data);
+  try { const live = RJ.live[id]; if (live && live.size) { const keys = [...live].map((k) => [k, RJ.ver.get(k)]); const it = KV.pend.get('kv:box:' + id);
+    if (it) { const a = it.after; it.after = (r) => { if (a) a(r); rjDone(keys); }; } } } catch (e) { /* quiet */ }
+  return ok;
+}
+if (KV.ok) rjDb();
 function kvPlainGet(k, d) {
   const rec = KV.data['kv:key:' + k]; if (rec && 'v' in rec) return rec.v;
   const s = rawGet(k); if (s == null) return k in mem ? mem[k] : d;
@@ -852,7 +940,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-08.75-comparator', parent: '385413d' };
+const BUILD = { id: '2026-12-08.76-memory', parent: '5610b85' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 (async function ensureFreshBuild() {
   try {
@@ -1046,6 +1134,7 @@ const SEED_REPOS = [
    entry: {i,type,key,val,w,n,t,src}   types: phrase topic correction taught fact repo
    ========================================================================== */
 const TYPES = ['phrase', 'topic', 'correction', 'taught', 'fact', 'repo', 'rule'];
+const LEDJ = new WeakSet(); /* entries already noted for the delta writes and the record journal */
 const Ledger = {
   d: null, idx: new Map(), dirty: false, touched: new Set(), struct: false, cap: Infinity, /* no cap from the first line (the late 'growth caps off' block used to set this only after boot-time adds had already pruned a long ledger to 1350) */
   load() {
@@ -1063,12 +1152,18 @@ const Ledger = {
       this.mig = !!(KV.ok && lsd); this.known = (KVX.ledKeys || []).slice(); this.src = lsd ? 'ls' : 'new';
     }
     this.idx.clear(); this.d.entries.forEach((e) => this.idx.set(e.type + '|' + e.key, e));
-    this.loaded = this.d.entries.length;
+    this.loaded = this.d.entries.length; this.d.entries.forEach((x) => { if (x) LEDJ.add(x); }); this.scanned = this.d.entries.length; /* what was loaded is already stored */
     this.dkeys = (KVX.ledDKeys || []).slice();
+    try { /* build 76: entries from the record journal (written the moment they were added) */
+      const jl = RJX.ledger || []; let jn = 0; jl.forEach(({ k, v }) => { const e = v; if (!e || typeof e.key !== 'string' || typeof e.type !== 'string') return; RJ.ver.set(k, 1); (RJ.live.ledger || (RJ.live.ledger = new Set())).add(k);
+        const id = e.type + '|' + e.key, o = this.idx.get(id); if (!o) { this.d.entries.push(e); this.idx.set(id, e); this.touched.add(e); jn++; } else if ((e.n || 0) > (o.n || 0) || (e.t || 0) > (o.t || 0)) { Object.assign(o, e); this.touched.add(o); jn++; } });
+      this.rjApplied = jn; if (jn) this.dirty = true;
+    } catch (e) { /* quiet */ }
     try { /* entries that were journalled in localStorage as the last page closed */
       const jr = localStorage.getItem('oro.ledj');
       if (jr && KV.ok) { const j = JSON.parse(jr); let jn = 0; (j && j.es || []).forEach((e) => { if (!e || typeof e.key !== 'string' || typeof e.type !== 'string') return; const id = e.type + '|' + e.key, o = this.idx.get(id); if (!o) { this.d.entries.push(e); this.idx.set(id, e); this.touched.add(e); jn++; } else if ((e.n || 0) > (o.n || 0) || ((e.n || 0) === (o.n || 0) && (e.t || 0) > (o.t || 0))) { Object.assign(o, e); this.touched.add(o); jn++; } }); this.journalApplied = jn; this.loaded = this.d.entries.length; this.dirty = true; ledDeltaKick(); localStorage.removeItem('oro.ledj'); }
     } catch (e) { /* quiet */ }
+    this.d.entries.forEach((x) => { if (x) LEDJ.add(x); }); this.scanned = this.d.entries.length; /* journal and delta entries merged above are already noted */
     if (KV.ok && (this.mig || !led)) { this.dirty = true; ledKick(this.mig ? 500 : 4000); }
   },
   get size() { return this.d.entries.length; },
@@ -1078,21 +1173,29 @@ const Ledger = {
     if (e) { this.touched.add(e); e.n++; e.w = Math.min(50, e.w + w); e.t = now(); if (val != null && val !== '') e.val = String(val); }
     else {
       e = { i: Math.random().toString(36).slice(2, 9), type, key, val: val == null ? '' : String(val), w, n: 1, t: now(), src };
-      this.d.entries.push(e); this.idx.set(id, e); this.touched.add(e);
+      this.d.entries.push(e); this.idx.set(id, e); this.touched.add(e); LEDJ.add(e);
       if (this.d.entries.length > this.cap) this.prune();
+      try { if (this.d.created) rjPut('ledger', id, e); } catch (x) { /* quiet */ } /* build 76: a new entry goes to the record journal at once */
     }
     this.dirty = true; return e;
   },
-  remove(e) { this.d.entries = this.d.entries.filter((x) => x !== e); this.idx.delete(e.type + '|' + e.key); this.dirty = true; this.struct = true; },
+  remove(e) { this.rescan = true; this.d.entries = this.d.entries.filter((x) => x !== e); this.idx.delete(e.type + '|' + e.key); this.dirty = true; this.struct = true; },
   prune() {
     const keepT = new Set(['correction', 'taught', 'repo', 'rule']);
     const score = (e) => (keepT.has(e.type) || e.src === 'hopper' || e.src === 'caitlyn' ? 1e6 : 0) + e.w * Math.exp(-(now() - e.t) / (14 * 864e5));
     this.d.entries.sort((a, b) => score(b) - score(a)); this.d.entries.length = Math.floor(this.cap * 0.9);
     this.idx.clear(); this.d.entries.forEach((e) => this.idx.set(e.type + '|' + e.key, e));
   },
-  save(force) { if (KV.ok) { if (this.dirty || force) { this.dirty = true; ledDeltaKick(); ledKick(); } return; } if (this.dirty || force) { store.set(K.ledger, this.d); this.dirty = false; } },
+  scan() { /* build 76: entries put straight into the list by other code (the world seed, head-start, sync apply) are noted like any other new entry:
+       they go out as deltas and into the record journal, instead of waiting for the next whole-ledger write (the seed marks itself done at once, so
+       entries lost before that write were never seeded again) */
+    try { const arr = this.d && this.d.entries; if (!arr || !KV.ok) return; if (this.rescan) { this.rescan = false; this.scanned = 0; } let i = this.scanned || 0;
+      for (; i < arr.length; i++) { const e = arr[i]; if (!e || LEDJ.has(e)) continue; LEDJ.add(e); this.touched.add(e); try { rjPut('ledger', e.type + '|' + e.key, e); } catch (x) { /* quiet */ } this.dirty = true; }
+      this.scanned = arr.length; } catch (e) { /* quiet */ }
+  },
+  save(force) { this.scan(); if (KV.ok) { if (this.dirty || force) { this.dirty = true; ledDeltaKick(); ledKick(); } return; } if (this.dirty || force) { store.set(K.ledger, this.d); this.dirty = false; } },
   flushNow() { /* tab hiding or closing: what changed since the last write goes out in one small transaction; a whole generation only if entries were removed or replaced */
-    if (!KV.ok || !KV.db || BXS.noSave || SCR.act || !this.d) return;
+    if (!KV.ok || !KV.db || BXS.noSave || SCR.act || !this.d) return; this.scan();
     try {
       const tx = KV.db.transaction('boxes', 'readwrite'), st = tx.objectStore('boxes');
       /* IndexedDB writes started while a page is being torn down may not commit, so whatever changed since the last write also goes to a one-shot localStorage journal (removed once the IDB write completes, or merged and removed at the next load) */
@@ -1149,10 +1252,10 @@ let ledDSeq = 0; const ledDKey = (t) => 'ledd:' + String(t || Date.now()).padSta
 const LED_FULL_EVERY = 30000; /* spacing between whole-generation writes; changes in between are written as small deltas about once a second, so a reload never loses more than that second */
 function ledDeltaKick() {
   if (Ledger.dtimer || BXS.noSave) return;
-  Ledger.dtimer = setTimeout(() => { const run = () => { Ledger.dtimer = 0; ledDelta(); }; try { if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 1500 }); else run(); } catch (e) { run(); } }, 400);
+  Ledger.dtimer = setTimeout(() => { Ledger.dtimer = 0; ledDelta(); }, 0); /* build 76: right away (it waited 0.4 s and then for an idle moment) */
 }
 async function ledDelta() {
-  const L = Ledger; if (!KV.ok || !L.d || BXS.noSave) return;
+  const L = Ledger; if (!KV.ok || !L.d || BXS.noSave) return; L.scan();
   if (SCR.act) { ledDeltaKick(); return; }
   if (L.struct) ledKick(0); /* removals wait for the next whole generation, but additions keep going out as deltas meanwhile */
   if (!L.touched.size) return;
@@ -1160,8 +1263,9 @@ async function ledDelta() {
   L.flying = L.flying || new Set(); es.forEach((e) => L.flying.add(e)); /* in flight until the write completes; a page close journals them too */
   for (let i = 0; i < es.length; i += CH) {
     const k = ledDKey(), rec = es.slice(i, i + CH);
+    const jk = rec.map((e) => { const kk = 'ledger\u0001' + e.type + '|' + e.key; return [kk, RJ.ver.get(kk)]; });
     const ok = await kvTx('readwrite', (st) => st.put(rec, k));
-    if (ok) { (L.dkeys = L.dkeys || []).push(k); L.dwrote = (L.dwrote || 0) + rec.length; } else { rec.forEach((e) => L.touched.add(e)); KV.fail++; }
+    if (ok) { try { rjDone(jk); } catch (x) { /* quiet */ } (L.dkeys = L.dkeys || []).push(k); L.dwrote = (L.dwrote || 0) + rec.length; } else { rec.forEach((e) => L.touched.add(e)); KV.fail++; }
     rec.forEach((e) => L.flying.delete(e));
     if (i + CH < es.length) await kvIdle(40);
   }
@@ -1196,7 +1300,7 @@ async function ledCycle() {
   if (!ok) { L.dirty = true; KV.fail++; }
   if (L.dirty || L.touched.size) ledKick(ok ? LED_FULL_EVERY : 5000);
 }
-addEventListener('pagehide', () => { try { kvFlushNow(); Ledger.flushNow(); } catch (e) { /* quiet */ } });
+addEventListener('pagehide', () => { try { Ledger.flushNow(); } catch (e) { /* quiet */ } }); /* build 76: the box queue goes out in bxFlush, after every box has put its latest copy in it */
 const ORO_STORAGE = {
     stats: function () {
       let ls = 0, top = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); const n = k.length + (localStorage.getItem(k) || '').length; ls += n; top.push([k, n]); } top.sort((a, b) => b[1] - a[1]); top = top.slice(0, 6); } catch (e) { /* quiet */ }
@@ -3730,7 +3834,9 @@ function bxSaveAll(force) {
   } catch (e) { /* never throws */ } finally { BXS.force = false; }
 }
 function bxDirty(id) { BXL.dirty.add(id); clearTimeout(BXL.t); BXL.t = setTimeout(() => bxSaveAll(false), 3000); }
-function bxFlush() { try { Ledger.save(true); saveChat(); } catch (e) { /* quiet */ } bxSaveAll(false); try { kvFlushNow(); Ledger.flushNow(); } catch (e) { /* quiet */ } }
+const BXFL = []; /* build 76: boxes that hold a write back for a moment register here, so every flush (page hide, reload, backgrounding) writes them too */
+function boxOnFlush(fn) { if (typeof fn === 'function') BXFL.push(fn); }
+function bxFlush() { BXFL.forEach((fn) => { try { fn(); } catch (e) { /* quiet */ } }); try { Object.keys(RJCP.d).forEach(rjCheckpoint); } catch (e) { /* quiet */ } try { Ledger.save(true); saveChat(); } catch (e) { /* quiet */ } bxSaveAll(false); try { kvFlushNow(); Ledger.flushNow(); } catch (e) { /* quiet */ } }
 addEventListener('pagehide', bxFlush);
 document.addEventListener('visibilitychange', () => { if (document.hidden) bxFlush(); });
 setInterval(() => { if (!document.hidden) bxSaveAll(false); }, 15000);
@@ -11871,7 +11977,7 @@ try {
     const CM = { recs: [], have: new Map(), up: new Map(), seen: new Map(), side: { talk: [0, 0], mind: [0, 0] }, wt: 0, pend: null };
     CO.mem = CM;
     const isOb = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
-    const cRec = (r) => (isOb(r) && typeof r.id === 'string' && typeof r.reply === 'string' ? { id: r.id, t: +r.t || 0, input: String(r.input || ''), reply: r.reply, tw: Array.isArray(r.tw) ? r.tw.map(String) : [], mw: Array.isArray(r.mw) ? r.mw.map(String) : [], shared: Array.isArray(r.shared) ? r.shared.map(String) : [], next: typeof r.next === 'string' ? r.next : '' } : null);
+    const cRec = (r) => (isOb(r) && typeof r.id === 'string' && typeof r.reply === 'string' ? { id: r.id, t: +r.t || 0, input: String(r.input || ''), reply: r.reply, tw: Array.isArray(r.tw) ? r.tw.map(String) : [], mw: Array.isArray(r.mw) ? r.mw.map(String) : [], shared: Array.isArray(r.shared) ? r.shared.map(String) : [], next: typeof r.next === 'string' ? r.next : '', talk: typeof r.talk === 'string' ? r.talk : '', mind: typeof r.mind === 'string' ? r.mind : '', who: typeof r.who === 'string' ? r.who : '' } : null);
     const keyOf = (w) => { try { const C = window.__dlg && window.__dlg.core; const v = C ? C.vtoks(w) : [String(w).toLowerCase()]; for (const x of v) { const i = C ? C.D.id.get(x) : undefined; if (C ? (i !== undefined ? C.isW(i) : /[a-z0-9]/.test(x)) : true) return x; } } catch (e) { /* quiet */ } return ''; };
     const keys = (s) => { const out = []; String(s || '').split(/\s+/).forEach((w) => { const k = keyOf(w); if (k) out.push(k); }); return out; };
     const cmLearn = (r, sign) => { /* one comparison with its outcome into the uptake counts */
@@ -11879,8 +11985,23 @@ try {
       const one = (list, side) => { new Set(list).forEach((k) => { CM.seen.set(k, (CM.seen.get(k) || 0) + sign); if (N.has(k)) CM.up.set(k, (CM.up.get(k) || 0) + sign); CM.side[side][1] += sign; if (N.has(k)) CM.side[side][0] += sign; }); };
       one(r.tw, 'talk'); one(r.mw, 'mind');
     };
-    const cmTake = (r) => { r = cRec(r); if (!r) return false; const o = CM.have.get(r.id); if (o) { if (o.next || !r.next) return false; o.next = r.next; cmLearn(o, 1); cmTouch(); return true; } CM.have.set(r.id, r); CM.recs.push(r); cmLearn(r, 1); cmTouch(); return true; };
-    const cmTouch = () => { if (CM.wt) return; CM.wt = setTimeout(() => { CM.wt = 0; try { boxWrite('compare', { v: 1, recs: CM.recs.slice().sort((x, y) => x.t - y.t) }); } catch (e) { /* quiet */ } }, 1500); };
+    const cmMem = (r) => { /* one memory (build 76): each comparison, the turn it came from and both windows' raw outputs are kept as stored
+         facts in the ledger: her words as facts of the conversation (what Talk's writer quotes, and Mind's drafting walks), its own
+         reply, both raw outputs and the comparison under their own sources (Mind's drafting walks every stored text; Talk's writer
+         quoting its own outputs back nested them, three times longer each turn). Her words weigh 1, its own 0 (the self weight). Once per record: the comparison's own entry (keyed by its id) marks it as kept. Synced with the ledger. */
+      try { if (typeof Ledger === 'undefined' || !Ledger.idx || Ledger.idx.has('fact|' + r.id)) return;
+        const keep = (t, w, who, src) => { t = String(t || '').trim(); if (!t) return; const e = Ledger.add('fact', t, t, w, src || 'conversation'); if (e && who && !e.speaker) e.speaker = who; };
+        keep(r.input, 1, r.who || 'visitor'); keep(r.reply, 0, 'Oroboro', 'chat reply'); keep(r.talk, 0, 'Talk', 'talk output'); keep(r.mind, 0, 'Mind', 'mind output');
+        const e = Ledger.add('fact', r.id, r.shared.join(' '), 0, 'comparison'); if (e && !e.speaker) e.speaker = 'Oroboro';
+        Ledger.save(); } catch (e) { /* quiet */ }
+    };
+    const cmTake = (r) => { r = cRec(r); if (!r) return false; const o = CM.have.get(r.id); if (o) { if (o.next || !r.next) return false; o.next = r.next; cmLearn(o, 1); cmTouch(); return true; } CM.have.set(r.id, r); CM.recs.push(r); cmLearn(r, 1); cmTouch(); cmMem(r); return true; };
+    const cmSend = (r) => { /* build 76: a comparison with its outcome goes out as a live network row (world_events, kind 'pair', add-only), so every visitor learns from it */
+      try { if (typeof SHN === 'undefined' || !SHN.cid || !r || !r.next) { if (r && r.next) setTimeout(() => cmSend(r), 3000); return; }
+        SHN.q.push({ src: 'visitor', kind: 'pair', payload: { cid: SHN.cid, pairs: [], cmp: [r] } }); try { netSaveQ(); } catch (e) { /* quiet */ } netFlushSoon(); } catch (e) { /* quiet */ }
+    };
+    window.__cmpIn = (list) => { try { if (Array.isArray(list)) cmIn({ recs: list.map((x) => Object.assign({}, x, { who: '' })) }); } catch (e) { /* quiet */ } };
+    const cmTouch = () => { if (CM.wt) return; CM.wt = setTimeout(() => { CM.wt = 0; try { boxWrite('compare', { v: 1, recs: CM.recs.slice().sort((x, y) => x.t - y.t) }); } catch (e) { /* quiet */ } }, 0); };
     const cmUni = (list) => { const m = new Map(); list.forEach((b) => { if (isOb(b) && Array.isArray(b.recs)) b.recs.forEach((x) => { const c = cRec(x); if (!c) return; const o = m.get(c.id); if (!o || (!o.next && c.next)) m.set(c.id, c); }); }); return { v: 1, recs: [...m.values()].sort((x, y) => x.t - y.t) }; };
     try { if (typeof KVBOX !== 'undefined' && KVBOX && KVBOX.add) KVBOX.add('compare'); } catch (e) { /* quiet */ }
     try { if (typeof BOXINFO !== 'undefined' && BOXINFO && !BOXINFO.compare) BOXINFO.compare = ['Chat comparator: each comparison with her next message', 1]; } catch (e) { /* quiet */ }
@@ -11888,11 +12009,84 @@ try {
     const cmQ = []; const cmReady = () => !!(window.__dlg && window.__dlg.ready && window.__dlg.ready());
     const cmIn = (d) => { if (isOb(d) && Array.isArray(d.recs)) { if (cmReady()) d.recs.forEach(cmTake); else cmQ.push(d); } }; /* her words are read in Mind's word forms, so they wait for its vocabulary */
     try { SYM.compare = (a, b) => { if (!isOb(b)) return a; if (!isOb(a)) return cmUni([b]); return cmUni([a, b]); }; SYA.compare = cmIn; } catch (e) { /* quiet */ }
-    (function cmStart() { if (!cmReady()) { setTimeout(cmStart, 500); return; } try { const d = boxRead('compare'); cmIn(d); cmQ.splice(0, cmQ.length).forEach(cmIn); } catch (e) { /* quiet */ } })();
-    try { addEventListener('pagehide', () => { try { if (CM.wt) { clearTimeout(CM.wt); CM.wt = 0; boxWrite('compare', { v: 1, recs: CM.recs.slice().sort((x, y) => x.t - y.t) }); } } catch (e) { /* quiet */ } }); } catch (e) { /* quiet */ }
+    (function cmStart() { if (!cmReady()) { setTimeout(cmStart, 500); return; } try { const d = boxRead('compare'); cmIn(d); cmQ.splice(0, cmQ.length).forEach(cmIn); } catch (e) { /* quiet */ }
+      try { if (!CM.pend) { let L = null; CM.recs.forEach((r) => { if (!L || r.t > L.t) L = r; }); if (L && !L.next) CM.pend = L.id; } } catch (e) { /* quiet */ } /* build 76: after a reload her next message is still the outcome of the last comparison */ })();
+    try { boxOnFlush(() => { if (CM.wt) { clearTimeout(CM.wt); CM.wt = 0; boxWrite('compare', { v: 1, recs: CM.recs.slice().sort((x, y) => x.t - y.t) }); } }); } catch (e) { /* quiet */ }
     const upk = (k) => ((CM.up.get(k) || 0) + 1) / ((CM.seen.get(k) || 0) + 2);
     const ups = (s) => ((CM.side[s][0]) + 1) / ((CM.side[s][1]) + 2);
     /* ---- compare: what the two windows' outputs share and what each brings (keys = Mind's own word forms) ---- */
+    /* ---- the chests (build 76): what each store holds, read the way a comparator reads a chest. Every store is counted by itself and each
+       word is read against that store's own size (a word in 40 of 400 notes weighs the same as one in 750 of 7,510 pairs), so no store's bulk
+       drowns another's. The stores: the shipped and learned pairs, and the ledger by source label (library, readings, quest, roam, conversation,
+       replies, raw outputs, smelted products, web lookups, MIDI, speech…). Built a little at a time on idle time and kept up as entries arrive.
+       It is a measure, never a filter: it only adds one more rank, and nothing is dropped for being thin in any chest. ---- */
+    const CHEST = { led: new Map(), upto: 0, lib: { n: 0, df: new Map(), upto: 0 }, on: false, reads: 0 };
+    const wt = (s) => String(s || '').toLowerCase().match(/[a-z0-9']+/g) || [];
+    const chestOf = (src) => { let c = CHEST.led.get(src); if (!c) { c = { n: 0, df: new Map() }; CHEST.led.set(src, c); } return c; };
+    const chestStep = (deadline) => {
+      CHEST.on = false; const t0 = performance.now(); let more = false;
+      try {
+        const arr = (typeof Ledger !== 'undefined' && Ledger.d && Ledger.d.entries) || [];
+        if (arr.length < CHEST.upto) { CHEST.led.clear(); CHEST.upto = 0; } /* entries were removed: counted again */
+        for (; CHEST.upto < arr.length; CHEST.upto++) {
+          if (performance.now() - t0 > 6) { more = true; break; }
+          const e = arr[CHEST.upto]; if (!e) continue; const c = chestOf(e.src || 'chat'); c.n++;
+          const seen = new Set(wt((e.key || '') + ' ' + (e.val || ''))); seen.forEach((w) => c.df.set(w, (c.df.get(w) || 0) + 1));
+        }
+        const docs = (typeof HOP !== 'undefined' && HOP.docs) || [];
+        for (; !more && CHEST.lib.upto < docs.length; CHEST.lib.upto++) {
+          if (performance.now() - t0 > 6) { more = true; break; }
+          const d = docs[CHEST.lib.upto]; CHEST.lib.n++; new Set(wt((d.title || '') + ' ' + (d.text || ''))).forEach((w) => CHEST.lib.df.set(w, (CHEST.lib.df.get(w) || 0) + 1));
+        }
+      } catch (e) { /* quiet */ }
+      if (more) chestKick(30);
+    };
+    const chestKick = (ms) => { if (CHEST.on) return; CHEST.on = true; setTimeout(() => { try { if (window.requestIdleCallback) requestIdleCallback(chestStep, { timeout: 2000 }); else chestStep(); } catch (e) { chestStep(); } }, ms == null ? 200 : ms); };
+    const chestRead = (reqWords, candWords) => { /* → { chests: [[name, size, fullness for the request]], of: Map(word → how full the chests it sits in are for the request) } */
+      chestStep(); /* whatever has not been counted yet, up to the time slice */
+      const C = window.__dlg && window.__dlg.core, list = [];
+      if (C && C.D && C.D.pairs && C.D.pairs.length) { const N = C.D.pairs.length, df = (w) => { const v = C.vtoks(w); const i = C.D.id.get(v && v[0]); return i === undefined ? 0 : ((C.D.dfA[i] || 0) + (C.D.dfB[i] || 0)) / (2 * N); }; list.push({ name: 'pairs', n: N, f: df }); }
+      CHEST.led.forEach((c, name) => { if (c.n) list.push({ name: 'ledger:' + name, n: c.n, f: (w) => (c.df.get(w) || 0) / c.n }); });
+      if (CHEST.lib.n) list.push({ name: 'library', n: CHEST.lib.n, f: (w) => (CHEST.lib.df.get(w) || 0) / CHEST.lib.n });
+      const rq = [...new Set(reqWords)];
+      list.forEach((c) => { let r = 0; rq.forEach((w) => { r += c.f(w); }); c.full = rq.length ? r / rq.length : 0; });
+      const tot = list.reduce((a, c) => a + c.full, 0), of = new Map();
+      if (tot > 0) new Set(candWords).forEach((w) => { let v = 0; list.forEach((c) => { v += (c.full / tot) * c.f(w); }); of.set(w, v); });
+      CHEST.reads++;
+      return { chests: list.map((c) => [c.name, c.n, c.full]), of };
+    };
+    CO.chests = CHEST; try { chestKick(1500); } catch (e) { /* quiet */ }
+    /* ---- the sorter and the smelter (build 76). Everything any store holds as text is filed in the ledger under its own source label, so the
+       systems that read the ledger (Talk's writer, Mind's drafting) each read over the whole store through their own paths: the products the
+       insight engine made from library, readings and conversation ('smelted'), web lookups ('web'), and Talk's own log lines ('talk log').
+       Nothing is turned away: what has no label of its own is filed under 'chat'. Filed a little at a time on idle time, once per entry, weight 0
+       (they are material to read, never an example to learn from). The smelter is the insight engine's own queue (selfAnswer): each message, and
+       the library notes it touches, are queued as jobs; they run in that engine's idle slices, once per note, and what they make is filed above. ---- */
+    const SW = { on: false, ka: 0, kw: 0, kc: 0, filed: { smelted: 0, web: 0, 'talk log': 0 } };
+    const fileFact = (key, text, src) => { key = String(key || '').trim(); text = String(text || '').trim(); if (!key || !text || typeof Ledger === 'undefined' || Ledger.idx.has('fact|' + key)) return false; const e = Ledger.add('fact', key, text, 0, src); if (e) { SW.filed[src] = (SW.filed[src] || 0) + 1; return true; } return false; };
+    const swStep = () => {
+      SW.on = false; const t0 = performance.now(); let more = false, n = 0;
+      try {
+        const sd = (typeof SA !== 'undefined' && SA.done) || {}, ks = Object.keys(sd);
+        for (; SW.ka < ks.length; SW.ka++) { if (performance.now() - t0 > 6) { more = true; break; } const x = sd[ks[SW.ka]]; if (x && x.text && fileFact('smelted: ' + ks[SW.ka], x.text, 'smelted')) n++; }
+        const wq = (typeof WQ !== 'undefined' && WQ.cache && WQ.cache.q) || {}, wk = Object.keys(wq);
+        for (; !more && SW.kw < wk.length; SW.kw++) { if (performance.now() - t0 > 6) { more = true; break; } const r = wq[wk[SW.kw]] && wq[wk[SW.kw]].r; if (Array.isArray(r) && r.length) { const tx = r.map((y) => ((y && (y.ti || y.title)) || '') + ': ' + ((y && (y.x || y.extract || y.text)) || '')).join(' '); if (fileFact('web: ' + wk[SW.kw], tx, 'web')) n++; } }
+        const cl = (typeof chat !== 'undefined' && Array.isArray(chat)) ? chat : [];
+        for (; !more && SW.kc < cl.length; SW.kc++) { if (performance.now() - t0 > 6) { more = true; break; } const m = cl[SW.kc]; if (m && m.k === 't' && typeof m.text === 'string' && fileFact(m.text, m.text, 'talk log')) n++; }
+        if (n) Ledger.save();
+      } catch (e) { /* quiet */ }
+      if (more) swKick(40);
+    };
+    const swKick = (ms) => { if (SW.on) return; SW.on = true; setTimeout(() => { try { if (window.requestIdleCallback) requestIdleCallback(swStep, { timeout: 3000 }); else swStep(); } catch (e) { swStep(); } }, ms == null ? 300 : ms); };
+    const smelt = (text) => { /* the message, and the library notes it touches, go to the insight engine's own queue; each note is only ever smelted once */
+      try {
+        if (typeof saEnqueue !== 'function') return;
+        saEnqueue({ key: 'turn:' + (window.__dlg && window.__dlg.core ? window.__dlg.core.fh(text) : text), q: text, where: 'kn' });
+        if (typeof hopSearch === 'function') hopSearch(text).forEach((d) => saEnqueue({ key: (d.kind === 'insight' ? 'insight:' : 'hop:') + d.id, q: ((d.title || '') + ((d.text && String(d.text).trim()) ? ' ' + d.text : '')).trim(), where: 'kn', doc: d }));
+      } catch (e) { /* quiet */ }
+      swKick();
+    };
+    CO.sorter = SW; try { swKick(2500); setInterval(() => swKick(0), 8000); } catch (e) { /* quiet */ }
     const toks = (s) => String(s || '').split(/\s+/).filter(Boolean).map((w) => ({ w, k: keyOf(w) }));
     /* ---- combine: every splice of a Talk statement and a Mind text at a word both of them hold (one side up to that word, the
        other from it on, in either order), so each word of a combination comes from the two outputs and the join is a word they
@@ -11917,29 +12111,24 @@ try {
         }); });
       };
       T.forEach((a) => Mi.forEach((b) => { splice(a, b, 'talk'); splice(b, a, 'mind'); }));
+      if (!cands.length) T.forEach((a) => Mi.forEach((b) => { /* build 76: no word in common, so the join is where one output ends and the other begins (both whole, either order); weighed the same way */
+        const ka = a.t.map((y) => y.k).filter(Boolean), kb = b.t.map((y) => y.k).filter(Boolean);
+        [[a, b, 'talk'], [b, a, 'mind']].forEach(([A, B, side]) => { const text = A.t.map((y) => y.w).concat(B.t.map((y) => y.w)).join(' '); if (seen.has(text)) return; seen.add(text);
+          cands.push({ text, joint: '', first: side, tw: ka, mw: kb, nA: A.t.length, nB: B.t.length }); }); }));
       if (!cands.length) return { shared, cands, pick: null, onlyT: [...tk].filter((k) => !mk.has(k)), onlyM: [...mk].filter((k) => !tk.has(k)) };
+      let FL = null; try { const rw = []; String(input || '').split(/\s+/).forEach((w) => { const k = keyOf(w); if (k) rw.push(k); }); const cw = []; cands.forEach((c) => { c.tw.forEach((k) => cw.push(k)); c.mw.forEach((k) => cw.push(k)); }); FL = chestRead(rw, cw); } catch (e) { FL = null; }
       cands.forEach((c) => {
         const seq = C.vtoks(c.text).map((t) => C.D.id.get(t)).filter((i) => i !== undefined);
         c.rel = C.relevance(seq, wa, R); c.flu = C.fluency(seq); c.conv = C.convScore(seq, M);
         c.both = Math.min(c.nA, c.nB) / (c.nA + c.nB);
         const all = c.tw.map((k) => [k, 'talk']).concat(c.mw.map((k) => [k, 'mind'])); let L = 0; all.forEach(([k, s]) => { L += upk(k) * ups(s); }); c.lrn = all.length ? L / all.length : 0; /* mean uptake of the words it carries: equal for every combination until her replies have said something */
+        c.fill = FL && all.length ? all.reduce((a, [k]) => a + (FL.of.get(k) || 0), 0) / all.length : 0; /* how full the stores are, for this request, with the words it carries */
       });
       const rank = (f, key) => { let pv = null, pr = 0; cands.slice().sort((x, y) => f(y) - f(x)).forEach((d, i) => { const v = f(d); if (pv === null || v !== pv) { pr = i; pv = v; } d[key] = pr; }); }; /* equal values share a rank */
-      rank((d) => d.rel, 'rr'); rank((d) => d.flu, 'rf'); if (M) rank((d) => d.conv, 'rc'); rank((d) => d.both, 'rb'); rank((d) => d.lrn, 'rl');
-      let b = null, b0 = null; cands.forEach((d) => { d.s0 = d.rr + d.rf + (M ? d.rc : 0) + d.rb; d.s = d.s0 + d.rl;
+      rank((d) => d.rel, 'rr'); rank((d) => d.flu, 'rf'); if (M) rank((d) => d.conv, 'rc'); rank((d) => d.both, 'rb'); rank((d) => d.lrn, 'rl'); rank((d) => d.fill, 'rs');
+      let b = null, b0 = null; cands.forEach((d) => { d.s0 = d.rr + d.rf + (M ? d.rc : 0) + d.rb; d.s = d.s0 + d.rl + d.rs;
         if (!b || d.s < b.s || (d.s === b.s && d.flu > b.flu)) b = d; if (!b0 || d.s0 < b0.s0 || (d.s0 === b0.s0 && d.flu > b0.flu)) b0 = d; });
-      return { shared, cands, pick: b, unlearned: b0, onlyT: [...tk].filter((k) => !mk.has(k)), onlyM: [...mk].filter((k) => !tk.has(k)) };
-    };
-    const weigh = (input, cands) => { /* when the two outputs hold no word in common there is nothing to splice: Mind's own measures and rank-sum over both outputs */
-      const C = window.__dlg && window.__dlg.core; if (!C || !C.relevance) return null;
-      const R = C.recall(input), wa0 = (CO.ctx && CO.ctx.input === input && CO.ctx.ctx && CO.ctx.ctx.wa) || new Map(), wa = new Map();
-      wa0.forEach((v, t) => { wa.set(t, R.words.has(t) ? v * R.echo(t) : v); });
-      const M = C.convMem(CO.conv.map((x) => ({ who: x.who, text: x.text })));
-      cands.forEach((c) => { const seq = C.vtoks(c.text).map((t) => C.D.id.get(t)).filter((i) => i !== undefined); c.rel = C.relevance(seq, wa, R); c.flu = C.fluency(seq); c.conv = C.convScore(seq, M); });
-      cands.slice().sort((x, y) => y.rel - x.rel).forEach((d, i) => { d.rr = i; });
-      cands.slice().sort((x, y) => y.flu - x.flu).forEach((d, i) => { d.rf = i; });
-      if (M) cands.slice().sort((x, y) => y.conv - x.conv).forEach((d, i) => { d.rc = i; });
-      let b = null; cands.forEach((d) => { d.s = d.rr + d.rf + (M ? d.rc : 0); if (!b || d.s < b.s || (d.s === b.s && d.flu > b.flu)) b = d; }); return b;
+      return { shared, cands, pick: b, unlearned: b0, chests: FL ? FL.chests : [], onlyT: [...tk].filter((k) => !mk.has(k)), onlyM: [...mk].filter((k) => !tk.has(k)) };
     };
     const f3 = (x) => (Number.isFinite(x) ? (+x).toFixed(Math.abs(x) >= 10 ? 1 : 3) : '–');
     const peek = (row, st) => { /* the window reading the windows: both raw outputs and the comparison; shown only when the menu switch is on */
@@ -11970,7 +12159,7 @@ try {
       }
       text = secText(text);
       MC.busy = true;
-      try { if (CM.pend) { const o = CM.have.get(CM.pend); if (o && !o.next) { o.next = text; cmLearn(o, 1); cmTouch(); } CM.pend = null; } } catch (e) { /* quiet */ } /* her message is the outcome of the last comparison */
+      try { if (CM.pend) { const o = CM.have.get(CM.pend); if (o && !o.next) { o.next = text; cmLearn(o, 1); cmTouch(); cmSend(o); } CM.pend = null; } } catch (e) { /* quiet */ } /* her message is the outcome of the last comparison */
       line('Caitlyn', text);
       const wait = line('Oroboro', '…'); if (wait) wait.classList.add('wait');
       CO.conv.push({ who: 'u', text });
@@ -11987,13 +12176,14 @@ try {
         const mTexts = []; [mind.text].concat(((mind.drafts && mind.drafts.top) || []).map((d) => d && d.text)).forEach((s) => { s = String(s || '').trim(); if (s && !mTexts.includes(s)) mTexts.push(s); });
         let cmp = null; if (tStat.length && mTexts.length) { try { cmp = combine(text, tStat, mTexts); } catch (e) { cmp = null; } }
         let pick = cmp && cmp.pick ? { who: 'both', text: cmp.pick.text } : null;
-        if (!pick) { const cands = tStat.map((p) => ({ who: 'talk', text: p })); if (mk.text && mk.text.trim()) cands.push(mk); let w = null; if (cands.length > 1) { try { w = weigh(text, cands); } catch (e) { w = null; } } pick = w || cands[0] || null; }
+        if (!pick) pick = tk.text.trim() && !String(mk.text || '').trim() ? { who: 'talk', text: tk.text } : String(mk.text || '').trim() && !tk.text.trim() ? mk : tk.text.trim() ? { who: 'both', text: tk.text + ' ' + mk.text } : null; /* build 76: only when one window said nothing is there one output to give; otherwise they are always combined */
         const st = { t: Date.now(), input: text, talk: tk, mind: { text: mind.text, drafts: mind.drafts }, cmp, pick, from: pick ? pick.who : '', conv: CO.conv.length };
         CO.last = st;
         try { if (wait) wait.remove(); } catch (e) { /* quiet */ }
         if (pick) { const row = line('Oroboro', pick.text); if (row) { row._st = st; if (CO.peekOn) peek(row, st); } CO.conv.push({ who: 'o', text: pick.text }); }
-        if (pick) { const p = cmp && cmp.pick; const r = { id: (window.__dlg && window.__dlg.core ? window.__dlg.core.fh(st.t + '\n' + text + '\n' + pick.text) : String(st.t)), t: st.t, input: text, reply: pick.text, tw: p ? p.tw : (pick.who === 'talk' ? keys(pick.text) : []), mw: p ? p.mw : (pick.who === 'mind' ? keys(pick.text) : []), shared: cmp ? cmp.shared : [], next: '' }; cmTake(r); CM.pend = r.id; }
+        if (pick) { const p = cmp && cmp.pick; const r = { id: (window.__dlg && window.__dlg.core ? window.__dlg.core.fh(st.t + '\n' + text + '\n' + pick.text) : String(st.t)), t: st.t, input: text, reply: pick.text, tw: p ? p.tw : (pick.who === 'talk' ? keys(pick.text) : []), mw: p ? p.mw : (pick.who === 'mind' ? keys(pick.text) : []), shared: cmp ? cmp.shared : [], next: '', talk: tk.text, mind: String(mind.text || ''), who: (typeof PW !== 'undefined' && PW && PW.speaker) || 'Caitlyn' }; cmTake(r); CM.pend = r.id; }
         try { mindHears(pick ? pick.text : '', mind.res); } catch (e) { /* quiet */ }
+        try { smelt(text); } catch (e) { /* quiet */ }
         MC.busy = false;
       });
     };
@@ -13632,7 +13822,7 @@ function netIn(row) {
     if (!row || !Number.isFinite(+row.id)) return; const id = +row.id; if (SHN.seen.has(id)) return; SHN.seen.add(id);
     const p = row.payload || {}; const mine = p.cid === SHN.cid || (SHN.mine && SHN.mine.has(p.cid));
     if (id > SHN.wm) { SHN.wm = id; netSaveWm(); }
-    if (row.kind === 'pair') { if (!mine && window.__dlgIn) window.__dlgIn(p); return; } /* learned conversation pairs: merged add-only */
+    if (row.kind === 'pair') { if (!mine && window.__dlgIn) window.__dlgIn(p); if (!mine && Array.isArray(p.cmp) && window.__cmpIn) window.__cmpIn(p.cmp); return; } /* learned conversation pairs: merged add-only */
     if (row.kind === 'insight') { if (!mine && window.__simShareIn) window.__simShareIn(p); return; } /* simulation posts, annotations and self-answers: merged add-only into this page's own */
     if (mine || row.kind !== 'input' || typeof p.text !== 'string' || !p.text.trim()) return;
     const terms = Array.isArray(p.terms) ? p.terms.filter((x) => typeof x === 'string') : null, w = typeof p.w === 'number' ? p.w : 1;
@@ -13970,7 +14160,7 @@ try {
   const CV = { turns: [], wt: 0 }; /* short-term conversation memory, both sides, kept in IndexedDB (box 'convo') */
   try { if (typeof KVBOX !== 'undefined' && KVBOX && KVBOX.add) KVBOX.add('convo'); } catch (e) { /* quiet */ }
   try { if (typeof BOXINFO !== 'undefined' && BOXINFO && !BOXINFO.convo) BOXINFO.convo = ['Mind chat conversation memory (this device)', 1]; } catch (e) { /* quiet */ }
-  function cvAdd(who, text) { text = String(text || '').trim(); if (!text) return; CV.turns.push({ who, text, t: Date.now() }); if (!CV.wt) CV.wt = setTimeout(() => { CV.wt = 0; cvSave(); }, 1200); }
+  function cvAdd(who, text) { text = String(text || '').trim(); if (!text) return; CV.turns.push({ who, text, t: Date.now() }); if (!CV.wt) CV.wt = setTimeout(() => { CV.wt = 0; cvSave(); }, 0); }
   function cvSave() { try { boxWrite('convo', { v: 1, turns: CV.turns.map((x) => ({ who: x.who, text: x.text, t: x.t })) }); } catch (e) { /* quiet */ } }
   const DS = { seed: 0, seedT: 0, ready: false, loading: false, err: '', learned: 0, rx: 0, tx: 0, rows: 0, last: null, pendingIn: null, lastOut: '', list: [], have: new Set(), buf: [], ft: 0, wt: 0, dirty: false, meta: null, q: [] };
   try { if (typeof KVBOX !== 'undefined' && KVBOX && KVBOX.add) KVBOX.add('dialog'); } catch (e) { /* quiet */ }
@@ -13989,7 +14179,7 @@ try {
     DS.learned++;
     return true;
   }
-  function touch() { if (DS.wt) return; DS.wt = setTimeout(() => { DS.wt = 0; writeBox(); }, 1500); }
+  function touch() { if (DS.wt) return; DS.wt = setTimeout(() => { DS.wt = 0; writeBox(); }, 0); }
   function writeBox() { try { if (!DS.dirty) return; DS.dirty = false; boxWrite('dialog', { v: 1, pairs: DS.list.slice().sort((x, y) => x.t - y.t) }); } catch (e) { /* quiet */ } }
   function takeBox(d, mine) { let n = 0; if (isO(d) && Array.isArray(d.pairs)) d.pairs.forEach((p) => { if (take(p, mine)) n++; }); return n; }
   function emit(force) {
@@ -14054,7 +14244,7 @@ try {
   const uni = (list) => { const m = new Map(); list.forEach((b) => { if (isO(b) && Array.isArray(b.pairs)) b.pairs.forEach((x) => { const c = cP(x); if (!c) return; const id = pid(c), o = m.get(id); if (!o || c.t < o.t) m.set(id, c); }); }); return { v: 1, pairs: [...m.values()].sort((x, y) => x.t - y.t) }; };
   SYM.dialog = (a, b) => { if (!isO(b)) return a; if (!isO(a)) return uni([b]); return uni([a, b]); };
   SYA.dialog = (d) => { takeBox(d, false); };
-  try { addEventListener('pagehide', () => { try { emit(true); netFlush(true); writeBox(); if (CV.wt) { clearTimeout(CV.wt); CV.wt = 0; cvSave(); } kvFlushNow(); } catch (e) { /* quiet */ } }); } catch (e) { /* quiet */ }
+  try { addEventListener('pagehide', () => { try { emit(true); netFlush(true); } catch (e) { /* quiet */ } }); boxOnFlush(() => { if (DS.wt) { clearTimeout(DS.wt); DS.wt = 0; } DS.dirty = true; writeBox(); if (CV.wt) { clearTimeout(CV.wt); CV.wt = 0; cvSave(); } }); } catch (e) { /* quiet */ }
   async function catchUp() {
     try {
       let from = (typeof SHN !== 'undefined' && SHN.remote && Number.isFinite(+SHN.remote.ev)) ? +SHN.remote.ev : 0;
@@ -14120,7 +14310,7 @@ try {
   function idOfIns(x) { let i = SS.ids.get(x); if (i === undefined) { const c = cIns(x); i = c ? idIns(c) : null; try { SS.ids.set(x, i); } catch (e) { /* quiet */ } } return i; }
   function idOfAtt(x) { let i = SS.ids.get(x); if (i === undefined) { const c = cAtt(x); i = c ? idAtt(c) : null; try { SS.ids.set(x, i); } catch (e) { /* quiet */ } } return i; }
   function render() { try { if (window.insightsOpen && window.Oroboro && window.Oroboro.insights) window.Oroboro.insights.render(); } catch (e) { /* quiet */ } }
-  function touchBox() { SS.dirty = true; if (SS.wt) return; SS.wt = setTimeout(() => { SS.wt = 0; writeBox(); }, 1500); }
+  function touchBox() { SS.dirty = true; if (SS.wt) return; SS.wt = setTimeout(() => { SS.wt = 0; writeBox(); }, 0); }
   function writeBox() { try { if (!SS.dirty) return; SS.dirty = false; boxWrite('simshare', union([liveBox()])); } catch (e) { /* quiet */ } }
   /* --- take a box (from the network, the gist, or this device's own copy) into the live state: add-only, in place --- */
   function takeIn(d, quiet) {
@@ -14158,7 +14348,7 @@ try {
   }
   function flushNow() { try { scan(); if (SS.ft) { clearTimeout(SS.ft); SS.ft = 0; } emit(true); if (SS.wt) { clearTimeout(SS.wt); SS.wt = 0; } SS.dirty = true; writeBox(); } catch (e) { /* quiet */ } }
   /* --- hooks the sim, the self-answer step, the network and the sync call --- */
-  try { addEventListener('pagehide', () => { try { scan(); emit(true); netFlush(true); writeBox(); kvFlushNow(); } catch (e) { /* quiet */ } }); } catch (e) { /* quiet */ }
+  try { addEventListener('pagehide', () => { try { scan(); emit(true); netFlush(true); } catch (e) { /* quiet */ } }); boxOnFlush(() => { if (SS.wt) { clearTimeout(SS.wt); SS.wt = 0; } SS.dirty = true; writeBox(); }); } catch (e) { /* quiet */ }
   window.__simShareHook = () => { try { scan(); } catch (e) { /* quiet */ } };
   window.__simShareIn = (p) => { try { const n = takeIn(p, false); if (n) SS.last = Date.now(); return n; } catch (e) { return 0; } };
   window.__simShareFlush = flushNow;
@@ -14289,14 +14479,24 @@ try { (function () {
    If IndexedDB does not answer, the app starts without it (KV.ok false) and keeps using localStorage exactly as before. */
 (function () {
   var KV = window.__ORO_KV = { ok: false, data: Object.create(null), led: null, ledKeys: [], ms: 0, err: '' };
-  var t0 = performance.now(), started = false, timer = 0;
-  function go() {
+  var t0 = performance.now(), started = false, timer = 0, parts = 0;
+  KV.rj = {};
+  function go() { if (++parts < 2) return; go1(); }
+  function go1() {
     if (started) return; started = true; clearTimeout(timer); KV.ms = Math.round(performance.now() - t0);
     var src = document.getElementById('oroMain').textContent, el = document.createElement('script'); el.textContent = src; document.body.appendChild(el);
   }
-  timer = setTimeout(function () { KV.err = KV.err || 'timeout'; go(); }, 6000);
+  timer = setTimeout(function () { KV.err = KV.err || 'timeout'; go1(); }, 6000);
+  try { /* build 76: the record journal ('oroboro-recs'), read alongside the boxes */
+    var rr = indexedDB.open('oroboro-recs', 1);
+    rr.onupgradeneeded = function () { try { rr.result.createObjectStore('r'); } catch (e) { /* quiet */ } };
+    rr.onerror = rr.onblocked = function () { KV.rjErr = 'open failed'; go(); };
+    rr.onsuccess = function () { var d = rr.result, ks = [], vs = []; try { var t = d.transaction('r', 'readonly'), s = t.objectStore('r'); var a = s.getAllKeys(); a.onsuccess = function () { ks = a.result; }; var b = s.getAll(); b.onsuccess = function () { vs = b.result; };
+      t.oncomplete = function () { try { ks.forEach(function (k, i) { var p = String(k).indexOf('\u0001'); if (p < 0) return; var bx = String(k).slice(0, p); (KV.rj[bx] || (KV.rj[bx] = [])).push({ k: k, v: vs[i] }); }); KV.rjN = ks.length; } catch (e) { KV.rjErr = 'parse'; } try { d.close(); } catch (e) { /* quiet */ } go(); };
+      t.onerror = t.onabort = function () { KV.rjErr = 'read failed'; go(); }; } catch (e) { KV.rjErr = 'tx'; go(); } };
+  } catch (e) { KV.rjErr = 'open'; go(); }
   try {
-    if (!window.indexedDB) { KV.err = 'no indexedDB'; return go(); }
+    if (!window.indexedDB) { KV.err = 'no indexedDB'; return go1(); }
     var rq = indexedDB.open('oroboro-boxes', 1);
     rq.onupgradeneeded = function () { try { rq.result.createObjectStore('boxes'); } catch (e) { /* quiet */ } };
     rq.onerror = rq.onblocked = function () { KV.err = 'open failed'; go(); };
