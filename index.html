@@ -12064,6 +12064,30 @@ try {
        the library notes it touches, are queued as jobs; they run in that engine's idle slices, once per note, and what they make is filed above. ---- */
     const SW = { on: false, ka: 0, kw: 0, kc: 0, filed: { smelted: 0, web: 0, 'talk log': 0 } };
     const fileFact = (key, text, src) => { key = String(key || '').trim(); text = String(text || '').trim(); if (!key || !text || typeof Ledger === 'undefined' || Ledger.idx.has('fact|' + key)) return false; const e = Ledger.add('fact', key, text, 0, src); if (e) { SW.filed[src] = (SW.filed[src] || 0) + 1; return true; } return false; };
+    /* build 77 (read all): every other store on the site that holds text is filed here too, so the chat reads it the way it reads
+       everything above: the simulations (the Insights tab's posts, this device's and every visitor's from the network; the Sim window's
+       own runs; the simulation notes attached to library posts) under 'simulation', the agents' thoughts under 'thought', the live
+       reads under 'live read' and the Updates list under 'update'. Each record once (its key is its own content, so every page files
+       it under the same key and the ledger merges them), in the words its window shows it with, weight 0 like everything filed here. */
+    const swH = (s) => { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
+    const SWD = new WeakSet(); /* records already filed on this page */
+    const swSk = (kind, run, t, body) => 'simulation · ' + (kind || '') + ' · ' + swH((run || 0) + '|' + (t || 0) + '|' + String(body || '')); /* one run's result is one record, wherever it is shown (post, Sim window row, note on a library post) */
+    const swPrm = (o) => { try { return Object.keys(o || {}).map((x) => x + ' ' + o[x]).join(' · '); } catch (e) { return ''; } };
+    const swAll = (t0) => {
+      let n = 0, more = false;
+      const each = (arr, src, kt) => { if (more || !Array.isArray(arr)) return; for (let i = 0; i < arr.length; i++) { const x = arr[i]; if (!x || typeof x !== 'object' || SWD.has(x)) continue;
+        if (performance.now() - t0 > 6) { more = true; return; } SWD.add(x); let r = null; try { r = kt(x); } catch (e) { r = null; } if (r && fileFact(r[0], r[1], src)) n++; } };
+      let S = null; try { S = window.__simShare && window.__simShare.SIM; } catch (e) { S = null; }
+      if (S) {
+        each(S.ins, 'simulation', (x) => [swSk(x.kind, x.run, x.t, x.body), String(x.title || '') + '. ' + (x.rel ? x.rel + '. ' : '') + String(x.body || '')]);
+        each(S.log, 'simulation', (x) => [swSk(x.kind, x.id, x.t, x.result), String(x.kind || '') + ': ' + String(x.result || '') + (x.why ? ' why: ' + x.why : '') + (x.params ? ' · ' + swPrm(x.params) : '')]);
+        if (S.att && typeof S.att === 'object') Object.keys(S.att).forEach((k) => each(S.att[k], 'simulation', (x) => [swSk(x.kind, x.run, x.t, x.text), String(x.kind || '') + ': ' + String(x.text || '')]));
+      }
+      try { if (typeof WS !== 'undefined' && WS) { each(WS.thoughts, 'thought', (x) => { const tx = (x.a ? x.a + ': ' : '') + String(x.text || ''); return ['thought · ' + swH(tx), tx]; });
+        each(WS.liveLog, 'live read', (x) => { const tx = String(x.q || '') + ' → ' + String(x.hit || ''); return ['live read · ' + swH(tx), tx]; }); } } catch (e) { /* quiet */ }
+      try { if (typeof UPD !== 'undefined' && UPD && Array.isArray(UPD.pages)) UPD.pages.forEach((pg) => each(pg, 'update', (x) => (x.sha && x.msg ? ['update · ' + x.sha, String(x.msg)] : null))); } catch (e) { /* quiet */ }
+      return { n, more };
+    };
     const swStep = () => {
       SW.on = false; const t0 = performance.now(); let more = false, n = 0;
       try {
@@ -12073,6 +12097,8 @@ try {
         for (; !more && SW.kw < wk.length; SW.kw++) { if (performance.now() - t0 > 6) { more = true; break; } const r = wq[wk[SW.kw]] && wq[wk[SW.kw]].r; if (Array.isArray(r) && r.length) { const tx = r.map((y) => ((y && (y.ti || y.title)) || '') + ': ' + ((y && (y.x || y.extract || y.text)) || '')).join(' '); if (fileFact('web: ' + wk[SW.kw], tx, 'web')) n++; } }
         const cl = (typeof chat !== 'undefined' && Array.isArray(chat)) ? chat : [];
         for (; !more && SW.kc < cl.length; SW.kc++) { if (performance.now() - t0 > 6) { more = true; break; } const m = cl[SW.kc]; if (m && m.k === 't' && typeof m.text === 'string' && fileFact(m.text, m.text, 'talk log')) n++; }
+        /* build 77: the rest of what the site holds as text, the same way (see swAll) */
+        if (!more) { const r = swAll(t0); n += r.n; more = r.more; }
         if (n) Ledger.save();
       } catch (e) { /* quiet */ }
       if (more) swKick(40);
