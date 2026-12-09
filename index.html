@@ -10585,7 +10585,24 @@ function rwGather(terms, text, qt) {
     if (any) hitTerms.add(t);
   });
   try { hopSearch(terms.join(' '), 4).forEach((d) => { add('hop', 'hop:' + d.title, Math.min(6, 1 + (d.s || 1) * 0.6), RWF.hop, { d }, [d.title], terms.filter((t) => d.low.includes(t))); }); } catch (e) { /* quiet */ }
+  /* build 78: the rest of memory, read the way the library is read just above (hopSearch's scoring, as build 73's simSearch read the sim posts) */
+  try { rwLedSearch(terms.join(' '), 4).forEach((x) => { add('fact', 'led:' + x.e.key, Math.min(6, 1 + x.s * 0.6), [RWF.fact[1]], { e: x.e }, [x.e.key], terms.filter((t) => rwHas(x.low, t))); }); } catch (e) { /* quiet */ }
   return { C, hitTerms };
+}
+/* build 78: hopSearch (copied) over every stored text in the ledger, under every source label, so Talk can quote the simulations, thoughts,
+   web reads, updates and the rest the same way it quotes a library note. Left out: its own outputs (the chat reply, both raw
+   outputs, the comparison, Talk's log and the self-answer engine's smelted answers, which carry its own reply text whole; quoting its own
+   outputs back nested the replies in build 76) and the conversation, which Talk already reads
+   its own way above (her words as facts of the conversation). A word also matches without its plural s (rwNode's rule). */
+const RWOWN = new Set(['conversation', 'chat reply', 'talk output', 'mind output', 'comparison', 'talk log', 'smelted']);
+const rwHas = (s, w) => s.includes(w) || (w.length > 3 && /s$/.test(w) && s.includes(w.slice(0, -1)));
+function rwLedSearch(q, n) {
+  const toks = [...new Set(content(tokenize(q)).filter((w) => w.length >= 3 && !HOP_STOP.has(w)))]; if (!toks.length) return [];
+  const need = toks.length >= 3 ? 2 : 1, out = [];
+  Ledger.d.entries.forEach((e) => { if (!e || !e.val || RWOWN.has(e.src)) return; let s = 0, hits = 0; const tl = String(e.key).toLowerCase(), low = String(e.val).toLowerCase();
+    toks.forEach((w) => { if (rwHas(tl, w)) { s += 3; hits++; } else if (rwHas(low, w)) { s += 1; hits++; } });
+    if (hits >= need && s > 0) out.push({ e, s, low }); });
+  return out.sort((a, b) => b.s - a.s).slice(0, n);
 }
 const RWF = {
   nb: [['nb1', (a) => a.x + ' is tied to ' + rwList(a.nb.slice(0, 5).map((x) => x[0])) + ' — strongest first.'], ['nb2', (a) => 'Around ' + a.x + ' I hold ' + a.deg + ' links; the strongest run to ' + rwList(a.nb.slice(0, 4).map((x) => x[0])) + '.'], ['nb3', (a) => a.x + ' came in from ' + (a.src || 'the data') + ' and now sits next to ' + rwList(a.nb.slice(0, 3).map((x) => x[0])) + '.']],

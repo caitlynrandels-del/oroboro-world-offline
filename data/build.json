@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-09.77-read-all",
-  "parent": "4864af6",
-  "note": "Reads everything on the site. The sorter that already filed smelted products, web lookups and Talk's log into the ledger now also files every other store that holds text, each under its own source label, weight 0 (material to read, never an example): every simulation result (the Insights tab's posts from this device and every visitor on the network, the Sim window's runs, the simulation notes attached to library posts; one record per run) as 'simulation', the agents' thoughts as 'thought', the live reads as 'live read' and the Updates list as 'update'. Mind's drafting walks them and the chests count them, like everything else in the ledger. Talk, Mind and the comparator are unchanged; nothing else changed."
+  "id": "2026-12-09.78-talk-reads-all",
+  "parent": "8668acc",
+  "note": "Talk reads everything too. Talk's writer now also looks through the whole ledger, every source label, using the library search it already had (minus its own outputs, the chat replies, comparisons and smelted products, so it never quotes itself), so stored simulation results, thoughts, readings and notes can reach what Talk says. Mind, the comparator, mic and MIDI are unchanged; nothing else changed."
 }
