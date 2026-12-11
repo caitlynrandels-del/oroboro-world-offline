@@ -386,9 +386,17 @@ body.co:not(.meshonly).co-mind #w-mind .wb,body.co:not(.meshonly).co-mind #w-min
 #shMenu .shI.on .st{color:#7dffb0}
 #shMenu .shT{padding:6px 12px 10px;color:rgba(224,224,255,.75);font:11px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap}
 #shMenu .shSep{height:1px;background:rgba(0,212,255,.18);margin:4px 8px}
+/* ---- build 81: two tabs only (World | Chat). World is the main page. Windows, dock, hotbar, ☰ and the rest stay laid out and running, just not shown. ---- */
+body.w2 #shBtn,body.w2 #shMenu,body.w2 #winbar,body.w2 #boardWrap,body.w2 #boardBtn{visibility:hidden!important;pointer-events:none!important}
+body.w2 #shBtn,body.w2 #shMenu{display:none!important}
+body.w2:not(.co) .win,body.w2:not(.co) #orb,body.w2:not(.co) #hotbar,body.w2:not(.co) #chatDock,body.w2:not(.co) #mic,body.w2:not(.co) #grpSheet,body.w2:not(.co) #awRoam,body.w2:not(.co) #resumeNote,body.w2:not(.co) #resumeTag,body.w2:not(.co) #cleanNote{visibility:hidden!important;pointer-events:none!important}
+#tab2{position:fixed;z-index:95;top:calc(var(--sat) + 6px);left:50%;transform:translateX(-50%);display:none;gap:4px;padding:4px;border-radius:26px;border:1.5px solid rgba(0,212,255,.55);background:rgba(13,5,24,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+body.w2 #tab2{display:flex}
+#tab2 button{min-width:96px;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:transparent;color:#9adfff;font:650 15px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;letter-spacing:.04em}
+#tab2 button[aria-pressed=true]{background:linear-gradient(135deg,rgba(0,212,255,.38),rgba(123,44,191,.65));color:#fff;box-shadow:0 0 12px rgba(0,212,255,.4)}
 </style>
 </head>
-<body class="co co-mind"><canvas id="world" aria-label="Oroboro world — 3D space of every repo file"></canvas>
+<body class="w2 co-mind"><canvas id="world" aria-label="Oroboro world — 3D space of every repo file"></canvas>
 <canvas id="mesh" aria-label="Particle mesh visualizer"></canvas>
 
 <div id="top">
@@ -944,7 +952,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-11.80-no-refresh', parent: 'b50532c' };
+const BUILD = { id: '2026-12-11.81-world-main', parent: 'd78af57' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 try { ['keydown', 'pointerdown', 'touchstart', 'input', 'focusin'].forEach((ev) => addEventListener(ev, () => { window.__oroTouched = true; }, { capture: true, passive: true })); } catch (e) { /* quiet */ } /* build 80: she is using the page */
 (async function ensureFreshBuild() {
@@ -14558,7 +14566,7 @@ try { (function () {
   function chatOnly() { userLeft = false; closeAll(); B.classList.add('co'); ensureMind(); setTimeout(() => { try { const i = Q('#mwInp'); if (i && !('ontouchstart' in window)) i.focus(); } catch (e) { /* quiet */ } }, 60); }
   function worldView() { userLeft = true; B.classList.remove('co'); }
   /* one chat (build 73): everything that opened Talk opens the chat */
-  try { openTalk = function (prefill) { try { closeArch(); } catch (e) { /* quiet */ } if (co()) ensureMind(); else if (!isOpen('mind')) tog('mind'); setTimeout(() => { try { const i = Q('#mwInp'); if (i) { if (typeof prefill === 'string' && prefill) i.value = prefill; if (!('ontouchstart' in window)) i.focus(); } } catch (e) { /* quiet */ } }, 60); }; } catch (e) { /* quiet */ }
+  try { openTalk = function (prefill) { try { closeArch(); } catch (e) { /* quiet */ } if (B.classList.contains('w2') && !co()) { chatOnly(); } if (co()) ensureMind(); else if (!isOpen('mind')) tog('mind'); setTimeout(() => { try { const i = Q('#mwInp'); if (i) { if (typeof prefill === 'string' && prefill) i.value = prefill; if (!('ontouchstart' in window)) i.focus(); } } catch (e) { /* quiet */ } }, 60); }; } catch (e) { /* quiet */ }
   function shown(id) { if (!isOpen(id)) return false; return (id === 'art' || id === 'mind') && co() ? B.classList.contains('co-' + id) : true; }
   function toggleWindow(id) {
     if (id === 'mind' && co() && shown('mind')) return; /* already the start screen: don't close it from the menu */
@@ -14621,6 +14629,15 @@ try { (function () {
   document.addEventListener('click', (e) => { if (menu.classList.contains('on') && !menu.contains(e.target) && e.target !== btn) setMenu(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.classList.contains('on')) setMenu(false); });
   document.body.appendChild(btn); document.body.appendChild(menu);
+  /* build 81: the two tabs. World = the world view (no windows on top); Chat = the chat. Same chatOnly()/worldView() the menu used. */
+  const tabs = document.createElement('div'); tabs.id = 'tab2'; tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'View');
+  const tb = (id, label) => { const b = document.createElement('button'); b.type = 'button'; b.id = 'tab-' + id; b.setAttribute('role', 'tab'); b.textContent = label; tabs.appendChild(b); return b; };
+  const tW = tb('world', 'World'), tC = tb('chat', 'Chat');
+  const tabSync = () => { const c = co(); tW.setAttribute('aria-pressed', c ? 'false' : 'true'); tW.setAttribute('aria-selected', c ? 'false' : 'true'); tC.setAttribute('aria-pressed', c ? 'true' : 'false'); tC.setAttribute('aria-selected', c ? 'true' : 'false'); };
+  tW.addEventListener('click', () => { worldView(); tabSync(); });
+  tC.addEventListener('click', () => { chatOnly(); tabSync(); });
+  document.body.appendChild(tabs); tabSync();
+  try { new MutationObserver(tabSync).observe(B, { attributes: true, attributeFilter: ['class'] }); } catch (e) { /* quiet */ }
   /* on load (everyone, phone and desktop): the Mind chat, and reopen it if the existing phone start-clean would close it */
   const hold = () => { try { if (userLeft || !co()) return; if (isOpen('talk')) tog('talk'); ensureMind(); } catch (e) { /* quiet */ } };
   hold();

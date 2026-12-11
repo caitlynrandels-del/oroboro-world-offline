@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-11.80-no-refresh",
-  "parent": "b50532c",
-  "note": "No more refreshing while typing. The page's own build stamp still named an old build, so every time a link was opened the version check sent the page to a new address (?v=…&bust=1) a moment after it loaded, which reloaded it while she was already typing. The stamp now matches this build, and the check never swaps the page once she has tapped, typed or focused a box (a newer build just loads the next time she opens it). Less memory for iPhone Safari, which reloads tabs that use too much: the sync check no longer keeps a full copy of the whole world's JSON (about 66 MB) only to compare it, and build 79's lower-case copies of ledger entries are gone (a case-insensitive pre-scan finds the same matches without keeping anything). Block-world steps leave the page's hand-off list once the ledger has them. Talk, Mind, the comparator and what gets learned are unchanged; no limits added."
+  "id": "2026-12-11.81-world-main",
+  "parent": "d78af57",
+  "note": "The world view is the main page again, and only two tabs show to anyone: World and Chat. The page opens straight into the world (no Art or Chat windows on top of it). A World | Chat switcher sits at the top on phone and desktop. The ☰ menu, the six-tab dock, the hotbar and every other window tab are hidden; the windows, simulations, whiteboard, art, architect panel, block world, sorter, smelter, ledger and network keep running in the background exactly as before. Chat is the same full chat. Nothing was deleted and no limits were added."
 }
