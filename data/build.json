@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-11.81-world-main",
-  "parent": "d78af57",
-  "note": "The world view is the main page again, and only two tabs show to anyone: World and Chat. The page opens straight into the world (no Art or Chat windows on top of it). A World | Chat switcher sits at the top on phone and desktop. The ☰ menu, the six-tab dock, the hotbar and every other window tab are hidden; the windows, simulations, whiteboard, art, architect panel, block world, sorter, smelter, ledger and network keep running in the background exactly as before. Chat is the same full chat. Nothing was deleted and no limits were added."
+  "id": "2026-12-11.82-silent-jukebox-mic-toggle",
+  "parent": "decf716",
+  "note": "The jukebox is silent for viewers: it keeps its track, mood and playing state for the system, but it never opens or resumes audio, never plays audio files and never touches the audio session, so music playing on the phone or computer is left alone. The microphone is no longer requested on the first tap after opening; it starts only when the Mic button in the chat is pressed, and pressing that button again turns listening off. Everything else is unchanged."
 }

@@ -952,7 +952,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-11.81-world-main', parent: 'd78af57' };
+const BUILD = { id: '2026-12-11.82-silent-jukebox-mic-toggle', parent: 'decf716' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 try { ['keydown', 'pointerdown', 'touchstart', 'input', 'focusin'].forEach((ev) => addEventListener(ev, () => { window.__oroTouched = true; }, { capture: true, passive: true })); } catch (e) { /* quiet */ } /* build 80: she is using the page */
 (async function ensureFreshBuild() {
@@ -4125,13 +4125,14 @@ const jbList = () => JB_TRACKS.concat(JB.user);
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
 function jbSession(type) { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) { /* not supported */ } }
 function jbCtx() {
-  if (JB.ctx) return JB.ctx; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+  if (JB.ctx) return JB.ctx; if (!JB.micAudio) return null; /* build 82: the jukebox is silent for viewers; audio hardware is only opened by the microphone (lsStart), which still shares this context */
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
   if (!LS.on) jbSession('ambient'); /* mix with other apps' audio instead of interrupting it (Safari 16.4+) */
   const c = new AC(); JB.ctx = c; JB.bus = c.createGain(); JB.duck = c.createGain(); JB.master = c.createGain(); JB.master.gain.value = JB.vol;
   JB.verb = c.createConvolver(); const len = c.sampleRate * 2.6, ir = c.createBuffer(2, len, c.sampleRate);
   for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.8); }
   JB.verb.buffer = ir; const wet = c.createGain(); wet.gain.value = 0.35;
-  JB.bus.connect(JB.duck); JB.bus.connect(JB.verb); JB.verb.connect(wet); wet.connect(JB.duck); JB.duck.connect(JB.master); JB.master.connect(c.destination);
+  JB.bus.connect(JB.duck); JB.bus.connect(JB.verb); JB.verb.connect(wet); wet.connect(JB.duck); JB.duck.connect(JB.master); /* build 82: the jukebox output is not connected to the speakers (silent for viewers) */
   return c;
 }
 function jbVoice(type, f, t, dur, gain, o) {
@@ -4163,11 +4164,9 @@ function jbSchedule() {
 function jbStopUser() { if (JB.el) { try { JB.el.pause(); } catch (e) { /* quiet */ } } }
 function jbPlay(i) {
   if (!tgOn('jukebox')) return 'The jukebox is switched off (/toggle jukebox on).';
-  const c = jbCtx(); if (!c) return 'This browser has no WebAudio.'; try { c.resume(); } catch (e) { /* quiet */ }
+  const c = jbCtx(); /* build 82: no audio output for viewers: no AudioContext is made or resumed and no <audio> plays; the jukebox still keeps its track and playing state for the system */
   if (i != null) JB.track = ((i % jbList().length) + jbList().length) % jbList().length;
-  const tr = jbList()[JB.track]; JB.playing = true; JB.step = 0; JB.next = c.currentTime + 0.05; clearInterval(JB.timer); jbStopUser();
-  if (tr.user) { if (!JB.el) { JB.el = new Audio(); JB.el.crossOrigin = 'anonymous'; JB.elSrc = c.createMediaElementSource(JB.el); JB.elSrc.connect(JB.duck); JB.el.onended = () => jbNext(); } JB.el.src = tr.url; JB.el.play().catch(() => { /* needs a tap */ }); }
-  else JB.timer = setInterval(jbSchedule, 100);
+  const tr = jbList()[JB.track]; JB.playing = true; JB.step = 0; JB.next = (c ? c.currentTime : 0) + 0.05; clearInterval(JB.timer); jbStopUser();
   JB.lastMood = tr.mood ? tr.mood[0] : ''; jbRender(); return 'Playing: ' + tr.name;
 }
 function jbPause() { JB.playing = false; clearInterval(JB.timer); jbStopUser(); jbRender(); return 'Jukebox paused.'; }
@@ -4217,7 +4216,7 @@ const LS = { stream: null, an: null, src: null, on: false, timer: 0, prev: null,
 const KEYN = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const KMAJ = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88], KMIN = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
 async function lsStart() {
-  if (LS.on) return 'Listening sense is already on.'; if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return 'This browser cannot open the microphone for listening.';
+  if (LS.on) return 'Listening sense is already on.'; JB.micAudio = true; /* build 82: the microphone was asked for (Mic button), so the shared audio context may open */ if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return 'This browser cannot open the microphone for listening.';
   try {
     jbSession('play-and-record');
     LS.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
@@ -8795,7 +8794,7 @@ function aoBoot() {
 function aoArm() { /* the microphone and audio need a tap: start them on the first tap anywhere */
   if (AO.armed || !AOS.on) return; AO.armed = true; let done = false; const evs = ['click', 'touchend', 'keydown'];
   const go = () => { if (done) return; done = true; evs.forEach((e) => removeEventListener(e, go, true)); if (!AOS.on) return;
-    try { if (SRC_SR && !SP.want) spStart(); } catch (e) { /* quiet */ } try { if (tgOn('jukebox') && !JB.playing) jbPlay(); } catch (e) { /* quiet */ } };
+    try { if (tgOn('jukebox') && !JB.playing) jbPlay(); } catch (e) { /* quiet */ } }; /* build 82: the microphone is not requested on the first tap; it starts only from the Mic button */
   evs.forEach((e) => addEventListener(e, go, true));
 }
 function aoText() { return 'Everything on at load: ' + (AOS.on ? 'on' : 'off') + '. ' + (AO.at ? 'This load switched on: ' + (AO.forced.join(', ') || 'nothing (all were already on)') + '. ' : '') + 'Left alone: ' + [...AO.skip].filter((x) => x !== 'allon').map((x) => x + ' (' + AOWHY[x] + ')').join('; ') + '. The jukebox starts and the microphone is requested on your first tap. A switch you turn off stays off until the next reload. /allon on|off.'; }
@@ -12367,7 +12366,7 @@ try {
       mic.addEventListener('click', (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        try { MC.listen = !MC.listen; if (MC.listen) { if (!SP.want || SP.paused) spStart(); } else { /* leave world mic as the user left it */ } } catch (e) { /* quiet */ }
+        try { MC.listen = !MC.listen; if (MC.listen) { if (!SP.want || SP.paused) spStart(); } else { try { spStop(); } catch (e) { /* quiet */ } } } catch (e) { /* quiet */ } /* build 82: the Mic button toggles listening on and off */
         try { mic.setAttribute('aria-checked', MC.listen ? 'true' : 'false'); } catch (e) { /* quiet */ }
       });
     }
