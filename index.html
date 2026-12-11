@@ -944,8 +944,9 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-08.76-memory', parent: '5610b85' };
+const BUILD = { id: '2026-12-11.80-no-refresh', parent: 'b50532c' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
+try { ['keydown', 'pointerdown', 'touchstart', 'input', 'focusin'].forEach((ev) => addEventListener(ev, () => { window.__oroTouched = true; }, { capture: true, passive: true })); } catch (e) { /* quiet */ } /* build 80: she is using the page */
 (async function ensureFreshBuild() {
   try {
     if (navigator.serviceWorker) {
@@ -960,6 +961,7 @@ const BUILD = { id: '2026-12-08.76-memory', parent: '5610b85' };
     if (!res.ok) return;
     const j = await res.json();
     if (!j || !j.id || j.id === BUILD.id) return;
+    try { const ae = document.activeElement, inp = document.getElementById('mwInp'); if (window.__oroTouched || (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) || (ae && ae.isContentEditable) || (inp && inp.value)) return; } catch (e) { /* quiet */ } /* build 80 */
     const u = new URL(location.href);
     if (u.searchParams.get('v') === j.id && u.searchParams.get('bust') === '1') return;
     u.searchParams.set('v', j.id); u.searchParams.set('bust', '1');
@@ -6506,7 +6508,8 @@ function syCombine(loc, rem) { /* → { boxes merged for the gist, changed: ids 
     if (syJ(d) !== syJ(l.d)) changed.push([id, d, nw]); });
   return { boxes: out, changed, same };
 }
-const sySig = (boxes) => { const o = {}; Object.keys(boxes).sort().forEach((k) => { o[k] = boxes[k] && boxes[k].d; }); return syJ(o); };
+const syDig = (j) => { let a = 2166136261, b = 5381; for (let i = 0; i < j.length; i++) { const c = j.charCodeAt(i); a ^= c; a = Math.imul(a, 16777619); b = (Math.imul(b, 33) + c) | 0; } return j.length + ':' + (a >>> 0).toString(36) + ':' + (b >>> 0).toString(36); };
+const sySig = (boxes) => { const o = {}; Object.keys(boxes).sort().forEach((k) => { o[k] = boxes[k] && boxes[k].d; }); return syDig(syJ(o)); }; /* build 80: a short digest of the same text, so the whole world's JSON (tens of MB) is not kept around just to compare */
 async function syRun(mode) { /* pull → merge into the running world → push the union. One at a time. */
   if (!syOn() || SY.dead || Date.now() < SY.hold || SCR.act) return 'idle';
   if (SY.busy) return SY.busy;
@@ -10673,8 +10676,8 @@ function rwGather(terms, text, qt) {
     let ls = 0; for (const lp of LP.map.values()) { let hit = false; if (lp.sp === 'c') hit = lp.keys.some((k) => labs.has(String(k).toLowerCase())); else if (lp.sp === 'f' && t.length >= 4) hit = lp.keys.some((k) => String(k).toLowerCase().indexOf(t) >= 0); if (hit) { const nm = lpNames(lp); add('loop', 'loop:' + lp.k, 3 + Math.min(5, lp.seen / 3), RWF.loop, { names: nm, keys: lp.keys, seen: lp.seen, t }, nm, [t]); any = true; if (++ls >= 2) break; } }
     let sc = 0; const ss2 = []; for (const s of STR.arr) { if (s.kind === 'C' && s.l && s.l.a && s.terms && s.terms.some((x) => labs.has(x))) ss2.push(s); } ss2.sort((a, b) => b.e - a.e).slice(0, 2).forEach((s) => { any = true; add('str', 'str:' + s.k, 2 + Math.min(3, s.e), RWF.str, { a: rwLab(s.l.a), b: rwLab(s.l.b), ta: s.l.a.t, tb: s.l.b.t, n: s.n, e: s.e }, [rwLab(s.l.a), rwLab(s.l.b)], [t]); });
     const kid = KN.ti.get(t); if (kid) [...kid].map((i) => KN.byId.get(i)).filter(Boolean).sort((a, b) => b.c * b.g - a.c * a.g).slice(0, 2).forEach((it) => { any = true; add('kn', 'kn:' + it.id, 2 + it.c * 2 + Math.min(2, Math.log(1 + it.g)), RWF.kn, { it }, [it.n], [t]); });
-    Ledger.d.entries.forEach((e) => { if (!e.val && e.type !== 'phrase') return; const lc = rwLow(e), k = lc[2], v = e.val ? lc[3] : ''; /* build 79: lower-case text kept per entry; a word that is not in the text at all cannot be one of its words, so those skip the split (same matches) */
-      if (!k.includes(t) && !(e.type !== 'topic' && v.includes(t))) return; if (!(k === t || k.split(/[^a-z0-9']+/).indexOf(t) >= 0 || (e.type !== 'topic' && v.split(/[^a-z0-9']+/).indexOf(t) >= 0))) return;
+    const pre = rwRx([t]); /* build 80: a word that is not in the text at all cannot be one of its words, so those skip the lower-case + split (same matches, nothing kept per entry) */
+    Ledger.d.entries.forEach((e) => { if (!e.val && e.type !== 'phrase') return; if (!pre.test(e.key) && !(e.type !== 'topic' && e.val && pre.test(e.val))) return; const k = String(e.key).toLowerCase(), v = String(e.val || '').toLowerCase(); if (!(k === t || k.split(/[^a-z0-9']+/).indexOf(t) >= 0 || (e.type !== 'topic' && v.split(/[^a-z0-9']+/).indexOf(t) >= 0))) return;
       if (e.type === 'fact' && e.src === 'conversation') { any = true; add('fact', 'fact:' + e.key, 12, RWF.fact, { e }, [e.key], [t]); }
       else if ((e.type === 'taught' || e.type === 'correction') && e.val) { any = true; add('fact', 'taught:' + e.key, 9, RWF.fact, { e }, [e.key], [t]); }
       else if (e.type === 'phrase' && e.src === 'conversation' && /\(alias\)$/.test(e.key)) { any = true; add('fact', 'fact:' + e.key, 11, RWF.fact, { e }, [e.key], [t]); }
@@ -10694,12 +10697,12 @@ function rwGather(terms, text, qt) {
    its own way above (her words as facts of the conversation). A word also matches without its plural s (rwNode's rule). */
 const RWOWN = new Set(['conversation', 'chat reply', 'talk output', 'mind output', 'comparison', 'talk log', 'smelted']);
 const rwHas = (s, w) => s.includes(w) || (w.length > 3 && /s$/.test(w) && s.includes(w.slice(0, -1)));
-const RWLC = new WeakMap(); /* build 79: each entry's lower-case key/text kept until the entry changes, instead of re-made on every search (same text, same scores) */
-const rwLow = (e) => { let c = RWLC.get(e); if (!c || c[0] !== e.key || c[1] !== e.val) { c = [e.key, e.val, String(e.key).toLowerCase(), String(e.val).toLowerCase()]; RWLC.set(e, c); } return c; };
+const rwRx = (ws) => new RegExp(ws.map((w) => String(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'i'); /* build 80: case-insensitive pre-scan, nothing kept per entry */
 function rwLedSearch(q, n) {
   const toks = [...new Set(content(tokenize(q)).filter((w) => w.length >= 3 && !HOP_STOP.has(w)))]; if (!toks.length) return [];
   const need = toks.length >= 3 ? 2 : 1, out = [];
-  Ledger.d.entries.forEach((e) => { if (!e || !e.val || RWOWN.has(e.src)) return; let s = 0, hits = 0; const lc = rwLow(e), tl = lc[2], low = lc[3];
+  const pre = rwRx(toks.map((w) => (w.length > 3 && /s$/.test(w) ? w.slice(0, -1) : w)));
+  Ledger.d.entries.forEach((e) => { if (!e || !e.val || RWOWN.has(e.src)) return; if (!pre.test(e.key) && !pre.test(e.val)) return; let s = 0, hits = 0; const tl = String(e.key).toLowerCase(), low = String(e.val).toLowerCase();
     toks.forEach((w) => { if (rwHas(tl, w)) { s += 3; hits++; } else if (rwHas(low, w)) { s += 1; hits++; } });
     if (hits >= need && s > 0) out.push({ e, s, low }); });
   return out.sort((a, b) => b.s - a.s).slice(0, n);
@@ -12194,7 +12197,7 @@ try {
       let n = 0, more = false;
       const each = (arr, src, kt) => { if (more || !Array.isArray(arr)) return; for (let i = 0; i < arr.length; i++) { const x = arr[i]; if (!x || typeof x !== 'object' || SWD.has(x)) continue;
         if (performance.now() - t0 > 6) { more = true; return; } SWD.add(x); let r = null; try { r = kt(x); } catch (e) { r = null; } if (r && fileFact(r[0], r[1], src)) n++; } };
-      try { const BK = window.__oroBlocks; if (BK && Array.isArray(BK.log)) each(BK.log, 'block world', (x) => ['block world · ' + x.step + ' · ' + swH(x.text), x.text]); } catch (e) { /* quiet */ } /* build 79: the block world (small, first) */
+      try { const BK = window.__oroBlocks; if (BK && Array.isArray(BK.log)) { each(BK.log, 'block world', (x) => ['block world · ' + x.step + ' · ' + swH(x.text), x.text]); let i = 0; while (i < BK.log.length && SWD.has(BK.log[i])) i++; if (i) BK.log.splice(0, i); } } catch (e) { /* quiet */ } /* build 79: the block world (small, first); build 80: filed steps leave the hand-off list, the ledger holds them */
       let S = null; try { S = window.__simShare && window.__simShare.SIM; } catch (e) { S = null; }
       if (S) {
         each(S.ins, 'simulation', (x) => [swSk(x.kind, x.run, x.t, x.body), String(x.title || '') + '. ' + (x.rel ? x.rel + '. ' : '') + String(x.body || '')]);

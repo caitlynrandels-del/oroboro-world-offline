@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-11.79-background-workers",
-  "parent": "9273ff3",
-  "note": "Background work so the site stops freezing. The Insights tab is only rebuilt while it is open (it used to rebuild itself, hidden, after every self-answer); its source matching is worked out once per library version; harvester data loads in small slices; the layer sort and Talk's ledger reads keep each entry's lower-case text instead of re-making it every time (same results); a chat turn runs its same steps in separate tasks so the page keeps taking input. The block world from the block-sim test now runs in its own background worker, and every step is filed into the ledger under 'block world'. Talk, Mind, the comparator and what gets learned are unchanged; no limits added."
+  "id": "2026-12-11.80-no-refresh",
+  "parent": "b50532c",
+  "note": "No more refreshing while typing. The page's own build stamp still named an old build, so every time a link was opened the version check sent the page to a new address (?v=…&bust=1) a moment after it loaded, which reloaded it while she was already typing. The stamp now matches this build, and the check never swaps the page once she has tapped, typed or focused a box (a newer build just loads the next time she opens it). Less memory for iPhone Safari, which reloads tabs that use too much: the sync check no longer keeps a full copy of the whole world's JSON (about 66 MB) only to compare it, and build 79's lower-case copies of ledger entries are gone (a case-insensitive pre-scan finds the same matches without keeping anything). Block-world steps leave the page's hand-off list once the ledger has them. Talk, Mind, the comparator and what gets learned are unchanged; no limits added."
 }
