@@ -1967,7 +1967,7 @@ function addMsg(kind, text, o = {}, persist = true) {
 const sys = (t) => addMsg('s', t, {}, false);
 function typing(on) { let e = $('#typing'); if (on && !e) { e = h('div', { class: 'typing', id: 'typing', text: '◌ processing…' }); log.append(e); log.scrollTop = log.scrollHeight; } else if (!on && e) e.remove(); }
 
-const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego board grouping composites links labels knowledge relabel scrub float greymatter)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry /updates /physics jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/lego  reassembly status and last builds   ·  /lego on|off  toggle', '/group  grouping rules for text and the overlay (open the lens on the hotbar to see it): /group level auto|repo|folder|file  ·  /group cap <n|auto>  ·  /group weights <focus> <signal> <size>  ·  /group space <n>  ·  /group fade <n>  ·  /group reset  ·  /composites [on|off]  parts acting as one whole', '/labels on|off  text on the world (off: quiet, tap or lens to see)   ·  /knowledge [query|on|off]  derived knowledge: count, max generation, latest insights   ·  /relabel on|off|log  automatic renaming', '/links [on|off]  (also /afterglow) links rest faint and ignite on activity', '/float [on|off]  release the file nodes to move with the world’s own dynamics (display only)', '/greymatter [on|off]  (also /grey) a soft grey density field behind the nodes and links (display only)', '/scrub [on|off|live|start|end|<n>%|<n>m|h|d ago|14:30]  move through time (view only): drag the slider in the Architect panel, or jump with a command; moving it to the far end returns to live',
+const HELP = ['Commands (typed in chat):', '/say <words>  speak by typing — same path as the mic: terms become nodes and synapses   ·  /mic [on|off]  voice (needs a tap; https)', '/toggles  list every switch   ·  /toggle <name> [on|off]  flip one (drift endless speech persist mesh autopilot live search pulse telemetry meshmode lock learn hopper nos clock jukebox listen plates lego board grouping composites links labels knowledge relabel scrub float greymatter)   ·  /endless [on|off]  ·  /boxes  saved state   ·  /save  save now', '/system  open the architect panel   ·  /ledger /net /config /mesh /telemetry /updates /physics jump to a section', '/search <q>  your repos (GitHub + local index)   ·  /own <q>  your repos only   ·  /index  rebuild repo index   ·  /gh [user]  scan public repos   ·  /wake  re-run boot hook', '/teach <trigger> => <reply>  teach me   ·  /forget <text>  remove learned entries', '/quest  my quest (status · read <n> · next · all · answer · reset)', '/nos [on|off]  instant synapses   ·  /clock [on|off]   ·  /jukebox [play|pause|next|vol n|mood m|load|list]   ·  /listen [on|off]  hear the room’s music', '/library [query]  (also /hopper) browse or search the Hopper library: speculative notes from passes 1–3 and 143 majors', '/caselaw [batch-001 | name]  Case Law Hopper: batch list, one batch on demand, or search loaded batches (speculative; not legal advice)', '/lego  reassembly status and last builds   ·  /lego on|off  toggle', '/group  grouping rules for text and the overlay (open the lens on the hotbar to see it): /group level auto|repo|folder|file  ·  /group cap <n|auto>  ·  /group weights <focus> <signal> <size>  ·  /group space <n>  ·  /group fade <n>  ·  /group reset  ·  /composites [on|off]  parts acting as one whole', '/labels on|off  text on the world (off: quiet, tap or lens to see)   ·  /knowledge [query|on|off]  derived knowledge: count, max generation, latest insights   ·  /relabel on|off|log  automatic renaming', '/links [on|off]  (also /afterglow) links rest faint and ignite on activity', '/float [on|off]  release the file nodes to move with the world’s own dynamics (display only)', '/greymatter [on|off]  (also /grey) a soft grey density field behind the nodes and links (display only)', '/scrub [on|off|live|start|end|<n>%|<n>m|h|d ago|14:30]  move through time (view only): drag the slider in the Architect panel, or jump with a command; moving it to the far end returns to live',
   '/sync [status|now|on|off]  keep this world in step across your devices (one secret gist in your GitHub)   ·  /sync token <token>  link this device once (kept only here)   ·  /sync gist <id>   ·  /sync forget  remove the token here',
   '/web <words>  look something up on the open web (Wikipedia, Wiktionary, Crossref, Open Library) and fold it into the world   ·  /search on|off|status  web lookups (the world also looks up new or unfamiliar terms by itself, gently rate-limited)',
   '/board  open the whiteboard   ·  /board on|off  toggle   ·  /sprite  stamp a sprite on the board', '/stage  state summary   ·  /cleanup  tidy ledger (keeps seeded and caitlyn/voice), thoughts, synapses, chat and boxes   ·  /export  download ledger JSON   ·  /clear  clear chat   ·  /mesh on|off|only|mesh|polarity|orb|drift [on|off]'].join('\n');
@@ -2228,7 +2228,7 @@ async function command(text) {
     case '/system': case '/architect': openArch(); sysSay('Architect panel open. Everything else lives behind it — expand a section as needed.'); return true;
     case '/telemetry': openArch('tele'); return true; case '/ledger': openArch('ledger'); return true;
     case '/net': case '/search-panel': openArch('net'); return true; case '/config': case '/settings': openArch('cfg'); return true;
-    case '/library': case '/hopper': hopCmd(arg); return true;
+    case '/library': case '/hopper': hopCmd(arg); return true; case '/caselaw': caselawCmd(arg, sysSay); return true;
     case '/nos': case '/clock': case '/jukebox': case '/listen': case '/cb': return extCmd2(c, arg);
     case '/quest': questCmd(arg); return true;
     case '/say': case '/mic': case '/endless': case '/toggle': case '/toggles': case '/boxes': case '/save': return extCommand(c, arg);
@@ -2741,6 +2741,97 @@ function hopNotes() {
     if (!(HOPS.notes || {})[n.id]) { HOPS.notes = Object.assign({}, HOPS.notes, { [n.id]: 1 }); store.set(HOPK, HOPS); try { addMsg('t', 'A note from Caitlyn for the launcher: “' + n.t + '”', { src: 'caitlyn' }, true); } catch (e) { /* quiet */ } } });
 }
 function hopStart() { try { hopNotes(); } catch (e) { /* quiet */ } hopLoad().then(() => { try { renderMini(); } catch (e) { /* quiet */ } setInterval(() => { if (Date.now() - (HOP.lastT || 0) >= (nosOn() ? 1500 : 7000)) { HOP.lastT = Date.now(); hopTick(); } }, 500); }); }
+/* CASELAW-BEGIN */
+/* ==========================================================================
+   CASE LAW HOPPER — public court opinions read in batches (Caselaw Access Project static bulk) through
+   Isolate → Reduce → Process → Delta Reconcile → Recombine → Observable.
+   Small manifest data/caselaw/index.json is fetched after start-up; the full batch files
+   (data/caselaw/batch-NNN.json, about 0.4 MB each) load only on demand: /caselaw batch-001 or oroCaselaw.batch('batch-001').
+   Batch facts and the Case Law notes of the Hopper library are seeded into the Ledger (src "hopper"), once per manifest version.
+   SPECULATIVE modelling and literature synthesis only. NOT legal advice; no claim of completeness or accuracy; not for court use.
+   ========================================================================== */
+const CASELAW = { idx: null, err: '', src: '', batches: {}, seeded: 0, loading: null };
+const CASELAWK = 'oro.caselaw.v1';
+const CASELAW_NOTE = 'Speculative modelling and literature synthesis only. Not legal advice; no claim of completeness or accuracy; not for court use.';
+async function caselawFetch(path) {
+  let last = null;
+  for (const base of ORO_SRC) {
+    try { const r = await fetch(base + path, { cache: 'no-cache' }); if (!r.ok) throw new Error(path + ' ' + r.status); const j = await r.json(); CASELAW.src = base; return j; } catch (e) { last = e; }
+  }
+  throw last || new Error('not found: ' + path);
+}
+function caselawLoad() {
+  if (CASELAW.idx) return Promise.resolve(CASELAW.idx);
+  if (!CASELAW.loading) CASELAW.loading = caselawFetch('caselaw/index.json').then((ix) => { CASELAW.idx = ix; CASELAW.err = ''; return ix; }).catch((e) => { CASELAW.err = errNote(e); CASELAW.loading = null; return null; });
+  return CASELAW.loading;
+}
+function caselawBatchMeta(id) {
+  const ix = CASELAW.idx; if (!ix) return null; id = String(id || '').trim().toLowerCase();
+  const m = /^(?:batch-?)?0*(\d{1,4})$/.exec(id); if (m) id = 'batch-' + String(+m[1]).padStart(3, '0');
+  return (ix.batches || []).find((b) => b.id === id) || null;
+}
+async function caselawBatch(id) {
+  await caselawLoad(); const b = caselawBatchMeta(id); if (!b) throw new Error('no such batch: ' + id);
+  if (!CASELAW.batches[b.id]) CASELAW.batches[b.id] = await caselawFetch('caselaw/' + b.file);
+  return CASELAW.batches[b.id];
+}
+function caselawSeed() {
+  const ix = CASELAW.idx; if (!ix || typeof Ledger === 'undefined' || !Ledger.d) return 0;
+  const hopDocsCL = (typeof HOP !== 'undefined' && HOP.kb && HOP.full) ? HOP.docs.filter((d) => d.tag === 'caselaw') : [];
+  const ver = ix.version + (hopDocsCL.length ? '/lib' : '');
+  const st = Object.assign({}, store.get(CASELAWK, {}) || {});
+  if (st.ver === ver && Ledger.idx.has('fact|caselaw: library')) return 0;
+  let n = 0;
+  (ix.ledger || []).forEach((e) => {
+    if (!e || !TYPES.includes(e.type) || typeof e.key !== 'string') return;
+    const val = typeof e.val === 'string' ? e.val : '', o = Ledger.idx.get(e.type + '|' + e.key.trim()); if (o && o.val === val) return;
+    Ledger.add(e.type, e.key, val, o ? 0 : Math.min(10, Number(e.w) || 1), 'hopper'); n++;
+  });
+  hopDocsCL.forEach((d) => { /* same key format as hopSeed, so nothing is doubled when the library itself re-seeds */
+    const key = 'hopper/' + d.kind + ': ' + d.title, val = String(d.text || '').replace(/\s+/g, ' ').trim();
+    const o = Ledger.idx.get('fact|' + key); if (o && o.val === val) return;
+    Ledger.add('fact', key, val, o ? 0 : 1.2, 'hopper'); n++;
+  });
+  const t = ix.totals || {};
+  Ledger.add('fact', 'caselaw: library', 'Case Law Hopper v' + ix.version + ': ' + (t.cases || 0) + ' public court opinions in ' + (t.batches || 0) + ' batches' + (t.years ? ' (' + t.years.join('–') + ')' : '') + ', ' + (ix.ledger || []).length + ' ledger facts and ' + hopDocsCL.length + ' library notes. Full batches on demand: /caselaw batch-001. ' + CASELAW_NOTE, 1.5, 'hopper');
+  st.ver = ver; store.set(CASELAWK, st); Ledger.save(true); CASELAW.seeded = n;
+  try { if ($('details[data-sec=ledger]').open) renderLedger(); } catch (e) { /* quiet */ }
+  return n;
+}
+function caselawStart() {
+  caselawLoad().then((ix) => {
+    if (!ix) return; let tries = 0;
+    const go = () => { tries++; const ready = typeof Ledger !== 'undefined' && Ledger.d && typeof HOP !== 'undefined' && (HOP.full || tries > 45);
+      if (!ready) { if (tries < 60) setTimeout(go, 2000); return; } try { caselawSeed(); } catch (e) { CASELAW.err = 'seed: ' + errNote(e); } };
+    go();
+  }).catch(() => { /* quiet: offline is fine */ });
+}
+function caselawCmd(arg, say) {
+  arg = String(arg || '').trim();
+  caselawLoad().then(async (ix) => {
+    if (!ix) { say('Case Law Hopper: the manifest could not be loaded (' + (CASELAW.err || 'offline') + '). ' + CASELAW_NOTE); return; }
+    if (!arg) {
+      const t = ix.totals || {};
+      say('Case Law Hopper · ' + (t.cases || 0) + ' opinions, ' + (t.batches || 0) + ' batches' + (t.years ? ', ' + t.years.join('–') : '') + ' (' + (ix.coverage || '') + ').\n' +
+        (ix.batches || []).map((b) => b.id + ': ' + b.cases + ' cases, ' + b.years.join('–') + ', ' + b.reporter + ' ' + b.volumes + ' · ' + (b.top_domains || []).join(', ')).join('\n') +
+        '\nType /caselaw batch-001 for one batch (loads its full file), or /caselaw <name or citation> to search loaded batches. ' + CASELAW_NOTE);
+      return;
+    }
+    const b = caselawBatchMeta(arg);
+    if (b) {
+      const d = await caselawBatch(b.id), recs = d.records || [];
+      say(b.id + ' · ' + recs.length + ' cases, ' + b.years.join('–') + ' · ' + b.reporter + ' ' + b.volumes + '\n' + (b.observable || []).slice(0, 5).map((x) => '• ' + x).join('\n') +
+        '\nFirst cases: ' + recs.slice(0, 8).map((r) => r.citation + ' ' + clip(r.name || '', 60) + ' (' + r.decision_date + ', ' + ((r.oroboro && r.oroboro.reduce && r.oroboro.reduce.outcome) || 'unknown') + ')').join('; ') + '. ' + CASELAW_NOTE);
+      return;
+    }
+    const q = arg.toLowerCase(), hits = [];
+    Object.entries(CASELAW.batches).forEach(([id, d]) => (d.records || []).forEach((r) => { if (hits.length < 12 && ((r.name || '') + ' ' + (r.all_citations || []).join(' ')).toLowerCase().includes(q)) hits.push(id + ' · ' + r.citation + ' ' + clip(r.name || '', 70) + ' (' + r.decision_date + ')'); }));
+    const loaded = Object.keys(CASELAW.batches).length;
+    say(hits.length ? 'Matches in ' + loaded + ' loaded batch(es):\n' + hits.join('\n') + '\n' + CASELAW_NOTE : 'No match for “' + arg + '” in ' + loaded + ' loaded batch(es). Load one first, e.g. /caselaw batch-001.');
+  }).catch((e) => say('Case Law Hopper: ' + errNote(e)));
+}
+try { window.oroCaselaw = { load: caselawLoad, batch: caselawBatch, seed: caselawSeed, get index() { return CASELAW.idx; }, get state() { return CASELAW; } }; } catch (e) { /* quiet */ }
+/* CASELAW-END */
 const HOP_STOP = new Set('what whats about tell know does did you your the and how why who explain library hopper read tell show please give list'.split(' '));
 function hopSearch(q, n = 5, kinds) {
   const toks = [...new Set(content(tokenize(q)).filter((w) => w.length >= 3 && !HOP_STOP.has(w)))]; if (!toks.length || !HOP.docs.length) return [];
@@ -2888,7 +2979,7 @@ function init() {
   if (chat.length) { /* the whole chat is restored; the log is hidden while it fills so each message does not force a layout */ const lg = log.style.display; log.style.display = 'none'; chat.forEach((m) => addMsg(m.k, m.text, m.o || {}, false)); log.style.display = lg; log.scrollTop = log.scrollHeight; }
   else addMsg('t', 'Hi. I’m a speculative demo of a living mesh of agents — local rules and a learning ledger, seeded from the public Oroboro writing. Not Caitlyn, not a person.\nSay hi, ask what Oroboro is, or type /help. Behind the orb (top-right) is the architect panel.', { src: 'rule' });
   if (!store.get(K.ledger, null)) Ledger.save(true);
-  questInit(); roamStart(); hopStart();
+  questInit(); roamStart(); hopStart(); caselawStart();
   window.Oroboro = { hopper: HOP, hopSearch, hopStats, quest: Q, questRead: questRead, questAnswer: questAnswer, version: VERSION, ledger: Ledger, state: S, telemetry: T, corpus: Corpus, sources: SRC, bg: BG, roam: R, roamTick, wake, handle, scan: ghScan, search: webSearch, diagnostics, setSmartDrift, driftOn, driftLevel, cfg, storage: ORO_STORAGE, selfAnswer: { try: selfAnswer, enqueue: saEnqueue, scan: function () { saScanHopper(); saScanKn(); saScanQuest(); }, stats: function () { return { n: SA.n, done: Object.keys(SA.done).length, pending: SA.pending.size, retry: SA.retry.length, queued: SA.q.length, log: SA.log.slice() }; } } };
 }
 init();
