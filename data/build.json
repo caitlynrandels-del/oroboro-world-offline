@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-11.82-silent-jukebox-mic-toggle",
-  "parent": "decf716",
-  "note": "The jukebox is silent for viewers: it keeps its track, mood and playing state for the system, but it never opens or resumes audio, never plays audio files and never touches the audio session, so music playing on the phone or computer is left alone. The microphone is no longer requested on the first tap after opening; it starts only when the Mic button in the chat is pressed, and pressing that button again turns listening off. Everything else is unchanged."
+  "id": "2026-12-11.83-clean-hud-mic-log",
+  "parent": "6ea1374",
+  "note": "The World screen is clean: Drift, Endless, Library, the clock, the jukebox button, the build and sync stamps, the top bar and the first-run hint are no longer drawn (they keep running in the background). A Mic on/off button sits beside the World | Chat | Log tabs and follows the same on/off state as the Mic in the chat; the microphone still starts only when a Mic button is pressed. A new Log tab shows a live feed of the connections the system makes (concept links, file links, agent reads, new composites and derived knowledge, chat and voice lines, block-world steps), newest first, with nothing capped. Everything else is unchanged."
 }

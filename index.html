@@ -394,6 +394,27 @@ body.w2:not(.co) .win,body.w2:not(.co) #orb,body.w2:not(.co) #hotbar,body.w2:not
 body.w2 #tab2{display:flex}
 #tab2 button{min-width:96px;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:transparent;color:#9adfff;font:650 15px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;letter-spacing:.04em}
 #tab2 button[aria-pressed=true]{background:linear-gradient(135deg,rgba(0,212,255,.38),rgba(123,44,191,.65));color:#fff;box-shadow:0 0 12px rgba(0,212,255,.4)}
+/* ---- build 83: clean World. Readouts (Drift, Endless, Library, clock, jukebox button, build/sync stamps, top bar) stay in the page and keep running; they are only not shown. ---- */
+body.w2 #top,body.w2 #driftHud,body.w2 #endlessHud,body.w2 #libHud,body.w2 #clockHud,body.w2 #jbBtn,body.w2 #buildStamp,body.w2 #netStamp{visibility:hidden!important;pointer-events:none!important}
+#tab2{max-width:calc(100vw - 12px);box-sizing:border-box}
+#tab2 button{min-width:74px;padding:0 12px}
+#tab2 button.tmic{min-width:44px;width:44px;padding:0;display:flex;align-items:center;justify-content:center;margin-left:2px;border:1px solid rgba(0,212,255,.35)}
+#tab2 button.tmic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tab2 button.tmic[aria-checked=true]{background:linear-gradient(135deg,rgba(123,44,191,.9),rgba(0,212,255,.8));color:#fff;border-color:#00d4ff;box-shadow:0 0 12px rgba(0,212,255,.5)}
+#tab2 button.tmic:disabled{opacity:.35}
+@media (max-width:420px){#tab2{gap:2px;padding:3px}#tab2 button{min-width:0;padding:0 11px;font-size:14px;letter-spacing:.02em}#tab2 button.tmic{width:42px;min-width:42px}}
+#logView{position:fixed;left:0;right:0;top:0;bottom:0;z-index:60;display:none;flex-direction:column;background:#07030f;padding-top:calc(var(--sat) + 62px);box-sizing:border-box}
+body.lg #logView{display:flex}
+#logView .lgH{flex:none;display:flex;align-items:baseline;gap:10px;padding:8px 14px 8px;max-width:900px;width:100%;margin:0 auto;box-sizing:border-box;color:#9adfff;font:600 14px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+#logView .lgH .dot2{color:#7dffb0}
+#logView .lgH .ct{margin-left:auto;font:11px ui-monospace,Menlo,monospace;color:rgba(224,224,255,.6)}
+#lgScroll{flex:1;position:relative;overflow-y:auto;-webkit-overflow-scrolling:touch;max-width:900px;width:100%;margin:0 auto;box-sizing:border-box;border-top:1px solid rgba(0,212,255,.18)}
+#lgSpacer{position:relative;width:100%}
+#lgScroll .lgR{position:absolute;left:0;right:0;height:44px;box-sizing:border-box;padding:4px 14px;border-bottom:1px solid rgba(255,255,255,.05);overflow:hidden}
+#lgScroll .lgR .l1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e8e8ff;font:13px/1.35 ui-monospace,Menlo,monospace}
+#lgScroll .lgR .l2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:rgba(224,224,255,.55);font:11px/1.35 ui-monospace,Menlo,monospace}
+#lgScroll .lgR .l2 b{font-weight:700}
+#lgEmpty{position:absolute;left:0;right:0;top:20px;text-align:center;color:rgba(224,224,255,.55);font:13px ui-monospace,Menlo,monospace}
 </style>
 </head>
 <body class="w2 co-mind"><canvas id="world" aria-label="Oroboro world — 3D space of every repo file"></canvas>
@@ -684,6 +705,12 @@ body.w2 #tab2{display:flex}
    clicks and typing get a turn while long jobs keep going. Nothing is skipped or dropped; the same work runs in the same order. */
 window.__oroYield = window.__oroYield || (() => { const ch = new MessageChannel(), q = []; ch.port1.onmessage = () => { const f = q.shift(); if (f) f(); }; return () => new Promise((r) => { q.push(r); ch.port2.postMessage(0); }); })();
 window.__oroSlicer = window.__oroSlicer || ((ms) => { let t = performance.now(); const b = ms || 8; return async () => { if (performance.now() - t >= b) { await window.__oroYield(); t = performance.now(); } }; });
+/* build 83 (live feed): every connection the system makes is appended here (time, kind, from, to, note) in compact columns. Nothing is dropped or capped.
+   The tap calls are one line each, inside the code that already makes the connection. Concept links come about hundreds a second, so they are only
+   appended while the Log tab is showing (f.on); every other kind is appended from page load. */
+window.__oroFeed = window.__oroFeed || (() => { const T = [], K = [], A = [], B = [], X = [], M = new Map(), sh = (v) => { let r = M.get(v); if (r === undefined) { M.set(v, v); r = v; } return r; };
+  const f = (k, a, b, x) => { if (!f.on && k === 'concept') return; T.push(Date.now()); K.push(k); A.push(a == null ? '' : a); B.push(b == null ? '' : b); X.push(x == null ? '' : sh(x)); };
+  f.on = false; f.n = () => T.length; f.get = (i) => [T[i], K[i], A[i], B[i], X[i]]; return f; })();
 (() => {
 'use strict';
 /* ==========================================================================
@@ -952,7 +979,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-11.82-silent-jukebox-mic-toggle', parent: 'decf716' };
+const BUILD = { id: '2026-12-11.83-clean-hud-mic-log', parent: '6ea1374' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 try { ['keydown', 'pointerdown', 'touchstart', 'input', 'focusin'].forEach((ev) => addEventListener(ev, () => { window.__oroTouched = true; }, { capture: true, passive: true })); } catch (e) { /* quiet */ } /* build 80: she is using the page */
 (async function ensureFreshBuild() {
@@ -3113,7 +3140,7 @@ const linkCap = () => { try { return Math.max(900, Math.min(14000, Math.floor(CG
 function addLink(a, b, term, w = 1) {
   if (a === b || a < 0 || b < 0) return null; const k = a < b ? a + ':' + b : b + ':' + a; let l = linkKey.get(k);
   if (l) { l.w = Math.min(9, l.w + w * 0.6); l.t = now(); l.pulse = 0; try { lgAdd('L', a, b, W.fri[a] !== W.fri[b] ? 1 : 0); } catch (e) { /* quiet */ } return l; }
-  l = { a, b, w, term, t: now(), c: now(), pulse: 0 }; L.push(l); linkKey.set(k, l); W.syn[a]++; W.syn[b]++; try { lgAdd('L', a, b, W.fri[a] !== W.fri[b] ? 1 : 0); } catch (e) { /* quiet */ }
+  l = { a, b, w, term, t: now(), c: now(), pulse: 0 }; L.push(l); linkKey.set(k, l); W.syn[a]++; W.syn[b]++; try { lgAdd('L', a, b, W.fri[a] !== W.fri[b] ? 1 : 0); } catch (e) { /* quiet */ } try { __oroFeed('file', rname(a) + '/' + base(a), rname(b) + '/' + base(b), (term || '') + (W.fri[a] !== W.fri[b] ? ' · cross-repo' : '')); } catch (e) { /* quiet */ }
   const cap = linkCap(); if (L.length > cap) { L.sort((x, y) => x.w - y.w); const gone = L.splice(0, L.length - Math.floor(cap * 0.9)); gone.forEach((g) => { linkKey.delete(g.a < g.b ? g.a + ':' + g.b : g.b + ':' + g.a); W.syn[g.a]--; W.syn[g.b]--; }); L.sort((x, y) => x.t - y.t); }
   return l;
 }
@@ -3310,7 +3337,7 @@ function simAgent(a, dt) {
   if (a.mode === 'read') { // walk the pipeline stages
     a.st += dt * (0.9 + S.energy); if (a.st < (nosOn() ? 0.12 : 0.55)) return; a.st = 0; a.stage++; T.stage = STG[Math.min(a.stage, 5)];
     if (a.stage === 3) { a.res = gate(a); }
-    if (a.stage === 4) { a.reads++; WS.reads++; questTouch(a, a.file); if (a.res === 'commit') commit(a); else if (a.res === 'buffer') bufferIt(a); else recycle(a); }
+    if (a.stage === 4) { try { __oroFeed('read', a.name, rname(a.file) + '/' + base(a.file), a.res + ((a.terms || []).length ? ' · ' + a.terms.slice(0, 4).join(' ') : '')); } catch (e) { /* quiet */ } a.reads++; WS.reads++; questTouch(a, a.file); if (a.res === 'commit') commit(a); else if (a.res === 'buffer') bufferIt(a); else recycle(a); }
     if (a.stage >= 6) { a.mode = WS.off[a.file] && Math.random() < 0.55 && W.fk[a.file] !== 2 ? 'reread' : 'pick'; a.stage = -1; a.beam = 0; if (a.mode === 'reread') { a.mode = 'loading'; readStep(a).then(() => { if (a.mode === 'loading') a.mode = 'pick'; }); } }
     return;
   }
@@ -3520,7 +3547,7 @@ function render(tn) {
   // thoughts
   { const tcap = lblQuiet() ? 0 : (typeof lodThoughtCap === 'function' ? lodThoughtCap() : 4), t0 = Math.max(0, W.th.length - tcap); if (!SCR.act) W.th = W.th.filter((th, i) => drawThought(th, tn, i >= t0)); }
   // first-run hint
-  const ha = 1 - (tn - hintT) / 9000; if (ha > 0 && !lblQuiet()) { wx.globalAlpha = ha * 0.6; wx.font = '11px ui-monospace,Menlo,monospace'; wx.fillStyle = '#e0e0ff'; wx.textAlign = 'center'; wx.textBaseline = 'bottom'; wx.fillText(coarseW ? 'drag · pinch · two-finger pan · tap a node to read' : 'drag orbit · scroll zoom · right/shift-drag pan · click a node to read', w / 2, h - 12 - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0)); wx.textAlign = 'left'; wx.globalAlpha = 1; }
+  const ha = 1 - (tn - hintT) / 9000; if (ha > 0 && !lblQuiet() && !document.body.classList.contains('w2')) { wx.globalAlpha = ha * 0.6; wx.font = '11px ui-monospace,Menlo,monospace'; wx.fillStyle = '#e0e0ff'; wx.textAlign = 'center'; wx.textBaseline = 'bottom'; wx.fillText(coarseW ? 'drag · pinch · two-finger pan · tap a node to read' : 'drag orbit · scroll zoom · right/shift-drag pan · click a node to read', w / 2, h - 12 - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0)); wx.textAlign = 'left'; wx.globalAlpha = 1; }
 }
 function wframe(tn) {
   requestAnimationFrame(wframe);
@@ -3630,7 +3657,7 @@ function cgNode(term, w, src, file) {
 function cgLink(a, b, w, fr, c0) {
   if (!a || !b || a === b) return null; const k = a.id < b.id ? a.id + ':' + b.id : b.id + ':' + a.id; let l = CG.lk.get(k);
   if (l) { l.w = Math.min(12, l.w + w * 0.6); l.t = now(); return l; }
-  l = { a, b, w, t: now(), c: c0 > 0 ? c0 : now(), fr: !!fr, k }; CG.lk.set(k, l); CG.llist.push(l); a.ls.add(l); b.ls.add(l); try { boardFromLink(a, b, w); } catch (e) {} try { lgAdd('C', a, b, fr ? 1 : 0); } catch (e) { /* quiet */ } return l;
+  l = { a, b, w, t: now(), c: c0 > 0 ? c0 : now(), fr: !!fr, k }; CG.lk.set(k, l); CG.llist.push(l); a.ls.add(l); b.ls.add(l); if (!(c0 > 0)) { try { __oroFeed('concept', a.t, b.t, (fr ? 'cross · ' : '') + 'w ' + (+w || 0).toFixed(1)); } catch (e) { /* quiet */ } } try { boardFromLink(a, b, w); } catch (e) {} try { lgAdd('C', a, b, fr ? 1 : 0); } catch (e) { /* quiet */ } return l;
 }
 function cgUnlink(l) { CG.lk.delete(l.k); l.a.ls.delete(l); l.b.ls.delete(l); }
 const cgScore = (n, t) => (n.w + n.ls.size * 0.35) * Math.exp(-(t - n.last) / 240000);
@@ -3858,7 +3885,7 @@ function speechIngest(text, via) {
   if (/^\/sync(\s|$)/i.test(text)) { try { syIntercept(text); } catch (e) { /* quiet */ } return null; }
   text = secText(text);
   const terms = spTerms(text), shown = spShow(text); CG.stats.phrases++; SP.phrases++; SP.last = text.slice(0, 160); T.msgU++; T.lastMsg = now();
-  addMsg('u', (via === 'voice' ? '🎙 ' : '/say ') + text);
+  addMsg('u', (via === 'voice' ? '🎙 ' : '/say ') + text); try { __oroFeed(via === 'voice' ? 'voice' : 'said', via === 'voice' ? 'microphone' : '/say', 'world', text.slice(0, 160)); } catch (e) { /* quiet */ }
   try {
     const hit = (typeof natResolve === 'function') && natResolve(text);
     if (hit && hit.score >= NAT.MID) {
@@ -5804,7 +5831,7 @@ function cmpDetect() {
     if (mem.length < 3) return;
     const cnt = new Map(); mem.forEach((n) => { if (n.cm) cnt.set(n.cm, (cnt.get(n.cm) || 0) + 1); });
     let best = null, bc = 0; cnt.forEach((c, o) => { if (c > bc && !used.has(o)) { bc = c; best = o; } });
-    let c; if (best && bc >= mem.length * 0.4) { c = best; used.add(c); } else { c = { id: ++CMP.id, born: tn, pulse: 1, vx: 0, vy: 0, vz: 0, visits: 0, hid: false, name: '', fh: -1, cen: [0, 0, 0], r: 60, lego: false, tier: 0 }; CMP.stats.formed++; }
+    let c; if (best && bc >= mem.length * 0.4) { c = best; used.add(c); } else { c = { id: ++CMP.id, born: tn, pulse: 1, vx: 0, vy: 0, vz: 0, visits: 0, hid: false, name: '', fh: -1, cen: [0, 0, 0], r: 60, lego: false, tier: 0 }; CMP.stats.formed++; try { __oroFeed('composite', 'new composite #' + c.id, mem.length + ' nodes', mem.slice(0, 4).map((n) => n.t).join(' · ')); } catch (e) { /* quiet */ } }
     c.m = mem; c.size = mem.length; inC += mem.length; mem.forEach((n) => { n.cm = c; }); out.push(c);
   });
   prev.forEach((c, id) => { if (!used.has(c)) { CMP.stats.dissolved++; (c.m || []).forEach((n) => { if (n.cm === c) { n.cm = null; n.hid = 0; } }); } });
@@ -6044,7 +6071,7 @@ const KNSTOP = new Set('the and for with that this from into are was were has ha
 function knTermsOf(text, n) { const c = new Map(); try { learnToks(text).forEach((t) => { if (!t) return; c.set(t, (c.get(t) || 0) + 1 + (HER && HER.has(t) ? 0.6 : 0)); }); } catch (e) { /* quiet */ } return [...c].sort((a, b) => b[1] - a[1]).map((x) => x[0]); }
 function knIndex(it, add) { it.tm.forEach((t) => { let s = KN.ti.get(t); if (!s) { if (!add) return; KN.ti.set(t, (s = new Set())); } add ? s.add(it.id) : s.delete(it.id); if (!add && !s.size) KN.ti.delete(t); }); }
 const knSig = (tm) => tm.slice(0, 4).slice().sort().join('|');
-function knPut(it) { KN.list.push(it); KN.byId.set(it.id, it); KN.sig.set(knSig(it.tm), it.id); knIndex(it, true); }
+function knPut(it) { try { __oroFeed('derived', (it.tm || []).slice(0, 3).join(' · '), 'knowledge', 'gen ' + (it.g || 0)); } catch (e) { /* quiet */ } KN.list.push(it); KN.byId.set(it.id, it); KN.sig.set(knSig(it.tm), it.id); knIndex(it, true); }
 function knDrop(it) { knIndex(it, false); KN.byId.delete(it.id); if (KN.sig.get(knSig(it.tm)) === it.id) KN.sig.delete(knSig(it.tm)); const i = KN.list.indexOf(it); if (i >= 0) KN.list.splice(i, 1); try { const n = CG.map.get('kn·' + it.id); if (n) { [...n.ls].forEach(cgUnlink); CG.map.delete(n.t); const j = CG.list.indexOf(n); if (j >= 0) { CG.list[j] = CG.list[CG.list.length - 1]; CG.list.pop(); } } } catch (e) { /* quiet */ } }
 (function knRestore() {
   try { const b = boxRead('knowledge'); if (!b || typeof b !== 'object' || !Array.isArray(b.items)) return;
@@ -12314,7 +12341,7 @@ try {
       text = secText(text);
       MC.busy = true;
       try { if (CM.pend) { const o = CM.have.get(CM.pend); if (o && !o.next) { o.next = text; cmLearn(o, 1); cmTouch(); cmSend(o); } CM.pend = null; } } catch (e) { /* quiet */ } /* her message is the outcome of the last comparison */
-      line('Caitlyn', text);
+      line('Caitlyn', text); try { __oroFeed('chat', 'Caitlyn', 'Oroboro', text.slice(0, 160)); } catch (e) { /* quiet */ }
       const wait = line('Oroboro', '…'); if (wait) wait.classList.add('wait');
       CO.conv.push({ who: 'u', text });
       seeMind();
@@ -12366,7 +12393,7 @@ try {
       mic.addEventListener('click', (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        try { MC.listen = !MC.listen; if (MC.listen) { if (!SP.want || SP.paused) spStart(); } else { try { spStop(); } catch (e) { /* quiet */ } } } catch (e) { /* quiet */ } /* build 82: the Mic button toggles listening on and off */
+        try { MC.listen = !(SP.want && !SP.paused); if (MC.listen) { if (!SP.want || SP.paused) spStart(); } else { try { spStop(); } catch (e) { /* quiet */ } } } catch (e) { /* quiet */ } /* build 82: the Mic button toggles listening on and off */
         try { mic.setAttribute('aria-checked', MC.listen ? 'true' : 'false'); } catch (e) { /* quiet */ }
       });
     }
@@ -14562,10 +14589,11 @@ try { (function () {
     B.classList.remove('co-art');
     if (B.classList.contains('co-opened-art')) { B.classList.remove('co-opened-art'); if (isOpen('art')) tog('art'); }
   }
-  function chatOnly() { userLeft = false; closeAll(); B.classList.add('co'); ensureMind(); setTimeout(() => { try { const i = Q('#mwInp'); if (i && !('ontouchstart' in window)) i.focus(); } catch (e) { /* quiet */ } }, 60); }
-  function worldView() { userLeft = true; B.classList.remove('co'); }
+  function chatOnly() { userLeft = false; B.classList.remove('lg'); closeAll(); B.classList.add('co'); ensureMind(); setTimeout(() => { try { const i = Q('#mwInp'); if (i && !('ontouchstart' in window)) i.focus(); } catch (e) { /* quiet */ } }, 60); }
+  function worldView() { userLeft = true; B.classList.remove('co'); B.classList.remove('lg'); }
+  function logView() { userLeft = true; closeAll(); B.classList.add('co'); B.classList.remove('co-mind'); B.classList.add('lg'); }
   /* one chat (build 73): everything that opened Talk opens the chat */
-  try { openTalk = function (prefill) { try { closeArch(); } catch (e) { /* quiet */ } if (B.classList.contains('w2') && !co()) { chatOnly(); } if (co()) ensureMind(); else if (!isOpen('mind')) tog('mind'); setTimeout(() => { try { const i = Q('#mwInp'); if (i) { if (typeof prefill === 'string' && prefill) i.value = prefill; if (!('ontouchstart' in window)) i.focus(); } } catch (e) { /* quiet */ } }, 60); }; } catch (e) { /* quiet */ }
+  try { openTalk = function (prefill) { try { closeArch(); } catch (e) { /* quiet */ } if (B.classList.contains('w2') && (!co() || B.classList.contains('lg'))) { chatOnly(); } if (co()) ensureMind(); else if (!isOpen('mind')) tog('mind'); setTimeout(() => { try { const i = Q('#mwInp'); if (i) { if (typeof prefill === 'string' && prefill) i.value = prefill; if (!('ontouchstart' in window)) i.focus(); } } catch (e) { /* quiet */ } }, 60); }; } catch (e) { /* quiet */ }
   function shown(id) { if (!isOpen(id)) return false; return (id === 'art' || id === 'mind') && co() ? B.classList.contains('co-' + id) : true; }
   function toggleWindow(id) {
     if (id === 'mind' && co() && shown('mind')) return; /* already the start screen: don't close it from the menu */
@@ -14631,17 +14659,51 @@ try { (function () {
   /* build 81: the two tabs. World = the world view (no windows on top); Chat = the chat. Same chatOnly()/worldView() the menu used. */
   const tabs = document.createElement('div'); tabs.id = 'tab2'; tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'View');
   const tb = (id, label) => { const b = document.createElement('button'); b.type = 'button'; b.id = 'tab-' + id; b.setAttribute('role', 'tab'); b.textContent = label; tabs.appendChild(b); return b; };
-  const tW = tb('world', 'World'), tC = tb('chat', 'Chat');
-  const tabSync = () => { const c = co(); tW.setAttribute('aria-pressed', c ? 'false' : 'true'); tW.setAttribute('aria-selected', c ? 'false' : 'true'); tC.setAttribute('aria-pressed', c ? 'true' : 'false'); tC.setAttribute('aria-selected', c ? 'true' : 'false'); };
+  const tW = tb('world', 'World'), tC = tb('chat', 'Chat'), tL = tb('log', 'Log');
+  /* build 83: Mic on/off beside the tabs (same #mic / spToggle machinery as the chat Mic; nothing starts until it is pressed) */
+  const tM = document.createElement('button'); tM.type = 'button'; tM.id = 'tabMic'; tM.className = 'tmic'; tM.setAttribute('role', 'switch'); tM.setAttribute('aria-checked', 'false'); tM.setAttribute('aria-label', 'Microphone off — tap to turn on');
+  tM.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>'; tabs.appendChild(tM);
+  const micOn = () => attr('#mic', 'aria-checked') === 'true';
+  const micSync = () => { try { const on = micOn(), m = Q('#mic'), mw = Q('#mwMic'); tM.setAttribute('aria-checked', on ? 'true' : 'false'); tM.setAttribute('aria-label', on ? 'Microphone on — tap to turn off' : 'Microphone off — tap to turn on'); tM.disabled = !!(m && m.disabled); if (mw) mw.setAttribute('aria-checked', on ? 'true' : 'false'); } catch (e) { /* quiet */ } };
+  tM.addEventListener('click', () => { try { const on = micOn(), MC = window.__mwChat; if (MC) MC.listen = !on && co() && !B.classList.contains('lg'); click('#mic'); } catch (e) { /* quiet */ } micSync(); });
+  const tabSync = () => { const lg = B.classList.contains('lg'), c = co() && !lg, w = !co() && !lg; try { window.__oroFeed.on = lg; } catch (e) { /* quiet */ } [[tW, w], [tC, c], [tL, lg]].forEach(([b, on]) => { b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    try { if (micOn() && window.__mwChat) window.__mwChat.listen = c; } catch (e) { /* quiet */ } /* voice goes to the chat while the chat is showing, to the world otherwise */ micSync(); };
   tW.addEventListener('click', () => { worldView(); tabSync(); });
   tC.addEventListener('click', () => { chatOnly(); tabSync(); });
+  tL.addEventListener('click', () => { logView(); tabSync(); lgOpen(); });
+  /* build 83: the Log tab = a live feed of the connections the system makes (window.__oroFeed), newest first, windowed so any number of rows stays light */
+  const lv = document.createElement('div'); lv.id = 'logView'; lv.setAttribute('role', 'region'); lv.setAttribute('aria-label', 'Live connections');
+  lv.innerHTML = '<div class="lgH"><span><span class="dot2">●</span> Live connections</span><span class="ct" id="lgCt"></span></div><div id="lgScroll"><div id="lgSpacer"></div></div>';
+  document.body.appendChild(lv);
+  const LGR = 44, KC = { concept: '#00d4ff', file: '#c59bff', read: '#00c9a7', chat: '#ffb703', voice: '#ff7ab8', said: '#ffb703', 'block world': '#7bdcff', derived: '#ff4fa0', composite: '#ffffff' };
+  const lgSc = lv.querySelector('#lgScroll'), lgSp = lv.querySelector('#lgSpacer'), lgCt = lv.querySelector('#lgCt'); const pool = []; let lgN = 0, lgT = 0;
+  const hms = (t) => { const d = new Date(t), z = (x) => (x < 10 ? '0' : '') + x; return z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds()); };
+  function lgDraw() {
+    const F = window.__oroFeed; if (!F) return; const n = F.n();
+    lgSp.style.height = (n * LGR) + 'px'; if (n > lgN) { if (lgSc.scrollTop > 2) lgSc.scrollTop += (n - lgN) * LGR; lgN = n; }
+    lgCt.textContent = n.toLocaleString() + ' connections · newest first';
+    let em = lgSp.querySelector('#lgEmpty'); if (!n) { if (!em) { em = document.createElement('div'); em.id = 'lgEmpty'; em.textContent = 'Waiting for connections…'; lgSp.appendChild(em); } } else if (em) em.remove();
+    const first = Math.max(0, Math.floor(lgSc.scrollTop / LGR) - 3), cnt = Math.ceil(lgSc.clientHeight / LGR) + 8;
+    for (let k = 0; k < cnt; k++) {
+      const i = first + k; let r = pool[k];
+      if (!r) { r = pool[k] = document.createElement('div'); r.className = 'lgR'; r.innerHTML = '<div class="l1"></div><div class="l2"></div>'; r._a = r.firstChild; r._b = r.lastChild; lgSp.appendChild(r); }
+      if (i >= n) { r.style.display = 'none'; continue; }
+      const e = F.get(n - 1 - i); r.style.display = ''; r.style.top = (i * LGR) + 'px';
+      const key = e[0] + '|' + e[1] + '|' + e[2] + '|' + e[3]; if (r._k !== key) { r._k = key; r._a.textContent = e[1] === 'chat' || e[1] === 'voice' || e[1] === 'said' ? e[4] : e[2] + (e[3] ? '  →  ' + e[3] : ''); r._b.textContent = ''; const b = document.createElement('b'); b.style.color = KC[e[1]] || '#9adfff'; b.textContent = e[1]; r._b.appendChild(document.createTextNode(hms(e[0]) + ' · ')); r._b.appendChild(b); const x = e[1] === 'chat' || e[1] === 'voice' || e[1] === 'said' ? e[2] + (e[3] ? ' → ' + e[3] : '') : e[4]; if (x) r._b.appendChild(document.createTextNode(' · ' + x)); }
+    }
+    for (let k = cnt; k < pool.length; k++) pool[k].style.display = 'none';
+  }
+  function lgOpen() { lgN = (window.__oroFeed ? window.__oroFeed.n() : 0); lgSc.scrollTop = 0; lgDraw(); }
+  lgSc.addEventListener('scroll', () => { if (B.classList.contains('lg')) lgDraw(); }, { passive: true });
+  setInterval(() => { try { if (B.classList.contains('lg') && !document.hidden) lgDraw(); } catch (e) { /* quiet */ } }, 250);
   document.body.appendChild(tabs); tabSync();
+  try { const mm = Q('#mic'); if (mm) new MutationObserver(micSync).observe(mm, { attributes: true, attributeFilter: ['aria-checked', 'disabled'] }); } catch (e) { /* quiet */ }
   try { new MutationObserver(tabSync).observe(B, { attributes: true, attributeFilter: ['class'] }); } catch (e) { /* quiet */ }
   /* on load (everyone, phone and desktop): the Mind chat, and reopen it if the existing phone start-clean would close it */
   const hold = () => { try { if (userLeft || !co()) return; if (isOpen('talk')) tog('talk'); ensureMind(); } catch (e) { /* quiet */ } };
   hold();
   [400, 800, 1300, 2500, 3200, 6000, 6500, 8000].forEach((t) => setTimeout(hold, t));
-  try { Object.assign(window.Oroboro || (window.Oroboro = {}), { shell: { menu: setMenu, chatOnly, worldView } }); } catch (e) { /* quiet */ }
+  try { Object.assign(window.Oroboro || (window.Oroboro = {}), { shell: { menu: setMenu, chatOnly, worldView, logView } }); } catch (e) { /* quiet */ }
 })(); } catch (e) { /* quiet */ }
 
 /* ---- build 79: block world in the background (additive). The small original voxel world from the block-sim test (9 x 9 x 6 grid:
@@ -14730,7 +14792,7 @@ try {
         if (m.type === 'step') {
           BK.describe = m.describe; BK.look = m.look;
           const a = m.a || {}, did = a.act + (a.dir ? ' ' + a.dir : '') + (a.block ? ' ' + a.block : '') + (a.where ? ' ' + a.where : '');
-          BK.log.push({ step: m.step, t: m.t, act: did, result: m.result, text: 'Block world, step ' + m.step + ': ' + did + ' → ' + m.result + '. ' + m.look });
+          try { __oroFeed('block world', 'step ' + m.step + ': ' + did, m.result, ''); } catch (e) { /* quiet */ } BK.log.push({ step: m.step, t: m.t, act: did, result: m.result, text: 'Block world, step ' + m.step + ': ' + did + ' → ' + m.result + '. ' + m.look });
         }
         if (m.id && BK.waits.has(m.id)) { const f = BK.waits.get(m.id); BK.waits.delete(m.id); f(m); }
       };
