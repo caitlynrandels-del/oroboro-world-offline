@@ -672,6 +672,10 @@ body.co:not(.meshonly).co-mind #w-mind .wb,body.co:not(.meshonly).co-mind #w-min
 
 
 <script id="oroMain" type="text/plain">
+/* build 79 (background): a short hand-back to the browser between pieces of work (MessageChannel task, ~0 ms), so paint, scroll,
+   clicks and typing get a turn while long jobs keep going. Nothing is skipped or dropped; the same work runs in the same order. */
+window.__oroYield = window.__oroYield || (() => { const ch = new MessageChannel(), q = []; ch.port1.onmessage = () => { const f = q.shift(); if (f) f(); }; return () => new Promise((r) => { q.push(r); ch.port2.postMessage(0); }); })();
+window.__oroSlicer = window.__oroSlicer || ((ms) => { let t = performance.now(); const b = ms || 8; return async () => { if (performance.now() - t >= b) { await window.__oroYield(); t = performance.now(); } }; });
 (() => {
 'use strict';
 /* ==========================================================================
@@ -8403,7 +8407,9 @@ function lyResetXf(x) { if (!x) return; x.tx = x.ty = x.tz = 0; x.sc = 1; x.cx =
 function lyShift(x, dir, quiet) { if (!x) return; const s = lyStk(), i = s.indexOf(x); if (i < 0) return; const j = i + dir; if (j < 0 || j >= s.length) return; const a = +s[i].ord || i, b = +s[j].ord || j; s[i].ord = b; s[j].ord = a; lyTou(s[i]); lyTou(s[j]); if (!quiet) { lySave(true); try { lyPanel(true); } catch (e) { /* quiet */ } } }
 /* ---- draw: transforms on, then hide / opacity / stack order; physics once ---- */
 function lyPick(arr, f, u) { const o = []; if (!arr) return o; for (let i = 0; i < arr.length; i++) { try { if (f(arr[i]) === u) o.push(arr[i]); } catch (e) { /* quiet */ } } return o; }
-function lySort(arr, f) { const r = new Map(); lyStk().forEach((x, i) => r.set(x.u, i)); return arr.slice().sort((a, b) => (r.get(f(a)) || 0) - (r.get(f(b)) || 0)); }
+function lySort(arr, f) { const r = new Map(); lyStk().forEach((x, i) => r.set(x.u, i)); /* build 79: same stable order, each item's layer looked up once instead of on every comparison */
+  const n = arr.length, k = new Array(n); let same = true; for (let i = 0; i < n; i++) { k[i] = r.get(f(arr[i])) || 0; if (i && k[i] !== k[0]) same = false; } if (same) return arr.slice();
+  const ix = new Array(n); for (let i = 0; i < n; i++) ix[i] = i; ix.sort((a, b) => (k[a] - k[b]) || (a - b)); const o = new Array(n); for (let i = 0; i < n; i++) o[i] = arr[ix[i]]; return o; }
 function lyVisU() { const s = new Set(); LY.ls.forEach((x) => { if (x.vis !== false && (+x.op || 0) > 0.02) s.add(x.u); }); return s; }
 function lyDrawStack(fn, a, b, c) {
   const l0 = CG.list, ll0 = CG.llist, t0 = CG.top, cl0 = CMP.list, cll0 = CMP.links, kv0 = KN.vis, kr0 = KN.rec, ga = lyGA(); let out, extra = false;
@@ -10667,7 +10673,8 @@ function rwGather(terms, text, qt) {
     let ls = 0; for (const lp of LP.map.values()) { let hit = false; if (lp.sp === 'c') hit = lp.keys.some((k) => labs.has(String(k).toLowerCase())); else if (lp.sp === 'f' && t.length >= 4) hit = lp.keys.some((k) => String(k).toLowerCase().indexOf(t) >= 0); if (hit) { const nm = lpNames(lp); add('loop', 'loop:' + lp.k, 3 + Math.min(5, lp.seen / 3), RWF.loop, { names: nm, keys: lp.keys, seen: lp.seen, t }, nm, [t]); any = true; if (++ls >= 2) break; } }
     let sc = 0; const ss2 = []; for (const s of STR.arr) { if (s.kind === 'C' && s.l && s.l.a && s.terms && s.terms.some((x) => labs.has(x))) ss2.push(s); } ss2.sort((a, b) => b.e - a.e).slice(0, 2).forEach((s) => { any = true; add('str', 'str:' + s.k, 2 + Math.min(3, s.e), RWF.str, { a: rwLab(s.l.a), b: rwLab(s.l.b), ta: s.l.a.t, tb: s.l.b.t, n: s.n, e: s.e }, [rwLab(s.l.a), rwLab(s.l.b)], [t]); });
     const kid = KN.ti.get(t); if (kid) [...kid].map((i) => KN.byId.get(i)).filter(Boolean).sort((a, b) => b.c * b.g - a.c * a.g).slice(0, 2).forEach((it) => { any = true; add('kn', 'kn:' + it.id, 2 + it.c * 2 + Math.min(2, Math.log(1 + it.g)), RWF.kn, { it }, [it.n], [t]); });
-    Ledger.d.entries.forEach((e) => { if (!e.val && e.type !== 'phrase') return; const k = String(e.key).toLowerCase(), v = String(e.val || '').toLowerCase(); if (!(k === t || k.split(/[^a-z0-9']+/).indexOf(t) >= 0 || (e.type !== 'topic' && v.split(/[^a-z0-9']+/).indexOf(t) >= 0))) return;
+    Ledger.d.entries.forEach((e) => { if (!e.val && e.type !== 'phrase') return; const lc = rwLow(e), k = lc[2], v = e.val ? lc[3] : ''; /* build 79: lower-case text kept per entry; a word that is not in the text at all cannot be one of its words, so those skip the split (same matches) */
+      if (!k.includes(t) && !(e.type !== 'topic' && v.includes(t))) return; if (!(k === t || k.split(/[^a-z0-9']+/).indexOf(t) >= 0 || (e.type !== 'topic' && v.split(/[^a-z0-9']+/).indexOf(t) >= 0))) return;
       if (e.type === 'fact' && e.src === 'conversation') { any = true; add('fact', 'fact:' + e.key, 12, RWF.fact, { e }, [e.key], [t]); }
       else if ((e.type === 'taught' || e.type === 'correction') && e.val) { any = true; add('fact', 'taught:' + e.key, 9, RWF.fact, { e }, [e.key], [t]); }
       else if (e.type === 'phrase' && e.src === 'conversation' && /\(alias\)$/.test(e.key)) { any = true; add('fact', 'fact:' + e.key, 11, RWF.fact, { e }, [e.key], [t]); }
@@ -10687,10 +10694,12 @@ function rwGather(terms, text, qt) {
    its own way above (her words as facts of the conversation). A word also matches without its plural s (rwNode's rule). */
 const RWOWN = new Set(['conversation', 'chat reply', 'talk output', 'mind output', 'comparison', 'talk log', 'smelted']);
 const rwHas = (s, w) => s.includes(w) || (w.length > 3 && /s$/.test(w) && s.includes(w.slice(0, -1)));
+const RWLC = new WeakMap(); /* build 79: each entry's lower-case key/text kept until the entry changes, instead of re-made on every search (same text, same scores) */
+const rwLow = (e) => { let c = RWLC.get(e); if (!c || c[0] !== e.key || c[1] !== e.val) { c = [e.key, e.val, String(e.key).toLowerCase(), String(e.val).toLowerCase()]; RWLC.set(e, c); } return c; };
 function rwLedSearch(q, n) {
   const toks = [...new Set(content(tokenize(q)).filter((w) => w.length >= 3 && !HOP_STOP.has(w)))]; if (!toks.length) return [];
   const need = toks.length >= 3 ? 2 : 1, out = [];
-  Ledger.d.entries.forEach((e) => { if (!e || !e.val || RWOWN.has(e.src)) return; let s = 0, hits = 0; const tl = String(e.key).toLowerCase(), low = String(e.val).toLowerCase();
+  Ledger.d.entries.forEach((e) => { if (!e || !e.val || RWOWN.has(e.src)) return; let s = 0, hits = 0; const lc = rwLow(e), tl = lc[2], low = lc[3];
     toks.forEach((w) => { if (rwHas(tl, w)) { s += 3; hits++; } else if (rwHas(low, w)) { s += 1; hits++; } });
     if (hits >= need && s > 0) out.push({ e, s, low }); });
   return out.sort((a, b) => b.s - a.s).slice(0, n);
@@ -12185,6 +12194,7 @@ try {
       let n = 0, more = false;
       const each = (arr, src, kt) => { if (more || !Array.isArray(arr)) return; for (let i = 0; i < arr.length; i++) { const x = arr[i]; if (!x || typeof x !== 'object' || SWD.has(x)) continue;
         if (performance.now() - t0 > 6) { more = true; return; } SWD.add(x); let r = null; try { r = kt(x); } catch (e) { r = null; } if (r && fileFact(r[0], r[1], src)) n++; } };
+      try { const BK = window.__oroBlocks; if (BK && Array.isArray(BK.log)) each(BK.log, 'block world', (x) => ['block world · ' + x.step + ' · ' + swH(x.text), x.text]); } catch (e) { /* quiet */ } /* build 79: the block world (small, first) */
       let S = null; try { S = window.__simShare && window.__simShare.SIM; } catch (e) { S = null; }
       if (S) {
         each(S.ins, 'simulation', (x) => [swSk(x.kind, x.run, x.t, x.body), String(x.title || '') + '. ' + (x.rel ? x.rel + '. ' : '') + String(x.body || '')]);
@@ -12298,10 +12308,11 @@ try {
       const wait = line('Oroboro', '…'); if (wait) wait.classList.add('wait');
       CO.conv.push({ who: 'u', text });
       seeMind();
-      const got = []; CO.cur = got;
-      let tp = null; try { tp = Promise.resolve(handle(text)); } catch (e) { tp = Promise.resolve(); } /* Talk starts (its look-ups wait a beat, as always) */
-      let mind = { text: '', res: null, drafts: null }; try { mind = mindAnswer(text); } catch (e) { /* quiet */ } /* Mind answers meanwhile */
-      tp.catch(() => {}).then(() => {
+      const got = [];
+      let tp = null, mind = { text: '', res: null, drafts: null };
+      window.__oroYield().then(() => { CO.cur = got; try { tp = Promise.resolve(handle(text)); } catch (e) { tp = Promise.resolve(); } }) /* Talk starts (its look-ups wait a beat, as always) */
+      .then(() => window.__oroYield()).then(() => { try { mind = mindAnswer(text); } catch (e) { /* quiet */ } }) /* Mind answers meanwhile */
+      .then(() => tp).catch(() => {}).then(() => window.__oroYield()).then(() => {
         CO.cur = null;
         const said = got.filter((x) => x.kind === 't' || x.kind === 's');
         const tk = { who: 'talk', text: said.map((x) => x.text).join('\n'), src: said.map((x) => x.src).filter(Boolean).join(', '), links: [].concat(...said.map((x) => x.links)) };
@@ -12316,10 +12327,9 @@ try {
         try { if (wait) wait.remove(); } catch (e) { /* quiet */ }
         if (pick) { const row = line('Oroboro', pick.text); if (row) { row._st = st; if (CO.peekOn) peek(row, st); } CO.conv.push({ who: 'o', text: pick.text }); }
         if (pick) { const p = cmp && cmp.pick; const r = { id: (window.__dlg && window.__dlg.core ? window.__dlg.core.fh(st.t + '\n' + text + '\n' + pick.text) : String(st.t)), t: st.t, input: text, reply: pick.text, tw: p ? p.tw : (pick.who === 'talk' ? keys(pick.text) : []), mw: p ? p.mw : (pick.who === 'mind' ? keys(pick.text) : []), shared: cmp ? cmp.shared : [], next: '', talk: tk.text, mind: String(mind.text || ''), who: (typeof PW !== 'undefined' && PW && PW.speaker) || 'Caitlyn' }; cmTake(r); CM.pend = r.id; }
-        try { mindHears(pick ? pick.text : '', mind.res); } catch (e) { /* quiet */ }
-        try { smelt(text); } catch (e) { /* quiet */ }
-        MC.busy = false;
-      });
+        window.__oroYield().then(() => { try { mindHears(pick ? pick.text : '', mind.res); } catch (e) { /* quiet */ } })
+        .then(() => window.__oroYield()).then(() => { try { smelt(text); } catch (e) { /* quiet */ } MC.busy = false; }); /* build 79: after the reply has painted */
+      }).catch(() => { MC.busy = false; });
     };
     MC.talk = talk;
     form.addEventListener('submit', (ev) => {
@@ -12832,10 +12842,12 @@ try {
           const rel = String(paths[i]).replace(/^data\//, '');
           const txt = await igFetchPath(rel);
           if (!txt) continue;
-          txt.split(/\n/).forEach((line) => {
-            line = line.trim(); if (!line) return;
+          const lines = txt.split(/\n/), sl = window.__oroSlicer(8); /* build 79: every line, with a hand-back to the browser between slices */
+          for (let li = 0; li < lines.length; li++) {
+            const line = lines[li].trim(); if (!line) continue;
             try { igMergeBatch(JSON.parse(line)); } catch (e) { /* skip bad line */ }
-          });
+            await sl();
+          }
         }
         if (idx.books) Object.assign(IG.books, idx.books);
         if (idx.cursor) Object.assign(IG.books, { cursor: idx.cursor.gutenberg || IG.books.cursor, current: (idx.cursor && idx.cursor.current) || IG.books.current });
@@ -13262,7 +13274,13 @@ try {
     return map;
   }
 
+  let INSM = null; /* build 79: same rows for the same library (identity + sizes), worked out once */
   function insEntries(kb) {
+    const sig = kb ? (kb.insights || []).length + '|' + (kb.sources || []).length + '|' + (kb.passes || []).length + '|' + ((kb.meta && kb.meta.version) || '') : '';
+    if (INSM && INSM.kb === kb && INSM.sig === sig) return INSM.rows.slice();
+    const rows0 = insEntries0(kb); INSM = { kb, sig, rows: rows0 }; return rows0.slice();
+  }
+  function insEntries0(kb) {
     const passes = insPassMap(kb || {});
     const parsed = (kb && kb.sources || []).map(insParseSource);
     const rows = (kb && kb.insights || []).map(function (ins) {
@@ -13299,6 +13317,8 @@ try {
     return e;
   }
 
+  let INSQ = 0; /* build 79: redraws asked for by the background (self-answers, library loads) run at most once per frame, and only while the tab is open */
+  function insRenderSoon() { if (!insightsOpen) return; if (INSQ) return; INSQ = requestAnimationFrame(() => { INSQ = 0; try { if (insightsOpen) insRender(); } catch (e) { /* quiet */ } }); }
   function insRender() {
     const feed = document.getElementById('insFeed');
     const meta = document.getElementById('insMeta');
@@ -13413,12 +13433,12 @@ try {
     const _hopApply = hopApply;
     hopApply = function () {
       const r = _hopApply.apply(this, arguments);
-      try { if (insightsOpen) insRender(); } catch (e) { /* quiet */ }
+      try { if (insightsOpen) insRenderSoon(); } catch (e) { /* quiet */ }
       return r;
     };
   } catch (e) { /* quiet */ }
   try {
-    Object.assign(window.Oroboro || (window.Oroboro = {}), { insights: { open: openInsights, close: closeInsights, render: insRender, entries: function () { return insEntries((typeof HOP !== 'undefined' && HOP && HOP.kb) || {}); } } });
+    Object.assign(window.Oroboro || (window.Oroboro = {}), { insights: { open: openInsights, close: closeInsights, render: insRenderSoon, renderNow: insRender, entries: function () { return insEntries((typeof HOP !== 'undefined' && HOP && HOP.kb) || {}); } } });
   } catch (e) { /* quiet */ }
   try { window.openInsights = openInsights; window.closeInsights = closeInsights; } catch (e) { /* quiet */ }
 })();
@@ -14604,6 +14624,108 @@ try { (function () {
   [400, 800, 1300, 2500, 3200, 6000, 6500, 8000].forEach((t) => setTimeout(hold, t));
   try { Object.assign(window.Oroboro || (window.Oroboro = {}), { shell: { menu: setMenu, chatOnly, worldView } }); } catch (e) { /* quiet */ }
 })(); } catch (e) { /* quiet */ }
+
+/* ---- build 79: block world in the background (additive). The small original voxel world from the block-sim test (9 x 9 x 6 grid:
+   dirt, stone, wood, glass, water and colour blocks, a pond and a tree; move / place / break; look-around and world description),
+   running in its own Web Worker so it never blocks the page. Each step is an even random pick among the moves the world allows; what
+   happens is whatever the world does. Every step's outcome goes to window.__oroBlocks.log, and the sorter files it into the ledger under
+   'block world' (weight 0, like everything the sorter files). No chat replies, commands or trigger words are added. ---- */
+try {
+(function () {
+  const BK = window.__oroBlocks = { log: [], step: 0, state: null, ok: false, err: '', w: null, ms: 2000, waits: new Map(), seq: 0 };
+  const WSRC = function () {
+    const W = 9, D = 9, H = 6, BL = ['dirt', 'stone', 'wood', 'glass', 'water', 'red', 'blue', 'green', 'yellow'];
+    const DIRS = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
+    let g = {}, p = [4, 3, 1], face = 'south', step = 0;
+    const key = (x, y, z) => x + ',' + y + ',' + z;
+    const get = (x, y, z) => g[key(x, y, z)] || 'air';
+    const inb = (x, y, z) => x >= 0 && x < W && y >= 0 && y < D && z >= 0 && z < H;
+    function fresh() {
+      g = {}; for (let x = 0; x < W; x++) for (let y = 0; y < D; y++) g[key(x, y, 0)] = (x + y) % 5 === 0 ? 'stone' : 'dirt';
+      for (let x = 2; x < 5; x++) for (let y = 5; y < 7; y++) g[key(x, y, 0)] = 'water';
+      for (let z = 1; z < 3; z++) g[key(6, 2, z)] = 'wood';
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) g[key(6 + dx, 2 + dy, 3)] = 'green';
+      p = [4, 3, 1]; face = 'south';
+    }
+    function target(where) { const [x, y, z] = p; if (where === 'up') return [x, y, z + 1]; if (where === 'down') return [x, y, z - 1]; const d = DIRS[where || face]; return [x + d[0], y + d[1], z]; }
+    function act(a) {
+      const k = a.act, [x, y, z] = p;
+      if (k === 'move') {
+        face = a.dir; const d = DIRS[a.dir]; let n = [x + d[0], y + d[1], z];
+        if (!inb(...n)) return 'blocked: edge of the world';
+        if (!['air', 'water'].includes(get(...n))) { const up = [n[0], n[1], z + 1]; if (inb(...up) && get(...up) === 'air' && get(x, y, z + 1) === 'air') n = up; else return 'blocked by ' + get(...n); }
+        while (get(n[0], n[1], n[2] - 1) === 'air' && n[2] > 0) n = [n[0], n[1], n[2] - 1];
+        p = n; return 'moved ' + a.dir + ' to (' + n.join(', ') + ')';
+      }
+      if (k === 'place') {
+        const t = target(a.where); if (!inb(...t)) return 'out of the world';
+        if (t[0] === p[0] && t[1] === p[1] && t[2] === p[2]) return 'cannot place inside player';
+        if (!['air', 'water'].includes(get(...t))) return 'space already holds ' + get(...t);
+        g[key(...t)] = a.block; return 'placed ' + a.block + ' at (' + t.join(', ') + ')';
+      }
+      if (k === 'break') { const t = target(a.where); if (get(...t) === 'air') return 'nothing to break there'; const b = g[key(...t)]; delete g[key(...t)]; return 'broke ' + b + ' at (' + t.join(', ') + ')'; }
+      return 'unknown action';
+    }
+    function describe() {
+      const [x, y, z] = p, out = ['Player at x=' + x + ' y=' + y + ' z=' + z + ' facing ' + face + '.'];
+      Object.keys(DIRS).forEach((nm) => out.push(nm + ': ' + get(x + DIRS[nm][0], y + DIRS[nm][1], z)));
+      out.push('above: ' + get(x, y, z + 1) + ', below: ' + get(x, y, z - 1) + '.');
+      const c = {}; Object.values(g).forEach((b) => { c[b] = (c[b] || 0) + 1; }); out.push('world holds ' + Object.keys(c).sort().map((b) => c[b] + ' ' + b).join(', '));
+      return out.join(' ');
+    }
+    function look() {
+      const [x, y, z] = p, parts = [];
+      Object.keys(DIRS).forEach((nm) => { const b = get(x + DIRS[nm][0], y + DIRS[nm][1], z); if (b !== 'air') parts.push(nm + ' of me is ' + b); });
+      const a = get(x, y, z + 1), bl = get(x, y, z - 1); if (a !== 'air') parts.push('above me is ' + a);
+      parts.push(bl !== 'air' ? 'I am standing on ' + bl : 'there is nothing under me');
+      return 'Around me: ' + parts.join(', ') + '.';
+    }
+    const pick = (a) => a[Math.floor(Math.random() * a.length)];
+    function anyAct() { /* an even pick over every kind of move the world has */
+      const k = pick(['move', 'place', 'break']), wh = pick(['north', 'south', 'east', 'west', 'up', 'down']);
+      if (k === 'move') return { act: 'move', dir: pick(Object.keys(DIRS)) };
+      if (k === 'place') return { act: 'place', block: pick(BL), where: wh };
+      return { act: 'break', where: wh };
+    }
+    const snap = () => ({ g, p, face, step });
+    function doStep(a, id) { step++; const r = act(a); postMessage({ type: 'step', id, step, a, result: r, look: look(), describe: describe(), snap: snap(), t: Date.now() }); }
+    let timer = 0;
+    onmessage = (e) => {
+      const m = e.data || {};
+      if (m.type === 'start') { if (m.snap && m.snap.g) { g = m.snap.g; p = m.snap.p || p; face = m.snap.face || face; step = m.snap.step || 0; } else fresh(); clearInterval(timer); timer = setInterval(() => doStep(anyAct()), m.ms || 2000); postMessage({ type: 'ready', describe: describe(), look: look(), snap: snap() }); }
+      else if (m.type === 'act') doStep(m.a, m.id);
+      else if (m.type === 'state') postMessage({ type: 'state', id: m.id, describe: describe(), look: look(), snap: snap() });
+    };
+  };
+  let saved = null; try { saved = JSON.parse(localStorage.getItem('oro.blocks.v1') || 'null'); } catch (e) { saved = null; }
+  let dirty = false;
+  const save = () => { if (!dirty || !BK.state) return; dirty = false; try { localStorage.setItem('oro.blocks.v1', JSON.stringify(BK.state)); } catch (e) { /* quiet */ } };
+  const start = () => {
+    try {
+      const url = URL.createObjectURL(new Blob(['(' + WSRC.toString() + ')();'], { type: 'text/javascript' }));
+      const w = BK.w = new Worker(url);
+      w.onmessage = (e) => {
+        const m = e.data || {};
+        if (m.snap) { BK.state = m.snap; BK.step = m.snap.step || BK.step; dirty = true; }
+        if (m.type === 'ready') { BK.ok = true; BK.describe = m.describe; BK.look = m.look; }
+        if (m.type === 'step') {
+          BK.describe = m.describe; BK.look = m.look;
+          const a = m.a || {}, did = a.act + (a.dir ? ' ' + a.dir : '') + (a.block ? ' ' + a.block : '') + (a.where ? ' ' + a.where : '');
+          BK.log.push({ step: m.step, t: m.t, act: did, result: m.result, text: 'Block world, step ' + m.step + ': ' + did + ' → ' + m.result + '. ' + m.look });
+        }
+        if (m.id && BK.waits.has(m.id)) { const f = BK.waits.get(m.id); BK.waits.delete(m.id); f(m); }
+      };
+      w.onerror = (e) => { BK.err = String(e && e.message || e); };
+      w.postMessage({ type: 'start', snap: saved, ms: BK.ms });
+    } catch (e) { BK.err = String(e); }
+  };
+  const ask = (msg) => new Promise((res) => { if (!BK.w) return res(null); const id = ++BK.seq; BK.waits.set(id, res); BK.w.postMessage(Object.assign({ id }, msg)); });
+  setInterval(save, 15000); addEventListener('pagehide', () => { dirty = true; save(); });
+  /* starts after the page has painted and settled a moment */
+  setTimeout(() => { try { if (window.requestIdleCallback) requestIdleCallback(start, { timeout: 4000 }); else start(); } catch (e) { start(); } }, 1500);
+  try { Object.assign(window.Oroboro || (window.Oroboro = {}), { blocks: { log: BK.log, state: () => ask({ type: 'state' }), act: (a) => ask({ type: 'act', a }), info: () => ({ ok: BK.ok, step: BK.step, err: BK.err, n: BK.log.length, describe: BK.describe, look: BK.look }) } }); } catch (e) { /* quiet */ }
+})();
+} catch (e) { /* quiet */ }
 
 
 })();
