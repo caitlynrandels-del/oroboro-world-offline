@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-12.87-split-snapshots",
-  "parent": "668471d",
-  "note": "Shared memory is saved in parts: each part of what the world learned is stored on its own and listed in a small index row, and pages read the parts directly by their row numbers one at a time. Loading no longer searches the whole table, no single save is too big for a phone's browser, and older saves still load. Nothing is capped, dropped or filtered."
+  "id": "2026-12-12.88-block-world-grow",
+  "parent": "e823055",
+  "note": "The block world grows: the ground goes on without an edge in every direction, made the first time a place is looked at, with the original start area and older saves kept. New game rules can be proposed as code, and the world proposes its own from what it sees; each one is tried first in a throwaway sandbox worker on a copy of the world and joins the live world only if it passes, otherwise it is dropped and the live world is untouched. Rules and the world are kept in their own IndexedDB. Nothing else in the system changed. Nothing is capped, dropped or filtered."
 }

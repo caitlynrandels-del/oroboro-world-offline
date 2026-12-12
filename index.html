@@ -980,7 +980,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-12.87-split-snapshots', parent: '668471d' };
+const BUILD = { id: '2026-12-12.88-block-world-grow', parent: 'e823055' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 try { ['keydown', 'pointerdown', 'touchstart', 'input', 'focusin'].forEach((ev) => addEventListener(ev, () => { window.__oroTouched = true; }, { capture: true, passive: true })); } catch (e) { /* quiet */ } /* build 80: she is using the page */
 (async function ensureFreshBuild() {
@@ -14810,47 +14810,91 @@ try { (function () {
    running in its own Web Worker so it never blocks the page. Each step is an even random pick among the moves the world allows; what
    happens is whatever the world does. Every step's outcome goes to window.__oroBlocks.log, and the sorter files it into the ledger under
    'block world' (weight 0, like everything the sorter files). No chat replies, commands or trigger words are added. ---- */
+/* ---- build 88: the block world grows. No edge: the ground goes on in every direction (and down), made from its own coordinates the first
+   time a place is looked at, with the original 9 x 9 start area (pond and tree) kept exactly as it was; older saves carry over. Broken blocks
+   are carried in an inventory. New rules can be proposed as code (window.Oroboro.blocks.propose / createNew), and the world also proposes
+   its own from what it has seen and the ledger's words. Every proposal is first run in a throwaway Web Worker on a copy of the world
+   (compile, trial steps, a wall-clock timeout, a state check); only a rule that passes joins the live world, one that fails is dropped
+   and the live world is not touched. Rules, proposals and the world are kept in their own IndexedDB ('oroboro-blocks'). Nothing is capped. ---- */
 try {
 (function () {
-  const BK = window.__oroBlocks = { log: [], step: 0, state: null, ok: false, err: '', w: null, ms: 2000, waits: new Map(), seq: 0 };
+  const BK = window.__oroBlocks = { log: [], step: 0, state: null, ok: false, err: '', w: null, ms: 2000, waits: new Map(), seq: 0, proposals: [], modules: [], pseq: 0, trialMs: 2000, growMs: 60000, last: 0, obs: { placed: {}, broke: {}, blocked: {}, acts: {} }, kinds: [], acts: [] };
   const WSRC = function () {
-    const W = 9, D = 9, H = 6, BL = ['dirt', 'stone', 'wood', 'glass', 'water', 'red', 'blue', 'green', 'yellow'];
+    const BASE = ['dirt', 'stone', 'wood', 'glass', 'water', 'red', 'blue', 'green', 'yellow'];
+    const BL = BASE.slice(), PROPS = {};
     const DIRS = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
-    let g = {}, p = [4, 3, 1], face = 'south', step = 0;
+    const N6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+    let g = {}, p = [4, 3, 1], face = 'south', step = 0, inv = {}, ext = {}, live = true;
+    let ACTS = {}, H = { step: [], place: [], brk: [], move: [] }, errs = [], cur = '';
     const key = (x, y, z) => x + ',' + y + ',' + z;
-    const get = (x, y, z) => g[key(x, y, z)] || 'air';
-    const inb = (x, y, z) => x >= 0 && x < W && y >= 0 && y < D && z >= 0 && z < H;
-    function fresh() {
-      g = {}; for (let x = 0; x < W; x++) for (let y = 0; y < D; y++) g[key(x, y, 0)] = (x + y) % 5 === 0 ? 'stone' : 'dirt';
-      for (let x = 2; x < 5; x++) for (let y = 5; y < 7; y++) g[key(x, y, 0)] = 'water';
-      for (let z = 1; z < 3; z++) g[key(6, 2, z)] = 'wood';
-      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) g[key(6 + dx, 2 + dy, 3)] = 'green';
-      p = [4, 3, 1]; face = 'south';
+    const hsh = (x, y, z) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(z | 0, 1440662683); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+    const inStart = (x, y) => x >= 0 && x < 9 && y >= 0 && y < 9;
+    function start0(x, y, z) { /* the original fresh world, cell by cell */
+      if (z < 0) return 'stone';
+      if (z === 0) return (x >= 2 && x < 5 && y >= 5 && y < 7) ? 'water' : ((x + y) % 5 === 0 ? 'stone' : 'dirt');
+      if (x === 6 && y === 2 && (z === 1 || z === 2)) return 'wood';
+      if (z === 3 && Math.abs(x - 6) <= 1 && Math.abs(y - 2) <= 1) return 'green';
+      return 'air';
     }
-    function target(where) { const [x, y, z] = p; if (where === 'up') return [x, y, z + 1]; if (where === 'down') return [x, y, z - 1]; const d = DIRS[where || face]; return [x + d[0], y + d[1], z]; }
+    const clear = (x0, y0, x1, y1) => x1 < 0 || x0 > 8 || y1 < 0 || y0 > 8; /* a feature box that stays outside the start area */
+    function treeIn(cx, cy) { if (hsh(cx, cy, 2) >= 0.3) return null; const tx = cx * 6 + 1 + Math.floor(hsh(cx, cy, 3) * 4), ty = cy * 6 + 1 + Math.floor(hsh(cx, cy, 4) * 4), th = 2 + Math.floor(hsh(cx, cy, 5) * 2); return clear(tx - 1, ty - 1, tx + 1, ty + 1) ? [tx, ty, th] : null; }
+    function pondIn(cx, cy) { if (hsh(cx, cy, 1) >= 0.18) return null; const px = cx * 7 + 1 + Math.floor(hsh(cx, cy, 6) * 3), py = cy * 7 + 1 + Math.floor(hsh(cx, cy, 7) * 3), w = 2 + Math.floor(hsh(cx, cy, 8) * 3), d = 2 + Math.floor(hsh(cx, cy, 9) * 3); return clear(px, py, px + w - 1, py + d - 1) ? [px, py, w, d] : null; }
+    function nat(x, y, z) { /* the natural world, made from coordinates alone */
+      if (inStart(x, y)) return start0(x, y, z);
+      if (z < 0) return hsh(x, y, z) < 0.1 ? 'dirt' : 'stone';
+      if (z === 0) { const pd = pondIn(Math.floor(x / 7), Math.floor(y / 7)); if (pd && x >= pd[0] && x < pd[0] + pd[2] && y >= pd[1] && y < pd[1] + pd[3]) return 'water'; return (x + y) % 5 === 0 ? 'stone' : 'dirt'; }
+      const t = treeIn(Math.floor(x / 6), Math.floor(y / 6)); if (!t) return 'air';
+      if (x === t[0] && y === t[1] && z >= 1 && z <= t[2]) return 'wood';
+      if (z === t[2] + 1 && Math.abs(x - t[0]) <= 1 && Math.abs(y - t[1]) <= 1) return 'green';
+      return 'air';
+    }
+    const get = (x, y, z) => { const k = key(x, y, z); return k in g ? g[k] : nat(x, y, z); };
+    function set(x, y, z, b) {
+      if (![x, y, z].every(Number.isFinite) || typeof b !== 'string') throw new TypeError('set needs finite x, y, z and a block name');
+      const k = key(x, y, z); if (nat(x, y, z) === b) delete g[k]; else g[k] = b;
+    }
+    const pass = (b) => b === 'air' || b === 'water' || !!(PROPS[b] && PROPS[b].pass);
+    function fresh() { g = {}; p = [4, 3, 1]; face = 'south'; inv = {}; ext = {}; }
+    function migrate(s) { /* build 79 saves held the whole 9 x 9 x 6 grid; keep only what differs from the natural world */
+      const o = s.g || {}, n = {};
+      for (let x = 0; x < 9; x++) for (let y = 0; y < 9; y++) for (let z = 0; z < 6; z++) { const b = o[key(x, y, z)] || 'air'; if (b !== start0(x, y, z)) n[key(x, y, z)] = b; }
+      return n;
+    }
+    function target(where) { const [x, y, z] = p; if (where === 'up') return [x, y, z + 1]; if (where === 'down') return [x, y, z - 1]; const d = DIRS[where || face] || DIRS[face]; return [x + d[0], y + d[1], z]; }
+    function hook(list, info) {
+      const out = [];
+      for (const h of list.slice()) { cur = h.id; try { const r = h.fn(info); if (typeof r === 'string' && r) out.push(r); } catch (e) { errs.push({ id: h.id, err: String(e && e.message || e) }); } }
+      cur = ''; return out;
+    }
+    const tail = (r, extra) => extra.length ? r + '; ' + extra.join('; ') : r;
     function act(a) {
-      const k = a.act, [x, y, z] = p;
+      a = a || {}; const k = a.act, [x, y, z] = p;
       if (k === 'move') {
-        face = a.dir; const d = DIRS[a.dir]; let n = [x + d[0], y + d[1], z];
-        if (!inb(...n)) return 'blocked: edge of the world';
-        if (!['air', 'water'].includes(get(...n))) { const up = [n[0], n[1], z + 1]; if (inb(...up) && get(...up) === 'air' && get(x, y, z + 1) === 'air') n = up; else return 'blocked by ' + get(...n); }
-        while (get(n[0], n[1], n[2] - 1) === 'air' && n[2] > 0) n = [n[0], n[1], n[2] - 1];
-        p = n; return 'moved ' + a.dir + ' to (' + n.join(', ') + ')';
+        const d = DIRS[a.dir]; if (!d) return 'unknown direction'; face = a.dir; let n = [x + d[0], y + d[1], z];
+        if (!pass(get(...n))) { const up = [n[0], n[1], z + 1]; if (get(...up) === 'air' && get(x, y, z + 1) === 'air') n = up; else return 'blocked by ' + get(...n); }
+        while (get(n[0], n[1], n[2] - 1) === 'air') n = [n[0], n[1], n[2] - 1];
+        const from = p; p = n; return tail('moved ' + a.dir + ' to (' + n.join(', ') + ')', hook(H.move, { from: from.slice(), to: n.slice(), dir: a.dir }));
       }
       if (k === 'place') {
-        const t = target(a.where); if (!inb(...t)) return 'out of the world';
+        const t = target(a.where), b = String(a.block || 'dirt');
         if (t[0] === p[0] && t[1] === p[1] && t[2] === p[2]) return 'cannot place inside player';
-        if (!['air', 'water'].includes(get(...t))) return 'space already holds ' + get(...t);
-        g[key(...t)] = a.block; return 'placed ' + a.block + ' at (' + t.join(', ') + ')';
+        if (!pass(get(...t))) return 'space already holds ' + get(...t);
+        set(...t, b); return tail('placed ' + b + ' at (' + t.join(', ') + ')', hook(H.place, { block: b, at: t.slice() }));
       }
-      if (k === 'break') { const t = target(a.where); if (get(...t) === 'air') return 'nothing to break there'; const b = g[key(...t)]; delete g[key(...t)]; return 'broke ' + b + ' at (' + t.join(', ') + ')'; }
+      if (k === 'break') {
+        const t = target(a.where), b = get(...t); if (b === 'air') return 'nothing to break there';
+        set(...t, 'air'); inv[b] = (inv[b] || 0) + 1;
+        return tail('broke ' + b + ' at (' + t.join(', ') + ')', hook(H.brk, { block: b, at: t.slice() }));
+      }
+      if (k && Object.prototype.hasOwnProperty.call(ACTS, k)) { const A = ACTS[k], was = cur; cur = A.id; try { const r = A.run(a); return r == null ? k + ' done' : String(r); } catch (e) { errs.push({ id: A.id, err: String(e && e.message || e) }); return k + ' failed'; } finally { cur = was; } }
       return 'unknown action';
     }
     function describe() {
       const [x, y, z] = p, out = ['Player at x=' + x + ' y=' + y + ' z=' + z + ' facing ' + face + '.'];
       Object.keys(DIRS).forEach((nm) => out.push(nm + ': ' + get(x + DIRS[nm][0], y + DIRS[nm][1], z)));
       out.push('above: ' + get(x, y, z + 1) + ', below: ' + get(x, y, z - 1) + '.');
-      const c = {}; Object.values(g).forEach((b) => { c[b] = (c[b] || 0) + 1; }); out.push('world holds ' + Object.keys(c).sort().map((b) => c[b] + ' ' + b).join(', '));
+      const c = {}; Object.values(g).forEach((b) => { c[b] = (c[b] || 0) + 1; }); out.push('changed places hold ' + (Object.keys(c).sort().map((b) => c[b] + ' ' + b).join(', ') || 'nothing yet'));
+      const iv = Object.keys(inv).filter((b) => inv[b] > 0); if (iv.length) out.push('carrying ' + iv.sort().map((b) => inv[b] + ' ' + b).join(', '));
       return out.join(' ');
     }
     function look() {
@@ -14861,49 +14905,227 @@ try {
       return 'Around me: ' + parts.join(', ') + '.';
     }
     const pick = (a) => a[Math.floor(Math.random() * a.length)];
-    function anyAct() { /* an even pick over every kind of move the world has */
-      const k = pick(['move', 'place', 'break']), wh = pick(['north', 'south', 'east', 'west', 'up', 'down']);
+    function anyAct() { /* an even pick over every kind of move the world has, including the ones rules added */
+      const k = pick(['move', 'place', 'break'].concat(Object.keys(ACTS))), wh = pick(['north', 'south', 'east', 'west', 'up', 'down']);
       if (k === 'move') return { act: 'move', dir: pick(Object.keys(DIRS)) };
       if (k === 'place') return { act: 'place', block: pick(BL), where: wh };
-      return { act: 'break', where: wh };
+      if (k === 'break') return { act: 'break', where: wh };
+      const A = ACTS[k]; let extra = {}; try { extra = A.make ? (A.make() || {}) : {}; } catch (e) { errs.push({ id: A.id, err: String(e && e.message || e) }); }
+      return Object.assign({}, extra, { act: k });
     }
-    const snap = () => ({ g, p, face, step });
-    function doStep(a, id) { step++; const r = act(a); postMessage({ type: 'step', id, step, a, result: r, look: look(), describe: describe(), snap: snap(), t: Date.now() }); }
+    function api(id) {
+      return {
+        id, get, set, key, look, describe, act, pick, dirs: DIRS, near: N6, blocks: BL, actions: ACTS, inventory: inv, ext: (ext[id] || (ext[id] = {})),
+        world: { get g() { return g; }, get ext() { return ext; }, get step() { return step; }, get inventory() { return inv; } },
+        pos: () => p.slice(), face: () => face, step: () => step, natural: nat, passable: pass,
+        setPos(x, y, z) { if (![x, y, z].every(Number.isFinite)) throw new TypeError('setPos needs finite x, y, z'); p = [x, y, z]; },
+        registerBlock(name, props) { name = String(name); if (!BL.includes(name)) BL.push(name); PROPS[name] = Object.assign(PROPS[name] || {}, props || {}); return name; },
+        registerAction(name, run, make) { if (typeof run !== 'function') throw new TypeError('registerAction needs a function'); ACTS[String(name)] = { run, make, id }; return String(name); },
+        onStep(fn) { H.step.push({ id, fn }); }, onPlace(fn) { H.place.push({ id, fn }); }, onBreak(fn) { H.brk.push({ id, fn }); }, onMove(fn) { H.move.push({ id, fn }); }
+      };
+    }
+    function loadMod(m) { const f = new Function('api', '"use strict";\n' + m.code); cur = m.id; try { f(api(m.id)); } finally { cur = ''; } }
+    function loadAll(mods, report) {
+      BL.length = 0; BASE.forEach((b) => BL.push(b)); Object.keys(PROPS).forEach((k) => delete PROPS[k]);
+      ACTS = {}; H = { step: [], place: [], brk: [], move: [] };
+      (mods || []).forEach((m) => { try { loadMod(m); } catch (e) { if (report) report(m.id, e); } });
+    }
+    const snap = () => ({ v: 2, g, p, face, step, inv, ext });
+    function load(s) { if (s && s.g) { g = s.v === 2 ? s.g : migrate(s); p = Array.isArray(s.p) ? s.p : p; face = s.face || face; step = s.step || 0; inv = s.inv || {}; ext = s.ext || {}; } else fresh(); }
+    function run(a) { step++; errs = []; let r = act(a); const ex = hook(H.step, { step, a, result: r }); r = tail(r, ex); return r; }
+    function doStep(a, id) {
+      const r = run(a);
+      postMessage({ type: 'step', id, step, a, result: r, look: look(), describe: describe(), snap: snap(), kinds: BL.slice(), acts: Object.keys(ACTS), t: Date.now() });
+      if (errs.length) postMessage({ type: 'moderr', errs });
+    }
+    function valid() {
+      if (!Array.isArray(p) || p.length !== 3 || !p.every(Number.isFinite)) return 'player position is not finite';
+      if (!DIRS[face]) return 'facing is not a direction';
+      for (const k in g) if (typeof g[k] !== 'string') return 'cell ' + k + ' holds a non-block';
+      if (!BL.every((b) => typeof b === 'string')) return 'a block name is not text';
+      try { const b = JSON.parse(JSON.stringify(snap())); if (!b || !b.g || b.p.length !== 3) return 'state does not round-trip'; } catch (e) { return 'state does not save: ' + (e && e.message || e); }
+      return '';
+    }
+    function trial(m) {
+      live = false; load(m.snap);
+      loadAll(m.mods, null);
+      const before = { kinds: BL.length, acts: Object.keys(ACTS).length, hooks: H.step.length + H.place.length + H.brk.length + H.move.length };
+      postMessage({ type: 'trial-begin' });
+      try { new Function('api', '"use strict";\n' + m.cand.code); } catch (e) { return postMessage({ type: 'trial-fail', stage: 'syntax', err: String(e && e.message || e) }); }
+      try { loadMod(m.cand); } catch (e) { return postMessage({ type: 'trial-fail', stage: 'load', err: String(e && e.message || e) }); }
+      const own = Object.keys(ACTS).filter((k) => ACTS[k].id === m.cand.id), plan = [];
+      own.forEach((k) => { let ex = {}; try { ex = ACTS[k].make ? (ACTS[k].make() || {}) : {}; } catch (e) { errs.push({ id: m.cand.id, err: String(e) }); } plan.push(Object.assign({}, ex, { act: k })); });
+      const newBlocks = BL.slice(before.kinds);
+      plan.push({ act: 'break', where: 'down' }, { act: 'place', block: newBlocks[0] || pick(BL), where: 'down' }, { act: 'move', dir: pick(Object.keys(DIRS)) }, { act: 'break', where: face });
+      newBlocks.forEach((b) => plan.push({ act: 'place', block: b, where: pick(['north', 'south', 'east', 'west', 'up']) }));
+      const n = Math.max(m.steps || 10, plan.length + 4), results = [], ferr = [];
+      for (let i = 0; i < n; i++) {
+        const a = i < plan.length ? plan[i] : anyAct(); let r;
+        try { r = run(a); } catch (e) { ferr.push(String(e && e.message || e)); break; }
+        errs.forEach((x) => { if (x.id === m.cand.id) ferr.push(x.err); }); if (ferr.length) break;
+        results.push(a.act + ' → ' + r);
+      }
+      if (ferr.length) return postMessage({ type: 'trial-fail', stage: 'runtime', err: ferr[0], results });
+      const bad = valid(); if (bad) return postMessage({ type: 'trial-fail', stage: 'state', err: bad, results });
+      postMessage({ type: 'trial-ok', steps: results.length, results, newBlocks, newActions: own, hooks: H.step.length + H.place.length + H.brk.length + H.move.length - before.hooks });
+    }
     let timer = 0;
+    const rep = (id, e) => postMessage({ type: 'moderr', errs: [{ id, err: String(e && e.message || e), at: 'load' }] });
     onmessage = (e) => {
       const m = e.data || {};
-      if (m.type === 'start') { if (m.snap && m.snap.g) { g = m.snap.g; p = m.snap.p || p; face = m.snap.face || face; step = m.snap.step || 0; } else fresh(); clearInterval(timer); timer = setInterval(() => doStep(anyAct()), m.ms || 2000); postMessage({ type: 'ready', describe: describe(), look: look(), snap: snap() }); }
+      if (m.type === 'trial') { trial(m); return; }
+      if (m.type === 'start') { load(m.snap); loadAll(m.mods, rep); clearInterval(timer); timer = setInterval(() => doStep(anyAct()), m.ms || 2000); postMessage({ type: 'ready', describe: describe(), look: look(), snap: snap(), kinds: BL.slice(), acts: Object.keys(ACTS) }); }
       else if (m.type === 'act') doStep(m.a, m.id);
-      else if (m.type === 'state') postMessage({ type: 'state', id: m.id, describe: describe(), look: look(), snap: snap() });
+      else if (m.type === 'state') postMessage({ type: 'state', id: m.id, describe: describe(), look: look(), snap: snap(), kinds: BL.slice(), acts: Object.keys(ACTS) });
+      else if (m.type === 'load') { let err = ''; try { loadMod(m.mod); } catch (x) { err = String(x && x.message || x); } postMessage({ type: 'loaded', id: m.id, mod: m.mod.id, err, kinds: BL.slice(), acts: Object.keys(ACTS) }); }
+      else if (m.type === 'mods') { loadAll(m.mods, rep); postMessage({ type: 'loaded', id: m.id, kinds: BL.slice(), acts: Object.keys(ACTS) }); }
     };
   };
-  let saved = null; try { saved = JSON.parse(localStorage.getItem('oro.blocks.v1') || 'null'); } catch (e) { saved = null; }
-  let dirty = false;
-  const save = () => { if (!dirty || !BK.state) return; dirty = false; try { localStorage.setItem('oro.blocks.v1', JSON.stringify(BK.state)); } catch (e) { /* quiet */ } };
-  const start = () => {
+  /* ---- storage: its own IndexedDB, with the build 79 localStorage save read once as a fallback ---- */
+  let dbP = null;
+  const db = () => dbP || (dbP = new Promise((res) => { try { if (!window.indexedDB) return res(null); const q = indexedDB.open('oroboro-blocks', 1); q.onupgradeneeded = () => { try { q.result.createObjectStore('kv'); } catch (e) { /* quiet */ } }; q.onsuccess = () => res(q.result); q.onerror = () => res(null); q.onblocked = () => res(null); } catch (e) { res(null); } }));
+  const iget = (k) => db().then((d) => d && new Promise((res) => { try { const r = d.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => res(r.result); r.onerror = () => res(undefined); } catch (e) { res(undefined); } }));
+  const iput = (k, v) => db().then((d) => d ? new Promise((res) => { try { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => res(true); t.onerror = t.onabort = () => res(false); } catch (e) { res(false); } }) : false);
+  const keep = (k, v, ls) => iput(k, v).then((ok) => { if (!ok) { try { localStorage.setItem(ls, JSON.stringify(v)); } catch (e) { /* quiet */ } } return ok; });
+  const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  let saved = null, dirty = false;
+  const save = () => { if (!dirty || !BK.state) return Promise.resolve(false); dirty = false; return keep('state', BK.state, 'oro.blocks.v1'); };
+  const saveRules = () => Promise.all([keep('modules', BK.modules, 'oro.blocks.mods.v1'), keep('proposals', BK.proposals, 'oro.blocks.props.v1')]);
+  async function restore() {
+    let a, m, pr; try { [a, m, pr] = await Promise.all([iget('state'), iget('modules'), iget('proposals')]); } catch (e) { /* quiet */ }
+    const b = lsGet('oro.blocks.v1');
+    saved = (a && a.g) ? ((b && b.g && (b.step || 0) > (a.step || 0)) ? b : a) : (b && b.g ? b : null);
+    m = Array.isArray(m) ? m : lsGet('oro.blocks.mods.v1'); pr = Array.isArray(pr) ? pr : lsGet('oro.blocks.props.v1');
+    if (Array.isArray(m)) m.forEach((x) => BK.modules.push(x)); if (Array.isArray(pr)) pr.forEach((x) => BK.proposals.push(x));
+  }
+  const wurl = () => BK.url || (BK.url = URL.createObjectURL(new Blob(['(' + WSRC.toString() + ')();'], { type: 'text/javascript' })));
+  const live = () => BK.modules.filter((x) => x.on);
+  const note = (head, mid, text) => { try { __oroFeed('block world', head, mid, text); } catch (e) { /* quiet */ } BK.log.push({ step: BK.step, t: Date.now(), act: head, result: mid, text: 'Block world, ' + head + ' → ' + mid + '. ' + text }); };
+  function observe(m) {
+    const a = m.a || {}, r = String(m.result || ''), O = BK.obs, did = a.act + (a.dir ? ' ' + a.dir : '') + (a.block ? ' ' + a.block : '') + (a.where ? ' ' + a.where : '');
+    let x; if ((x = /^placed (\S+)/.exec(r))) O.placed[x[1]] = (O.placed[x[1]] || 0) + 1; if ((x = /^broke (\S+)/.exec(r))) O.broke[x[1]] = (O.broke[x[1]] || 0) + 1; if ((x = /^blocked by (\S+)/.exec(r))) O.blocked[x[1]] = (O.blocked[x[1]] || 0) + 1;
+    const ok = /^(moved|placed|broke)/.test(r) || (a.act !== 'move' && a.act !== 'place' && a.act !== 'break' && !/failed|unknown/.test(r));
+    const s = O.acts[did] || (O.acts[did] = { a: Object.assign({}, a), ok: 0, n: 0 }); s.n++; if (ok) s.ok++;
+  }
+  function disable(id, why) {
+    const mm = BK.modules.find((x) => x.id === id); if (!mm || !mm.on) return false;
+    mm.on = false; mm.off = Date.now(); mm.why = why || 'turned off';
+    const pr = BK.proposals.find((x) => x.id === id); if (pr) pr.status = 'rolled back';
+    note('rule ' + id + ' rolled back', mm.name || id, mm.why); saveRules();
+    if (BK.w) BK.w.postMessage({ type: 'mods', mods: live() }); return true;
+  }
+  const start = async () => {
+    try { await restore(); } catch (e) { /* quiet */ }
     try {
-      const url = URL.createObjectURL(new Blob(['(' + WSRC.toString() + ')();'], { type: 'text/javascript' }));
-      const w = BK.w = new Worker(url);
+      const w = BK.w = new Worker(wurl()); BK.last = Date.now();
       w.onmessage = (e) => {
-        const m = e.data || {};
+        const m = e.data || {}; BK.last = Date.now();
         if (m.snap) { BK.state = m.snap; BK.step = m.snap.step || BK.step; dirty = true; }
+        if (m.kinds) { BK.kinds = m.kinds; BK.acts = m.acts || []; }
         if (m.type === 'ready') { BK.ok = true; BK.describe = m.describe; BK.look = m.look; }
         if (m.type === 'step') {
-          BK.describe = m.describe; BK.look = m.look;
+          BK.describe = m.describe; BK.look = m.look; observe(m);
           const a = m.a || {}, did = a.act + (a.dir ? ' ' + a.dir : '') + (a.block ? ' ' + a.block : '') + (a.where ? ' ' + a.where : '');
           try { __oroFeed('block world', 'step ' + m.step + ': ' + did, m.result, ''); } catch (e) { /* quiet */ } BK.log.push({ step: m.step, t: m.t, act: did, result: m.result, text: 'Block world, step ' + m.step + ': ' + did + ' → ' + m.result + '. ' + m.look });
         }
+        if (m.type === 'moderr') (m.errs || []).forEach((x) => disable(x.id, 'threw in the live world: ' + x.err));
         if (m.id && BK.waits.has(m.id)) { const f = BK.waits.get(m.id); BK.waits.delete(m.id); f(m); }
       };
       w.onerror = (e) => { BK.err = String(e && e.message || e); };
-      w.postMessage({ type: 'start', snap: saved, ms: BK.ms });
+      w.postMessage({ type: 'start', snap: saved, mods: live(), ms: BK.ms });
     } catch (e) { BK.err = String(e); }
   };
   const ask = (msg) => new Promise((res) => { if (!BK.w) return res(null); const id = ++BK.seq; BK.waits.set(id, res); BK.w.postMessage(Object.assign({ id }, msg)); });
-  setInterval(save, 15000); addEventListener('pagehide', () => { dirty = true; save(); });
+  /* a live rule that hangs the world: the worker is restarted from the last state without the newest rule that is on */
+  let seenAt = Date.now();
+  document.addEventListener('visibilitychange', () => { seenAt = Date.now(); BK.last = Date.now(); });
+  setInterval(() => {
+    try {
+      if (!BK.ok || !BK.w || document.visibilityState !== 'visible' || !live().length) return;
+      const lim = Math.max(BK.ms * 8, 20000); if (Date.now() - BK.last < lim || Date.now() - seenAt < lim) return;
+      const newest = live().sort((a, b) => (b.t || 0) - (a.t || 0))[0];
+      try { BK.w.terminate(); } catch (e) { /* quiet */ } BK.w = null; BK.waits.forEach((f) => f(null)); BK.waits.clear();
+      if (newest) disable(newest.id, 'the live world stopped answering');
+      saved = BK.state; BK.ok = false; start();
+    } catch (e) { /* quiet */ }
+  }, 5000);
+  /* ---- the sandbox: a throwaway worker, a copy of the world, trial steps, a timeout ---- */
+  function sandbox(rec) {
+    return new Promise((res) => {
+      let w = null, done = false, t0 = 0, t1 = 0; const began = performance.now();
+      const fin = (r) => { if (done) return; done = true; clearTimeout(t0); clearTimeout(t1); try { w && w.terminate(); } catch (e) { /* quiet */ } r.ms = Math.round(performance.now() - began); res(r); };
+      try { w = new Worker(wurl()); } catch (e) { return fin({ ok: false, stage: 'sandbox', err: String(e) }); }
+      w.onmessage = (e) => { const m = e.data || {}; if (m.type === 'trial-begin') { clearTimeout(t0); t1 = setTimeout(() => fin({ ok: false, stage: 'timeout', err: 'no answer within ' + BK.trialMs + ' ms, sandbox terminated' }), BK.trialMs); } else if (m.type === 'trial-ok') fin(Object.assign({}, m, { ok: true })); else if (m.type === 'trial-fail') fin(Object.assign({}, m, { ok: false })); };
+      w.onerror = (e) => { try { e.preventDefault(); } catch (x) { /* quiet */ } fin({ ok: false, stage: 'runtime', err: String(e && e.message || e) }); };
+      t0 = setTimeout(() => fin({ ok: false, stage: 'timeout', err: 'sandbox did not start' }), 30000);
+      let snap = null; try { snap = structuredClone(BK.state || saved || null); } catch (e) { snap = null; }
+      w.postMessage({ type: 'trial', snap, mods: live(), cand: { id: rec.id, code: rec.code }, steps: 10 });
+    });
+  }
+  BK.q = Promise.resolve();
+  function propose(code, meta) {
+    meta = meta || {};
+    const rec = { id: 'r' + Date.now().toString(36) + (++BK.pseq).toString(36), t: Date.now(), by: meta.by || 'manual', name: String(meta.name || ''), note: String(meta.note || ''), code: String(code == null ? '' : code), status: 'testing' };
+    BK.proposals.push(rec);
+    const job = BK.q.then(async () => {
+      const r = await sandbox(rec);
+      rec.tested = Date.now(); rec.ms = r.ms; rec.trial = (r.results || []).slice(); rec.stage = r.stage || ''; rec.reason = r.err || '';
+      if (!r.ok) { rec.status = 'rejected'; note('rule ' + rec.id + ' rejected', rec.name || rec.by, 'sandbox ' + rec.stage + ': ' + rec.reason); await saveRules(); return rec; }
+      const mm = { id: rec.id, name: rec.name, by: rec.by, code: rec.code, t: Date.now(), on: true, blocks: r.newBlocks || [], actions: r.newActions || [], hooks: r.hooks || 0 };
+      BK.modules.push(mm);
+      const got = await ask({ type: 'load', mod: mm });
+      if (got && got.err) { mm.on = false; mm.why = 'did not load live: ' + got.err; rec.status = 'rejected'; rec.stage = 'live load'; rec.reason = got.err; if (BK.w) BK.w.postMessage({ type: 'mods', mods: live() }); note('rule ' + rec.id + ' rejected', rec.name || rec.by, 'live load: ' + got.err); await saveRules(); return rec; }
+      rec.status = 'promoted';
+      note('rule ' + rec.id + ' promoted', rec.name || rec.by, 'passed ' + (r.steps || 0) + ' sandbox steps' + (mm.blocks.length ? '; new blocks ' + mm.blocks.join(', ') : '') + (mm.actions.length ? '; new actions ' + mm.actions.join(', ') : '') + (mm.hooks ? '; ' + mm.hooks + ' new reactions' : '') + '; ' + ((r.results || []).slice(-1)[0] || ''));
+      dirty = true; await Promise.all([saveRules(), save()]); return rec;
+    });
+    BK.q = job.catch(() => null); return job;
+  }
+  /* ---- the world's own proposals: shapes of rule made from what it has seen (blocks it broke, placed, bumped into; moves that worked)
+     and words passing through the ledger. Each lives or dies in the sandbox. ---- */
+  const J = JSON.stringify, rp = (a) => a[Math.floor(Math.random() * a.length)];
+  function words() {
+    const out = [], F = window.__oroFeed; try { const n = F ? F.n() : 0; for (let i = 0; i < 16 && n; i++) { const r = F.get(Math.floor(Math.random() * n)); [r[2], r[3]].forEach((s) => String(s || '').toLowerCase().split(/[^a-z]+/).forEach((w) => { if (w.length >= 3) out.push(w); })); } } catch (e) { /* quiet */ }
+    return out;
+  }
+  function weighted(m, fall) { const ks = Object.keys(m); if (!ks.length) return rp(fall); let s = 0; ks.forEach((k) => { s += m[k]; }); let r = Math.random() * s; for (const k of ks) { r -= m[k]; if (r <= 0) return k; } return ks[ks.length - 1]; }
+  function synth(spec) {
+    spec = spec || {}; const O = BK.obs, kinds = BK.kinds.length ? BK.kinds : ['dirt', 'stone', 'wood', 'glass', 'water', 'red', 'blue', 'green', 'yellow'];
+    const vw = words(), seen = Object.assign({}, O.broke); Object.keys(O.placed).forEach((k) => { seen[k] = (seen[k] || 0) + O.placed[k]; }); Object.keys(O.blocked).forEach((k) => { seen[k] = (seen[k] || 0) + O.blocked[k]; });
+    const blk = () => weighted(seen, kinds), word = () => vw.length ? rp(vw) : rp(kinds), fresh = () => (Math.random() < 0.5 ? word() : word() + '-' + blk());
+    const good = Object.values(O.acts).filter((s) => s.ok > 0 && s.a && s.a.act).map((s) => s.a);
+    const shape = spec.kind || rp(['block', 'combine', 'drop', 'residue', 'chain', 'carry', 'spread', 'seek']);
+    const where = () => rp(['north', 'south', 'east', 'west', 'up', 'down']);
+    if (shape === 'block') { const n = spec.name || fresh(), ps = spec.pass != null ? !!spec.pass : Math.random() < 0.3; return { name: 'block ' + n, code: 'api.registerBlock(' + J(n) + ', { pass: ' + ps + ' });' }; }
+    if (shape === 'combine') { const a = spec.a || blk(), b = spec.b || blk(), c = spec.c || fresh(); return { name: a + ' beside ' + b + ' becomes ' + c, code: 'api.registerBlock(' + J(c) + ', {});\napi.onPlace((e) => { if (e.block !== ' + J(a) + ') return; const [x, y, z] = e.at; for (const d of api.near) if (api.get(x + d[0], y + d[1], z + d[2]) === ' + J(b) + ') { api.set(x, y, z, ' + J(c) + '); return ' + J(a + ' beside ' + b + ' became ' + c) + '; } });' }; }
+    if (shape === 'drop') { const a = spec.a || blk(), x = spec.item || word(); return { name: 'breaking ' + a + ' gives ' + x, code: 'api.onBreak((e) => { if (e.block !== ' + J(a) + ') return; api.inventory[' + J(x) + '] = (api.inventory[' + J(x) + '] || 0) + 1; return ' + J('breaking ' + a + ' also gave ' + x) + '; });' }; }
+    if (shape === 'residue') { const a = spec.a || blk(), b = spec.b || blk(); return { name: 'broken ' + a + ' leaves ' + b, code: 'api.onBreak((e) => { if (e.block !== ' + J(a) + ' || ' + J(b) + ' === "air") return; api.set(e.at[0], e.at[1], e.at[2], ' + J(b) + '); return ' + J('broken ' + a + ' left ' + b) + '; });' }; }
+    if (shape === 'chain') {
+      const seq = spec.seq || (good.length ? [rp(good), rp(good)].concat(Math.random() < 0.5 ? [rp(good)] : []) : [{ act: 'move', dir: rp(['north', 'south', 'east', 'west']) }, { act: 'place', block: blk(), where: where() }]);
+      const n = spec.name || seq.map((a) => a.act + (a.dir ? '-' + a.dir : '') + (a.block ? '-' + a.block : '')).join('+');
+      return { name: 'action ' + n, code: 'const S = ' + J(seq) + ';\napi.registerAction(' + J(n) + ', () => S.map((a) => api.act(a)).join("; "));' };
+    }
+    if (shape === 'carry') { const w = spec.where || where(), n = spec.name || 'place-carried-' + w; return { name: 'action ' + n, code: 'api.registerAction(' + J(n) + ', () => { const ks = Object.keys(api.inventory).filter((k) => api.inventory[k] > 0); if (!ks.length) return "nothing carried"; const b = api.pick(ks); const r = api.act({ act: "place", block: b, where: ' + J(w) + ' }); if (/^placed/.test(r)) api.inventory[b]--; return r + " from what was carried"; });' }; }
+    if (shape === 'spread') { const a = spec.a || blk(), q = spec.q || +(Math.random() * 0.4 + 0.05).toFixed(2), r = spec.r || 1 + Math.floor(Math.random() * 4); return { name: a + ' spreads', code: 'api.onStep(() => { if (Math.random() >= ' + q + ') return; const [px, py, pz] = api.pos(), R = ' + r + ', o = () => Math.floor(Math.random() * (2 * R + 1)) - R; const x = px + o(), y = py + o(), z = pz + o(); if (api.get(x, y, z) !== ' + J(a) + ') return; const d = api.pick(api.near), t = [x + d[0], y + d[1], z + d[2]]; if (api.get(...t) !== "air" || (t[0] === px && t[1] === py && t[2] === pz)) return; api.set(...t, ' + J(a) + '); return ' + J(a) + ' + " spread to (" + t.join(", ") + ")"; });' }; }
+    const a = spec.a || blk(), r = spec.r || 2 + Math.floor(Math.random() * 6), n = spec.name || 'seek-' + a;
+    return { name: 'action ' + n, code: 'api.registerAction(' + J(n) + ', () => { const [px, py, pz] = api.pos(); let best = null, bd = Infinity; for (let dx = -' + r + '; dx <= ' + r + '; dx++) for (let dy = -' + r + '; dy <= ' + r + '; dy++) for (let dz = -1; dz <= 1; dz++) { if (api.get(px + dx, py + dy, pz + dz) !== ' + J(a) + ') continue; const d = Math.abs(dx) + Math.abs(dy) + Math.abs(dz); if (d && d < bd) { bd = d; best = [dx, dy]; } } if (!best) return ' + J('no ' + a + ' near') + '; const dir = Math.abs(best[0]) >= Math.abs(best[1]) ? (best[0] > 0 ? "east" : "west") : (best[1] > 0 ? "south" : "north"); return api.act({ act: "move", dir }) + ' + J(' toward ' + a) + '; });' };
+  }
+  function grow(spec) { const s = synth(spec); return propose(s.code, { by: (spec && spec.by) || 'self', name: s.name }); }
+  function createNew(x, meta) { if (typeof x === 'string') return propose(x, Object.assign({ by: 'createNew' }, meta || {})); if (x && typeof x.code === 'string') return propose(x.code, Object.assign({ by: 'createNew', name: x.name || '' }, meta || {})); return grow(Object.assign({ by: 'createNew' }, x || {})); }
+  let busy = false;
+  setInterval(() => { if (busy || !BK.ok) return; busy = true; grow().catch(() => null).then(() => { busy = false; }); }, BK.growMs);
+  setInterval(save, 15000); addEventListener('pagehide', () => { dirty = true; save(); }); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { dirty = true; save(); } });
   /* starts after the page has painted and settled a moment */
   setTimeout(() => { try { if (window.requestIdleCallback) requestIdleCallback(start, { timeout: 4000 }); else start(); } catch (e) { start(); } }, 1500);
-  try { Object.assign(window.Oroboro || (window.Oroboro = {}), { blocks: { log: BK.log, state: () => ask({ type: 'state' }), act: (a) => ask({ type: 'act', a }), info: () => ({ ok: BK.ok, step: BK.step, err: BK.err, n: BK.log.length, describe: BK.describe, look: BK.look }) } }); } catch (e) { /* quiet */ }
+  try {
+    Object.assign(window.Oroboro || (window.Oroboro = {}), { blocks: {
+      log: BK.log, state: () => ask({ type: 'state' }), act: (a) => ask({ type: 'act', a }),
+      info: () => ({ ok: BK.ok, step: BK.step, err: BK.err, n: BK.log.length, describe: BK.describe, look: BK.look, pos: BK.state && BK.state.p, blocks: BK.kinds.slice(), actions: BK.acts.slice(), modules: BK.modules.filter((x) => x.on).length, proposals: BK.proposals.length }),
+      propose, createNew, grow, proposals: BK.proposals, modules: BK.modules, rollback: (id) => disable(id, 'rolled back by hand'), disable: (id) => disable(id, 'turned off by hand'),
+      enable: (id) => { const mm = BK.modules.find((x) => x.id === id); if (!mm || mm.on) return false; mm.on = true; mm.why = ''; saveRules(); if (BK.w) BK.w.postMessage({ type: 'mods', mods: live() }); note('rule ' + id + ' back on', mm.name || id, 'turned on by hand'); return true; },
+      flush: () => { dirty = true; return Promise.all([save(), saveRules()]); }
+    } });
+  } catch (e) { /* quiet */ }
 })();
 } catch (e) { /* quiet */ }
 
