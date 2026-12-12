@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-12.88-block-world-grow",
-  "parent": "e823055",
-  "note": "The block world grows: the ground goes on without an edge in every direction, made the first time a place is looked at, with the original start area and older saves kept. New game rules can be proposed as code, and the world proposes its own from what it sees; each one is tried first in a throwaway sandbox worker on a copy of the world and joins the live world only if it passes, otherwise it is dropped and the live world is untouched. Rules and the world are kept in their own IndexedDB. Nothing else in the system changed. Nothing is capped, dropped or filtered."
+  "id": "2026-12-12.89-strategy-layer",
+  "parent": "ac42c50",
+  "note": "A knowledge-driven Strategy / Context layer, for the system and for the block world. A Context holds one swappable strategy; createStrategy(goal, context, knowledge) asks everything the system knows (ledger, live feed, hopper notes, concepts and links, derived knowledge, composites, block-world outcomes), ranks it by shared terms times each item's own weight, and orders the plan by that rank, with nothing cut off. The system's own Context runs a strategy each background beat and turns the plan's strongest items into concept links, filed in the ledger under strategy. The block world builds its strategies the same way from what is around the player and what it carries, and each one goes through the throwaway sandbox before it leads the live world. Strategies are kept in their own IndexedDB. Nothing is capped, dropped or filtered."
 }
