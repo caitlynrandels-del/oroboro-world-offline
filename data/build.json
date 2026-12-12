@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-11.84-no-link-cap",
-  "parent": "8c31c92",
-  "note": "File links are no longer capped: the weakest file links are no longer deleted once the file-link count passes its old limit, and new file links are no longer held back as that limit is approached, so every file link stays and keeps strengthening instead of being deleted and made again. Saving tries to keep every file link first and only falls back if the browser's storage is full. Everything else is unchanged."
+  "id": "2026-12-11.85-no-composite-caps",
+  "parent": "24bddc7",
+  "note": "Composites are no longer limited: a composite can hold any number of concepts (the old 24 on touch screens / 36 on desktop size limit is gone, including for outward growth), composites are formed from every concept link instead of only the first 9,000, and every link between composites is kept instead of only the strongest 60. Everything else is unchanged."
 }

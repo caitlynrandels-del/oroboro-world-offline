@@ -979,7 +979,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-11.84-no-link-cap', parent: '8c31c92' };
+const BUILD = { id: '2026-12-11.85-no-composite-caps', parent: '24bddc7' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 try { ['keydown', 'pointerdown', 'touchstart', 'input', 'focusin'].forEach((ev) => addEventListener(ev, () => { window.__oroTouched = true; }, { capture: true, passive: true })); } catch (e) { /* quiet */ } /* build 80: she is using the page */
 (async function ensureFreshBuild() {
@@ -5816,7 +5816,7 @@ function cmpDetect() {
   let mr = 0; for (let i = 0; i < N; i++) { const n = nodes[i]; mr += Math.hypot(n.x - cx, n.y - cy, n.z - cz); } CMP.meanR = mr / N;
   /* window of the mean radius of newly born nodes */
   { let m = 0, c = 0; for (let i = 0; i < N; i++) { const n = nodes[i]; if (n.born > CMP.lastBorn) { m += Math.hypot(n.x - cx, n.y - cy, n.z - cz); c++; } } CMP.win.n += c; CMP.win.sum += m; CMP.lastBorn = tn; if (tn - CMP.win.t0 >= 15000) { if (CMP.win.n) CMP.hist.push({ t: tn, n: CMP.win.n, m: +(CMP.win.sum / CMP.win.n).toFixed(1), all: +CMP.meanR.toFixed(1) }); if (CMP.hist.length > 40) CMP.hist.shift(); CMP.win = { t0: tn, n: 0, sum: 0 }; } }
-  const cands = [], L = CG.llist, cap = Math.min(L.length, 9000), CMAX = cmpMax();
+  const cands = [], L = CG.llist, cap = L.length; /* build 85: every concept link is scanned; no max composite size */
   for (let q = 0; q < cap; q++) {
     const l = L[q]; if (!l || CG.lk.get(l.k) !== l) continue; const a = l.a, b = l.b; if (a.ui == null || b.ui == null || nodes[a.ui] !== a || nodes[b.ui] !== b) continue;
     const d = cmpDist(a, b), prox = 1 / (1 + (d / 260) * (d / 260)), rec = Math.exp(-(tn - l.t) / 600000);
@@ -5824,7 +5824,7 @@ function cmpDetect() {
     if (s >= CMP.thr) cands.push([s, a.ui, b.ui]);
   }
   cands.sort((x, y) => y[0] - x[0]);
-  for (let q = 0; q < cands.length; q++) { const ra = find(cands[q][1]), rb = find(cands[q][2]); if (ra === rb) continue; if (sz[ra] + sz[rb] > CMAX) continue; if (sz[ra] < sz[rb]) { par[ra] = rb; sz[rb] += sz[ra]; } else { par[rb] = ra; sz[ra] += sz[rb]; } }
+  for (let q = 0; q < cands.length; q++) { const ra = find(cands[q][1]), rb = find(cands[q][2]); if (ra === rb) continue; if (sz[ra] < sz[rb]) { par[ra] = rb; sz[rb] += sz[ra]; } else { par[rb] = ra; sz[ra] += sz[rb]; } }
   const comp = new Map(); for (let i = 0; i < N; i++) { const r = find(i); let c = comp.get(r); if (!c) comp.set(r, (c = [])); c.push(nodes[i]); }
   const prev = new Map(CMP.byId), out = [], used = new Set(); let inC = 0;
   comp.forEach((mem) => {
@@ -5851,7 +5851,7 @@ function cmpDetect() {
   /* links between composites (aggregated from the concept links that cross composite borders) */
   const lk = new Map();
   for (let q = 0; q < cap; q++) { const l = L[q]; if (!l || CG.lk.get(l.k) !== l) continue; const a = l.a.cm, b = l.b.cm; if (!a || !b || a === b) continue; const k = a.id < b.id ? a.id + ':' + b.id : b.id + ':' + a.id; let e = lk.get(k); if (!e) lk.set(k, (e = { a: a.id < b.id ? a : b, b: a.id < b.id ? b : a, w: 0, n: 0, t: 0 })); e.w += l.w; e.n++; if (l.t > e.t) e.t = l.t; }
-  CMP.links = [...lk.values()].sort((x, y) => y.w - x.w).slice(0, 60);
+  CMP.links = [...lk.values()].sort((x, y) => y.w - x.w); /* build 85: every link between composites is kept */
   /* structures: composites connected by composite links form a bigger whole */
   { const pr = new Map(out.map((c) => [c.id, c.id])), f2 = (x) => { while (pr.get(x) !== x) { pr.set(x, pr.get(pr.get(x))); x = pr.get(x); } return x; }; CMP.links.forEach((e) => { const a = f2(e.a.id), b = f2(e.b.id); if (a !== b) pr.set(a, b); }); const g = new Map(); out.forEach((c) => { const r = f2(c.id); g.set(r, (g.get(r) || 0) + c.size); }); let ns = 0, lg = 0; const cc = new Map(); out.forEach((c) => { const r = f2(c.id); cc.set(r, (cc.get(r) || 0) + 1); }); cc.forEach((k, r) => { if (k >= 2) { ns++; lg = Math.max(lg, g.get(r)); } }); CMP.struct = { n: ns, largest: lg }; }
   /* adapt: aim for about a third of the concepts living inside a composite */
@@ -5878,7 +5878,7 @@ function cmpPickC() { /* weighted: bigger and recently pulsing composites draw m
 function cmpOuter(c, dir) { let best = null, bd = -1e9; c.m.forEach((n) => { if (!cmpLive(n)) return; const d = (n.x - c.cen[0]) * dir[0] + (n.y - c.cen[1]) * dir[1] + (n.z - c.cen[2]) * dir[2]; if (d > bd) { bd = d; best = n; } }); return best; }
 function cmpGrow() { /* endless build, outward: a new node attaches to a composite's outer edge instead of densifying inside */
   if (!CMPS.on || !CMP.list.length) return false; if (!CG.pool || (W.ready && !CG.poolW)) cgPoolInit();
-  const c = cmpPickC(); if (!c || c.size >= cmpMax() + 8) return false;
+  const c = cmpPickC(); if (!c) return false; /* build 85: no size limit on outward growth */
   let dx = c.cen[0] - CMP.cen[0], dy = c.cen[1] - CMP.cen[1], dz = c.cen[2] - CMP.cen[2]; const dl = Math.hypot(dx, dy, dz);
   if (dl > 1) { dx /= dl; dy /= dl; dz /= dl; } else { dx = Math.random() - 0.5; dy = Math.random() - 0.5; dz = Math.random() - 0.5; }
   dx += (Math.random() - 0.5) * 0.9; dy += (Math.random() - 0.5) * 0.9; dz += (Math.random() - 0.5) * 0.9; const nl = Math.hypot(dx, dy, dz) || 1; const dir = [dx / nl, dy / nl, dz / nl];
