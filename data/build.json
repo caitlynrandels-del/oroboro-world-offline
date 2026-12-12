@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-12.89-strategy-layer",
-  "parent": "ac42c50",
-  "note": "A knowledge-driven Strategy / Context layer, for the system and for the block world. A Context holds one swappable strategy; createStrategy(goal, context, knowledge) asks everything the system knows (ledger, live feed, hopper notes, concepts and links, derived knowledge, composites, block-world outcomes), ranks it by shared terms times each item's own weight, and orders the plan by that rank, with nothing cut off. The system's own Context runs a strategy each background beat and turns the plan's strongest items into concept links, filed in the ledger under strategy. The block world builds its strategies the same way from what is around the player and what it carries, and each one goes through the throwaway sandbox before it leads the live world. Strategies are kept in their own IndexedDB. Nothing is capped, dropped or filtered."
+  "id": "2026-12-12.90-full-speed-strategy",
+  "parent": "96f03eb",
+  "note": "The strategy loop no longer waits between beats: each beat runs, hands the thread back so the page can paint and respond, and the next begins at once, as fast as the device allows. The block world does the same: a strategy built from the knowledge base and one of its own rules take turns, each waiting for its sandbox trial to finish before the next begins, so only one trial runs at a time. Nothing is capped, dropped or filtered."
 }

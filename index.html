@@ -980,7 +980,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-12.89-strategy-layer', parent: 'ac42c50' };
+const BUILD = { id: '2026-12-12.90-full-speed-strategy', parent: '96f03eb' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 try { ['keydown', 'pointerdown', 'touchstart', 'input', 'focusin'].forEach((ev) => addEventListener(ev, () => { window.__oroTouched = true; }, { capture: true, passive: true })); } catch (e) { /* quiet */ } /* build 80: she is using the page */
 (async function ensureFreshBuild() {
@@ -14818,7 +14818,7 @@ try { (function () {
    and the live world is not touched. Rules, proposals and the world are kept in their own IndexedDB ('oroboro-blocks'). Nothing is capped. ---- */
 try {
 (function () {
-  const BK = window.__oroBlocks = { log: [], step: 0, state: null, ok: false, err: '', w: null, ms: 2000, waits: new Map(), seq: 0, proposals: [], modules: [], pseq: 0, trialMs: 2000, growMs: 60000, last: 0, obs: { placed: {}, broke: {}, blocked: {}, acts: {} }, kinds: [], acts: [], pol: '', pols: [], ctx: null, stMs: 90000 };
+  const BK = window.__oroBlocks = { log: [], step: 0, state: null, ok: false, err: '', w: null, ms: 2000, waits: new Map(), seq: 0, proposals: [], modules: [], pseq: 0, trialMs: 2000, last: 0, obs: { placed: {}, broke: {}, blocked: {}, acts: {} }, kinds: [], acts: [], pol: '', pols: [], ctx: null, trials: 0 };
   const WSRC = function () {
     const BASE = ['dirt', 'stone', 'wood', 'glass', 'water', 'red', 'blue', 'green', 'yellow'];
     const BL = BASE.slice(), PROPS = {};
@@ -15105,8 +15105,8 @@ try {
     try { /* build 89: words from the knowledge base, ranked against what is around the player and carried, sampled by rank */
       const S = window.Oroboro && Oroboro.strategy; if (S && S.query) {
         const its = S.query(wctx().text, wctx()), rel = its.filter((x) => x.overlap > 0), pool = rel.length ? rel : its, out = [];
-        let s = 0; pool.forEach((x) => { s += x.score + 1e-9; });
-        for (let i = 0; i < 16 && pool.length; i++) { let r = Math.random() * s, x = pool[pool.length - 1]; for (const y of pool) { r -= y.score + 1e-9; if (r <= 0) { x = y; break; } } x.terms.forEach((w) => { if (/^[a-z]{3,}$/.test(w)) out.push(w); }); }
+        let s = 0; pool.forEach((x) => { s += (x.score || 0) + 1e-9; });
+        for (let i = 0; i < 16 && pool.length; i++) { let r = Math.random() * s, x = pool[pool.length - 1]; for (const y of pool) { r -= (y.score || 0) + 1e-9; if (r <= 0) { x = y; break; } } x.terms.forEach((w) => { if (/^[a-z]{3,}$/.test(w)) out.push(w); }); }
         if (out.length) return out;
       }
     } catch (e) { /* quiet */ }
@@ -15182,12 +15182,17 @@ try {
     if (x && typeof x.code === 'string') return propose(x.code, { by: 'strategy', name: x.name || 'strategy (code)' });
     return bwCreate(x && x.goal, x && x.meta);
   }
-  let sBusy = false;
-  setInterval(() => { if (sBusy || !BK.ok || !(window.Oroboro && Oroboro.strategy)) return; sBusy = true; bwCreate().catch(() => null).then(() => { sBusy = false; }); }, BK.stMs);
   function grow(spec) { const s = synth(spec); return propose(s.code, { by: (spec && spec.by) || 'self', name: s.name }); }
   function createNew(x, meta) { if (typeof x === 'string') return propose(x, Object.assign({ by: 'createNew' }, meta || {})); if (x && typeof x.code === 'string') return propose(x.code, Object.assign({ by: 'createNew', name: x.name || '' }, meta || {})); return grow(Object.assign({ by: 'createNew' }, x || {})); }
-  let busy = false;
-  setInterval(() => { if (busy || !BK.ok) return; busy = true; grow().catch(() => null).then(() => { busy = false; }); }, BK.growMs);
+  /* build 90: one loop, no timers. A strategy built from the knowledge base and one of the world's own rules take turns; each waits for its sandbox trial and the live load to finish, then the next begins at once, so only one trial worker exists at a time. */
+  const yieldNow = () => new Promise((res) => { const go = () => { try { const mc = new MessageChannel(); mc.port1.onmessage = () => { mc.port1.close(); res(); }; mc.port2.postMessage(0); } catch (e) { Promise.resolve().then(res); } }; if (document.visibilityState === 'visible' && window.requestAnimationFrame) requestAnimationFrame(go); else go(); });
+  (async function loop() {
+    let turn = 0;
+    for (;;) {
+      await yieldNow();
+      try { if (BK.ok) { BK.trials++; if (turn++ % 2 === 0 && window.Oroboro && Oroboro.strategy) await bwCreate(); else await grow(); } } catch (e) { /* quiet */ }
+    }
+  })();
   setInterval(save, 15000); addEventListener('pagehide', () => { dirty = true; save(); }); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { dirty = true; save(); } });
   /* starts after the page has painted and settled a moment */
   setTimeout(() => { try { if (window.requestIdleCallback) requestIdleCallback(start, { timeout: 4000 }); else start(); } catch (e) { start(); } }, 1500);
@@ -15213,33 +15218,43 @@ try {
    under 'strategy'. Strategies made or registered here are kept in their own IndexedDB ('oroboro-strategy'). No chat replies, phrases or caps. ---- */
 try {
 (function () {
-  const ST = window.__oroStrategy = { reg: new Map(), learned: [], custom: [], history: [], runs: 0, ms: 45000, lastMs: 0, lastN: 0, err: '', ok: false };
-  const TK = new WeakMap(), FT = [], IT = new WeakMap(); /* items are made once per thing and reused, so a query only scores */
+  const ST = window.__oroStrategy = { reg: new Map(), learned: [], custom: [], history: [], runs: 0, t0: 0, lastMs: 0, lastN: 0, err: '', ok: false };
+  const TK = new WeakMap(), FT = []; /* items are made once per thing and reused, so a query only scores */
   const terms = (s) => { let t = []; try { t = knTermsOf(String(s == null ? '' : s), 0); } catch (e) { t = []; } if (!t.length) t = String(s == null ? '' : s).toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3); return t; };
   const tk = (o, f) => { let v = TK.get(o); if (!v) { v = new Set(terms(f(o))); TK.set(o, v); } return v; };
   const asSet = (x) => x instanceof Set ? x : new Set(Array.isArray(x) ? x.map((w) => String(w).toLowerCase()) : terms(x));
-  /* everything the system knows, as one list of { src, ref, title, terms, w } */
-  const item = (o, f) => { let x = IT.get(o); if (!x) { x = f(); IT.set(o, x); } return x; };
-  function sources() {
-    const out = [];
-    try { (HOP.docs || []).forEach((d) => out.push(item(d, () => ({ src: 'hopper', ref: d.id, title: d.title, terms: tk(d, (x) => x.title + ' ' + (x.text || '')), w: 1 + (d.kind === 'note' ? 1 : 0) })))); } catch (e) { /* quiet */ }
-    try { (Ledger.d && Ledger.d.entries || []).forEach((e) => { if (!e) return; const x = item(e, () => ({ src: 'ledger', ref: e.type + '|' + e.key, title: e.type + ': ' + e.key, terms: tk(e, (y) => y.key + ' ' + (y.val || '')) })); x.w = e.w || 1; out.push(x); }); } catch (e) { /* quiet */ }
-    try { const F = window.__oroFeed, n = F ? F.n() : 0; for (let i = 0; i < n; i++) { let s = FT[i]; if (!s) { const r = F.get(i); s = FT[i] = { k: r[1], title: r[1] + ': ' + r[2] + ' → ' + r[3], terms: new Set(terms(r[2] + ' ' + r[3] + ' ' + r[4])) }; } s.src = s.src || (s.k === 'block world' ? 'blocks' : 'feed'); s.ref = 'feed:' + i; s.w = 1; out.push(s); } } catch (e) { /* quiet */ }
-    try { CG.list.forEach((n) => { const x = item(n, () => ({ src: 'concept', ref: 'c:' + n.t, title: n.t, terms: tk(n, (y) => y.t), node: n })); x.w = n.w || 1; out.push(x); }); } catch (e) { /* quiet */ }
-    try { CG.llist.forEach((l) => { const x = item(l, () => ({ src: 'link', ref: 'l:' + l.k, title: l.a.t + ' ~ ' + l.b.t, terms: tk(l, (y) => y.a.t + ' ' + y.b.t), link: l })); x.w = l.w || 1; out.push(x); }); } catch (e) { /* quiet */ }
-    try { KN.list.forEach((it) => { const x = item(it, () => ({ src: 'derived', ref: 'kn:' + it.id, title: it.n, terms: tk(it, (y) => (y.tm || []).join(' ') + ' ' + (y.n || '')) })); x.w = (it.c || 0.5) * (1 + (it.g || 0)); out.push(x); }); } catch (e) { /* quiet */ }
-    try { CMP.list.forEach((c) => out.push({ src: 'composite', ref: 'cmp:' + c.id, title: 'composite ' + (c.name || c.id), terms: new Set(cmpTerms(c)), w: Math.sqrt(c.size || (c.m || []).length || 1) })); } catch (e) { /* quiet */ }
+  /* everything the system knows, as one list of { src, ref, title, terms, w }. Built in slices: the work stops after a few milliseconds and the
+     page gets the thread back (a frame is painted, clicks and worker replies are handled) before it carries on, so nothing is skipped and nothing waits on a timer. */
+  const IT = new WeakMap();
+  const item = (o, f) => { let x = IT.get(o); if (!x) { x = f(); x.overlap = 0; IT.set(o, x); } return x; };
+  const wt = (w) => Math.max(1e-6, w || 0);
+  function* srcGen() {
+    const out = []; let n = 0; const tick = () => (++n & 511) === 0;
+    try { const A = HOP.docs || []; for (let i = 0; i < A.length; i++) { const d = A[i]; const x = item(d, () => ({ src: 'hopper', ref: d.id, title: d.title, terms: tk(d, (y) => y.title + ' ' + (y.text || '')) })); x.w = 1 + (d.kind === 'note' ? 1 : 0); x.priority = wt(x.w) * 1e-9; out.push(x); if (tick()) yield; } } catch (e) { /* quiet */ }
+    try { const A = Ledger.d && Ledger.d.entries || []; for (let i = 0; i < A.length; i++) { const e = A[i]; if (!e) continue; const x = item(e, () => ({ src: 'ledger', ref: e.type + '|' + e.key, title: e.type + ': ' + e.key, terms: tk(e, (y) => y.key + ' ' + (y.val || '')) })); x.w = e.w || 1; x.priority = wt(x.w) * 1e-9; out.push(x); if (tick()) yield; } } catch (e) { /* quiet */ }
+    try { const F = window.__oroFeed, m = F ? F.n() : 0; for (let i = 0; i < m; i++) { let s = FT[i]; if (!s) { const r = F.get(i); s = FT[i] = { k: r[1], title: r[1] + ': ' + r[2] + ' → ' + r[3], terms: new Set(terms(r[2] + ' ' + r[3] + ' ' + r[4])), overlap: 0 }; } s.src = s.src || (s.k === 'block world' ? 'blocks' : 'feed'); s.ref = 'feed:' + i; s.w = 1; s.priority = 1e-9; out.push(s); if (tick()) yield; } } catch (e) { /* quiet */ }
+    try { const A = CG.list; for (let i = 0; i < A.length; i++) { const n0 = A[i]; const x = item(n0, () => ({ src: 'concept', ref: 'c:' + n0.t, title: n0.t, terms: tk(n0, (y) => y.t), node: n0 })); x.w = n0.w || 1; x.priority = wt(x.w) * 1e-9; out.push(x); if (tick()) yield; } } catch (e) { /* quiet */ }
+    try { const A = CG.llist; for (let i = 0; i < A.length; i++) { const l = A[i]; const x = item(l, () => ({ src: 'link', ref: 'l:' + l.k, title: l.a.t + ' ~ ' + l.b.t, terms: tk(l, (y) => y.a.t + ' ' + y.b.t), link: l })); x.w = l.w || 1; x.priority = wt(x.w) * 1e-9; out.push(x); if (tick()) yield; } } catch (e) { /* quiet */ }
+    try { const A = KN.list; for (let i = 0; i < A.length; i++) { const it = A[i]; const x = item(it, () => ({ src: 'derived', ref: 'kn:' + it.id, title: it.n, terms: tk(it, (y) => (y.tm || []).join(' ') + ' ' + (y.n || '')) })); x.w = (it.c || 0.5) * (1 + (it.g || 0)); x.priority = wt(x.w) * 1e-9; out.push(x); if (tick()) yield; } } catch (e) { /* quiet */ }
+    try { const A = CMP.list; for (let i = 0; i < A.length; i++) { const c = A[i]; out.push({ src: 'composite', ref: 'cmp:' + c.id, title: 'composite ' + (c.name || c.id), terms: new Set(cmpTerms(c)), w: Math.sqrt(c.size || (c.m || []).length || 1), overlap: 0, priority: 1e-9 }); if (tick()) yield; } } catch (e) { /* quiet */ }
     return out;
   }
-  /* query: every item, ranked by how many goal/context terms it shares, times its own weight; nothing is dropped. Items that share terms are
-     ordered by score; the ones that share none follow in the order the system holds them (their score is their own weight alone). */
-  function query(goal, context) {
-    const t0 = performance.now(), want = [...new Set([...asSet(goal), ...asSet(context && (context.terms || context.text) || '')])], all = sources(), rel = [], rest = [];
-    for (const x of all) { let o = 0; for (const w of want) if (x.terms.has(w)) o++; const s = { src: x.src, ref: x.ref, title: x.title, terms: x.terms, w: x.w, node: x.node, link: x.link, overlap: o, score: o * (1 + Math.log(1 + Math.max(0, x.w || 0))) + Math.max(0, x.w || 0) * 1e-6 }; (o ? rel : rest).push(s); }
+  /* query: every item, ranked by how many goal/context terms it shares, times its own weight; nothing is dropped. Items that share terms come first,
+     ordered by score; the ones that share none follow (their score is their own weight alone and they are not copied, they are the same items). */
+  function* queryGen(goal, context) {
+    const t0 = performance.now(), want = [...new Set([...asSet(goal), ...asSet(context && (context.terms || context.text) || '')])], all = yield* srcGen(), rel = [], rest = [];
+    for (let i = 0; i < all.length; i++) {
+      const x = all[i]; let o = 0; for (let k = 0; k < want.length; k++) if (x.terms.has(want[k])) o++;
+      if (o) rel.push({ src: x.src, ref: x.ref, title: x.title, terms: x.terms, w: x.w, node: x.node, link: x.link, overlap: o, score: o * (1 + Math.log(1 + Math.max(0, x.w || 0))) + Math.max(0, x.w || 0) * 1e-6 }); else rest.push(x);
+      if ((i & 2047) === 2047) yield;
+    }
     rel.sort((a, b) => b.score - a.score); const out = rel.concat(rest);
     ST.lastMs = Math.round(performance.now() - t0); ST.lastN = out.length; out.want = want; out.related = rel.length; return out;
   }
-  const KB = { query };
+  const drain = (g) => { let r; while (!(r = g.next()).done); return r.value; };
+  const drive = async (g) => { let r, ts = performance.now(); while (!(r = g.next()).done) { if (performance.now() - ts > 8) { await yieldNow(); ts = performance.now(); } } return r.value; };
+  const sources = () => drain(srcGen()), query = (goal, context) => drain(queryGen(goal, context));
+  const KB = { query: (goal, context) => { const p = ST.pre; if (p && p.goal === goal && p.ctx === context) { ST.pre = null; return p.res; } return query(goal, context); } };
   /* the Strategy / Context machinery */
   class Strategy {
     constructor(name, execute, o) { this.name = String(name || 'strategy'); this.execute = typeof execute === 'function' ? execute : () => null; Object.assign(this, o || {}); this.made = this.made || Date.now(); }
@@ -15280,10 +15295,11 @@ try {
     const cand = kb.query(goal, context) || [], gt = [...asSet(goal)];
     if (!cand.length || !cand[0] || !(cand[0].overlap > 0)) { /* nothing shares a term yet: wander the knowledge base by its own weights */
       const name = (o.name || 'explore') + ' · ' + gt.slice(0, 3).join(' ');
-      return new Strategy(name, (data) => { const any = cand.length ? cand : sources(); const plan = any.map((x) => ({ src: x.src, title: x.title, terms: x.terms, priority: Math.max(1e-6, x.w || 1e-6) })); const made = weave(gt.length ? gt : [...(plan[0] && plan[0].terms || [])], plan, data); return { text: 'explored ' + plan.length + ' items; ' + (made.length ? 'linked ' + made.join(', ') : 'no new links'), made, considered: plan.length }; }, { goal: gt.join(' '), kind: 'explore', by: o.by || 'system' });
+      return new Strategy(name, (data) => { const plan = cand.length ? cand.slice() : sources(); const made = weave(gt.length ? gt : [...(plan[0] && plan[0].terms || [])], plan, data); return { text: 'explored ' + plan.length + ' items; ' + (made.length ? 'linked ' + made.join(', ') : 'no new links'), made, considered: plan.length }; }, { goal: gt.join(' '), kind: 'explore', by: o.by || 'system' });
     }
     const ct = asSet(context.terms || context.text || ''), recent = Date.now() - 864e5;
-    const plan = cand.map((x) => { let c = 0; ct.forEach((w) => { if (x.terms.has(w)) c++; }); return { src: x.src, ref: x.ref, title: x.title, terms: x.terms, priority: x.score * (1 + c) * (x.node && x.node.last > recent ? 1.2 : 1) + 1e-9 }; });
+    const nr0 = cand.related != null ? cand.related : cand.length, plan = new Array(cand.length);
+    for (let i = 0; i < cand.length; i++) { const x = cand[i]; if (i >= nr0) { plan[i] = x; continue; } let c = 0; ct.forEach((w) => { if (x.terms.has(w)) c++; }); plan[i] = { src: x.src, ref: x.ref, title: x.title, terms: x.terms, priority: (x.score || 0) * (1 + c) * (x.node && x.node.last > recent ? 1.2 : 1) + 1e-9 }; }
     const nr = cand.related != null ? cand.related : plan.length, head = plan.slice(0, nr).sort((a, b) => b.priority - a.priority); for (let i = 0; i < nr; i++) plan[i] = head[i]; /* related items by priority; the rest keep their order */
     const name = (o.name || 'knowledge') + ' · ' + gt.slice(0, 3).join(' ');
     return new Strategy(name, (data) => { const made = weave(gt, plan, data); return { text: plan.length + ' items ranked (top: ' + plan.slice(0, 3).map((x) => x.src + ' "' + String(x.title).slice(0, 50) + '"').join(', ') + '); ' + (made.length ? 'linked ' + made.join(', ') : 'no new links'), made, considered: plan.length, top: plan.slice(0, 5).map((x) => x.src + ': ' + x.title) }; }, { goal: gt.join(' '), plan, kind: o.kind || 'knowledge', by: o.by || 'system' });
@@ -15294,7 +15310,7 @@ try {
     name = String(name); meta = meta || {}; let make = fn, code = '';
     if (typeof fn === 'string') { code = fn; const f = new Function('api', '"use strict";\n' + code); make = (ctx) => f(api(ctx)); }
     if (typeof make !== 'function') throw new TypeError('register needs a function or code');
-    const prev = ST.reg.get(name); ST.reg.set(name, { name, make, code, by: meta.by || 'custom', runs: prev ? prev.runs : 0, gain: prev ? prev.gain : 0, t: Date.now() });
+    const prev = ST.reg.get(name); ST.reg.set(name, { name, make, code, goal: meta.goal, by: meta.by || 'custom', runs: prev ? prev.runs : 0, gain: prev ? prev.gain : 0, t: Date.now() });
     if (code && !meta.restoring) { const i = ST.custom.findIndex((x) => x.name === name); const rec = { name, code, by: meta.by || 'custom', t: Date.now() }; if (i >= 0) ST.custom[i] = rec; else ST.custom.push(rec); keep(); }
     return name;
   }
@@ -15307,7 +15323,8 @@ try {
     'ledger-echo': () => { const es = Ledger.d && Ledger.d.entries || []; const e = wpick(es, (x) => x ? (x.w || 1) : 0); return e ? terms(e.key + ' ' + (e.val || '')) : []; },
     'block-world': () => { const B = window.__oroBlocks; return B ? terms((B.look || '') + ' ' + Object.keys((B.state && B.state.inv) || {}).join(' ')) : []; }
   };
-  Object.keys(goalFrom).forEach((k) => register(k, (ctx) => { let g = []; try { g = goalFrom[k]() || []; } catch (e) { g = []; } return createStrategy(g.join(' '), ctx || {}, KB, { name: k, by: 'system' }); }, { by: 'system' }));
+  const gOf = (k) => () => { try { return goalFrom[k]() || []; } catch (e) { return []; } };
+  Object.keys(goalFrom).forEach((k) => register(k, (ctx, g) => createStrategy((g || gOf(k)()).join(' '), ctx || {}, KB, { name: k, by: 'system' }), { by: 'system', goal: gOf(k) }));
   /* storage */
   let dbP = null;
   const db = () => dbP || (dbP = new Promise((res) => { try { if (!window.indexedDB) return res(null); const q = indexedDB.open('oroboro-strategy', 1); q.onupgradeneeded = () => { try { q.result.createObjectStore('kv'); } catch (e) { /* quiet */ } }; q.onsuccess = () => res(q.result); q.onerror = () => res(null); q.onblocked = () => res(null); } catch (e) { res(null); } }));
@@ -15322,16 +15339,26 @@ try {
     const name = 'learned · ' + s.goal.split(' ').slice(0, 4).join(' ');
     if (!ST.reg.has(name)) { ST.learned.push({ name, goal: s.goal, from: s.name, t: Date.now() }); regLearned(name, s.goal); }
   }
-  const regLearned = (name, goal) => register(name, (ctx) => createStrategy(goal, ctx || {}, KB, { name, by: 'learned' }), { by: 'learned', restoring: true });
+  const regLearned = (name, goal) => register(name, (ctx) => createStrategy(goal, ctx || {}, KB, { name, by: 'learned' }), { by: 'learned', restoring: true, goal: () => [goal] });
   const context = ST.ctx = new Context('system');
-  function choose(name, data) {
-    const r = name ? ST.reg.get(name) : wpick([...ST.reg.values()], (x) => (1 + x.gain) / (1 + x.runs) + 1 / (1 + x.runs));
-    if (!r) return null; const ctxIn = { terms: (context.history.slice(-1)[0] || {}).goal || '', text: '' };
-    const s = r.make(ctxIn); if (!s) return null; s.reg = r.name; context.setStrategy(s);
+  const pickReg = (name) => name ? ST.reg.get(name) : wpick([...ST.reg.values()], (x) => (1 + x.gain) / (1 + x.runs) + 1 / (1 + x.runs));
+  function choose(name, data, r, ctxIn, g) {
+    r = r || pickReg(name);
+    if (!r) return null; ctxIn = ctxIn || { terms: (context.history.slice(-1)[0] || {}).goal || '', text: '' };
+    const s = r.make(ctxIn, g); if (!s) return null; s.reg = r.name; context.setStrategy(s);
     const out = context.run(data); r.runs++; r.gain += out && out.made ? out.made.length : 0; ST.runs++; learn(s, out); keep(); return out;
   }
+  const yieldNow = () => new Promise((res) => { const go = () => { try { const mc = new MessageChannel(); mc.port1.onmessage = () => { mc.port1.close(); res(); }; mc.port2.postMessage(0); } catch (e) { Promise.resolve().then(res); } }; if (document.visibilityState === 'visible' && window.requestAnimationFrame) requestAnimationFrame(go); else go(); });
   let busy = false;
-  function beat() { if (busy) return; busy = true; try { choose(null); } catch (e) { ST.err = String(e && e.message || e); } busy = false; }
+  async function beat() {
+    if (busy) return; busy = true;
+    try {
+      const r = pickReg(null), ctxIn = { terms: (context.history.slice(-1)[0] || {}).goal || '', text: '' };
+      if (r && r.goal) { const g = r.goal(), gs = g.join(' '), res = await drive(queryGen(gs, ctxIn)); ST.pre = { goal: gs, ctx: ctxIn, res }; try { choose(null, null, r, ctxIn, g); } finally { ST.pre = null; } }
+      else choose(null, null, r, ctxIn);
+    } catch (e) { ST.err = String(e && e.message || e); }
+    busy = false;
+  }
   (async () => {
     try {
       const [cu, le, st, hi] = await Promise.all([iget('custom'), iget('learned'), iget('stats'), iget('history')]);
@@ -15340,7 +15367,9 @@ try {
       (Array.isArray(st) ? st : []).forEach((s) => { const r = ST.reg.get(s.name); if (r) { r.runs = s.runs || 0; r.gain = s.gain || 0; } });
       (Array.isArray(hi) ? hi : []).forEach((h) => ST.history.push(h));
     } catch (e) { /* quiet */ }
-    ST.ok = true; setTimeout(beat, 12000); setInterval(beat, ST.ms);
+    ST.ok = true; ST.t0 = Date.now();
+    /* build 90: no waiting between beats. Each beat runs, then hands the thread back (a frame is painted, clicks and worker replies are handled) and the next begins at once. */
+    (async function loop() { for (;;) { try { await beat(); } catch (e) { ST.err = String(e && e.message || e); } await yieldNow(); } })();
   })();
   addEventListener('pagehide', () => { try { flush(); } catch (e) { /* quiet */ } });
   try {
@@ -15351,7 +15380,7 @@ try {
       beat: (name) => choose(name || null),
       list: () => [...ST.reg.values()].map((r) => ({ name: r.name, by: r.by, runs: r.runs, gain: r.gain })),
       history: ST.history,
-      info: () => ({ ok: ST.ok, runs: ST.runs, strategies: ST.reg.size, learned: ST.learned.length, custom: ST.custom.length, active: context.strategy && context.strategy.name, lastQueryItems: ST.lastN, lastQueryMs: ST.lastMs, err: ST.err })
+      info: () => ({ ok: ST.ok, runs: ST.runs, perMin: ST.t0 ? +(ST.runs / Math.max(1 / 60, (Date.now() - ST.t0) / 6e4)).toFixed(1) : 0, strategies: ST.reg.size, learned: ST.learned.length, custom: ST.custom.length, active: context.strategy && context.strategy.name, lastQueryItems: ST.lastN, lastQueryMs: ST.lastMs, err: ST.err })
     } });
   } catch (e) { /* quiet */ }
 })();
