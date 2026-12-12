@@ -2,45 +2,45 @@
  "disclaimer": "Speculative modeling and literature synthesis only. Not legal advice. No claim of completeness or accuracy; not for use in court or for any legal decision. Heuristic extraction from OCR text is approximate.",
  "version": 1,
  "created": "2026-12-10T16:06:45-07:00",
- "updated": "2026-12-11T18:06:36-07:00",
+ "updated": "2026-12-12T00:06:27-07:00",
  "totals": {
-  "cases": 1400,
-  "batches": 7,
+  "cases": 1600,
+  "batches": 8,
   "domains": {
-   "evidence_procedure": 753,
-   "contract_commercial": 553,
-   "property_land": 441,
-   "debt_bankruptcy": 148,
-   "wills_trusts_estates": 138,
-   "criminal": 99,
-   "admiralty_maritime": 333,
-   "family_domestic": 56,
-   "torts": 30,
-   "constitutional_public": 158,
+   "evidence_procedure": 863,
+   "contract_commercial": 656,
+   "property_land": 521,
+   "debt_bankruptcy": 162,
+   "wills_trusts_estates": 166,
+   "criminal": 106,
+   "admiralty_maritime": 366,
+   "family_domestic": 72,
+   "torts": 32,
+   "constitutional_public": 196,
    "jurisdiction_courts": 36,
-   "tax_revenue_customs": 87,
-   "ip_patent_copyright": 31,
-   "labor_employment": 9,
-   "immigration": 30,
-   "antitrust_securities": 1
+   "tax_revenue_customs": 102,
+   "ip_patent_copyright": 40,
+   "labor_employment": 10,
+   "immigration": 33,
+   "antitrust_securities": 2
   },
   "outcomes": {
-   "unknown": 475,
-   "evidence_ruling": 58,
-   "reversed": 266,
-   "motion_denied": 49,
-   "motion_granted": 33,
-   "new_trial": 36,
-   "judgment_plaintiff": 24,
-   "affirmed": 353,
-   "dismissed": 59,
-   "judgment_defendant": 10,
-   "vacated_remanded": 28,
-   "modified": 9
+   "unknown": 496,
+   "evidence_ruling": 62,
+   "reversed": 343,
+   "motion_denied": 51,
+   "motion_granted": 34,
+   "new_trial": 38,
+   "judgment_plaintiff": 25,
+   "affirmed": 429,
+   "dismissed": 67,
+   "judgment_defendant": 12,
+   "vacated_remanded": 32,
+   "modified": 11
   },
   "years": [
    1754,
-   1824
+   1829
   ]
  },
  "batches": [
@@ -274,13 +274,58 @@
    ],
    "cases": 200,
    "file": "outputs/batch-007.json"
+  },
+  {
+   "batch_id": "batch-008",
+   "date": "2026-12-12T00:06:27-07:00",
+   "reporter": "us",
+   "slices": [
+    {
+     "volume": "22",
+     "from": 37,
+     "to": 41,
+     "volume_cases": 41
+    },
+    {
+     "volume": "23",
+     "from": 0,
+     "to": 27,
+     "volume_cases": 27
+    },
+    {
+     "volume": "24",
+     "from": 0,
+     "to": 33,
+     "volume_cases": 33
+    },
+    {
+     "volume": "25",
+     "from": 0,
+     "to": 47,
+     "volume_cases": 47
+    },
+    {
+     "volume": "26",
+     "from": 0,
+     "to": 55,
+     "volume_cases": 55
+    },
+    {
+     "volume": "27",
+     "from": 0,
+     "to": 34,
+     "volume_cases": 44
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-008.json"
   }
  ],
  "next_slice": {
   "reporter": "us",
   "cursor": {
-   "volume_idx": 21,
-   "case_idx": 37
+   "volume_idx": 26,
+   "case_idx": 34
   },
   "command": "python3 scripts/run_batch.py"
  },
@@ -291,7 +336,7 @@
   "Philadelphia County Court of Common Pleas": 118,
   "United States Court of Appeals for the Federal Circuit": 8,
   "United States Circuit Court for the District of Pennsylvania": 63,
-  "Supreme Court of the United States": 786,
+  "Supreme Court of the United States": 986,
   "Delaware Court of Errors and Appeals": 2,
   "New Hampshire Committee of the Privy Council": 1,
   "Philadelphia Mayor's Court": 1
@@ -1633,14 +1678,15 @@
   "39": {
    "status": "in_progress",
    "counts": {
-    "cases_processed": 857,
+    "cases_processed": 1057,
     "batches": [
      "batch-002",
      "batch-003",
      "batch-004",
      "batch-005",
      "batch-006",
-     "batch-007"
+     "batch-007",
+     "batch-008"
     ]
    },
    "cap_id": 39,
@@ -1880,13 +1926,14 @@
     "courtlistener-bulk"
    ],
    "counts": {
-    "cases_processed": 786,
+    "cases_processed": 986,
     "batches": [
      "batch-003",
      "batch-004",
      "batch-005",
      "batch-006",
-     "batch-007"
+     "batch-007",
+     "batch-008"
     ]
    }
   },
