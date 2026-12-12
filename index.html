@@ -980,7 +980,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-12.91-block-world-shrine', parent: 'baced55' };
+const BUILD = { id: '2026-12-12.92-shrine-star-sticker', parent: '242428b' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 try { ['keydown', 'pointerdown', 'touchstart', 'input', 'focusin'].forEach((ev) => addEventListener(ev, () => { window.__oroTouched = true; }, { capture: true, passive: true })); } catch (e) { /* quiet */ } /* build 80: she is using the page */
 (async function ensureFreshBuild() {
@@ -14818,7 +14818,7 @@ try { (function () {
    and the live world is not touched. Rules, proposals and the world are kept in their own IndexedDB ('oroboro-blocks'). Nothing is capped. ---- */
 try {
 (function () {
-  const BK = window.__oroBlocks = { log: [], step: 0, state: null, ok: false, err: '', w: null, ms: 2000, waits: new Map(), seq: 0, proposals: [], modules: [], pseq: 0, trialMs: 2000, last: 0, obs: { placed: {}, broke: {}, blocked: {}, acts: {} }, kinds: [], acts: [], pol: '', pols: [], ctx: null, trials: 0, shEv: [] };
+  const BK = window.__oroBlocks = { log: [], step: 0, state: null, ok: false, err: '', w: null, ms: 2000, waits: new Map(), seq: 0, proposals: [], modules: [], pseq: 0, trialMs: 2000, last: 0, obs: { placed: {}, broke: {}, blocked: {}, acts: {} }, kinds: [], acts: [], pol: '', pols: [], ctx: null, trials: 0, shEv: [], rewards: [] };
   const WSRC = function () {
     const BASE = ['dirt', 'stone', 'wood', 'glass', 'water', 'red', 'blue', 'green', 'yellow'];
     const BL = BASE.slice(), PROPS = {};
@@ -14846,7 +14846,7 @@ try {
        stands further out. */
     let SH = null;
     const shC = (k) => { if (k === 0) return [16, 4]; const a = k * 2.39996, r = 16 + 14 * k; return [Math.round(r * Math.cos(a)), Math.round(r * Math.sin(a))]; };
-    const shInit = (s) => { SH = s && Array.isArray(s.list) && s.list.length ? s : { list: [{ c: shC(0), solved: false, attempts: 0, closest: null, discAt: 0, ann: false }], solvedN: 0 }; };
+    const shInit = (s) => { SH = s && Array.isArray(s.list) && s.list.length ? s : { list: [{ c: shC(0), solved: false, attempts: 0, closest: null, discAt: 0, ann: false }], solvedN: 0 }; if (!Array.isArray(SH.rewards)) SH.rewards = []; }; /* build 92: rewards */
     function shrineCell(x, y, z) {
       if (!SH) return null;
       for (let k = 0; k < SH.list.length; k++) {
@@ -14975,7 +14975,7 @@ try {
     function shCheck(a, r) { /* reads the world only; returns what happened at the newest unsolved shrine */
       const ev = []; if (!SH) return ev;
       SH.list.forEach((S, k) => {
-        if (!S.ann) { S.ann = true; ev.push({ head: 'shrine ' + (k + 1) + ' at (' + S.c.join(', ') + ')', mid: 'landmark', text: 'A shrine stands at (' + S.c.join(', ') + ') across water; its shrine-altar is unlit and its shrine-pedestal is empty.' }); }
+        if (!S.ann) { S.ann = true; ev.push({ head: 'shrine ' + (k + 1) + ' at (' + S.c.join(', ') + ')', mid: 'landmark', text: 'A shrine stands at (' + S.c.join(', ') + ') across water; its shrine-altar is unlit and its shrine-pedestal is empty. Solving it awards a ★ star sticker.' }); }
         if (S.solved) return;
         const [cx, cy] = S.c, dx = p[0] - cx, dy = p[1] - cy, de = Math.hypot(dx, dy), dc = Math.max(Math.abs(dx), Math.abs(dy));
         if (S.closest == null || de < S.closest) S.closest = +de.toFixed(2);
@@ -14988,7 +14988,9 @@ try {
         if (!how) return;
         S.solved = true; S.solvedAt = step; S.solvedBy = { how, step, action: a, result: String(r).slice(0, 300), at: p.slice() };
         set(cx + 1, cy, 1, 'shrine-lit'); SH.solvedN = (SH.solvedN || 0) + 1;
+        const rw = { id: 'star-sticker', shrineId: k + 1, center: S.c.slice(), earnedAt: Date.now(), step, method: how }; SH.rewards.push(rw); S.reward = rw; inv['star-sticker'] = (inv['star-sticker'] || 0) + 1;
         ev.push({ head: 'shrine ' + (k + 1) + ' solved', mid: how, text: 'Shrine ' + (k + 1) + ' at (' + cx + ', ' + cy + ') was solved at step ' + step + ': ' + how + ' (action ' + JSON.stringify(a) + ' → ' + String(r).slice(0, 160) + '). Its altar is lit.' });
+        ev.push({ head: '★ star sticker earned', mid: 'shrine ' + (k + 1), reward: rw, text: 'A ★ star sticker was earned for shrine ' + (k + 1) + ' at (' + cx + ', ' + cy + '): ' + how + '. It is carried in the inventory (star-sticker × ' + inv['star-sticker'] + '); ' + SH.rewards.length + ' ★ in all.' });
         const n = SH.list.length; SH.list.push({ c: shC(n), solved: false, attempts: 0, closest: null, discAt: 0, ann: false });
       });
       return ev;
@@ -15062,6 +15064,14 @@ try {
     m = Array.isArray(m) ? m : lsGet('oro.blocks.mods.v1'); pr = Array.isArray(pr) ? pr : lsGet('oro.blocks.props.v1');
     if (Array.isArray(m)) m.forEach((x) => BK.modules.push(x)); if (Array.isArray(pr)) pr.forEach((x) => BK.proposals.push(x));
   }
+  /* build 92: the ★ count, small and quiet in a corner; it never takes clicks */
+  let hudEl = null, hudN = -1;
+  function starHud() {
+    try { const n = BK.rewards.length; if (n === hudN && hudEl) return; hudN = n;
+      if (!hudEl) { hudEl = document.createElement('div'); hudEl.id = 'bwStars'; hudEl.setAttribute('aria-label', 'block world star stickers'); hudEl.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:5;pointer-events:none;font:600 12px system-ui,sans-serif;color:#ffd166;background:rgba(10,8,24,.55);border:1px solid rgba(255,209,102,.35);border-radius:10px;padding:3px 8px;letter-spacing:.02em'; document.body.appendChild(hudEl); }
+      hudEl.textContent = '★ ' + n + (n === 1 ? ' star sticker' : ' star stickers'); hudEl.title = n ? BK.rewards.map((r) => 'shrine ' + r.shrineId + ': ' + r.method).join('\n') : 'block world shrine at (16, 4)';
+    } catch (e) { /* quiet */ }
+  }
   const wurl = () => BK.url || (BK.url = URL.createObjectURL(new Blob(['(' + WSRC.toString() + ')();'], { type: 'text/javascript' })));
   const live = () => BK.modules.filter((x) => x.on);
   const note = (head, mid, text) => { try { __oroFeed('block world', head, mid, text); } catch (e) { /* quiet */ } BK.log.push({ step: BK.step, t: Date.now(), act: head, result: mid, text: 'Block world, ' + head + ' → ' + mid + '. ' + text }); };
@@ -15087,6 +15097,8 @@ try {
         if (m.snap) { BK.state = m.snap; BK.step = m.snap.step || BK.step; dirty = true; }
         if (m.kinds) { BK.kinds = m.kinds; BK.acts = m.acts || []; }
         if (m.pols) { BK.pol = m.pol || ''; BK.pols = m.pols; }
+        if (m.snap && m.snap.sh && Array.isArray(m.snap.sh.rewards)) { BK.rewards = m.snap.sh.rewards; starHud(); }
+        if (m.ev && m.ev.some((x) => x.reward)) { try { keep('rewards', { starStickers: BK.rewards.length, rewards: BK.rewards }, 'oro.blocks.rewards.v1'); } catch (e) { /* quiet */ } }
         if (m.ev && m.ev.length) m.ev.forEach((x) => { BK.shEv.push(Object.assign({ t: Date.now(), step: m.step || BK.step }, x)); try { __oroFeed('shrine', x.head, x.mid, x.text); } catch (e) { /* quiet */ } try { Ledger.add('shrine', x.head, x.text, 1, 'block world'); } catch (e) { /* quiet */ } BK.log.push({ step: m.step || BK.step, t: Date.now(), act: x.head, result: x.mid, text: 'Block world, ' + x.head + ': ' + x.text }); });
         if (m.type === 'ready') { BK.ok = true; BK.describe = m.describe; BK.look = m.look; }
         if (m.type === 'step') {
@@ -15248,14 +15260,14 @@ try {
   try {
     Object.assign(window.Oroboro || (window.Oroboro = {}), { blocks: {
       log: BK.log, state: () => ask({ type: 'state' }), act: (a) => ask({ type: 'act', a }),
-      info: () => ({ strategy: BK.pol, ok: BK.ok, step: BK.step, err: BK.err, n: BK.log.length, describe: BK.describe, look: BK.look, pos: BK.state && BK.state.p, blocks: BK.kinds.slice(), actions: BK.acts.slice(), modules: BK.modules.filter((x) => x.on).length, proposals: BK.proposals.length }),
+      info: () => ({ starStickers: BK.rewards.length, strategy: BK.pol, ok: BK.ok, step: BK.step, err: BK.err, n: BK.log.length, describe: BK.describe, look: BK.look, pos: BK.state && BK.state.p, blocks: BK.kinds.slice(), actions: BK.acts.slice(), modules: BK.modules.filter((x) => x.on).length, proposals: BK.proposals.length }),
       propose, createNew, grow, proposals: BK.proposals, modules: BK.modules, rollback: (id) => disable(id, 'rolled back by hand'), disable: (id) => disable(id, 'turned off by hand'),
       enable: (id) => { const mm = BK.modules.find((x) => x.id === id); if (!mm || mm.on) return false; mm.on = true; mm.why = ''; saveRules(); if (BK.w) BK.w.postMessage({ type: 'mods', mods: live() }); note('rule ' + id + ' back on', mm.name || id, 'turned on by hand'); return true; },
       flush: () => { dirty = true; return Promise.all([save(), saveRules()]); },
       strategy: () => ({ active: BK.pol, list: BK.pols.slice(), context: BK.ctx ? BK.ctx.name : '', history: BK.ctx ? BK.ctx.history : [] }),
       setStrategy: bwSet, createStrategy: (goal, meta) => bwCreate(goal, meta), plan: (goal) => bwPlan(goal),
       shrine: () => ask({ type: 'shrine' }).then((m) => { if (!m || !m.sh) return null; const S = m.cur || {}, c = S.c || [0, 0], p = m.pos || [0, 0, 0];
-        return { center: c, distance: +Math.hypot(p[0] - c[0], p[1] - c[1]).toFixed(2), discovered: !!S.discAt, discoveredAt: S.discAt || 0, solved: !!S.solved, solvedAt: S.solvedAt || 0, solvedBy: S.solvedBy || null, attempts: S.attempts || 0, closest: S.closest, shrinesSolved: m.sh.solvedN || 0, sanctumSnapshot: m.cells, all: m.sh.list, events: BK.shEv.slice() }; })
+        const rw = m.sh.rewards || []; return { starStickers: rw.length, rewards: rw, center: c, distance: +Math.hypot(p[0] - c[0], p[1] - c[1]).toFixed(2), discovered: !!S.discAt, discoveredAt: S.discAt || 0, solved: !!S.solved, solvedAt: S.solvedAt || 0, solvedBy: S.solvedBy || null, attempts: S.attempts || 0, closest: S.closest, shrinesSolved: m.sh.solvedN || 0, sanctumSnapshot: m.cells, all: m.sh.list, events: BK.shEv.slice() }; })
     } });
   } catch (e) { /* quiet */ }
 })();

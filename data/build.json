@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-12.91-block-world-shrine",
-  "parent": "baced55",
-  "note": "A shrine stands in the block world at (16, 4): a stone sanctuary inside a two-block water trench, with an unlit altar and an empty pedestal. It is optional and nothing says how to reach or light it. The world notes where it is once; it counts as solved when the world's own state shows it (something on the pedestal, the altar changed, or the player acting inside the sanctum), and then the altar is lit and the next shrine stands further out. Only the block-world module changed. Nothing is capped, dropped or filtered."
+  "id": "2026-12-12.92-shrine-star-sticker",
+  "parent": "242428b",
+  "note": "Shrines now give a reward: solving one awards a ★ star sticker, carried in the block world's inventory as star-sticker, kept with the world and in its own IndexedDB, filed in the feed and ledger, and counted in a small ★ badge in the corner. The shrine's landmark note says a sticker is the reward, and still nothing about how to solve it. Only the block-world module changed. Nothing is capped, dropped or filtered."
 }
