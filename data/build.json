@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-12.90-full-speed-strategy",
-  "parent": "96f03eb",
-  "note": "The strategy loop no longer waits between beats: each beat runs, hands the thread back so the page can paint and respond, and the next begins at once, as fast as the device allows. The block world does the same: a strategy built from the knowledge base and one of its own rules take turns, each waiting for its sandbox trial to finish before the next begins, so only one trial runs at a time. Nothing is capped, dropped or filtered."
+  "id": "2026-12-12.91-block-world-shrine",
+  "parent": "baced55",
+  "note": "A shrine stands in the block world at (16, 4): a stone sanctuary inside a two-block water trench, with an unlit altar and an empty pedestal. It is optional and nothing says how to reach or light it. The world notes where it is once; it counts as solved when the world's own state shows it (something on the pedestal, the altar changed, or the player acting inside the sanctum), and then the altar is lit and the next shrine stands further out. Only the block-world module changed. Nothing is capped, dropped or filtered."
 }
