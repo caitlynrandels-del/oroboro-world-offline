@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-11.83-clean-hud-mic-log",
-  "parent": "6ea1374",
-  "note": "The World screen is clean: Drift, Endless, Library, the clock, the jukebox button, the build and sync stamps, the top bar and the first-run hint are no longer drawn (they keep running in the background). A Mic on/off button sits beside the World | Chat | Log tabs and follows the same on/off state as the Mic in the chat; the microphone still starts only when a Mic button is pressed. A new Log tab shows a live feed of the connections the system makes (concept links, file links, agent reads, new composites and derived knowledge, chat and voice lines, block-world steps), newest first, with nothing capped. Everything else is unchanged."
+  "id": "2026-12-11.84-no-link-cap",
+  "parent": "8c31c92",
+  "note": "File links are no longer capped: the weakest file links are no longer deleted once the file-link count passes its old limit, and new file links are no longer held back as that limit is approached, so every file link stays and keeps strengthening instead of being deleted and made again. Saving tries to keep every file link first and only falls back if the browser's storage is full. Everything else is unchanged."
 }

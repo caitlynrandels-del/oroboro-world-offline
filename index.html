@@ -979,7 +979,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-11.83-clean-hud-mic-log', parent: '6ea1374' };
+const BUILD = { id: '2026-12-11.84-no-link-cap', parent: '8c31c92' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 try { ['keydown', 'pointerdown', 'touchstart', 'input', 'focusin'].forEach((ev) => addEventListener(ev, () => { window.__oroTouched = true; }, { capture: true, passive: true })); } catch (e) { /* quiet */ } /* build 80: she is using the page */
 (async function ensureFreshBuild() {
@@ -3041,7 +3041,7 @@ const W = { ready: false, err: '', man: null, F: 0, packs: new Map(), lru: [], p
 const WS = Object.assign({ v: 1, built: '', born: now(), life: 0, reads: 0, chunks: 0, commits: 0, buffers: 0, recycles: 0, recombines: 0, live: 0, liveLog: [], visited: '', off: {}, links: [], thoughts: [], agents: null, cam: null, qf: {}, auto: true, answerShown: 0 }, store.get(WK, {}));
 ['links', 'thoughts', 'liveLog'].forEach((k) => { if (!Array.isArray(WS[k])) WS[k] = []; }); if (WS.agents != null && !Array.isArray(WS.agents)) WS.agents = null; if (WS.cam && typeof WS.cam !== 'object') WS.cam = null; if (typeof WS.visited !== 'string') WS.visited = ''; ['off', 'qf'].forEach((k) => { if (!WS[k] || typeof WS[k] !== 'object') WS[k] = {}; }); ['life', 'reads', 'chunks', 'commits', 'buffers', 'recycles', 'recombines', 'live'].forEach((k) => { if (!Number.isFinite(WS[k])) WS[k] = 0; });
 const saveW = () => { if (!W.ready) return; WS.visited = b64of(W.vis); WS.agents = AG.map((a) => ({ n: a.name, p: [a.x, a.y, a.z].map((v) => Math.round(v)), f: a.file, mem: [...a.mem].sort((x, y) => y[1] - x[1]).map(([k, v]) => [k, +v.toFixed(2)]), buf: a.buf.slice(0, 8), reads: a.reads, last: a.last }));
-  WS.links = L.slice(-900).map((l) => [l.a, l.b, +l.w.toFixed(2), l.term, l.t, l.c || l.t]); WS.cam = { t: CAM.t.map((v) => +v.toFixed(1)), yaw: +CAM.yaw.toFixed(3), pitch: +CAM.pitch.toFixed(3), d: +CAM.d.toFixed(2) };
+  WS.links = L.map((l) => [l.a, l.b, +l.w.toFixed(2), l.term, l.t, l.c || l.t]); WS.cam = { t: CAM.t.map((v) => +v.toFixed(1)), yaw: +CAM.yaw.toFixed(3), pitch: +CAM.pitch.toFixed(3), d: +CAM.d.toFixed(2) };
   const ok = store.set(WK, WS); if (!ok) { WS.thoughts = WS.thoughts.slice(-10); WS.links = WS.links.slice(-400); store.set(WK, WS); } };
 function b64of(u8) { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s); }
 function u8of(b64) { const s = atob(b64); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
@@ -3141,7 +3141,7 @@ function addLink(a, b, term, w = 1) {
   if (a === b || a < 0 || b < 0) return null; const k = a < b ? a + ':' + b : b + ':' + a; let l = linkKey.get(k);
   if (l) { l.w = Math.min(9, l.w + w * 0.6); l.t = now(); l.pulse = 0; try { lgAdd('L', a, b, W.fri[a] !== W.fri[b] ? 1 : 0); } catch (e) { /* quiet */ } return l; }
   l = { a, b, w, term, t: now(), c: now(), pulse: 0 }; L.push(l); linkKey.set(k, l); W.syn[a]++; W.syn[b]++; try { lgAdd('L', a, b, W.fri[a] !== W.fri[b] ? 1 : 0); } catch (e) { /* quiet */ } try { __oroFeed('file', rname(a) + '/' + base(a), rname(b) + '/' + base(b), (term || '') + (W.fri[a] !== W.fri[b] ? ' · cross-repo' : '')); } catch (e) { /* quiet */ }
-  const cap = linkCap(); if (L.length > cap) { L.sort((x, y) => x.w - y.w); const gone = L.splice(0, L.length - Math.floor(cap * 0.9)); gone.forEach((g) => { linkKey.delete(g.a < g.b ? g.a + ':' + g.b : g.b + ':' + g.a); W.syn[g.a]--; W.syn[g.b]--; }); L.sort((x, y) => x.t - y.t); }
+  /* build 84: no file-link cap — every file link stays in L and keeps strengthening (was: weakest links deleted past linkCap, then re-created) */
   return l;
 }
 const neighbors = (i) => L.filter((l) => l.a === i || l.b === i);
@@ -7446,7 +7446,7 @@ function ixFilePair(i, j, tn, th, comp, dteW) {
   }
   IX.pairsF++;
   if (lk) { if (linkKey.get(ka) === lk) ixReweigh(lk, s, 9); }
-  else if (s >= IX.thf && L.length < linkCap() * 0.8 && W.syn[i] < IX.maxDegF && W.syn[j] < IX.maxDegF && ixGrant(tn)) { const nl = addLink(lo, hi, shared || '·', ixNewW(s)); if (nl) { IX.made++; IX.madeF++; IX.epMade++; IX.dirty = true; } }
+  else if (s >= IX.thf && W.syn[i] < IX.maxDegF && W.syn[j] < IX.maxDegF && ixGrant(tn)) { const nl = addLink(lo, hi, shared || '·', ixNewW(s)); if (nl) { IX.made++; IX.madeF++; IX.epMade++; IX.dirty = true; } }
 }
 function ixEpoch(tn) {
   IX.et = tn; IX.rounds++; const rc = CG.llist.length / Math.max(1, CG.nodeBudget * 2.4), rf = L.length / Math.max(1, linkCap());
@@ -7472,7 +7472,7 @@ function ixStep(tn) {
 }
 function ixGroup(files, term) { /* after a recombine: link the merged files to each other (up to 6), not only in a chain */
   const u = []; files.forEach((f) => { if (Number.isInteger(f) && f >= 0 && f < W.F && !u.includes(f)) u.push(f); }); const g = u.slice(0, 6);
-  for (let x = 0; x < g.length; x++) for (let y = x + 1; y < g.length; y++) { const lo = Math.min(g[x], g[y]), hi = Math.max(g[x], g[y]); if (linkKey.has(lo + ':' + hi)) continue; if (L.length >= linkCap() * 0.8) return; addLink(lo, hi, term || '·', 0.7); IX.made++; IX.madeF++; }
+  for (let x = 0; x < g.length; x++) for (let y = x + 1; y < g.length; y++) { const lo = Math.min(g[x], g[y]), hi = Math.max(g[x], g[y]); if (linkKey.has(lo + ':' + hi)) continue; addLink(lo, hi, term || '·', 0.7); IX.made++; IX.madeF++; }
   IX.dirty = true;
 }
 function ixWire() {
@@ -8757,7 +8757,7 @@ function lxRead() {
       if (!STR.sl.has(kk) && (shared > 0 || Math.random() < 0.3)) { const tt = Date.now(); STR.sl.set(kk, { a: sa.k, b: sb.k, w: clamp(1 + 0.3 * shared, 1, 2), born: tt, t: tt }); STR.slMade++; LX.tok -= 1; made++; LX.link.s++; STR.dirty = true; } }
   } catch (e) { /* quiet */ }
   try { /* file link between files that share a term */
-    const l1 = lxPick(lxP(R.u, 'f')), l2 = lxPick(lxP(S.u, 'f')); if (l1 && l2 && IX.ft && L.length < linkCap() * 0.8 && LX.tok >= 1) { const i = Math.random() < 0.5 ? l1.a : l1.b, j = Math.random() < 0.5 ? l2.a : l2.b; if (i !== j && i >= 0 && j >= 0 && i < W.F && j < W.F) { const ta = IX.ft.get(i), tb = IX.ft.get(j); let sh = null; if (ta && tb) for (let q = 0; q < ta.length; q++) if (tb.indexOf(ta[q]) >= 0) { sh = ta[q]; break; }
+    const l1 = lxPick(lxP(R.u, 'f')), l2 = lxPick(lxP(S.u, 'f')); if (l1 && l2 && IX.ft && LX.tok >= 1) { const i = Math.random() < 0.5 ? l1.a : l1.b, j = Math.random() < 0.5 ? l2.a : l2.b; if (i !== j && i >= 0 && j >= 0 && i < W.F && j < W.F) { const ta = IX.ft.get(i), tb = IX.ft.get(j); let sh = null; if (ta && tb) for (let q = 0; q < ta.length; q++) if (tb.indexOf(ta[q]) >= 0) { sh = ta[q]; break; }
       const lo = i < j ? i : j, hi = i < j ? j : i; if (sh && !linkKey.has(lo + ':' + hi)) { if (addLink(lo, hi, sh, 0.8)) { LX.tok -= 1; made++; LX.link.f++; } } } }
   } catch (e) { /* quiet */ }
   try { if (terms.length && AG.length) remember(AG[k % AG.length], terms.slice(0, 4), 0.5); terms.forEach((x) => { const i = LX.cargo.indexOf(x); if (i >= 0) LX.cargo.splice(i, 1); LX.cargo.push(x); }); if (LX.cargo.length > 12) LX.cargo.splice(0, LX.cargo.length - 12); } catch (e) { /* quiet */ }
@@ -8956,7 +8956,7 @@ function ltFeed(seen, ref) { /* synapses become links (and so strings) on the ac
     if (ma) { if (e.s - ma.s >= 3 && LT.tok >= 0.3) { let ok = false; if (ma.k === 'c' && na && nb && na !== nb && CG.lk.has(pkC(na, nb))) { cgLink(na, nb, w, true); ok = true; } else if (ma.k === 'f' && fa != null && fb != null && fa !== fb) { const lo = fa < fb ? fa : fb, hi = fa < fb ? fb : fa; if (linkKey.has(lo + ':' + hi)) { addLink(lo, hi, clip(ra.lab, 16), w); ok = true; } } if (ok) { ma.s = e.s; ma.t = Date.now(); LT.reinf++; LT.tok -= 0.3; acts--; } } continue; }
     if (LT.made.size >= LTMADE) break;
     if (na && nb && na !== nb) { const ex = CG.lk.has(pkC(na, nb)); if (!ex && na.ls.size < IX.maxDeg && nb.ls.size < IX.maxDeg && LT.tok >= 1) { if (cgLink(na, nb, w, true)) { LT.made.set(e.key, { s: e.s, t: Date.now(), k: 'c' }); LT.links.c++; LT.tok -= 1; acts--; ltPulse(na); } } else if (ex) LT.made.set(e.key, { s: e.s, t: Date.now(), k: 'c' }); continue; }
-    if (fa != null && fb != null && fa !== fb && LT.tok >= 1) { const lo = fa < fb ? fa : fb, hi = fa < fb ? fb : fa; if (linkKey.has(lo + ':' + hi)) { LT.made.set(e.key, { s: e.s, t: Date.now(), k: 'f' }); continue; } if (L.length < linkCap() * 0.8 && addLink(lo, hi, clip(ra.lab, 16), w)) { LT.made.set(e.key, { s: e.s, t: Date.now(), k: 'f' }); LT.links.f++; LT.tok -= 1; acts--; } }
+    if (fa != null && fb != null && fa !== fb && LT.tok >= 1) { const lo = fa < fb ? fa : fb, hi = fa < fb ? fb : fa; if (linkKey.has(lo + ':' + hi)) { LT.made.set(e.key, { s: e.s, t: Date.now(), k: 'f' }); continue; } if (addLink(lo, hi, clip(ra.lab, 16), w)) { LT.made.set(e.key, { s: e.s, t: Date.now(), k: 'f' }); LT.links.f++; LT.tok -= 1; acts--; } }
   }
 }
 function ltPrune() {
