@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-11.85-no-composite-caps",
-  "parent": "24bddc7",
-  "note": "Composites are no longer limited: a composite can hold any number of concepts (the old 24 on touch screens / 36 on desktop size limit is gone, including for outward growth), composites are formed from every concept link instead of only the first 9,000, and every link between composites is kept instead of only the strongest 60. Everything else is unchanged."
+  "id": "2026-12-11.86-mobile-mem-both-texts",
+  "parent": "0df4864",
+  "note": "Behind-the-scenes speed-ups so the page stops stalling and piling up memory after Chat replies on iPhone: the drawing loop keeps each list's visible, layer-ordered copy between frames instead of filtering and re-sorting every concept link into new arrays on every frame; Mind's writer reads the ledger once per message instead of once per word; Talk's word tables are rebuilt only when what they are built from has changed; saved records are handed to storage one at a time with a pause between. Nothing is capped, dropped or filtered. After a reload, each reply comes back both as the chat window showed it and as the conversation memory kept it; when the two texts differ both are shown, when they match it is shown once. Both are saved the moment the reply is on screen."
 }

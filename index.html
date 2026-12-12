@@ -788,6 +788,7 @@ async function kvFlush() { /* build 76: every queued record is handed to Indexed
       tx.oncomplete = () => { (KV.ms || (KV.ms = {}))[key] = performance.now() - t0; KV.wrote++; if (KV.pend.get(key) === it && it.get() === rec) KV.pend.delete(key); if (it.after) { try { it.after(rec); } catch (e) { /* quiet */ } } if (KV.pend.get(key) === it && it.fl !== it.get()) kvKick(0); };
       tx.onabort = tx.onerror = () => { KV.fail++; it.fl = null; kvKick(3000); };
     } catch (e) { KV.fail++; it.fl = null; kvKick(3000); }
+    await new Promise((r) => setTimeout(r, 0)); /* build 86: the page gets a turn between one record's copy and the next */
   }
 }
 function kvFlushNow() { /* tab hiding or closing: everything still queued goes out at once, each record in its own transaction (one large
@@ -834,7 +835,7 @@ try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key
 const RJ = { db: null, p: null, q: new Map(), ver: new Map(), live: {}, hs: {}, ref: new WeakMap(), sched: false, wrote: 0, fail: 0, merged: {} };
 try { RJ.lsB = new Map(); Object.keys(RJX).forEach((b) => RJX[b].forEach((x) => { if (x.ls) RJ.lsB.set(x.k, x.ls); })); } catch (e) { /* quiet */ }
 const rjFields = ['recs', 'turns', 'pairs', 'items', 'list', 'rows', 'entries', 'events', 'notes'];
-const RJBOX = new Set(['compare', 'convo', 'dialog', 'chat', 'speech']), RJLSBOX = new Set(['compare', 'convo', 'chat', 'speech']); /* the boxes that are logs of records (each one added once, kept); the
+const RJBOX = new Set(['compare', 'convo', 'dialog', 'chat', 'speech', 'shown']), RJLSBOX = new Set(['compare', 'convo', 'chat', 'speech', 'shown']); try { KVBOX.add('shown'); } catch (e) { /* quiet */ } /* build 86: 'shown' = each reply as the chat window showed it */ /* the boxes that are logs of records (each one added once, kept); the
    others hold the current state of things (positions, links, caches) and are written whole as before */
 const rjArr = (d) => { if (Array.isArray(d)) return '[]'; if (!d || typeof d !== 'object') return null; for (const f of rjFields) if (Array.isArray(d[f])) return f; return null; };
 const rjH = (str) => { let h1 = 0x811c9dc5, h2 = 0x01000193; for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619); h2 = Math.imul(h2 ^ c, 2246822519); } return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36); };
@@ -979,7 +980,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-11.85-no-composite-caps', parent: '24bddc7' };
+const BUILD = { id: '2026-12-11.86-mobile-mem-both-texts', parent: '0df4864' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 try { ['keydown', 'pointerdown', 'touchstart', 'input', 'focusin'].forEach((ev) => addEventListener(ev, () => { window.__oroTouched = true; }, { capture: true, passive: true })); } catch (e) { /* quiet */ } /* build 80: she is using the page */
 (async function ensureFreshBuild() {
@@ -8447,14 +8448,19 @@ function lyPick(arr, f, u) { const o = []; if (!arr) return o; for (let i = 0; i
 function lySort(arr, f) { const r = new Map(); lyStk().forEach((x, i) => r.set(x.u, i)); /* build 79: same stable order, each item's layer looked up once instead of on every comparison */
   const n = arr.length, k = new Array(n); let same = true; for (let i = 0; i < n; i++) { k[i] = r.get(f(arr[i])) || 0; if (i && k[i] !== k[0]) same = false; } if (same) return arr.slice();
   const ix = new Array(n); for (let i = 0; i < n; i++) ix[i] = i; ix.sort((a, b) => (k[a] - k[b]) || (a - b)); const o = new Array(n); for (let i = 0; i < n; i++) o[i] = arr[ix[i]]; return o; }
+/* build 86: the visible, layer-ordered copy of each list is kept between frames and rebuilt when the list, its length, the layers or their order
+   change (and at least every second); before, every list (all concept links included) was filtered and re-sorted into new arrays on every frame */
+const LYC = new Map();
+function lyMemo(slot, arr, f, vis, sig) { const c = LYC.get(slot), now = performance.now(); if (c && c.arr === arr && c.len === arr.length && c.sig === sig && c.out.length === c.olen && now - c.t < 1000) return c.out;
+  const out = lySort(arr.filter((z) => vis.has(f(z))), f); LYC.set(slot, { arr, len: arr.length, sig, out, olen: out.length, t: now }); return out; }
 function lyVisU() { const s = new Set(); LY.ls.forEach((x) => { if (x.vis !== false && (+x.op || 0) > 0.02) s.add(x.u); }); return s; }
 function lyDrawStack(fn, a, b, c) {
   const l0 = CG.list, ll0 = CG.llist, t0 = CG.top, cl0 = CMP.list, cll0 = CMP.links, kv0 = KN.vis, kr0 = KN.rec, ga = lyGA(); let out, extra = false;
   const faded = LY.ls.some((x) => x.vis !== false && Number.isFinite(+x.op) && +x.op < 0.98 && +x.op > 0.02);
   const put = (list, links, top, cmps, clks, vis, rec) => { CG.list = list; CG.llist = links; CG.top = top; CMP.list = cmps; CMP.links = clks; KN.vis = vis; KN.rec = rec; };
   try {
-    if (!faded) { const vis = lyVisU(), filt = (arr, f) => arr.filter((z) => vis.has(f(z)));
-      put(lySort(filt(l0, lyNode), lyNode), lySort(filt(ll0, lyCL), lyCL), lySort(filt(t0, lyNode), lyNode), lySort(filt(cl0, lyCmp), lyCmp), lySort(filt(cll0, (e) => lyCmp(e.a)), (e) => lyCmp(e.a)), lySort(filt(kv0, lyKn), lyKn), lySort(filt(kr0, (r) => { const it = KN.byId.get(r.id); return it ? lyKn(it) : 'base'; }), (r) => { const it = KN.byId.get(r.id); return it ? lyKn(it) : 'base'; }));
+    if (!faded) { const vis = lyVisU(), sig = LY.ver + '|' + [...vis].join(',') + '|' + lyStk().map((x) => x.u).join(','), kf = (r) => { const it = KN.byId.get(r.id); return it ? lyKn(it) : 'base'; }, cf = (e) => lyCmp(e.a);
+      put(lyMemo('n', l0, lyNode, vis, sig), lyMemo('l', ll0, lyCL, vis, sig), lyMemo('t', t0, lyNode, vis, sig), lyMemo('c', cl0, lyCmp, vis, sig), lyMemo('cl', cll0, cf, vis, sig), lyMemo('kv', kv0, lyKn, vis, sig), lyMemo('kr', kr0, kf, vis, sig));
       return fn(a, b, c); }
     LY.holdPhys = false; lyStk().forEach((x) => { if (x.vis === false || (+x.op || 0) <= 0.02) return; const u = x.u;
       put(lyPick(l0, lyNode, u), lyPick(ll0, lyCL, u), lyPick(t0, lyNode, u), lyPick(cl0, lyCmp, u), lyPick(cll0, (e) => lyCmp(e.a), u), lyPick(kv0, lyKn, u), lyPick(kr0, (r) => { const it = KN.byId.get(r.id); return it ? lyKn(it) : 'base'; }, u));
@@ -10697,6 +10703,11 @@ function rwGuess(U, text) {
 function rwGather(terms, text, qt) {
   const C = [], hitTerms = new Set(), tn = terms.length || 1; const tNodes = terms.map((t) => [t, rwNode(t)]);
   const add = (type, key, score, frames, args, items, entity) => C.push({ type, key, score, frames, args, items: items || [], entity: entity || [] });
+  /* build 86: the ledger is read once for every word of the message (same entries, same order, same tests per word) instead of once per word */
+  const ledHits = new Map(); try { const ts = [...new Set(terms)].filter((t) => !(RW.unk && RW.unk.indexOf(t) >= 0)); if (ts.length) { const preAll = rwRx(ts), pres = ts.map((t) => [t, rwRx([t])]); ts.forEach((t) => ledHits.set(t, []));
+    Ledger.d.entries.forEach((e) => { if (!e.val && e.type !== 'phrase') return; const vOk = e.type !== 'topic' && e.val; if (!preAll.test(e.key) && !(vOk && preAll.test(e.val))) return; let k = null, v = null, ks = null, vs = null;
+      for (const [t, pre] of pres) { if (!pre.test(e.key) && !(vOk && pre.test(e.val))) continue; if (k === null) { k = String(e.key).toLowerCase(); v = String(e.val || '').toLowerCase(); }
+        if (!(k === t || (ks || (ks = k.split(/[^a-z0-9']+/))).indexOf(t) >= 0 || (e.type !== 'topic' && (vs || (vs = v.split(/[^a-z0-9']+/))).indexOf(t) >= 0))) continue; ledHits.get(t).push(e); } }); } } catch (e) { /* quiet */ }
   tNodes.forEach(([t, n]) => {
     if (RW.unk && RW.unk.indexOf(t) >= 0) return; /* a word that only arrived with this message is not something I held */
     const id = ltGetConceptId(t); const lg = LT.nodes.get(id); const labels = lg ? [...lg.labels] : [t]; let any = false;
@@ -10711,7 +10722,7 @@ function rwGather(terms, text, qt) {
     let sc = 0; const ss2 = []; for (const s of STR.arr) { if (s.kind === 'C' && s.l && s.l.a && s.terms && s.terms.some((x) => labs.has(x))) ss2.push(s); } ss2.sort((a, b) => b.e - a.e).slice(0, 2).forEach((s) => { any = true; add('str', 'str:' + s.k, 2 + Math.min(3, s.e), RWF.str, { a: rwLab(s.l.a), b: rwLab(s.l.b), ta: s.l.a.t, tb: s.l.b.t, n: s.n, e: s.e }, [rwLab(s.l.a), rwLab(s.l.b)], [t]); });
     const kid = KN.ti.get(t); if (kid) [...kid].map((i) => KN.byId.get(i)).filter(Boolean).sort((a, b) => b.c * b.g - a.c * a.g).slice(0, 2).forEach((it) => { any = true; add('kn', 'kn:' + it.id, 2 + it.c * 2 + Math.min(2, Math.log(1 + it.g)), RWF.kn, { it }, [it.n], [t]); });
     const pre = rwRx([t]); /* build 80: a word that is not in the text at all cannot be one of its words, so those skip the lower-case + split (same matches, nothing kept per entry) */
-    Ledger.d.entries.forEach((e) => { if (!e.val && e.type !== 'phrase') return; if (!pre.test(e.key) && !(e.type !== 'topic' && e.val && pre.test(e.val))) return; const k = String(e.key).toLowerCase(), v = String(e.val || '').toLowerCase(); if (!(k === t || k.split(/[^a-z0-9']+/).indexOf(t) >= 0 || (e.type !== 'topic' && v.split(/[^a-z0-9']+/).indexOf(t) >= 0))) return;
+    (ledHits.get(t) || []).forEach((e) => {
       if (e.type === 'fact' && e.src === 'conversation') { any = true; add('fact', 'fact:' + e.key, 12, RWF.fact, { e }, [e.key], [t]); }
       else if ((e.type === 'taught' || e.type === 'correction') && e.val) { any = true; add('fact', 'taught:' + e.key, 9, RWF.fact, { e }, [e.key], [t]); }
       else if (e.type === 'phrase' && e.src === 'conversation' && /\(alias\)$/.test(e.key)) { any = true; add('fact', 'fact:' + e.key, 11, RWF.fact, { e }, [e.key], [t]); }
@@ -11269,7 +11280,18 @@ try {
       } catch (e) { return null; }
     };
     /* the earlier conversation (both sides, from the conversation memory) is back on screen after a reload */
-    setTimeout(() => { try { if (logEl.childElementCount) return; const c = boxRead('convo'); if (c && Array.isArray(c.turns)) c.turns.forEach((x) => { if (x && typeof x.text === 'string') line(x.who === 'u' ? 'Caitlyn' : 'Oroboro', x.text); }); } catch (e) { /* quiet */ } }, 0);
+    /* build 86: and every reply the window showed (box 'shown') is put back beside the conversation memory's own copy of that turn; when the two
+       texts differ, both are shown, because either one may be the one that was seen before the reload; when they are the same, it is shown once */
+    setTimeout(() => { try { if (logEl.childElementCount) return; const c = boxRead('convo'), sh = boxRead('shown'), L = [];
+      if (c && Array.isArray(c.turns)) c.turns.forEach((x) => { if (x && typeof x.text === 'string') L.push({ who: x.who, text: x.text, t: +x.t || 0 }); });
+      if (sh && Array.isArray(sh.turns)) sh.turns.forEach((r) => { if (!r || typeof r.text !== 'string' || !r.text.trim()) return; const tx = r.text.trim(), inp = String(r.input || '').trim(), rt = +r.t || 0;
+        let ui = -1; if (inp) for (let i = L.length - 1; i >= 0; i--) if (L[i].who === 'u' && String(L[i].text).trim() === inp && (!L[i].t || !rt || L[i].t <= rt + 5000)) { ui = i; break; }
+        if (ui < 0) { let at = L.length; while (at > 0 && L[at - 1].t && rt && L[at - 1].t > rt) at--; const add = inp ? [{ who: 'u', text: inp, t: rt }, { who: 'o', text: tx, t: rt }] : [{ who: 'o', text: tx, t: rt }]; L.splice(at, 0, ...add); return; }
+        let j = ui + 1, same = false; while (j < L.length && L[j].who !== 'u') { if (String(L[j].text).trim() === tx) same = true; j++; } if (!same) L.splice(j, 0, { who: 'o', text: tx, t: rt }); });
+      L.forEach((x) => line(x.who === 'u' ? 'Caitlyn' : 'Oroboro', x.text)); } catch (e) { /* quiet */ } }, 0);
+    MC.shown = (input, text) => { /* build 86: the reply as shown, written the moment it is on screen (the journal writes it synchronously) */
+      try { if (!MC.sh) { MC.sh = []; const c0 = boxRead('shown'); if (c0 && Array.isArray(c0.turns)) MC.sh = c0.turns.slice(); }
+        MC.sh.push({ who: 'o', input: String(input || ''), text: String(text || ''), t: Date.now() }); boxWrite('shown', { v: 1, turns: MC.sh }); } catch (e) { /* quiet */ } };
     MC.line = line;
     /* ADAPT SPEECH (additive): style wrap for the talk window compose output. No LLM. */
 /* ADAPT SPEECH (additive). Plain JS heuristics, no LLM.
@@ -11942,7 +11964,14 @@ try {
     try { if (typeof RW !== 'undefined' && RW && RW.mem) RW.mem.forEach(function (r) { if (r && r.text) out.push(String(r.text)); if (r && r.reply) out.push(String(r.reply)); }); } catch (e) { /* quiet */ }
     return out;
   }
+  var TBM = null; /* build 86: the same store and the same texts give the same tables, so they are built again only when either has changed */
   function tables(store) {
+    var ng0 = store.ng || {}, txs = sentenceTexts(), sg = 0, sc = 0, kk, tl = 0, j; for (kk in ng0) { sc++; sg += +ng0[kk] || 0; } for (j = 0; j < txs.length; j++) tl += txs[j].length;
+    var sig = sc + '|' + sg + '|' + txs.length + '|' + tl + '|' + (txs.length ? txs[0].slice(0, 32) + '|' + txs[txs.length - 1].slice(0, 32) : '');
+    if (TBM && TBM.sig === sig) return TBM.out;
+    var out0 = tables0(store, txs); TBM = { ng: ng0, sig: sig, out: out0 }; return out0;
+  }
+  function tables0(store, txs) {
     var t2 = new Map(), t3 = new Map(), ng = store.ng || {}, k, p, v;
     for (k in ng) {
       v = +ng[k] || 0; if (!(v > 0)) continue;
@@ -11950,7 +11979,7 @@ try {
       if (p.length === 2) addw(t2, p[0], p[1], v);
       else if (p.length === 3) addw(t3, p[0] + ' ' + p[1], p[2], v);
     }
-    sentenceTexts().forEach(function (txt) {
+    txs.forEach(function (txt) {
       var s = seqOf(txt), i;
       for (i = 1; i < s.length; i++) addw(t2, s[i - 1], s[i], 1);
       for (i = 2; i < s.length; i++) addw(t3, s[i - 2] + ' ' + s[i - 1], s[i], 1);
@@ -12362,7 +12391,7 @@ try {
         const st = { t: Date.now(), input: text, talk: tk, mind: { text: mind.text, drafts: mind.drafts }, cmp, pick, from: pick ? pick.who : '', conv: CO.conv.length };
         CO.last = st;
         try { if (wait) wait.remove(); } catch (e) { /* quiet */ }
-        if (pick) { const row = line('Oroboro', pick.text); if (row) { row._st = st; if (CO.peekOn) peek(row, st); } CO.conv.push({ who: 'o', text: pick.text }); }
+        if (pick) { const row = line('Oroboro', pick.text); if (row) { row._st = st; if (CO.peekOn) peek(row, st); } CO.conv.push({ who: 'o', text: pick.text }); try { MC.shown(text, pick.text); } catch (e) { /* quiet */ } }
         if (pick) { const p = cmp && cmp.pick; const r = { id: (window.__dlg && window.__dlg.core ? window.__dlg.core.fh(st.t + '\n' + text + '\n' + pick.text) : String(st.t)), t: st.t, input: text, reply: pick.text, tw: p ? p.tw : (pick.who === 'talk' ? keys(pick.text) : []), mw: p ? p.mw : (pick.who === 'mind' ? keys(pick.text) : []), shared: cmp ? cmp.shared : [], next: '', talk: tk.text, mind: String(mind.text || ''), who: (typeof PW !== 'undefined' && PW && PW.speaker) || 'Caitlyn' }; cmTake(r); CM.pend = r.id; }
         window.__oroYield().then(() => { try { mindHears(pick ? pick.text : '', mind.res); } catch (e) { /* quiet */ } })
         .then(() => window.__oroYield()).then(() => { try { smelt(text); } catch (e) { /* quiet */ } MC.busy = false; }); /* build 79: after the reply has painted */
@@ -14351,7 +14380,7 @@ try {
   const CV = { turns: [], wt: 0 }; /* short-term conversation memory, both sides, kept in IndexedDB (box 'convo') */
   try { if (typeof KVBOX !== 'undefined' && KVBOX && KVBOX.add) KVBOX.add('convo'); } catch (e) { /* quiet */ }
   try { if (typeof BOXINFO !== 'undefined' && BOXINFO && !BOXINFO.convo) BOXINFO.convo = ['Mind chat conversation memory (this device)', 1]; } catch (e) { /* quiet */ }
-  function cvAdd(who, text) { text = String(text || '').trim(); if (!text) return; CV.turns.push({ who, text, t: Date.now() }); if (!CV.wt) CV.wt = setTimeout(() => { CV.wt = 0; cvSave(); }, 0); }
+  function cvAdd(who, text) { text = String(text || '').trim(); if (!text) return; CV.turns.push({ who, text, t: Date.now() }); if (CV.wt) { clearTimeout(CV.wt); CV.wt = 0; } cvSave(); } /* build 86: written at once (the journal holds it synchronously), not on a later timer */
   function cvSave() { try { boxWrite('convo', { v: 1, turns: CV.turns.map((x) => ({ who: x.who, text: x.text, t: x.t })) }); } catch (e) { /* quiet */ } }
   const DS = { seed: 0, seedT: 0, ready: false, loading: false, err: '', learned: 0, rx: 0, tx: 0, rows: 0, last: null, pendingIn: null, lastOut: '', list: [], have: new Set(), buf: [], ft: 0, wt: 0, dirty: false, meta: null, q: [] };
   try { if (typeof KVBOX !== 'undefined' && KVBOX && KVBOX.add) KVBOX.add('dialog'); } catch (e) { /* quiet */ }
