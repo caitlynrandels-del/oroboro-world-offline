@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-12.95-obvious-first-entrance",
-  "parent": "6940904",
-  "note": "The first shrine now has an obvious entrance, built only from blocks: a flat 3-wide shrine-path over the water and out across the ground on its west side with shrine-lanterns along its edges, an open 3-wide archway in the west wall with the floor flush to the path, shrine-pillars topped with shrine-lanterns either side and a shrine-arch over the doorway. Fresh worlds get it on shrine 1; worlds that have not solved a shrine yet get it on their nearest unsolved shrine when they load. Every other shrine, and every new shrine that appears after a solve, stays closed behind its moat and shrine-door. Walking in through the archway counts as opening the door for the star. Oroboro.blocks.shrine() reports obviousEntrance. Block-world module only."
+  "id": "2026-12-13.98",
+  "parent": "2e2b5ea",
+  "note": "Build 98: consolidated release on latest main (Round 51 + Case Law Hopper batch-018 data untouched). Adds the Arcade Cabinet (window.Oroboro.arcade; game 1 Block World + Shrines, game 2 NHL 27 Avalanche vs. Capitals Fixed Ends, game 3 NHL 27 Alternating Nets, all embedded on this page's live Hopper / Ledger / Sorter / Storage / Super Smelter / Comparator via window.parent, no copied world) and the Project Hail Mary hub (Build 97): oroboro-elastic IndexedDB overflow shelf so older thoughts and full world saves spill whole instead of being trimmed, window.Oroboro.hub (query / stats / yield / tabs), and off-screen Arcade frames painting less while logic stays on the real clock. Nothing is capped. Speculative modeling only."
 }
