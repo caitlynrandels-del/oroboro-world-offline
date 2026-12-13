@@ -2,45 +2,45 @@
  "disclaimer": "Speculative modeling and literature synthesis only. Not legal advice. No claim of completeness or accuracy; not for use in court or for any legal decision. Heuristic extraction from OCR text is approximate.",
  "version": 1,
  "created": "2026-12-10T16:06:45-07:00",
- "updated": "2026-12-12T12:05:26-07:00",
+ "updated": "2026-12-12T18:05:02-07:00",
  "totals": {
-  "cases": 2000,
-  "batches": 10,
+  "cases": 2200,
+  "batches": 11,
   "domains": {
-   "evidence_procedure": 1107,
-   "contract_commercial": 836,
-   "property_land": 690,
-   "debt_bankruptcy": 194,
-   "wills_trusts_estates": 216,
-   "criminal": 122,
-   "admiralty_maritime": 403,
-   "family_domestic": 100,
-   "torts": 41,
-   "constitutional_public": 270,
-   "jurisdiction_courts": 51,
-   "tax_revenue_customs": 132,
-   "ip_patent_copyright": 58,
-   "labor_employment": 15,
+   "evidence_procedure": 1233,
+   "contract_commercial": 927,
+   "property_land": 781,
+   "debt_bankruptcy": 210,
+   "wills_trusts_estates": 247,
+   "criminal": 127,
+   "admiralty_maritime": 423,
+   "family_domestic": 112,
+   "torts": 42,
+   "constitutional_public": 332,
+   "jurisdiction_courts": 64,
+   "tax_revenue_customs": 152,
+   "ip_patent_copyright": 66,
+   "labor_employment": 19,
    "immigration": 40,
-   "antitrust_securities": 2
+   "antitrust_securities": 3
   },
   "outcomes": {
-   "unknown": 537,
-   "evidence_ruling": 69,
-   "reversed": 464,
-   "motion_denied": 67,
+   "unknown": 549,
+   "evidence_ruling": 71,
+   "reversed": 523,
+   "motion_denied": 75,
    "motion_granted": 41,
-   "new_trial": 39,
+   "new_trial": 40,
    "judgment_plaintiff": 26,
-   "affirmed": 582,
-   "dismissed": 107,
+   "affirmed": 670,
+   "dismissed": 122,
    "judgment_defendant": 12,
-   "vacated_remanded": 44,
+   "vacated_remanded": 59,
    "modified": 12
   },
   "years": [
    1754,
-   1838
+   1843
   ]
  },
  "batches": [
@@ -409,13 +409,58 @@
    ],
    "cases": 200,
    "file": "outputs/batch-010.json"
+  },
+  {
+   "batch_id": "batch-011",
+   "date": "2026-12-12T18:05:02-07:00",
+   "reporter": "us",
+   "slices": [
+    {
+     "volume": "37",
+     "from": 15,
+     "to": 42,
+     "volume_cases": 42
+    },
+    {
+     "volume": "38",
+     "from": 0,
+     "to": 50,
+     "volume_cases": 50
+    },
+    {
+     "volume": "39",
+     "from": 0,
+     "to": 45,
+     "volume_cases": 45
+    },
+    {
+     "volume": "40",
+     "from": 0,
+     "to": 31,
+     "volume_cases": 31
+    },
+    {
+     "volume": "41",
+     "from": 0,
+     "to": 43,
+     "volume_cases": 43
+    },
+    {
+     "volume": "42",
+     "from": 0,
+     "to": 4,
+     "volume_cases": 35
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-011.json"
   }
  ],
  "next_slice": {
   "reporter": "us",
   "cursor": {
-   "volume_idx": 36,
-   "case_idx": 15
+   "volume_idx": 41,
+   "case_idx": 4
   },
   "command": "python3 scripts/run_batch.py"
  },
@@ -426,7 +471,7 @@
   "Philadelphia County Court of Common Pleas": 118,
   "United States Court of Appeals for the Federal Circuit": 8,
   "United States Circuit Court for the District of Pennsylvania": 63,
-  "Supreme Court of the United States": 1386,
+  "Supreme Court of the United States": 1586,
   "Delaware Court of Errors and Appeals": 2,
   "New Hampshire Committee of the Privy Council": 1,
   "Philadelphia Mayor's Court": 1
@@ -1768,7 +1813,7 @@
   "39": {
    "status": "in_progress",
    "counts": {
-    "cases_processed": 1457,
+    "cases_processed": 1657,
     "batches": [
      "batch-002",
      "batch-003",
@@ -1778,7 +1823,8 @@
      "batch-007",
      "batch-008",
      "batch-009",
-     "batch-010"
+     "batch-010",
+     "batch-011"
     ]
    },
    "cap_id": 39,
@@ -2018,7 +2064,7 @@
     "courtlistener-bulk"
    ],
    "counts": {
-    "cases_processed": 1386,
+    "cases_processed": 1586,
     "batches": [
      "batch-003",
      "batch-004",
@@ -2027,7 +2073,8 @@
      "batch-007",
      "batch-008",
      "batch-009",
-     "batch-010"
+     "batch-010",
+     "batch-011"
     ]
    }
   },

@@ -1,7 +1,7 @@
 {
  "id": "oroboro-caselaw-hopper",
- "version": "10.2026-12-12",
- "generated": "2026-12-12T19:05:47+00:00",
+ "version": "11.2026-12-12",
+ "generated": "2026-12-13T01:05:36+00:00",
  "disclaimer": "Speculative modeling and literature synthesis only. Not legal advice. No claim of completeness or accuracy; not for use in court or for any legal decision. Heuristic extraction from OCR text is approximate.",
  "label": "SPECULATIVE · modelling and literature synthesis only · NOT legal advice · no claim of completeness or accuracy · not for court use",
  "source": {
@@ -17,44 +17,44 @@
   "Recombine",
   "Observable"
  ],
- "coverage": "U.S. Reports vols 1–37 (vol 37 up to case 15 of 42); federal circuit, state, territorial and post-2018 sources not started",
+ "coverage": "U.S. Reports vols 1–42 (vol 42 up to case 4 of 35); federal circuit, state, territorial and post-2018 sources not started",
  "totals": {
-  "cases": 2000,
-  "batches": 10,
+  "cases": 2200,
+  "batches": 11,
   "years": [
    1754,
-   1838
+   1843
   ],
   "domains": {
-   "evidence_procedure": 1107,
-   "contract_commercial": 836,
-   "property_land": 690,
-   "debt_bankruptcy": 194,
-   "wills_trusts_estates": 216,
-   "criminal": 122,
-   "admiralty_maritime": 403,
-   "family_domestic": 100,
-   "torts": 41,
-   "constitutional_public": 270,
-   "jurisdiction_courts": 51,
-   "tax_revenue_customs": 132,
-   "ip_patent_copyright": 58,
-   "labor_employment": 15,
+   "evidence_procedure": 1233,
+   "contract_commercial": 927,
+   "property_land": 781,
+   "debt_bankruptcy": 210,
+   "wills_trusts_estates": 247,
+   "criminal": 127,
+   "admiralty_maritime": 423,
+   "family_domestic": 112,
+   "torts": 42,
+   "constitutional_public": 332,
+   "jurisdiction_courts": 64,
+   "tax_revenue_customs": 152,
+   "ip_patent_copyright": 66,
+   "labor_employment": 19,
    "immigration": 40,
-   "antitrust_securities": 2
+   "antitrust_securities": 3
   },
   "outcomes": {
-   "unknown": 537,
-   "evidence_ruling": 69,
-   "reversed": 464,
-   "motion_denied": 67,
+   "unknown": 549,
+   "evidence_ruling": 71,
+   "reversed": 523,
+   "motion_denied": 75,
    "motion_granted": 41,
-   "new_trial": 39,
+   "new_trial": 40,
    "judgment_plaintiff": 26,
-   "affirmed": 582,
-   "dismissed": 107,
+   "affirmed": 670,
+   "dismissed": 122,
    "judgment_defendant": 12,
-   "vacated_remanded": 44,
+   "vacated_remanded": 59,
    "modified": 12
   }
  },
@@ -1011,6 +1011,107 @@
     "Speculative pattern: most common procedural cues in text are trial_ruling (126), writ_of_error (94).",
     "Speculative pattern: dissent cues in 6% of cases; mean OCR confidence 0.548 (84% below 0.6), so all Reduce fields should be read as noisy."
    ]
+  },
+  {
+   "id": "batch-011",
+   "file": "batch-011.json",
+   "bytes": 483722,
+   "sha256": "106f40dccd0ff40239e139b7eaa38e7d23a654bfd3bb90049d26c599854541d8",
+   "cases": 200,
+   "created": "2026-12-12T18:05:02-07:00",
+   "reporter": "U.S. Reports (CAP slug us)",
+   "volumes": "vols 37–42",
+   "slices": [
+    {
+     "volume": "37",
+     "from": 15,
+     "to": 42,
+     "volume_cases": 42
+    },
+    {
+     "volume": "38",
+     "from": 0,
+     "to": 50,
+     "volume_cases": 50
+    },
+    {
+     "volume": "39",
+     "from": 0,
+     "to": 45,
+     "volume_cases": 45
+    },
+    {
+     "volume": "40",
+     "from": 0,
+     "to": 31,
+     "volume_cases": 31
+    },
+    {
+     "volume": "41",
+     "from": 0,
+     "to": 43,
+     "volume_cases": 43
+    },
+    {
+     "volume": "42",
+     "from": 0,
+     "to": 4,
+     "volume_cases": 35
+    }
+   ],
+   "years": [
+    1838,
+    1843
+   ],
+   "jurisdictions": [
+    "United States"
+   ],
+   "top_domains": [
+    "evidence_procedure",
+    "property_land",
+    "contract_commercial"
+   ],
+   "domains": {
+    "evidence_procedure": 126,
+    "property_land": 91,
+    "contract_commercial": 91,
+    "constitutional_public": 62,
+    "wills_trusts_estates": 31,
+    "admiralty_maritime": 20,
+    "tax_revenue_customs": 20,
+    "debt_bankruptcy": 16,
+    "jurisdiction_courts": 13,
+    "family_domestic": 12,
+    "ip_patent_copyright": 8,
+    "criminal": 5,
+    "labor_employment": 4,
+    "torts": 1,
+    "antitrust_securities": 1
+   },
+   "outcomes": {
+    "affirmed": 88,
+    "reversed": 59,
+    "vacated_remanded": 15,
+    "dismissed": 15,
+    "unknown": 12,
+    "motion_denied": 8,
+    "evidence_ruling": 2,
+    "new_trial": 1
+   },
+   "citation_edges": 1226,
+   "median_words": 4281.0,
+   "observable": [
+    "Speculative pattern: 200 cases spanning 1838-1843; CAP labels 100% of them as 'United States' jurisdiction (1 jurisdiction label(s) total), which may say more about how this reporter was compiled than about the law.",
+    "Speculative pattern: the dominant heuristic topic tags are evidence_procedure (63%), property_land (46%), contract_commercial (46%) (keyword-based; confidence is modest).",
+    "Speculative pattern: only 94% of cases had a detectable disposition; among those, affirmed 47%, reversed 31%, vacated_remanded 8%. Early reports often record rulings rather than formal dispositions, so 'unknown' is large.",
+    "Speculative pattern: opinions are short (median 4281 words, max 57358); length vs. authorities-cited correlation r=0.564.",
+    "Speculative pattern: 1226 citation edges extracted; 1 point to other cases in this batch, 71 cases cite no resolvable authority.",
+    "Speculative pattern: the most frequently cited outside authority is '3 Story, 1790' (3x) - a candidate next-ingestion target.",
+    "Speculative pattern: decisions cluster in the 1840s (62%); decade counts: {1830: 77, 1840: 123}.",
+    "Speculative pattern: most common procedural cues in text are trial_ruling (151), appeal (111).",
+    "Speculative pattern: dissent cues in 13% of cases; mean OCR confidence 0.584 (72% below 0.6), so all Reduce fields should be read as noisy.",
+    "Speculative pattern: within debt_bankruptcy cases with a detectable disposition (n=16), 'affirmed' is most common (75%) - small-sample, not a finding."
+   ]
   }
  ],
  "ledger": [
@@ -1413,13 +1514,53 @@
    "n": 1,
    "t": 1797102326332,
    "src": "hopper"
+  },
+  {
+   "i": "058eff1",
+   "type": "fact",
+   "key": "caselaw batch-011 us",
+   "val": "200 cases, 1838-1843; Speculative pattern: 200 cases spanning 1838-1843; CAP labels 100% of them as 'United States' jurisdiction (1 jurisdiction label(s) total), which may say more about how this reporter was compiled than about the law. [speculative; no legal advice]",
+   "w": 3,
+   "n": 1,
+   "t": 1797123902942,
+   "src": "hopper"
+  },
+  {
+   "i": "57e8fb7",
+   "type": "topic",
+   "key": "caselaw:batch-011:evidence_procedure",
+   "val": "batch-011: 126 cases tagged (heuristic)",
+   "w": 2,
+   "n": 1,
+   "t": 1797123902942,
+   "src": "hopper"
+  },
+  {
+   "i": "a123e02",
+   "type": "topic",
+   "key": "caselaw:batch-011:property_land",
+   "val": "batch-011: 91 cases tagged (heuristic)",
+   "w": 2,
+   "n": 1,
+   "t": 1797123902942,
+   "src": "hopper"
+  },
+  {
+   "i": "f7cab0e",
+   "type": "topic",
+   "key": "caselaw:batch-011:contract_commercial",
+   "val": "batch-011: 91 cases tagged (heuristic)",
+   "w": 2,
+   "n": 1,
+   "t": 1797123902942,
+   "src": "hopper"
   }
  ],
  "next_slice": {
   "reporter": "us",
   "cursor": {
-   "volume_idx": 36,
-   "case_idx": 15
+   "volume_idx": 41,
+   "case_idx": 4
   },
   "command": "python3 scripts/run_batch.py"
  },
