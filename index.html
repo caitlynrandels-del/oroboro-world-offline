@@ -980,7 +980,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-12.95-obvious-first-entrance', parent: '6940904' };
+const BUILD = { id: '2026-12-12.96-arcade-cabinet-nhl27', parent: '44962e1' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 try { ['keydown', 'pointerdown', 'touchstart', 'input', 'focusin'].forEach((ev) => addEventListener(ev, () => { window.__oroTouched = true; }, { capture: true, passive: true })); } catch (e) { /* quiet */ } /* build 80: she is using the page */
 (async function ensureFreshBuild() {
@@ -14670,6 +14670,89 @@ try {
 })();
 } catch (e) { /* quiet */ }
 
+/* ---- build 96: ARCADE CABINET (additive). One cabinet the system and the person share: a registry of games that can be listed, launched,
+   switched between and played, from the ☰ menu or from code (window.Oroboro.arcade). Games are entries; a new game is one register({ ... }) call
+   and nothing in the cabinet is rewritten. A game that is a page runs in a same-origin frame and plugs straight into this page's own Hopper,
+   Ledger, sorter, storage boxes, smelter, comparator and Oroboro.strategy (window.parent), so there is one live system, not a copy.
+   Frames keep running when the cabinet is closed or another game is showing; only stop(id) ends one. Nothing is capped. ---- */
+try { (function () {
+  const AR = { games: new Map(), order: [], cur: '', frames: new Map(), open: false, log: [], panelTimer: 0 };
+  const st = document.createElement('style');
+  st.textContent = '#arcade{position:fixed;inset:calc(env(safe-area-inset-top,0px) + 8px) 8px calc(env(safe-area-inset-bottom,0px) + 8px) 8px;z-index:2147482000;display:flex;flex-direction:column;background:rgba(4,10,24,.97);border:1px solid rgba(0,212,255,.35);border-radius:14px;color:#cfefff;font:13px/1.4 system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.6);visibility:hidden;pointer-events:none}'
+    + '#arcade.on{visibility:visible;pointer-events:auto}'
+    + '#arcade .arH{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid rgba(0,212,255,.2)}#arcade .arH b{flex:1;font-size:15px;color:#7fe7ff}'
+    + '#arcade button{font:inherit;color:#cfefff;background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.3);border-radius:10px;padding:6px 10px;cursor:pointer;min-height:34px}'
+    + '#arcade button.on{background:rgba(0,212,255,.25);color:#fff}#arcade .arL{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;border-bottom:1px solid rgba(0,212,255,.12)}'
+    + '#arcade .arL .st{opacity:.7;font-size:11px;margin-left:6px}#arStage{position:relative;flex:1;min-height:0}#arStage>*{position:absolute;inset:0;width:100%;height:100%;border:0;visibility:hidden}#arStage>.on{visibility:visible}'
+    + '#arcade .arP{overflow:auto;padding:12px;box-sizing:border-box}#arcade .arP pre{white-space:pre-wrap;margin:6px 0;color:#bfe}#arcade .arP h3{margin:4px 0 8px;color:#ffd166;font-size:14px}';
+  document.head.appendChild(st);
+  const el = document.createElement('div'); el.id = 'arcade'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Arcade Cabinet');
+  el.innerHTML = '<div class="arH"><b>🕹 Arcade Cabinet</b><button type="button" id="arClose" aria-label="Close the Arcade Cabinet (games keep running)">✕</button></div><div class="arL" id="arList" role="tablist"></div><div id="arStage"></div>';
+  document.body.appendChild(el);
+  const stage = el.querySelector('#arStage'), lst = el.querySelector('#arList');
+  const note = (what, id) => { AR.log.push({ t: Date.now(), what, id }); };
+  function status(id) { const g = AR.games.get(id); try { return g && typeof g.status === 'function' ? String(g.status(win(id)) || '') : ''; } catch (e) { return ''; } }
+  function drawList() {
+    if (lst.dataset.ids !== AR.order.join('|')) { /* rebuild only when the registry changes; otherwise update in place so a tap never lands on a replaced button */
+      lst.textContent = ''; lst.dataset.ids = AR.order.join('|');
+      AR.order.forEach((id) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.dataset.game = id;
+        const t = document.createElement('span'); const s = document.createElement('span'); s.className = 'st'; b.appendChild(t); b.appendChild(s);
+        b.addEventListener('click', () => { const g = AR.games.get(id); launch(id, { play: !!(g && g.autoplay) }); }); lst.appendChild(b); });
+    }
+    [...lst.children].forEach((b) => { const id = b.dataset.game, g = AR.games.get(id); if (!g) return; b.className = AR.cur === id ? 'on' : ''; b.setAttribute('aria-selected', AR.cur === id ? 'true' : 'false'); b.firstChild.textContent = g.title; b.lastChild.textContent = status(id); });
+  }
+  function show(on) { AR.open = !!on; el.classList.toggle('on', AR.open); clearInterval(AR.panelTimer); if (AR.open) { drawList(); AR.panelTimer = setInterval(() => { try { drawList(); const g = AR.games.get(AR.cur); if (g && g.panel && g._el && g._el.classList.contains('on')) g.panel(g._el); } catch (e) { /* quiet */ } }, 1500); } note(AR.open ? 'open' : 'close', AR.cur); return AR.open; }
+  function register(game) {
+    if (!game || !game.id) return false; const id = String(game.id);
+    if (!AR.games.has(id)) AR.order.push(id); AR.games.set(id, Object.assign({}, AR.games.get(id) || {}, game, { id })); note('register', id); if (AR.open) drawList(); return true;
+  }
+  const win = (id) => { const f = AR.frames.get(id); try { return f ? f.contentWindow : null; } catch (e) { return null; } };
+  function view(id) { [...stage.children].forEach((c) => c.classList.toggle('on', c.dataset.game === id)); }
+  function launch(id, opts) {
+    const g = AR.games.get(id); if (!g) return Promise.resolve(null); opts = opts || {};
+    AR.cur = id; if (!opts.hidden) show(true); note('launch', id);
+    if (g.src) {
+      let f = AR.frames.get(id), fresh = false;
+      if (!f) { fresh = true; f = document.createElement('iframe'); f.dataset.game = id; f.title = g.title; f.setAttribute('allow', 'autoplay'); f.src = g.src; stage.appendChild(f); AR.frames.set(id, f); f._loaded = new Promise((res) => f.addEventListener('load', () => res(), { once: true })); }
+      view(id); drawList();
+      return f._loaded.then(() => { const w = win(id); try { if (typeof g.onLoad === 'function' && fresh) g.onLoad(w); if (opts.play && typeof g.play === 'function') g.play(w); } catch (e) { note('error ' + e, id); } return api.handle(id); });
+    }
+    let p = g._el; if (!p) { p = g._el = document.createElement('div'); p.className = 'arP'; p.dataset.game = id; stage.appendChild(p); }
+    view(id); drawList();
+    try { if (typeof g.panel === 'function') g.panel(p); if (opts.play && typeof g.play === 'function') g.play(null); } catch (e) { note('error ' + e, id); }
+    return Promise.resolve(api.handle(id));
+  }
+  function stop(id) { const f = AR.frames.get(id); if (f) { try { f.remove(); } catch (e) { /* quiet */ } AR.frames.delete(id); } note('stop', id); if (AR.cur === id) AR.cur = ''; if (AR.open) drawList(); return true; }
+  el.querySelector('#arClose').addEventListener('click', () => show(false));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && AR.open) show(false); });
+  const api = {
+    register, launch, switch: (id, o) => launch(id, o), play: (id, o) => launch(id, Object.assign({}, o || {}, { play: true })), stop,
+    open: () => show(true), close: () => show(false), isOpen: () => AR.open, current: () => AR.cur,
+    list: () => AR.order.map((id) => { const g = AR.games.get(id); return { id, title: g.title, about: g.about || '', kind: g.src ? 'frame' : 'panel', src: g.src || '', running: AR.frames.has(id) || !!(g.running && g.running()), current: AR.cur === id, status: status(id) }; }),
+    window: win, frame: (id) => AR.frames.get(id) || null, log: AR.log,
+    handle: (id) => ({ id, window: win(id), status: status(id) }),
+  };
+  Object.assign(window.Oroboro || (window.Oroboro = {}), { arcade: api });
+  /* Game #1: the block world and its Zelda shrines (build 79/88/95). It already runs in its own worker in the background; the cabinet shows it and
+     hands the world view back. Reads only what Oroboro.blocks already reports. */
+  register({ id: 'block-world', title: '⛏ Block World + Shrines', about: 'The endless block world with scattered shrines (★ star stickers), running in its own sandboxed worker.',
+    running: () => !!(window.__oroBlocks && window.__oroBlocks.ok),
+    status: () => { const B = window.Oroboro && window.Oroboro.blocks; if (!B) return ''; const i = B.info(); return 'step ' + i.step + ' · ★ ' + i.starStickers; },
+    panel: (p) => { const B = window.Oroboro && window.Oroboro.blocks; if (!p.firstChild) { p.innerHTML = '<h3>⛏ Block World + Shrines</h3><button type="button" class="arWV">Show the world view</button><pre class="arI"></pre><pre class="arS"></pre>'; p.querySelector('.arWV').addEventListener('click', () => { show(false); try { window.Oroboro.shell.worldView(); } catch (e) { /* quiet */ } }); }
+      if (!B) { p.querySelector('.arI').textContent = 'The block world is starting…'; return; }
+      const i = B.info(); p.querySelector('.arI').textContent = (i.describe || '') + (i.look ? '\n' + i.look : '') + '\nstep ' + i.step + ' · strategy ' + (i.strategy || '—') + ' · rules ' + i.modules + ' · proposals ' + i.proposals + ' · ★ star stickers ' + i.starStickers + (i.err ? '\n' + i.err : '');
+      if (!p._sh) { p._sh = 1; B.shrine().then((s) => { p._sh = 0; if (s) p.querySelector('.arS').textContent = 'Shrine ' + s.id + (s.obviousEntrance ? ' (open entrance)' : '') + ' · distance ' + s.distance + ' · ' + (s.solved ? 'solved' : 'not solved yet') + ' · shrines solved ' + s.shrinesSolved + ' of ' + s.knownCount + ' known'; }).catch(() => { p._sh = 0; }); } },
+    play: () => { /* it already plays itself in the background */ } });
+  /* Game #2: NHL 27 · Avalanche vs. Capitals on the Minecraft-logic loop (Hopper → water stream → sorter → storage boxes + super smelter → comparator / crafting block, backwards).
+     Embedded here it uses this page as its knowledge window, so every beat goes through the live system's own machinery. */
+  register({ id: 'nhl27-avs-caps', title: '🏒 NHL 27: Avalanche vs. Capitals', about: 'NHL 27-style game, WSH @ COL, played through the Minecraft-logic loop on this page\'s live Hopper / Sorter / Storage / Super Smelter / Comparator.',
+    src: 'games/nhl27-avs-caps/index.html?cabinet=1', autoplay: true,
+    status: (w) => { const L = w && w.LIVE; if (!L) return ''; const f = L.final, B = L.B; return L.state + (B && B.COL ? ' · WSH ' + B.WSH.g + ' COL ' + B.COL.g : '') + ' · beats ' + (L.beats || 0); },
+    play: (w) => { const go = () => { try { if (w && w.LIVE && w.LIVE.state === 'init' && typeof w.startLive === 'function') w.startLive(); } catch (e) { /* quiet */ } };
+      const ready = () => !!(window.Oroboro && window.Oroboro.strategy && window.Oroboro.ledger && window.__dlg);
+      if (ready()) go(); else { const iv = setInterval(() => { if (ready()) { clearInterval(iv); go(); } }, 500); } } });
+})(); } catch (e) { /* quiet */ }
+
 /* ==========================================================================
    CHAT-FIRST SHELL — presentation only. Nothing here touches learning, simulation, the network, ingestInput or the render loops.
    body.co (set in the page's own <body> tag, styled in the head) keeps every window, panel and canvas laid out and running but not shown,
@@ -14725,6 +14808,7 @@ try { (function () {
       { t: 'Jukebox ♪', on: () => false, st: () => '', run: () => click('#jbBtn') },
       { t: 'Smart drift', on: () => attr('#driftSwHud', 'aria-checked') === 'true', st: () => (attr('#driftSwHud', 'aria-checked') === 'true' ? 'on ✓' : 'off'), run: () => click('#driftSwHud') },
       { t: 'Endless build', on: () => attr('#endlessSwHud', 'aria-checked') === 'true', st: () => (attr('#endlessSwHud', 'aria-checked') === 'true' ? 'on ✓' : 'off'), run: () => click('#endlessSwHud') }] },
+    { g: 'Arcade Cabinet', items: [{ t: '🕹 Open the Arcade Cabinet', on: () => !!(window.Oroboro.arcade && window.Oroboro.arcade.isOpen()), st: () => (window.Oroboro.arcade && window.Oroboro.arcade.isOpen() ? 'open ✓' : ''), run: () => window.Oroboro.arcade.open() }].concat(((window.Oroboro && window.Oroboro.arcade) ? window.Oroboro.arcade.list() : []).map((g) => ({ t: g.title, on: () => window.Oroboro.arcade.current() === g.id && window.Oroboro.arcade.isOpen(), st: () => window.Oroboro.arcade.list().find((x) => x.id === g.id).status, run: () => { const G = window.Oroboro.arcade.list().find((x) => x.id === g.id); window.Oroboro.arcade.launch(g.id, { play: G && G.kind === 'frame' }); } }))) },
     { g: 'Network', text: netTxt },
     { g: 'About', text: () => 'Oroboro World · ' + ((typeof BUILD === 'object' && BUILD && BUILD.parent + ' · ' + BUILD.id) || '') + '\nSpeculative modeling only.' },
   ];
@@ -14759,6 +14843,8 @@ try { (function () {
   const tabs = document.createElement('div'); tabs.id = 'tab2'; tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'View');
   const tb = (id, label) => { const b = document.createElement('button'); b.type = 'button'; b.id = 'tab-' + id; b.setAttribute('role', 'tab'); b.textContent = label; tabs.appendChild(b); return b; };
   const tW = tb('world', 'World'), tC = tb('chat', 'Chat'), tL = tb('log', 'Log');
+  /* build 96: the Arcade Cabinet beside the tabs (the ☰ menu is not shown on the two-tab landing page); it opens over the page and every game keeps running when it closes */
+  const tA = tb('arcade', '🕹 Arcade'); tA.setAttribute('aria-label', 'Open the Arcade Cabinet'); tA.addEventListener('click', () => { try { const A = window.Oroboro.arcade; if (A.isOpen()) A.close(); else A.open(); } catch (e) { /* quiet */ } });
   /* build 83: Mic on/off beside the tabs (same #mic / spToggle machinery as the chat Mic; nothing starts until it is pressed) */
   const tM = document.createElement('button'); tM.type = 'button'; tM.id = 'tabMic'; tM.className = 'tmic'; tM.setAttribute('role', 'switch'); tM.setAttribute('aria-checked', 'false'); tM.setAttribute('aria-label', 'Microphone off — tap to turn on');
   tM.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>'; tabs.appendChild(tM);

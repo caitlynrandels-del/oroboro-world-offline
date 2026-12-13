@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-12.95-obvious-first-entrance",
-  "parent": "6940904",
-  "note": "The first shrine now has an obvious entrance, built only from blocks: a flat 3-wide shrine-path over the water and out across the ground on its west side with shrine-lanterns along its edges, an open 3-wide archway in the west wall with the floor flush to the path, shrine-pillars topped with shrine-lanterns either side and a shrine-arch over the doorway. Fresh worlds get it on shrine 1; worlds that have not solved a shrine yet get it on their nearest unsolved shrine when they load. Every other shrine, and every new shrine that appears after a solve, stays closed behind its moat and shrine-door. Walking in through the archway counts as opening the door for the star. Oroboro.blocks.shrine() reports obviousEntrance. Block-world module only."
+  "id": "2026-12-12.96-arcade-cabinet-nhl27",
+  "parent": "44962e1",
+  "note": "Arcade Cabinet (branch arcade-cabinet-nhl27): a registry of games in the ☰ menu and on window.Oroboro.arcade (register / list / launch / switch / play / stop / open / close) that the system can drive from code. Game 1 is the existing Block World + Shrines (unchanged; the cabinet shows it and hands back the world view). Game 2 is NHL 27: Avalanche vs. Capitals on the Minecraft-logic loop, under games/nhl27-avs-caps/; embedded, it uses this page (window.parent) as its knowledge window, so it runs on the live Hopper / Ledger / sorter / storage boxes / super smelter / comparator / Oroboro.strategy with no copied world. Frames keep running in the background; nothing is capped. Additive only."
 }
