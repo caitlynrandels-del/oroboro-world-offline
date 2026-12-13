@@ -980,7 +980,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-12.96-arcade-cabinet-nhl27', parent: '44962e1' };
+const BUILD = { id: '2026-12-12.97-project-hail-mary-hub', parent: 'ac0f3db' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 try { ['keydown', 'pointerdown', 'touchstart', 'input', 'focusin'].forEach((ev) => addEventListener(ev, () => { window.__oroTouched = true; }, { capture: true, passive: true })); } catch (e) { /* quiet */ } /* build 80: she is using the page */
 (async function ensureFreshBuild() {
@@ -3033,6 +3033,61 @@ init();
    grow synapses between files, float thoughts, pull her repos live through the
    in-page search, and remember all of it in localStorage. Nothing waits for input.
    ========================================================================== */
+/* ---- build 97 (branch project-hail-mary-hub): the centrifugal hub, behind the scenes. The block world's own pattern, used again:
+   the world is made from its own coordinates on demand and only the changes are kept in IndexedDB, so nothing needs to sit in RAM to
+   exist. Here the same idea holds the overflow: items that older code used to splice or slice away (world thoughts past 400, links and
+   thoughts when localStorage is full) are spilled whole to their own IndexedDB ('oroboro-elastic', same helpers as 'oroboro-blocks')
+   and stay addressable and searchable through Oroboro.hub. Nothing is capped, pruned or deleted; the hot set in RAM behaves as before.
+   The hub also counts open tabs (BroadcastChannel), names one leader tab (navigator.locks), offers the block world's yieldNow, and lets
+   an Arcade game that is not on screen paint less often (its logic keeps running at the same game speed). ---- */
+const OroboroElasticStore = (() => {
+  const E = { spilled: 0, hydrated: 0, writes: 0, fails: 0, shelves: {}, seq: 0, q: [], busy: false };
+  let dbP = null;
+  const db = () => dbP || (dbP = new Promise((res) => { try { if (!window.indexedDB) return res(null); const q = indexedDB.open('oroboro-elastic', 1); q.onupgradeneeded = () => { try { q.result.createObjectStore('kv'); } catch (e) { /* quiet */ } }; q.onsuccess = () => res(q.result); q.onerror = () => res(null); q.onblocked = () => res(null); } catch (e) { res(null); } }));
+  const iget = (k) => db().then((d) => d && new Promise((res) => { try { const r = d.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => res(r.result); r.onerror = () => res(undefined); } catch (e) { res(undefined); } }));
+  const iput = (k, v) => db().then((d) => d ? new Promise((res) => { try { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => res(true); t.onerror = t.onabort = () => res(false); } catch (e) { res(false); } }) : false);
+  const range = (shelf) => db().then((d) => d && new Promise((res) => { try { const r = d.transaction('kv').objectStore('kv').getAll(IDBKeyRange.bound('cold:' + shelf + ':', 'cold:' + shelf + ':\uffff')); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); } catch (e) { res([]); } }));
+  const countAll = () => db().then((d) => d && new Promise((res) => { try { const r = d.transaction('kv').objectStore('kv').getAllKeys(IDBKeyRange.bound('cold:', 'cold:\uffff')); r.onsuccess = () => { const by = {}; (r.result || []).forEach((k) => { const s = String(k).split(':')[1]; by[s] = (by[s] || 0) + 1; }); res(by); }; r.onerror = () => res({}); } catch (e) { res({}); } }));
+  const kick = () => { if (E.busy || !E.q.length) return; E.busy = true; const batch = E.q.splice(0, E.q.length);
+    db().then((d) => { if (!d) { E.q.unshift(...batch); E.fails++; E.busy = false; return; } try { const t = d.transaction('kv', 'readwrite'), st = t.objectStore('kv'); batch.forEach(([k, v]) => st.put(v, k)); t.oncomplete = () => { E.writes += batch.length; E.busy = false; kick(); }; t.onerror = t.onabort = () => { E.q.unshift(...batch); E.fails++; E.busy = false; }; } catch (e) { E.q.unshift(...batch); E.fails++; E.busy = false; } }); };
+  /* spill: whole items go to the cold shelf; returns false only when there is no IndexedDB at all, so the caller keeps them in RAM */
+  function spill(shelf, items) { if (!window.indexedDB || !Array.isArray(items) || !items.length) return !items || !items.length; shelf = String(shelf); items.forEach((it) => { E.q.push(['cold:' + shelf + ':' + Date.now().toString(36).padStart(9, '0') + ':' + (++E.seq).toString(36).padStart(6, '0'), it]); }); E.spilled += items.length; E.shelves[shelf] = (E.shelves[shelf] || 0) + items.length; kick(); return true; }
+  async function all(shelf) { const v = await range(shelf); E.hydrated += v.length; return v; }
+  async function search(text, shelf) { const t = String(text || '').toLowerCase(); const shelves = shelf ? [shelf] : Object.keys(await countAll() || {}); const out = []; for (const s of shelves) { const v = await all(s); v.forEach((it) => { if (!t || JSON.stringify(it).toLowerCase().includes(t)) out.push({ shelf: s, item: it }); }); await hubYield(); } return out; }
+  const pending = () => E.q.length;
+  return { spill, all, search, get: iget, put: iput, counts: countAll, pending, stats: () => Object.assign({}, E, { q: undefined, queued: E.q.length }) };
+})();
+window.OroboroElasticStore = OroboroElasticStore;
+/* the block world's yieldNow (build 90), shared: one MessageChannel turn, after the next frame when the tab is visible */
+const hubYield = () => new Promise((res) => { HUB.yields++; const go = () => { try { const mc = new MessageChannel(); mc.port1.onmessage = () => { mc.port1.close(); res(); }; mc.port2.postMessage(0); } catch (e) { Promise.resolve().then(res); } }; if (document.visibilityState === 'visible' && window.requestAnimationFrame) requestAnimationFrame(go); else go(); });
+const HUB = { id: Math.random().toString(36).slice(2, 10), peers: new Map(), leader: false, bc: null, yields: 0, born: Date.now(), gated: {}, msgs: 0 };
+try { (function () {
+  try { HUB.bc = new BroadcastChannel('oroboro-hub'); HUB.bc.onmessage = (e) => { const m = e.data || {}; HUB.msgs++; if (!m.id || m.id === HUB.id) return; if (m.t === 'bye') HUB.peers.delete(m.id); else { HUB.peers.set(m.id, { seen: Date.now(), leader: !!m.leader, hidden: !!m.hidden }); if (m.t === 'hello') HUB.bc.postMessage({ t: 'here', id: HUB.id, leader: HUB.leader, hidden: document.hidden }); } }; } catch (e) { HUB.bc = null; }
+  const say = (t) => { try { HUB.bc && HUB.bc.postMessage({ t, id: HUB.id, leader: HUB.leader, hidden: document.hidden }); } catch (e) { /* quiet */ } };
+  say('hello'); setInterval(() => { say('here'); const t = Date.now(); HUB.peers.forEach((p, k) => { if (t - p.seen > 20000) HUB.peers.delete(k); }); }, 5000);
+  addEventListener('pagehide', () => say('bye')); document.addEventListener('visibilitychange', () => say('here'));
+  try { if (navigator.locks && navigator.locks.request) navigator.locks.request('oroboro-hub-leader', () => new Promise(() => { HUB.leader = true; say('here'); })).catch(() => {}); } catch (e) { /* quiet */ }
+  /* an Arcade game frame that is not on screen (cabinet closed, another game showing, or this tab hidden) paints about ten times a second
+     instead of every frame. Its callbacks still run with the real clock, so game time, scores and state go on exactly as before. */
+  function gate() {
+    try { const A = window.Oroboro && window.Oroboro.arcade; if (!A) return; A.list().forEach((g) => { if (g.kind !== 'frame') return; const w = A.window(g.id); if (!w) return;
+      if (!w.__oroRAF) { try { const raf = w.requestAnimationFrame.bind(w), caf = w.cancelAnimationFrame.bind(w), T = new Map(); let n = 0; w.__oroRAF = raf;
+        w.requestAnimationFrame = (cb) => { if (!w.__oroOff) return raf(cb); const id = -(++n); T.set(id, w.setTimeout(() => { T.delete(id); try { cb(w.performance.now()); } catch (e) { setTimeout(() => { throw e; }); } }, 100)); return id; };
+        w.cancelAnimationFrame = (id) => { if (id < 0) { w.clearTimeout(T.get(id)); T.delete(id); } else caf(id); }; } catch (e) { /* quiet */ } }
+      const off = document.hidden || !A.isOpen() || A.current() !== g.id; w.__oroOff = off; HUB.gated[g.id] = off; }); } catch (e) { /* quiet */ }
+  }
+  setInterval(gate, 1000); document.addEventListener('visibilitychange', gate);
+  const hot = () => { const r = {}; try { r.ledger = Ledger.d && Array.isArray(Ledger.d.entries) ? Ledger.d.entries.length : null; } catch (e) { /* quiet */ } try { r.hopperDocs = HOP.docs.length; } catch (e) { /* quiet */ } try { r.worldThoughts = WS.thoughts.length; r.worldLinks = WS.links.length; } catch (e) { /* quiet */ } try { r.packsHot = W.packs.size; } catch (e) { /* quiet */ } try { r.blockLog = window.__oroBlocks ? window.__oroBlocks.log.length : null; } catch (e) { /* quiet */ } return r; };
+  let coldN = {}; const refresh = () => OroboroElasticStore.counts().then((c) => { coldN = c || {}; }).catch(() => {}); refresh(); setInterval(refresh, 10000);
+  const hub = {
+    id: HUB.id, yield: hubYield, elastic: OroboroElasticStore,
+    services: () => { const O = window.Oroboro || {}; return { hopper: O.hopper, ledger: O.ledger || Ledger, corpus: O.corpus, storage: O.storage, blocks: O.blocks, strategy: O.strategy, arcade: O.arcade, world: WS, think: (typeof think === 'function' ? think : null), agents: (typeof AG !== 'undefined' ? AG : null) }; },
+    query: async (text) => { const t = String(text || '').toLowerCase(), hotHits = []; try { (Ledger.d.entries || []).forEach((e) => { if (!t || JSON.stringify(e).toLowerCase().includes(t)) hotHits.push({ shelf: 'ledger', item: e }); }); } catch (e) { /* quiet */ } try { WS.thoughts.forEach((x) => { if (!t || JSON.stringify(x).toLowerCase().includes(t)) hotHits.push({ shelf: 'world.thoughts (hot)', item: x }); }); } catch (e) { /* quiet */ } await hubYield(); const cold = await OroboroElasticStore.search(t); return hotHits.concat(cold); },
+    stats: () => { let mem = null; try { const m = performance.memory; if (m) mem = { usedMB: +(m.usedJSHeapSize / 1048576).toFixed(1), totalMB: +(m.totalJSHeapSize / 1048576).toFixed(1) }; } catch (e) { /* quiet */ } refresh(); return { id: HUB.id, leader: HUB.leader, tabs: HUB.peers.size + 1, channel: !!HUB.bc, hot: hot(), overflow: Object.assign({}, coldN), overflowTotal: Object.values(coldN).reduce((a, b) => a + b, 0), elastic: OroboroElasticStore.stats(), yields: HUB.yields, gatedFrames: Object.assign({}, HUB.gated), heap: mem, hidden: document.hidden }; },
+  };
+  Object.assign(window.Oroboro || (window.Oroboro = {}), { hub });
+})(); } catch (e) { /* quiet */ }
+
 const WB = document.body;
 const WK = 'oro.world.v1';
 const KCOL = ['#00d4ff', '#c59bff', '#00c9a7', '#ff4fa0', '#6c6a8e'], ZCOL = '#ffb703';
@@ -3043,7 +3098,7 @@ const WS = Object.assign({ v: 1, built: '', born: now(), life: 0, reads: 0, chun
 ['links', 'thoughts', 'liveLog'].forEach((k) => { if (!Array.isArray(WS[k])) WS[k] = []; }); if (WS.agents != null && !Array.isArray(WS.agents)) WS.agents = null; if (WS.cam && typeof WS.cam !== 'object') WS.cam = null; if (typeof WS.visited !== 'string') WS.visited = ''; ['off', 'qf'].forEach((k) => { if (!WS[k] || typeof WS[k] !== 'object') WS[k] = {}; }); ['life', 'reads', 'chunks', 'commits', 'buffers', 'recycles', 'recombines', 'live'].forEach((k) => { if (!Number.isFinite(WS[k])) WS[k] = 0; });
 const saveW = () => { if (!W.ready) return; WS.visited = b64of(W.vis); WS.agents = AG.map((a) => ({ n: a.name, p: [a.x, a.y, a.z].map((v) => Math.round(v)), f: a.file, mem: [...a.mem].sort((x, y) => y[1] - x[1]).map(([k, v]) => [k, +v.toFixed(2)]), buf: a.buf.slice(0, 8), reads: a.reads, last: a.last }));
   WS.links = L.map((l) => [l.a, l.b, +l.w.toFixed(2), l.term, l.t, l.c || l.t]); WS.cam = { t: CAM.t.map((v) => +v.toFixed(1)), yaw: +CAM.yaw.toFixed(3), pitch: +CAM.pitch.toFixed(3), d: +CAM.d.toFixed(2) };
-  const ok = store.set(WK, WS); if (!ok) { WS.thoughts = WS.thoughts.slice(-10); WS.links = WS.links.slice(-400); store.set(WK, WS); } };
+  const ok = store.set(WK, WS); if (!ok) { /* build 97: nothing is sliced away; the whole world save goes to the elastic shelf and localStorage keeps a light copy */ try { OroboroElasticStore.put('world.WS', JSON.parse(JSON.stringify(WS))); } catch (e) { /* quiet */ } try { store.set(WK, Object.assign({}, WS, { thoughts: WS.thoughts.slice(-10), links: WS.links.slice(-400), elastic: Date.now() })); } catch (e) { /* quiet */ } } };
 function b64of(u8) { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s); }
 function u8of(b64) { const s = atob(b64); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
 async function gunz(u8) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }
@@ -3194,7 +3249,7 @@ function pickNext(a) {
 function think(a, text, kind = 'c') {
   const th = { a: a ? a.name : 'world', col: a ? a.col : '#ffffff', x: a ? a.x : 0, y: a ? a.y + 6 : 0, z: a ? a.z : 0, text, t: performance.now(), kind, file: a ? a.file : -1 };
   W.th.push(th); if (W.th.length > (T.fps && T.fps < 30 ? 20 : coarseW ? 40 : 70)) W.th.shift(); CG.stats.thoughts++;
-  WS.thoughts.push({ a: th.a, text, t: now(), f: th.file }); if (WS.thoughts.length > 400) WS.thoughts.splice(0, WS.thoughts.length - 360);
+  WS.thoughts.push({ a: th.a, text, t: now(), f: th.file }); if (WS.thoughts.length > 400) { const cold = WS.thoughts.splice(0, WS.thoughts.length - 360); let ok = false; try { ok = OroboroElasticStore.spill('world.thoughts', cold); } catch (e) { ok = false; } if (!ok) WS.thoughts.unshift(...cold); } /* build 97: older thoughts move to the elastic shelf whole, never dropped */
   T.lastEvent = (a ? a.name + ': ' : '') + clip(text, 70);
 }
 const base = (i) => W.fpath[i].split('/').pop();
@@ -3608,6 +3663,7 @@ function closeTalk() { WB.classList.remove('talk'); const b = $('#back'); if (b 
 
 
 async function worldInit() {
+  try { if (WS.elastic) { const full = await OroboroElasticStore.get('world.WS'); if (full && typeof full === 'object' && (full.life || 0) >= (WS.life || 0)) { Object.assign(WS, full); delete WS.elastic; } } } catch (e) { /* quiet */ } /* build 97 */
   $('#back').textContent = '◌ world'; worldPanel(); wsize(); W.th = []; W.ci = new Map(); W.extra = new Set();
   const ld = h('div', { id: 'wLoad', text: 'Oroboro · unpacking the world…' }); WB.append(ld);
   requestAnimationFrame(wframe);
