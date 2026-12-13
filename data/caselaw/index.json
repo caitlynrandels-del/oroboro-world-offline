@@ -1,7 +1,7 @@
 {
  "id": "oroboro-caselaw-hopper",
- "version": "12.2026-12-12",
- "generated": "2026-12-13T02:53:50+00:00",
+ "version": "13.2026-12-12",
+ "generated": "2026-12-13T03:19:22+00:00",
  "disclaimer": "Speculative modeling and literature synthesis only. Not legal advice. No claim of completeness or accuracy; not for use in court or for any legal decision. Heuristic extraction from OCR text is approximate.",
  "label": "SPECULATIVE · modelling and literature synthesis only · NOT legal advice · no claim of completeness or accuracy · not for court use",
  "source": {
@@ -17,45 +17,91 @@
   "Recombine",
   "Observable"
  ],
- "coverage": "U.S. Reports vols 1–46 (vol 46 up to case 32 of 37); federal circuit, state, territorial and post-2018 sources not started",
+ "coverage": "U.S. Reports vols 1–46 of 572 (2400 cases; through vol 46 case 32 of 37); Colorado Reports vols 1–2 of 200 (200 cases; through vol 2 case 71 of 114); other federal, state, territorial and post-2018 sources not started [queue focus: colorado, then resumes us]",
+ "coverage_by_reporter": [
+  {
+   "slug": "us",
+   "reporter": "U.S. Reports",
+   "cases": 2400,
+   "first_volume": "1",
+   "last_slice": {
+    "volume": "46",
+    "from": 0,
+    "to": 32,
+    "volume_cases": 37
+   }
+  },
+  {
+   "slug": "colo",
+   "reporter": "Colorado Reports",
+   "cases": 200,
+   "first_volume": "1",
+   "last_slice": {
+    "volume": "2",
+    "from": 0,
+    "to": 71,
+    "volume_cases": 114
+   }
+  }
+ ],
+ "queue_focus": {
+  "name": "colorado",
+  "requested": "2026-12-12",
+  "units": [
+   "cap:colo",
+   "cap:colo-app",
+   "cap:colo-l-rep",
+   "cap:colo-n-p"
+  ],
+  "resume_after": "cap:us",
+  "saved_cursor_us": {
+   "volume_idx": 45,
+   "case_idx": 32
+  },
+  "later_gap_check": [
+   "cap:p2d",
+   "cap:p3d (Pacific Reporter 2d/3d: Colorado Supreme Court/Court of Appeals decisions after the official reporter; multi-state, low-priority duplicates)"
+  ],
+  "note": "Speculative modeling only; not legal advice; no claim of completeness."
+ },
  "totals": {
-  "cases": 2400,
-  "batches": 12,
+  "cases": 2600,
+  "batches": 13,
   "years": [
    1754,
-   1847
+   1875
   ],
   "domains": {
-   "evidence_procedure": 1371,
-   "contract_commercial": 1019,
-   "property_land": 856,
-   "debt_bankruptcy": 237,
-   "wills_trusts_estates": 276,
-   "criminal": 132,
-   "admiralty_maritime": 430,
-   "family_domestic": 128,
-   "torts": 44,
-   "constitutional_public": 378,
-   "jurisdiction_courts": 74,
-   "tax_revenue_customs": 171,
+   "evidence_procedure": 1525,
+   "contract_commercial": 1096,
+   "property_land": 900,
+   "debt_bankruptcy": 258,
+   "wills_trusts_estates": 312,
+   "criminal": 149,
+   "admiralty_maritime": 431,
+   "family_domestic": 136,
+   "torts": 56,
+   "constitutional_public": 389,
+   "jurisdiction_courts": 78,
+   "tax_revenue_customs": 179,
    "ip_patent_copyright": 79,
-   "labor_employment": 26,
-   "immigration": 40,
+   "labor_employment": 28,
+   "immigration": 41,
    "antitrust_securities": 3
   },
   "outcomes": {
-   "unknown": 563,
+   "unknown": 564,
    "evidence_ruling": 75,
-   "reversed": 583,
-   "motion_denied": 82,
-   "motion_granted": 42,
-   "new_trial": 43,
-   "judgment_plaintiff": 28,
-   "affirmed": 736,
-   "dismissed": 155,
+   "reversed": 682,
+   "motion_denied": 91,
+   "motion_granted": 45,
+   "new_trial": 44,
+   "judgment_plaintiff": 29,
+   "affirmed": 810,
+   "dismissed": 164,
    "judgment_defendant": 12,
-   "vacated_remanded": 68,
-   "modified": 13
+   "vacated_remanded": 70,
+   "modified": 14
   }
  },
  "batches": [
@@ -67,6 +113,7 @@
    "cases": 200,
    "created": "2026-12-10T16:06:46-07:00",
    "reporter": "U.S. Reports (CAP slug us)",
+   "reporter_slug": "us",
    "volumes": "vols 1",
    "slices": [
     {
@@ -139,6 +186,7 @@
    "cases": 200,
    "created": "2026-12-10T18:04:23-07:00",
    "reporter": "U.S. Reports (CAP slug us)",
+   "reporter_slug": "us",
    "volumes": "vols 1–2",
    "slices": [
     {
@@ -217,6 +265,7 @@
    "cases": 200,
    "created": "2026-12-10T23:58:12-07:00",
    "reporter": "U.S. Reports (CAP slug us)",
+   "reporter_slug": "us",
    "volumes": "vols 2–4",
    "slices": [
     {
@@ -305,6 +354,7 @@
    "cases": 200,
    "created": "2026-12-10T23:58:34-07:00",
    "reporter": "U.S. Reports (CAP slug us)",
+   "reporter_slug": "us",
    "volumes": "vols 4–8",
    "slices": [
     {
@@ -406,6 +456,7 @@
    "cases": 200,
    "created": "2026-12-11T06:04:58-07:00",
    "reporter": "U.S. Reports (CAP slug us)",
+   "reporter_slug": "us",
    "volumes": "vols 8–12",
    "slices": [
     {
@@ -504,6 +555,7 @@
    "cases": 200,
    "created": "2026-12-11T12:06:46-07:00",
    "reporter": "U.S. Reports (CAP slug us)",
+   "reporter_slug": "us",
    "volumes": "vols 12–16",
    "slices": [
     {
@@ -601,6 +653,7 @@
    "cases": 200,
    "created": "2026-12-11T18:06:36-07:00",
    "reporter": "U.S. Reports (CAP slug us)",
+   "reporter_slug": "us",
    "volumes": "vols 16–22",
    "slices": [
     {
@@ -710,6 +763,7 @@
    "cases": 200,
    "created": "2026-12-12T00:06:27-07:00",
    "reporter": "U.S. Reports (CAP slug us)",
+   "reporter_slug": "us",
    "volumes": "vols 22–27",
    "slices": [
     {
@@ -815,6 +869,7 @@
    "cases": 200,
    "created": "2026-12-12T05:58:56-07:00",
    "reporter": "U.S. Reports (CAP slug us)",
+   "reporter_slug": "us",
    "volumes": "vols 27–32",
    "slices": [
     {
@@ -917,6 +972,7 @@
    "cases": 200,
    "created": "2026-12-12T12:05:26-07:00",
    "reporter": "U.S. Reports (CAP slug us)",
+   "reporter_slug": "us",
    "volumes": "vols 32–37",
    "slices": [
     {
@@ -1020,6 +1076,7 @@
    "cases": 200,
    "created": "2026-12-12T18:05:02-07:00",
    "reporter": "U.S. Reports (CAP slug us)",
+   "reporter_slug": "us",
    "volumes": "vols 37–42",
    "slices": [
     {
@@ -1121,6 +1178,7 @@
    "cases": 200,
    "created": "2026-12-12T19:53:33-07:00",
    "reporter": "U.S. Reports (CAP slug us)",
+   "reporter_slug": "us",
    "volumes": "vols 42–46",
    "slices": [
     {
@@ -1209,6 +1267,85 @@
     "Speculative pattern: decisions cluster in the 1840s (100%); decade counts: {1840: 200}.",
     "Speculative pattern: most common procedural cues in text are trial_ruling (148), writ_of_error (130).",
     "Speculative pattern: dissent cues in 12% of cases; mean OCR confidence 0.602 (52% below 0.6), so all Reduce fields should be read as noisy."
+   ]
+  },
+  {
+   "id": "batch-013",
+   "file": "batch-013.json",
+   "bytes": 387674,
+   "sha256": "32a6fd32f8d3b95eec64488eae0a55d9ad89b9f00cab7f37d0b93a58ed93a3b5",
+   "cases": 200,
+   "created": "2026-12-12T20:17:54-07:00",
+   "reporter": "Colorado Reports (CAP slug colo)",
+   "reporter_slug": "colo",
+   "volumes": "vols 1–2",
+   "slices": [
+    {
+     "volume": "1",
+     "from": 0,
+     "to": 129,
+     "volume_cases": 129
+    },
+    {
+     "volume": "2",
+     "from": 0,
+     "to": 71,
+     "volume_cases": 114
+    }
+   ],
+   "years": [
+    1864,
+    1875
+   ],
+   "jurisdictions": [
+    "Colorado"
+   ],
+   "top_domains": [
+    "evidence_procedure",
+    "contract_commercial",
+    "property_land"
+   ],
+   "domains": {
+    "evidence_procedure": 154,
+    "contract_commercial": 77,
+    "property_land": 44,
+    "wills_trusts_estates": 36,
+    "debt_bankruptcy": 21,
+    "criminal": 17,
+    "torts": 12,
+    "constitutional_public": 11,
+    "tax_revenue_customs": 8,
+    "family_domestic": 8,
+    "jurisdiction_courts": 4,
+    "labor_employment": 2,
+    "immigration": 1,
+    "admiralty_maritime": 1
+   },
+   "outcomes": {
+    "reversed": 99,
+    "affirmed": 74,
+    "dismissed": 9,
+    "motion_denied": 9,
+    "motion_granted": 3,
+    "vacated_remanded": 2,
+    "unknown": 1,
+    "new_trial": 1,
+    "judgment_plaintiff": 1,
+    "modified": 1
+   },
+   "citation_edges": 779,
+   "median_words": 1280.0,
+   "observable": [
+    "Speculative pattern: 200 cases spanning 1864-1875; CAP labels 100% of them as 'Colorado' jurisdiction (1 jurisdiction label(s) total), which may say more about how this reporter was compiled than about the law.",
+    "Speculative pattern: the dominant heuristic topic tags are evidence_procedure (77%), contract_commercial (38%), property_land (22%) (keyword-based; confidence is modest).",
+    "Speculative pattern: 100% of cases had a detectable disposition; among those, reversed 50%, affirmed 37%, dismissed 4%. Disposition detection is regex-based on OCR text, so 'unknown' may still be sizeable.",
+    "Speculative pattern: opinion length median 1280 words, max 10752; length vs. authorities-cited correlation r=0.622.",
+    "Speculative pattern: 779 citation edges extracted; 0 point to other cases in this batch, 58 cases cite no resolvable authority.",
+    "Speculative pattern: the most frequently cited outside authority is '20 How. 176' (2x) - a candidate next-ingestion target.",
+    "Speculative pattern: decisions cluster in the 1870s (72%); decade counts: {1860: 56, 1870: 144}.",
+    "Speculative pattern: most common procedural cues in text are trial_ruling (157), writ_of_error (123).",
+    "Speculative pattern: dissent cues in 4% of cases; mean OCR confidence 0.421 (100% below 0.6), so all Reduce fields should be read as noisy.",
+    "Speculative pattern: within torts cases with a detectable disposition (n=12), 'reversed' is most common (83%) - small-sample, not a finding."
    ]
   }
  ],
@@ -1692,13 +1829,53 @@
    "n": 1,
    "t": 1797130413073,
    "src": "hopper"
+  },
+  {
+   "i": "5d7433f",
+   "type": "fact",
+   "key": "caselaw batch-013 colo",
+   "val": "200 cases, 1864-1875; Speculative pattern: 200 cases spanning 1864-1875; CAP labels 100% of them as 'Colorado' jurisdiction (1 jurisdiction label(s) total), which may say more about how this reporter was compiled than about the law. [speculative; no legal advice]",
+   "w": 3,
+   "n": 1,
+   "t": 1797131874573,
+   "src": "hopper"
+  },
+  {
+   "i": "ca5e8d7",
+   "type": "topic",
+   "key": "caselaw:batch-013:evidence_procedure",
+   "val": "batch-013: 154 cases tagged (heuristic)",
+   "w": 2,
+   "n": 1,
+   "t": 1797131874573,
+   "src": "hopper"
+  },
+  {
+   "i": "f0e937b",
+   "type": "topic",
+   "key": "caselaw:batch-013:contract_commercial",
+   "val": "batch-013: 77 cases tagged (heuristic)",
+   "w": 2,
+   "n": 1,
+   "t": 1797131874573,
+   "src": "hopper"
+  },
+  {
+   "i": "dcb8246",
+   "type": "topic",
+   "key": "caselaw:batch-013:property_land",
+   "val": "batch-013: 44 cases tagged (heuristic)",
+   "w": 2,
+   "n": 1,
+   "t": 1797131874573,
+   "src": "hopper"
   }
  ],
  "next_slice": {
-  "reporter": "us",
+  "reporter": "colo",
   "cursor": {
-   "volume_idx": 45,
-   "case_idx": 32
+   "volume_idx": 1,
+   "case_idx": 71
   },
   "command": "python3 scripts/run_batch.py"
  },

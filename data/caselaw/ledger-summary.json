@@ -2,45 +2,45 @@
  "disclaimer": "Speculative modeling and literature synthesis only. Not legal advice. No claim of completeness or accuracy; not for use in court or for any legal decision. Heuristic extraction from OCR text is approximate.",
  "version": 1,
  "created": "2026-12-10T16:06:45-07:00",
- "updated": "2026-12-12T19:53:33-07:00",
+ "updated": "2026-12-12T20:17:54-07:00",
  "totals": {
-  "cases": 2400,
-  "batches": 12,
+  "cases": 2600,
+  "batches": 13,
   "domains": {
-   "evidence_procedure": 1371,
-   "contract_commercial": 1019,
-   "property_land": 856,
-   "debt_bankruptcy": 237,
-   "wills_trusts_estates": 276,
-   "criminal": 132,
-   "admiralty_maritime": 430,
-   "family_domestic": 128,
-   "torts": 44,
-   "constitutional_public": 378,
-   "jurisdiction_courts": 74,
-   "tax_revenue_customs": 171,
+   "evidence_procedure": 1525,
+   "contract_commercial": 1096,
+   "property_land": 900,
+   "debt_bankruptcy": 258,
+   "wills_trusts_estates": 312,
+   "criminal": 149,
+   "admiralty_maritime": 431,
+   "family_domestic": 136,
+   "torts": 56,
+   "constitutional_public": 389,
+   "jurisdiction_courts": 78,
+   "tax_revenue_customs": 179,
    "ip_patent_copyright": 79,
-   "labor_employment": 26,
-   "immigration": 40,
+   "labor_employment": 28,
+   "immigration": 41,
    "antitrust_securities": 3
   },
   "outcomes": {
-   "unknown": 563,
+   "unknown": 564,
    "evidence_ruling": 75,
-   "reversed": 583,
-   "motion_denied": 82,
-   "motion_granted": 42,
-   "new_trial": 43,
-   "judgment_plaintiff": 28,
-   "affirmed": 736,
-   "dismissed": 155,
+   "reversed": 682,
+   "motion_denied": 91,
+   "motion_granted": 45,
+   "new_trial": 44,
+   "judgment_plaintiff": 29,
+   "affirmed": 810,
+   "dismissed": 164,
    "judgment_defendant": 12,
-   "vacated_remanded": 68,
-   "modified": 13
+   "vacated_remanded": 70,
+   "modified": 14
   },
   "years": [
    1754,
-   1847
+   1875
   ]
  },
  "batches": [
@@ -493,13 +493,34 @@
    ],
    "cases": 200,
    "file": "outputs/batch-012.json"
+  },
+  {
+   "batch_id": "batch-013",
+   "date": "2026-12-12T20:17:54-07:00",
+   "reporter": "colo",
+   "slices": [
+    {
+     "volume": "1",
+     "from": 0,
+     "to": 129,
+     "volume_cases": 129
+    },
+    {
+     "volume": "2",
+     "from": 0,
+     "to": 71,
+     "volume_cases": 114
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-013.json"
   }
  ],
  "next_slice": {
-  "reporter": "us",
+  "reporter": "colo",
   "cursor": {
-   "volume_idx": 45,
-   "case_idx": 32
+   "volume_idx": 1,
+   "case_idx": 71
   },
   "command": "python3 scripts/run_batch.py"
  },
@@ -514,7 +535,8 @@
   "Delaware Court of Errors and Appeals": 2,
   "New Hampshire Committee of the Privy Council": 1,
   "Philadelphia Mayor's Court": 1,
-  "New York Supreme Court": 51
+  "New York Supreme Court": 51,
+  "Colorado Supreme Court": 200
  },
  "jurisdictions": {
   "23": {
@@ -664,10 +686,12 @@
    ]
   },
   "31": {
-   "status": "not_started",
+   "status": "in_progress",
    "counts": {
-    "cases_processed": 0,
-    "batches": []
+    "cases_processed": 200,
+    "batches": [
+     "batch-013"
+    ]
    },
    "cap_id": 31,
    "slug": "colo",
@@ -3920,6 +3944,10 @@
  "queue_summary": {
   "reporters_in_queue": 401,
   "by_group_status": {
+   "colorado_focus": {
+    "in_progress": 1,
+    "not_started": 3
+   },
    "scotus": {
     "in_progress": 1
    },
@@ -3927,7 +3955,7 @@
     "not_started": 28
    },
    "state": {
-    "not_started": 344
+    "not_started": 340
    },
    "territory_other": {
     "not_started": 13
