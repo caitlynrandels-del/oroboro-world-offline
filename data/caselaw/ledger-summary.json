@@ -2,45 +2,45 @@
  "disclaimer": "Speculative modeling and literature synthesis only. Not legal advice. No claim of completeness or accuracy; not for use in court or for any legal decision. Heuristic extraction from OCR text is approximate.",
  "version": 1,
  "created": "2026-12-10T16:06:45-07:00",
- "updated": "2026-12-12T18:05:02-07:00",
+ "updated": "2026-12-12T19:53:33-07:00",
  "totals": {
-  "cases": 2200,
-  "batches": 11,
+  "cases": 2400,
+  "batches": 12,
   "domains": {
-   "evidence_procedure": 1233,
-   "contract_commercial": 927,
-   "property_land": 781,
-   "debt_bankruptcy": 210,
-   "wills_trusts_estates": 247,
-   "criminal": 127,
-   "admiralty_maritime": 423,
-   "family_domestic": 112,
-   "torts": 42,
-   "constitutional_public": 332,
-   "jurisdiction_courts": 64,
-   "tax_revenue_customs": 152,
-   "ip_patent_copyright": 66,
-   "labor_employment": 19,
+   "evidence_procedure": 1371,
+   "contract_commercial": 1019,
+   "property_land": 856,
+   "debt_bankruptcy": 237,
+   "wills_trusts_estates": 276,
+   "criminal": 132,
+   "admiralty_maritime": 430,
+   "family_domestic": 128,
+   "torts": 44,
+   "constitutional_public": 378,
+   "jurisdiction_courts": 74,
+   "tax_revenue_customs": 171,
+   "ip_patent_copyright": 79,
+   "labor_employment": 26,
    "immigration": 40,
    "antitrust_securities": 3
   },
   "outcomes": {
-   "unknown": 549,
-   "evidence_ruling": 71,
-   "reversed": 523,
-   "motion_denied": 75,
-   "motion_granted": 41,
-   "new_trial": 40,
-   "judgment_plaintiff": 26,
-   "affirmed": 670,
-   "dismissed": 122,
+   "unknown": 563,
+   "evidence_ruling": 75,
+   "reversed": 583,
+   "motion_denied": 82,
+   "motion_granted": 42,
+   "new_trial": 43,
+   "judgment_plaintiff": 28,
+   "affirmed": 736,
+   "dismissed": 155,
    "judgment_defendant": 12,
-   "vacated_remanded": 59,
-   "modified": 12
+   "vacated_remanded": 68,
+   "modified": 13
   },
   "years": [
    1754,
-   1843
+   1847
   ]
  },
  "batches": [
@@ -454,13 +454,52 @@
    ],
    "cases": 200,
    "file": "outputs/batch-011.json"
+  },
+  {
+   "batch_id": "batch-012",
+   "date": "2026-12-12T19:53:33-07:00",
+   "reporter": "us",
+   "slices": [
+    {
+     "volume": "42",
+     "from": 4,
+     "to": 35,
+     "volume_cases": 35
+    },
+    {
+     "volume": "43",
+     "from": 0,
+     "to": 39,
+     "volume_cases": 39
+    },
+    {
+     "volume": "44",
+     "from": 0,
+     "to": 51,
+     "volume_cases": 51
+    },
+    {
+     "volume": "45",
+     "from": 0,
+     "to": 47,
+     "volume_cases": 47
+    },
+    {
+     "volume": "46",
+     "from": 0,
+     "to": 32,
+     "volume_cases": 37
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-012.json"
   }
  ],
  "next_slice": {
   "reporter": "us",
   "cursor": {
-   "volume_idx": 41,
-   "case_idx": 4
+   "volume_idx": 45,
+   "case_idx": 32
   },
   "command": "python3 scripts/run_batch.py"
  },
@@ -471,10 +510,11 @@
   "Philadelphia County Court of Common Pleas": 118,
   "United States Court of Appeals for the Federal Circuit": 8,
   "United States Circuit Court for the District of Pennsylvania": 63,
-  "Supreme Court of the United States": 1586,
+  "Supreme Court of the United States": 1735,
   "Delaware Court of Errors and Appeals": 2,
   "New Hampshire Committee of the Privy Council": 1,
-  "Philadelphia Mayor's Court": 1
+  "Philadelphia Mayor's Court": 1,
+  "New York Supreme Court": 51
  },
  "jurisdictions": {
   "23": {
@@ -1322,10 +1362,12 @@
    ]
   },
   "1": {
-   "status": "not_started",
+   "status": "in_progress",
    "counts": {
-    "cases_processed": 0,
-    "batches": []
+    "cases_processed": 51,
+    "batches": [
+     "batch-012"
+    ]
    },
    "cap_id": 1,
    "slug": "ny",
@@ -1813,7 +1855,7 @@
   "39": {
    "status": "in_progress",
    "counts": {
-    "cases_processed": 1657,
+    "cases_processed": 1806,
     "batches": [
      "batch-002",
      "batch-003",
@@ -1824,7 +1866,8 @@
      "batch-008",
      "batch-009",
      "batch-010",
-     "batch-011"
+     "batch-011",
+     "batch-012"
     ]
    },
    "cap_id": 39,
@@ -2064,7 +2107,7 @@
     "courtlistener-bulk"
    ],
    "counts": {
-    "cases_processed": 1586,
+    "cases_processed": 1735,
     "batches": [
      "batch-003",
      "batch-004",
@@ -2074,7 +2117,8 @@
      "batch-008",
      "batch-009",
      "batch-010",
-     "batch-011"
+     "batch-011",
+     "batch-012"
     ]
    }
   },
