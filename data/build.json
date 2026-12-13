@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-12.94-shrines-everywhere",
-  "parent": "0455e71",
-  "note": "Shrines everywhere: besides shrine 1 at (16, 4), every 48 x 48 region of the endless world holds a full duplicate shrine (stone sanctuary, two-high shrine-door in the west wall, pedestal, altar, two-wide water trench), made as the player comes near, away from the start patch and from anything already changed. Whenever any shrine is completed, its altar lights, a ★ star sticker is awarded, and new shrines appear for it in open ground around the player. The first-shrine stars (getting close, opening a door, completing) are earned once in all on whichever shrine is tackled first; every shrine completed after that gives a ★. Oroboro.blocks.shrine() reports the nearest unsolved shrine plus nearestSolved, activeCount and the full list. Block-world module only."
+  "id": "2026-12-12.95-obvious-first-entrance",
+  "parent": "6940904",
+  "note": "The first shrine now has an obvious entrance, built only from blocks: a flat 3-wide shrine-path over the water and out across the ground on its west side with shrine-lanterns along its edges, an open 3-wide archway in the west wall with the floor flush to the path, shrine-pillars topped with shrine-lanterns either side and a shrine-arch over the doorway. Fresh worlds get it on shrine 1; worlds that have not solved a shrine yet get it on their nearest unsolved shrine when they load. Every other shrine, and every new shrine that appears after a solve, stays closed behind its moat and shrine-door. Walking in through the archway counts as opening the door for the star. Oroboro.blocks.shrine() reports obviousEntrance. Block-world module only."
 }
