@@ -14745,8 +14745,16 @@ try { (function () {
     play: () => { /* it already plays itself in the background */ } });
   /* Game #2: NHL 27 · Avalanche vs. Capitals on the Minecraft-logic loop (Hopper → water stream → sorter → storage boxes + super smelter → comparator / crafting block, backwards).
      Embedded here it uses this page as its knowledge window, so every beat goes through the live system's own machinery. */
-  register({ id: 'nhl27-avs-caps', title: '🏒 NHL 27: Avalanche vs. Capitals', about: 'NHL 27-style game, WSH @ COL, played through the Minecraft-logic loop on this page\'s live Hopper / Sorter / Storage / Super Smelter / Comparator.',
+  register({ id: 'nhl27-avs-caps', title: '🏒 NHL 27: Avalanche vs. Capitals · Fixed Ends', about: 'NHL 27-style game, WSH @ COL, played through the Minecraft-logic loop on this page\'s live Hopper / Sorter / Storage / Super Smelter / Comparator.',
     src: 'games/nhl27-avs-caps/index.html?cabinet=1', autoplay: true,
+    status: (w) => { const L = w && w.LIVE; if (!L) return ''; const f = L.final, B = L.B; return L.state + (B && B.COL ? ' · WSH ' + B.WSH.g + ' COL ' + B.COL.g : '') + ' · beats ' + (L.beats || 0); },
+    play: (w) => { const go = () => { try { if (w && w.LIVE && w.LIVE.state === 'init' && typeof w.startLive === 'function') w.startLive(); } catch (e) { /* quiet */ } };
+      const ready = () => !!(window.Oroboro && window.Oroboro.strategy && window.Oroboro.ledger && window.__dlg);
+      if (ready()) go(); else { const iv = setInterval(() => { if (ready()) { clearInterval(iv); go(); } }, 500); } } });
+  /* Game #3: NHL 27 · Avalanche vs. Capitals, ALTERNATING NETS (teams and goalies switch ends each period like tonight's real game 2026020524), same Minecraft-logic loop (Hopper → water stream → sorter → storage boxes + super smelter → comparator / crafting block, backwards).
+     Embedded here it uses this page as its knowledge window, so every beat goes through the live system's own machinery. */
+  register({ id: 'nhl27-avs-caps-alt-nets', title: '🏒 NHL 27: Avalanche vs. Capitals · Alternating Nets', about: 'Same game, but both teams and goalies switch ends every period (COL defends right in P1/P3, left in P2, as in the real game). NHL 27-style game, WSH @ COL, played through the Minecraft-logic loop on this page\'s live Hopper / Sorter / Storage / Super Smelter / Comparator.',
+    src: 'games/nhl27-avs-caps-alt-nets/index.html?cabinet=1', autoplay: true,
     status: (w) => { const L = w && w.LIVE; if (!L) return ''; const f = L.final, B = L.B; return L.state + (B && B.COL ? ' · WSH ' + B.WSH.g + ' COL ' + B.COL.g : '') + ' · beats ' + (L.beats || 0); },
     play: (w) => { const go = () => { try { if (w && w.LIVE && w.LIVE.state === 'init' && typeof w.startLive === 'function') w.startLive(); } catch (e) { /* quiet */ } };
       const ready = () => !!(window.Oroboro && window.Oroboro.strategy && window.Oroboro.ledger && window.__dlg);
