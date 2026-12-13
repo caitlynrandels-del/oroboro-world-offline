@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-12.92-shrine-star-sticker",
-  "parent": "242428b",
-  "note": "Shrines now give a reward: solving one awards a ★ star sticker, carried in the block world's inventory as star-sticker, kept with the world and in its own IndexedDB, filed in the feed and ledger, and counted in a small ★ badge in the corner. The shrine's landmark note says a sticker is the reward, and still nothing about how to solve it. Only the block-world module changed. Nothing is capped, dropped or filtered."
+  "id": "2026-12-12.93-shrine-door-milestones",
+  "parent": "7e649b9",
+  "note": "Shrines now have a real shrine-door: a two-high shrine-door block in the centre of each shrine's west wall, a block kind of its own that can be broken, replaced or changed like any other. Shrine 1 gives three ★ star stickers - one for getting close (within 8 blocks), one for opening its door (a door cell that is no longer shrine-door/shrine-wall, or any opening through its wall), and one for completing it; every later shrine gives a ★ star sticker each time it is completed. Each milestone is awarded at most once, kept with the world and in IndexedDB, shown in the ★ badge, the feed and the ledger. Oroboro.blocks.shrine() reports milestones, doorCells, starStickers and rewards. Block-world module only."
 }
