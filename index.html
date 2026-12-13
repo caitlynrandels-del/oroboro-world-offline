@@ -980,7 +980,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-12.93-shrine-door-milestones', parent: '7e649b9' };
+const BUILD = { id: '2026-12-12.94-shrines-everywhere', parent: '0455e71' };
 (function showBuild() { const el = document.getElementById('buildStamp'); if (el) el.textContent = BUILD.parent + ' · ' + BUILD.id; })();
 try { ['keydown', 'pointerdown', 'touchstart', 'input', 'focusin'].forEach((ev) => addEventListener(ev, () => { window.__oroTouched = true; }, { capture: true, passive: true })); } catch (e) { /* quiet */ } /* build 80: she is using the page */
 (async function ensureFreshBuild() {
@@ -14846,13 +14846,19 @@ try {
        stands further out. */
     let SH = null;
     const shC = (k) => { if (k === 0) return [16, 4]; const a = k * 2.39996, r = 16 + 14 * k; return [Math.round(r * Math.cos(a)), Math.round(r * Math.sin(a))]; };
-    const shInit = (s) => { SH = s && Array.isArray(s.list) && s.list.length ? s : { list: [{ c: shC(0), solved: false, attempts: 0, closest: null, discAt: 0, ann: false }], solvedN: 0 }; if (!Array.isArray(SH.rewards)) SH.rewards = []; SH.list.forEach((S) => { if (!S.ms) S.ms = {}; if (S.solved && !S.ms.complete) { const old = SH.rewards.find((r) => r.shrineId === SH.list.indexOf(S) + 1 && (!r.milestone || r.milestone === 'complete')); if (old) { old.milestone = 'complete'; S.ms.complete = old; } } }); }; /* build 92: rewards; build 93: milestones */
+    const SHB = 16; let SHX = new Map(); /* build 94: shrines kept in a bucket index, so any number of them costs nothing per cell */
+    const shBk = (x, y) => Math.floor(x / SHB) + ',' + Math.floor(y / SHB);
+    function shIdx(S, k) { for (let bx = Math.floor((S.c[0] - 4) / SHB); bx <= Math.floor((S.c[0] + 4) / SHB); bx++) for (let by = Math.floor((S.c[1] - 4) / SHB); by <= Math.floor((S.c[1] + 4) / SHB); by++) { const q = bx + ',' + by; let a = SHX.get(q); if (!a) SHX.set(q, a = []); a.push(k); } }
+    const shInit = (s) => { SH = s && Array.isArray(s.list) && s.list.length ? s : { list: [{ c: shC(0), solved: false, attempts: 0, closest: null, discAt: 0, ann: false }], solvedN: 0 }; if (!Array.isArray(SH.rewards)) SH.rewards = []; SH.list.forEach((S) => { if (!S.ms) S.ms = {}; if (S.solved && !S.ms.complete) { const old = SH.rewards.find((r) => r.shrineId === SH.list.indexOf(S) + 1 && (!r.milestone || r.milestone === 'complete')); if (old) { old.milestone = 'complete'; S.ms.complete = old; } } });
+      if (!SH.reg || typeof SH.reg !== 'object') SH.reg = {};
+      if (!SH.fm || typeof SH.fm !== 'object') { SH.fm = {}; const m0 = SH.list[0].ms || {}; if (m0.close) SH.fm.close = m0.close; if (m0.door) SH.fm.door = m0.door; const f = SH.rewards.find((r) => r.milestone === 'complete'); if (f) SH.fm.complete = f; }
+      SHX = new Map(); SH.list.forEach((S, k) => shIdx(S, k)); }; /* build 92: rewards; build 93: milestones; build 94: wild shrines, first-shrine milestones held in SH.fm */
     const SH_KINDS = ['shrine-wall', 'shrine-door', 'shrine-floor', 'shrine-pedestal', 'shrine-altar', 'shrine-lit']; /* build 93: the shrine block kinds; each can be broken, replaced or changed like any block */
     const shDoor = (S) => [[S.c[0] - 2, S.c[1], 1], [S.c[0] - 2, S.c[1], 2]];
     function shrineCell(x, y, z) {
-      if (!SH) return null;
-      for (let k = 0; k < SH.list.length; k++) {
-        const S = SH.list[k], dx = x - S.c[0], dy = y - S.c[1], d = Math.max(Math.abs(dx), Math.abs(dy));
+      if (!SH) return null; const ix = SHX.get(shBk(x, y)); if (!ix) return null;
+      for (let i = 0; i < ix.length; i++) {
+        const k = ix[i], S = SH.list[k], dx = x - S.c[0], dy = y - S.c[1], d = Math.max(Math.abs(dx), Math.abs(dy));
         if (d > 4) continue;
         if (d <= 2) {
           if (z < 0) return 'stone'; if (z === 0) return 'shrine-floor';
@@ -14974,24 +14980,50 @@ try {
       const ex = hook(H.step, { step, a, result: r }); r = tail(r, ex); lastR = r; return r;
     }
     const shOrig = (b) => /^shrine-/.test(b);
-    function shAward(S, k, milestone, reason, ev) { /* build 93: one ★ per milestone, at most once */
-      if (S.ms[milestone]) return null; const rw = { id: 'star-sticker', shrineId: k + 1, milestone, reason, center: S.c.slice(), earnedAt: Date.now(), step, method: reason }; S.ms[milestone] = rw; SH.rewards.push(rw); inv['star-sticker'] = (inv['star-sticker'] || 0) + 1;
+    function shAdd(c, origin) { const S = { c, solved: false, attempts: 0, closest: null, discAt: 0, ann: false, ms: {}, origin, bornAt: step }; const k = SH.list.push(S) - 1; shIdx(S, k); return S; }
+    function shFree(c, gap) { /* open ground: away from the start patch, the player, other shrines and anything already changed */
+      const [x0, y0] = c; if (!clear(x0 - 5, y0 - 5, x0 + 5, y0 + 5)) return false;
+      if (Math.abs(p[0] - x0) <= 5 && Math.abs(p[1] - y0) <= 5) return false;
+      for (let bx = Math.floor((x0 - gap) / SHB); bx <= Math.floor((x0 + gap) / SHB); bx++) for (let by = Math.floor((y0 - gap) / SHB); by <= Math.floor((y0 + gap) / SHB); by++) { const a = SHX.get(bx + ',' + by); if (a) for (const k of a) { const S = SH.list[k]; if (Math.max(Math.abs(S.c[0] - x0), Math.abs(S.c[1] - y0)) < gap) return false; } }
+      for (let x = x0 - 4; x <= x0 + 4; x++) for (let y = y0 - 4; y <= y0 + 4; y++) for (let z = -3; z <= 4; z++) if (key(x, y, z) in g) return false;
+      return true;
+    }
+    const SHR = 48;
+    function shGrow() { /* build 94: one wild shrine per 48 x 48 region, made as the player comes near (its region and the eight around it) */
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const X = Math.floor(p[0] / SHR) + i, Y = Math.floor(p[1] / SHR) + j, q = X + ',' + Y; if (SH.reg[q]) continue;
+        const c = [X * SHR + 10 + Math.floor(hsh(X, Y, 41) * 28), Y * SHR + 10 + Math.floor(hsh(X, Y, 43) * 28)];
+        if (shFree(c, 14)) { SH.reg[q] = 1; shAdd(c, 'wild'); } }
+    }
+    function shSpawn(k) { /* build 94: when a shrine is completed, new ones appear for it in open ground around the player */
+      const out = [], a0 = hsh(p[0], p[1], step) * 6.2832;
+      for (let t = 0; t < 36 && out.length < 2; t++) { const a = a0 + t * 2.39996, r = 18 + (t * 7) % 11, c = [Math.round(p[0] + r * Math.cos(a)), Math.round(p[1] + r * Math.sin(a))]; if (shFree(c, 12)) { const S = shAdd(c, 'spawned'); S.from = k + 1; out.push(S); } }
+      return out;
+    }
+    function shNear(solved) { let best = null, bd = Infinity; SH.list.forEach((S) => { if (!!S.solved !== solved) return; const d = Math.hypot(p[0] - S.c[0], p[1] - S.c[1]); if (d < bd) { bd = d; best = S; } }); return best; }
+    function shAward(S, k, milestone, reason, ev) { /* build 93/94: close and door are earned once in all, on the first shrine tackled; complete on every shrine */
+      if (milestone === 'complete' ? S.ms.complete : SH.fm[milestone]) return null;
+      const first = milestone !== 'complete' || !SH.fm.complete;
+      const rw = { id: 'star-sticker', shrineId: k + 1, milestone, first, reason, center: S.c.slice(), earnedAt: Date.now(), step, method: reason }; S.ms[milestone] = rw; if (first) SH.fm[milestone] = rw; SH.rewards.push(rw); inv['star-sticker'] = (inv['star-sticker'] || 0) + 1;
       ev.push({ head: '★ star sticker earned', mid: 'shrine ' + (k + 1) + ' · ' + milestone, reward: rw, text: 'A ★ star sticker was earned for shrine ' + (k + 1) + ' (' + milestone + '): ' + reason + '. It is carried in the inventory (star-sticker × ' + inv['star-sticker'] + '); ' + SH.rewards.length + ' ★ in all.' }); return rw;
     }
-    function shCheck(a, r) { /* reads the world only; returns what happened at the newest unsolved shrine */
+    function shCheck(a, r) { /* reads the world only; returns what happened at the shrines */
       const ev = []; if (!SH) return ev;
+      shGrow();
+      const nw = []; SH.list.forEach((S, k) => { if (!S.ann) { S.ann = true; nw.push(k); } });
+      if (nw.length) { const where = nw.map((k) => '(' + SH.list[k].c.join(', ') + ')'), rules = SH.fm.complete ? 'Completing a shrine awards a ★ star sticker.' : 'Getting close to a shrine, opening a shrine-door and completing a shrine each award a ★ star sticker the first time; every shrine completed after that awards a ★ star sticker.';
+        ev.push({ head: nw.length === 1 ? 'shrine ' + (nw[0] + 1) + ' at ' + where[0] : nw.length + ' shrines stand nearby', mid: 'landmark', text: (nw.length === 1 ? 'A shrine stands at ' + where[0] : nw.length + ' shrines stand at ' + where.join(', ')) + ' across water, each with a shrine-door in its west wall, an unlit shrine-altar and an empty shrine-pedestal. ' + rules }); }
+      const done = [];
       SH.list.forEach((S, k) => {
-        if (!S.ann) { S.ann = true; ev.push({ head: 'shrine ' + (k + 1) + ' at (' + S.c.join(', ') + ')', mid: 'landmark', text: 'A shrine stands at (' + S.c.join(', ') + ') across water, with a shrine-door in its west wall; its shrine-altar is unlit and its shrine-pedestal is empty. ' + (k === 0 ? 'Getting close to this first shrine, opening its door and completing it each award a ★ star sticker.' : 'Completing it awards a ★ star sticker.') }); }
         if (!S.ms) S.ms = {};
         if (S.solved) return;
         const [cx, cy] = S.c, dx = p[0] - cx, dy = p[1] - cy, de = Math.hypot(dx, dy), dc = Math.max(Math.abs(dx), Math.abs(dy));
         if (S.closest == null || de < S.closest) S.closest = +de.toFixed(2);
         if (!S.discAt && dc <= 8) { S.discAt = step; ev.push({ head: 'shrine ' + (k + 1) + ' in sight', mid: 'distance ' + de.toFixed(1), text: 'The shrine at (' + cx + ', ' + cy + ') is within sight from (' + p.join(', ') + ') at step ' + step + '.' }); }
         if (dc <= 4) S.attempts++;
-        if (k === 0) { if (S.discAt) shAward(S, k, 'close', 'got close to Shrine 1 (within 8 blocks, in sight at step ' + S.discAt + ')', ev);
-          if (!S.ms.door) { const [cx0, cy0] = S.c; let op = ''; shDoor(S).forEach(([x, y, z]) => { const b = get(x, y, z); if (!op && b !== 'shrine-door' && b !== 'shrine-wall') op = 'the shrine-door at (' + x + ', ' + y + ', ' + z + ') became ' + b; });
-            if (!op) for (let x = cx0 - 2; x <= cx0 + 2 && !op; x++) for (let y = cy0 - 2; y <= cy0 + 2 && !op; y++) { if (Math.max(Math.abs(x - cx0), Math.abs(y - cy0)) !== 2) continue; const b = get(x, y, 1); if (b === 'air' || b === 'water') op = 'a doorway opened in the wall at (' + x + ', ' + y + ', 1)'; }
-            if (op) { ev.push({ head: 'shrine 1 door opened', mid: op, text: 'Shrine 1 at (' + S.c.join(', ') + '): ' + op + ' at step ' + step + '.' }); shAward(S, k, 'door', 'opened Shrine 1 door: ' + op, ev); } } }
+        if (S.discAt && !SH.fm.close) shAward(S, k, 'close', 'got close to shrine ' + (k + 1) + ' at (' + cx + ', ' + cy + '), within 8 blocks at step ' + S.discAt, ev);
+        if (!SH.fm.door && !(SH.solvedN > 0)) { let op = ''; shDoor(S).forEach(([x, y, z]) => { const b = get(x, y, z); if (!op && b !== 'shrine-door' && b !== 'shrine-wall') op = 'the shrine-door at (' + x + ', ' + y + ', ' + z + ') became ' + b; });
+          if (!op) for (let x = cx - 2; x <= cx + 2 && !op; x++) for (let y = cy - 2; y <= cy + 2 && !op; y++) { if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) !== 2) continue; const b = get(x, y, 1); if (b === 'air' || b === 'water') op = 'a doorway opened in the wall at (' + x + ', ' + y + ', 1)'; }
+          if (op) { ev.push({ head: 'shrine ' + (k + 1) + ' door opened', mid: op, text: 'Shrine ' + (k + 1) + ' at (' + cx + ', ' + cy + '): ' + op + ' at step ' + step + '.' }); shAward(S, k, 'door', 'opened the door of shrine ' + (k + 1) + ': ' + op, ev); } }
         const top = get(cx - 1, cy, 2), alt = get(cx + 1, cy, 1); let how = '';
         if (top !== 'air' && !shOrig(top)) how = top + ' stands on the shrine-pedestal';
         else if (alt !== 'shrine-altar') how = 'the shrine-altar became ' + alt;
@@ -15000,12 +15032,14 @@ try {
         S.solved = true; S.solvedAt = step; S.solvedBy = { how, step, action: a, result: String(r).slice(0, 300), at: p.slice() };
         set(cx + 1, cy, 1, 'shrine-lit'); SH.solvedN = (SH.solvedN || 0) + 1;
         ev.push({ head: 'shrine ' + (k + 1) + ' solved', mid: how, text: 'Shrine ' + (k + 1) + ' at (' + cx + ', ' + cy + ') was solved at step ' + step + ': ' + how + ' (action ' + JSON.stringify(a) + ' → ' + String(r).slice(0, 160) + '). Its altar is lit.' });
-        S.reward = shAward(S, k, 'complete', 'completed Shrine ' + (k + 1) + ': ' + how, ev);
-        const n = SH.list.length; SH.list.push({ c: shC(n), solved: false, attempts: 0, closest: null, discAt: 0, ann: false, ms: {} });
+        S.reward = shAward(S, k, 'complete', 'completed shrine ' + (k + 1) + ': ' + how, ev);
+        done.push(k);
       });
+      done.forEach((k) => { const ns = shSpawn(k); ns.forEach((S) => { S.ann = true; });
+        if (ns.length) ev.push({ head: ns.length === 1 ? 'a new shrine nearby' : ns.length + ' new shrines nearby', mid: 'landmark', text: 'After shrine ' + (k + 1) + ' was completed, ' + (ns.length === 1 ? 'a new shrine stands at ' : 'new shrines stand at ') + ns.map((S) => '(' + S.c.join(', ') + ')').join(' and ') + ' across water, each with a shrine-door in its west wall. Completing a shrine awards a ★ star sticker.' }); });
       return ev;
     }
-    function shLook() { const S = SH && SH.list.filter((x) => !x.solved)[0] || (SH && SH.list[SH.list.length - 1]); if (!S) return null; const cells = []; const [cx, cy] = S.c; for (let x = cx - 2; x <= cx + 2; x++) for (let y = cy - 2; y <= cy + 2; y++) for (let z = 0; z <= 3; z++) { const b = get(x, y, z), k = key(x, y, z); if (b !== 'air' || k in g) cells.push([x, y, z, b, k in g ? 'changed' : 'natural']); } return { S, cells }; }
+    function shLook() { const S = SH && (shNear(false) || SH.list[SH.list.length - 1]); if (!S) return null; const cells = []; const [cx, cy] = S.c; for (let x = cx - 2; x <= cx + 2; x++) for (let y = cy - 2; y <= cy + 2; y++) for (let z = 0; z <= 3; z++) { const b = get(x, y, z), k = key(x, y, z); if (b !== 'air' || k in g) cells.push([x, y, z, b, k in g ? 'changed' : 'natural']); } return { S, cells }; }
     function doStep(a, id) {
       const r = run(a); let ev = []; try { ev = shCheck(a, r); } catch (e) { /* quiet */ }
       postMessage({ type: 'step', id, step, a, result: r, look: look(), describe: describe(), snap: snap(), kinds: BL.slice(), acts: Object.keys(ACTS), pol: active, pols: Object.keys(POL), t: Date.now(), ev });
@@ -15051,7 +15085,7 @@ try {
       if (m.type === 'start') { load(m.snap); loadAll(m.mods, rep); clearInterval(timer); timer = setInterval(() => doStep(anyAct()), m.ms || 2000); let ev0 = []; try { ev0 = shCheck(null, ''); } catch (e) { /* quiet */ } postMessage({ type: 'ready', ev: ev0, describe: describe(), look: look(), snap: snap(), kinds: BL.slice(), acts: Object.keys(ACTS), pol: active, pols: Object.keys(POL) }); }
       else if (m.type === 'act') doStep(m.a, m.id);
       else if (m.type === 'state') postMessage({ type: 'state', id: m.id, describe: describe(), look: look(), snap: snap(), kinds: BL.slice(), acts: Object.keys(ACTS), pol: active, pols: Object.keys(POL) });
-      else if (m.type === 'shrine') { const L = shLook(); postMessage({ type: 'shrine', id: m.id, sh: SH, cur: L && L.S, cells: L ? L.cells : [], pos: p.slice(), door: L ? shDoor(L.S).map(([x, y, z]) => [x, y, z, get(x, y, z)]) : [], door1: SH.list[0] ? shDoor(SH.list[0]).map(([x, y, z]) => [x, y, z, get(x, y, z)]) : [], kinds: SH_KINDS }); }
+      else if (m.type === 'shrine') { const L = shLook(); postMessage({ type: 'shrine', id: m.id, sh: SH, cur: L && L.S, cells: L ? L.cells : [], pos: p.slice(), door: L ? shDoor(L.S).map(([x, y, z]) => [x, y, z, get(x, y, z)]) : [], door1: SH.list[0] ? shDoor(SH.list[0]).map(([x, y, z]) => [x, y, z, get(x, y, z)]) : [], kinds: SH_KINDS, curId: L ? SH.list.indexOf(L.S) + 1 : 0, nearSolved: shNear(true), nearSolvedId: SH.list.indexOf(shNear(true)) + 1, active: SH.list.filter((S) => !S.solved).length }); }
       else if (m.type === 'policy') { active = m.name && POL[m.name] ? String(m.name) : ''; postMessage({ type: 'policy', id: m.id, pol: active, pols: Object.keys(POL), snap: snap() }); }
       else if (m.type === 'load') { let err = ''; try { loadMod(m.mod); } catch (x) { err = String(x && x.message || x); } postMessage({ type: 'loaded', id: m.id, mod: m.mod.id, err, kinds: BL.slice(), acts: Object.keys(ACTS), pol: active, pols: Object.keys(POL) }); }
       else if (m.type === 'mods') { loadAll(m.mods, rep); postMessage({ type: 'loaded', id: m.id, kinds: BL.slice(), acts: Object.keys(ACTS), pol: active, pols: Object.keys(POL) }); }
@@ -15277,7 +15311,7 @@ try {
       strategy: () => ({ active: BK.pol, list: BK.pols.slice(), context: BK.ctx ? BK.ctx.name : '', history: BK.ctx ? BK.ctx.history : [] }),
       setStrategy: bwSet, createStrategy: (goal, meta) => bwCreate(goal, meta), plan: (goal) => bwPlan(goal),
       shrine: () => ask({ type: 'shrine' }).then((m) => { if (!m || !m.sh) return null; const S = m.cur || {}, c = S.c || [0, 0], p = m.pos || [0, 0, 0];
-        const rw = m.sh.rewards || [], S1 = (m.sh.list && m.sh.list[0]) || {}, ms1 = S1.ms || {}, msC = S.ms || {}; return { starStickers: rw.length, rewards: rw, milestones: { close: !!ms1.close, door: !!ms1.door, complete: !!ms1.complete }, currentMilestones: { close: !!msC.close, door: !!msC.door, complete: !!msC.complete }, doorCells: m.door || [], shrine1DoorCells: m.door1 || [], shrineBlocks: m.kinds || [], center: c, distance: +Math.hypot(p[0] - c[0], p[1] - c[1]).toFixed(2), discovered: !!S.discAt, discoveredAt: S.discAt || 0, solved: !!S.solved, solvedAt: S.solvedAt || 0, solvedBy: S.solvedBy || null, attempts: S.attempts || 0, closest: S.closest, shrinesSolved: m.sh.solvedN || 0, sanctumSnapshot: m.cells, all: m.sh.list, events: BK.shEv.slice() }; })
+        const rw = m.sh.rewards || [], ms1 = m.sh.fm || {}, msC = S.ms || {}, NS = m.nearSolved; return { starStickers: rw.length, rewards: rw, milestones: { close: !!ms1.close, door: !!ms1.door, complete: !!ms1.complete }, id: m.curId || 0, origin: S.origin || (m.curId === 1 ? 'first' : 'chain'), activeCount: m.active || 0, knownCount: (m.sh.list || []).length, nearestSolved: NS ? { id: m.nearSolvedId, center: NS.c, distance: +Math.hypot(p[0] - NS.c[0], p[1] - NS.c[1]).toFixed(2), solvedBy: NS.solvedBy && NS.solvedBy.how } : null, currentMilestones: { close: !!msC.close, door: !!msC.door, complete: !!msC.complete }, doorCells: m.door || [], shrine1DoorCells: m.door1 || [], shrineBlocks: m.kinds || [], center: c, distance: +Math.hypot(p[0] - c[0], p[1] - c[1]).toFixed(2), discovered: !!S.discAt, discoveredAt: S.discAt || 0, solved: !!S.solved, solvedAt: S.solvedAt || 0, solvedBy: S.solvedBy || null, attempts: S.attempts || 0, closest: S.closest, shrinesSolved: m.sh.solvedN || 0, sanctumSnapshot: m.cells, all: m.sh.list, events: BK.shEv.slice() }; })
     } });
   } catch (e) { /* quiet */ }
 })();

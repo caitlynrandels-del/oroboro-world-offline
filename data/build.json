@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-12.93-shrine-door-milestones",
-  "parent": "7e649b9",
-  "note": "Shrines now have a real shrine-door: a two-high shrine-door block in the centre of each shrine's west wall, a block kind of its own that can be broken, replaced or changed like any other. Shrine 1 gives three ★ star stickers - one for getting close (within 8 blocks), one for opening its door (a door cell that is no longer shrine-door/shrine-wall, or any opening through its wall), and one for completing it; every later shrine gives a ★ star sticker each time it is completed. Each milestone is awarded at most once, kept with the world and in IndexedDB, shown in the ★ badge, the feed and the ledger. Oroboro.blocks.shrine() reports milestones, doorCells, starStickers and rewards. Block-world module only."
+  "id": "2026-12-12.94-shrines-everywhere",
+  "parent": "0455e71",
+  "note": "Shrines everywhere: besides shrine 1 at (16, 4), every 48 x 48 region of the endless world holds a full duplicate shrine (stone sanctuary, two-high shrine-door in the west wall, pedestal, altar, two-wide water trench), made as the player comes near, away from the start patch and from anything already changed. Whenever any shrine is completed, its altar lights, a ★ star sticker is awarded, and new shrines appear for it in open ground around the player. The first-shrine stars (getting close, opening a door, completing) are earned once in all on whichever shrine is tackled first; every shrine completed after that gives a ★. Oroboro.blocks.shrine() reports the nearest unsolved shrine plus nearestSolved, activeCount and the full list. Block-world module only."
 }
