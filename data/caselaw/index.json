@@ -1,7 +1,7 @@
 {
  "id": "oroboro-caselaw-hopper",
- "version": "13.2026-12-12",
- "generated": "2026-12-13T03:19:22+00:00",
+ "version": "14.2026-12-12",
+ "generated": "2026-12-13T04:48:44+00:00",
  "disclaimer": "Speculative modeling and literature synthesis only. Not legal advice. No claim of completeness or accuracy; not for use in court or for any legal decision. Heuristic extraction from OCR text is approximate.",
  "label": "SPECULATIVE · modelling and literature synthesis only · NOT legal advice · no claim of completeness or accuracy · not for court use",
  "source": {
@@ -17,7 +17,7 @@
   "Recombine",
   "Observable"
  ],
- "coverage": "U.S. Reports vols 1–46 of 572 (2400 cases; through vol 46 case 32 of 37); Colorado Reports vols 1–2 of 200 (200 cases; through vol 2 case 71 of 114); other federal, state, territorial and post-2018 sources not started [queue focus: colorado, then resumes us]",
+ "coverage": "U.S. Reports vols 1–46 of 572 (2400 cases; through vol 46 case 32 of 37); Colorado Reports vols 1–4 of 200 (400 cases; through vol 4 case 37 of 124); other federal, state, territorial and post-2018 sources not started [queue focus: colorado, then resumes us]",
  "coverage_by_reporter": [
   {
    "slug": "us",
@@ -34,13 +34,13 @@
   {
    "slug": "colo",
    "reporter": "Colorado Reports",
-   "cases": 200,
+   "cases": 400,
    "first_volume": "1",
    "last_slice": {
-    "volume": "2",
+    "volume": "4",
     "from": 0,
-    "to": 71,
-    "volume_cases": 114
+    "to": 37,
+    "volume_cases": 124
    }
   }
  ],
@@ -65,43 +65,43 @@
   "note": "Speculative modeling only; not legal advice; no claim of completeness."
  },
  "totals": {
-  "cases": 2600,
-  "batches": 13,
+  "cases": 2800,
+  "batches": 14,
   "years": [
    1754,
-   1875
+   1878
   ],
   "domains": {
-   "evidence_procedure": 1525,
-   "contract_commercial": 1096,
-   "property_land": 900,
-   "debt_bankruptcy": 258,
-   "wills_trusts_estates": 312,
-   "criminal": 149,
-   "admiralty_maritime": 431,
-   "family_domestic": 136,
-   "torts": 56,
-   "constitutional_public": 389,
-   "jurisdiction_courts": 78,
-   "tax_revenue_customs": 179,
-   "ip_patent_copyright": 79,
-   "labor_employment": 28,
+   "evidence_procedure": 1662,
+   "contract_commercial": 1171,
+   "property_land": 957,
+   "debt_bankruptcy": 268,
+   "wills_trusts_estates": 339,
+   "criminal": 162,
+   "admiralty_maritime": 435,
+   "family_domestic": 144,
+   "torts": 65,
+   "constitutional_public": 400,
+   "jurisdiction_courts": 85,
+   "tax_revenue_customs": 191,
+   "ip_patent_copyright": 80,
+   "labor_employment": 29,
    "immigration": 41,
    "antitrust_securities": 3
   },
   "outcomes": {
-   "unknown": 564,
+   "unknown": 574,
    "evidence_ruling": 75,
-   "reversed": 682,
-   "motion_denied": 91,
-   "motion_granted": 45,
-   "new_trial": 44,
+   "reversed": 763,
+   "motion_denied": 105,
+   "motion_granted": 48,
+   "new_trial": 45,
    "judgment_plaintiff": 29,
-   "affirmed": 810,
-   "dismissed": 164,
+   "affirmed": 884,
+   "dismissed": 179,
    "judgment_defendant": 12,
-   "vacated_remanded": 70,
-   "modified": 14
+   "vacated_remanded": 71,
+   "modified": 15
   }
  },
  "batches": [
@@ -1347,6 +1347,90 @@
     "Speculative pattern: dissent cues in 4% of cases; mean OCR confidence 0.421 (100% below 0.6), so all Reduce fields should be read as noisy.",
     "Speculative pattern: within torts cases with a detectable disposition (n=12), 'reversed' is most common (83%) - small-sample, not a finding."
    ]
+  },
+  {
+   "id": "batch-014",
+   "file": "batch-014.json",
+   "bytes": 393507,
+   "sha256": "7b982cfb0f4d8052a0f7a3988517c806c4c142d9f9c41328ad03386486993e49",
+   "cases": 200,
+   "created": "2026-12-12T21:48:42-07:00",
+   "reporter": "Colorado Reports (CAP slug colo)",
+   "reporter_slug": "colo",
+   "volumes": "vols 2–4",
+   "slices": [
+    {
+     "volume": "2",
+     "from": 71,
+     "to": 114,
+     "volume_cases": 114
+    },
+    {
+     "volume": "3",
+     "from": 0,
+     "to": 120,
+     "volume_cases": 120
+    },
+    {
+     "volume": "4",
+     "from": 0,
+     "to": 37,
+     "volume_cases": 124
+    }
+   ],
+   "years": [
+    1875,
+    1878
+   ],
+   "jurisdictions": [
+    "Colorado"
+   ],
+   "top_domains": [
+    "evidence_procedure",
+    "contract_commercial",
+    "property_land"
+   ],
+   "domains": {
+    "evidence_procedure": 137,
+    "contract_commercial": 75,
+    "property_land": 57,
+    "wills_trusts_estates": 27,
+    "criminal": 13,
+    "tax_revenue_customs": 12,
+    "constitutional_public": 11,
+    "debt_bankruptcy": 10,
+    "torts": 9,
+    "family_domestic": 8,
+    "jurisdiction_courts": 7,
+    "admiralty_maritime": 4,
+    "labor_employment": 1,
+    "ip_patent_copyright": 1
+   },
+   "outcomes": {
+    "reversed": 81,
+    "affirmed": 74,
+    "dismissed": 15,
+    "motion_denied": 14,
+    "unknown": 10,
+    "motion_granted": 3,
+    "new_trial": 1,
+    "modified": 1,
+    "vacated_remanded": 1
+   },
+   "citation_edges": 903,
+   "median_words": 1229.0,
+   "observable": [
+    "Speculative pattern: 200 cases spanning 1875-1878; CAP labels 100% of them as 'Colorado' jurisdiction (1 jurisdiction label(s) total), which may say more about how this reporter was compiled than about the law.",
+    "Speculative pattern: the dominant heuristic topic tags are evidence_procedure (68%), contract_commercial (38%), property_land (28%) (keyword-based; confidence is modest).",
+    "Speculative pattern: 95% of cases had a detectable disposition; among those, reversed 43%, affirmed 39%, dismissed 8%. Disposition detection is regex-based on OCR text, so 'unknown' may still be sizeable.",
+    "Speculative pattern: opinion length median 1229 words, max 14474; length vs. authorities-cited correlation r=0.602.",
+    "Speculative pattern: 903 citation edges extracted; 0 point to other cases in this batch, 38 cases cite no resolvable authority.",
+    "Speculative pattern: the most frequently cited outside authority is '2 Col. 559' (4x) - a candidate next-ingestion target.",
+    "Speculative pattern: decisions cluster in the 1870s (100%); decade counts: {1870: 200}.",
+    "Speculative pattern: most common procedural cues in text are trial_ruling (142), writ_of_error (114).",
+    "Speculative pattern: dissent cues in 2% of cases; mean OCR confidence 0.452 (100% below 0.6), so all Reduce fields should be read as noisy.",
+    "Speculative pattern: within torts cases with a detectable disposition (n=9), 'affirmed' is most common (56%) - small-sample, not a finding."
+   ]
   }
  ],
  "ledger": [
@@ -1869,13 +1953,53 @@
    "n": 1,
    "t": 1797131874573,
    "src": "hopper"
+  },
+  {
+   "i": "fe4184c",
+   "type": "fact",
+   "key": "caselaw batch-014 colo",
+   "val": "200 cases, 1875-1878; Speculative pattern: 200 cases spanning 1875-1878; CAP labels 100% of them as 'Colorado' jurisdiction (1 jurisdiction label(s) total), which may say more about how this reporter was compiled than about the law. [speculative; no legal advice]",
+   "w": 3,
+   "n": 1,
+   "t": 1797137322317,
+   "src": "hopper"
+  },
+  {
+   "i": "86289c8",
+   "type": "topic",
+   "key": "caselaw:batch-014:evidence_procedure",
+   "val": "batch-014: 137 cases tagged (heuristic)",
+   "w": 2,
+   "n": 1,
+   "t": 1797137322317,
+   "src": "hopper"
+  },
+  {
+   "i": "dceb4f7",
+   "type": "topic",
+   "key": "caselaw:batch-014:contract_commercial",
+   "val": "batch-014: 75 cases tagged (heuristic)",
+   "w": 2,
+   "n": 1,
+   "t": 1797137322317,
+   "src": "hopper"
+  },
+  {
+   "i": "02d583a",
+   "type": "topic",
+   "key": "caselaw:batch-014:property_land",
+   "val": "batch-014: 57 cases tagged (heuristic)",
+   "w": 2,
+   "n": 1,
+   "t": 1797137322317,
+   "src": "hopper"
   }
  ],
  "next_slice": {
   "reporter": "colo",
   "cursor": {
-   "volume_idx": 1,
-   "case_idx": 71
+   "volume_idx": 3,
+   "case_idx": 37
   },
   "command": "python3 scripts/run_batch.py"
  },
