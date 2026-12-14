@@ -780,6 +780,8 @@ async function kvFlush() { /* build 76: every queued record is handed to Indexed
   if (!KV.db) { await kvDb(); if (!KV.db) { kvKick(3000); return; } }
   KV.flushes++;
   for (const [key, it] of [...KV.pend]) {
+    if (KV.fly.has(key)) continue; /* build 101: one write per key at a time; the newest copy stays queued (and readable) and goes out the moment the one on its way commits */
+    if (it.lazy && it.fl) continue; /* build 102: this change is already on its way */
     let rec; try { rec = it.get(); } catch (e) { KV.pend.delete(key); continue; }
     if (rec === undefined) { KV.pend.delete(key); continue; }
     if (it.fl === rec) continue; /* this very copy is already on its way */
@@ -787,8 +789,10 @@ async function kvFlush() { /* build 76: every queued record is handed to Indexed
     it.fl = rec; const t0 = performance.now(); KV.fly.set(key, rec);
     try {
       const tx = KV.db.transaction('boxes', 'readwrite'); tx.objectStore('boxes').put(rec, key);
-      tx.oncomplete = () => { KV.fly.delete(key); (KV.ms || (KV.ms = {}))[key] = performance.now() - t0; KV.wrote++; if (KV.pend.get(key) === it && it.get() === rec) KV.pend.delete(key); if (it.after) { try { it.after(rec); } catch (e) { /* quiet */ } } if (KV.pend.has(key)) kvKick(0); };
+      if (it.lazy) KV.fly.set(key, true); /* build 102: the lazy copy is not held while it is on its way */
+      tx.oncomplete = () => { KV.fly.delete(key); (KV.ms || (KV.ms = {}))[key] = performance.now() - t0; KV.wrote++; if (KV.pend.get(key) === it && (it.lazy || it.get() === rec)) KV.pend.delete(key); if (it.after) { try { it.after(rec); } catch (e) { /* quiet */ } } if (KV.pend.has(key)) kvKick(0); };
       tx.onabort = tx.onerror = () => { KV.fly.delete(key); KV.fail++; it.fl = null; kvKick(3000); };
+      if (it.lazy) { it.fl = true; rec = null; }
     } catch (e) { KV.fly.delete(key); KV.fail++; it.fl = null; kvKick(3000); }
     await new Promise((r) => setTimeout(r, 0)); /* build 86: the page gets a turn between one record's copy and the next */
   }
@@ -799,8 +803,8 @@ function kvFlushNow() { /* tab hiding or closing: everything still queued goes o
   const items = [...KV.pend]; if (!items.length) return; const ms = KV.ms || {};
   items.sort((a, b) => (ms[a[0]] || 0) - (ms[b[0]] || 0));
   items.forEach(([k, it]) => {
-    try { const r = it.get(); if (r === undefined) { if (KV.pend.get(k) === it) KV.pend.delete(k); return; }
-      if (it.fl === r) return; it.fl = r; /* already on its way from an earlier flush of this same page hide */
+    try { if (it.lazy && it.fl) return; const r = it.get(); if (r === undefined) { if (KV.pend.get(k) === it) KV.pend.delete(k); return; }
+      if (it.fl === r) return; it.fl = it.lazy ? true : r; /* already on its way from an earlier flush of this same page hide */
       const tx = KV.db.transaction('boxes', 'readwrite'); tx.objectStore('boxes').put(r, k);
       tx.addEventListener('complete', () => { if (KV.pend.get(k) === it) KV.pend.delete(k); KV.wrote++; if (it.after) { try { it.after(r); } catch (e) { /* quiet */ } } });
     } catch (e) { /* quiet: it stays queued */ }
@@ -818,6 +822,14 @@ function kvBoxRead0(id) { /* → data or undefined. IDB copy wins unless a newer
   if (from === 'ls') { KV.mig[id] = 1; KV.data['kv:box:' + id] = { id, label: (BOXINFO[id] || [id])[0], v: env.v, savedAt: env.savedAt || Date.now(), data: env.data }; kvQueue('kv:box:' + id, () => KV.data['kv:box:' + id], () => { rawDel(BXK + id); const lg = Object.keys(BOXMAP).find((k) => BOXMAP[k] === id); if (lg) rawDel(lg); KV.mig[id] = 2; }); }
   else if (s != null) rawDel(BXK + id); /* stale localStorage copy; the IDB copy is the newer one */
   return env.data;
+}
+const bxLazyOk = (id) => !!(KV.ok && KVBOX.has(id) && BXLIVE[id] && !RJBOX.has(id) && !BXS.noSave && (BXS.persist || BXALWAYS.has(id) || BXS.force));
+function kvBoxLazy(id) { /* build 102: a box that rebuilds from the live state is not copied when it is saved. The queue holds only a note that it changed; the copy is
+   made at the moment its IndexedDB write starts (IndexedDB clones it right there) and is not kept afterwards. A failed write is simply made again from the live state. */
+  const info = BOXINFO[id] || [id, 1], k = 'kv:box:' + id, savedAt = Date.now();
+  KV.data[k] = { id, label: info[0], v: info[1], savedAt, rel: 1 }; if ('box:' + id in mem) delete mem['box:' + id]; BXM[id] = { v: info[1], savedAt, size: 0, where: 'idb', rev: ++KV.seq };
+  const it = { lazy: true, get: () => { const d = BXLIVE[id](); return d === undefined ? undefined : { id, label: info[0], v: info[1], savedAt: Date.now(), data: d }; }, after: () => { rawDel(BXK + id); const lg = Object.keys(BOXMAP).find((x) => BOXMAP[x] === id); if (lg) rawDel(lg); } };
+  KV.pend.delete(k); KV.pend.set(k, it); kvKick(); boxIndexSave(); return true;
 }
 function kvBoxWrite0(id, data) {
   const info = BOXINFO[id] || [id, 1]; const rec = { id, label: info[0], v: info[1], savedAt: Date.now(), data };
@@ -895,6 +907,7 @@ function kvBoxRead(id) { if (RJCP && id in RJCP.d) return RJCP.d[id]; const r0 =
 var RJCP = { t: {}, d: {} }; const RJ_CP_MS = 20000; /* how long a box whose records are all in the journal waits before its whole copy is rewritten */
 function rjCheckpoint(id) { clearTimeout(RJCP.t[id]); delete RJCP.t[id]; if (!(id in RJCP.d)) return; const d = RJCP.d[id]; delete RJCP.d[id]; kvBoxWrite1(id, d); }
 function kvBoxWrite(id, data) {
+  if (BXLIVE[id] && !RJBOX.has(id)) return kvBoxLazy(id); /* build 102 */
   let f = null; try { f = RJBOX.has(id) ? rjArr(data) : null; if (f) rjNote(id, data); } catch (e) { f = null; }
   if (f && RJ.db && !RJ.fail) { mem['box:' + id] = data; RJCP.d[id] = data; if (!RJCP.t[id]) RJCP.t[id] = setTimeout(() => rjCheckpoint(id), RJ_CP_MS); return true; }
   return kvBoxWrite1(id, data);
@@ -985,7 +998,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-13.101', parent: '11119f7' };
+const BUILD = { id: '2026-12-13.102', parent: '11119f7' };
 /* ---- build 99: visuals switch. The world, inputs, learning, proposals and storage run exactly as before in the background; only the drawing of the
    world / input views is switched. Off by default; ?visuals=1 or window.Oroboro.visuals.on() turns it on (kept in localStorage 'oro.visuals'), ?visuals=0 or .off() turns it off. ---- */
 const VIS = (() => { let on = false; try { const q = new URLSearchParams(location.search).get('visuals'); if (q === '1' || q === '0') localStorage.setItem('oro.visuals', q); on = localStorage.getItem('oro.visuals') === '1'; } catch (e) { /* quiet */ } return { on }; })();
@@ -4013,7 +4026,7 @@ const bxMeshLite = () => Object.assign({ n: CG.list.length, l: CG.llist.length, 
 try { BXLIVE.mesh = bxMeshLite; } catch (e) { /* quiet */ }
 function bxSaveMesh() {
   if (!CG.list.length) return;
-  boxWrite('mesh', bxMeshLite());
+  boxWrite('mesh', bxLazyOk('mesh') ? null : bxMeshLite());
   if ((BXS.persist || BXS.force) && !BXS.noSave && CG.list.length > 300) { const full = cgSerialize(); idbPut('mesh', { savedAt: Date.now(), n: CG.list.length, data: full }).then((ok) => { if (ok && BXM.mesh) BXM.mesh.idb = full.nodes.length; }); }
 }
 const bxMind = () => ({ S: bxNum(S), red: bxNum(reduced), whole: bxNum(whole), thr: +T.thr.toFixed(3), oasis: Object.assign({}, T.oasis), msgU: T.msgU, msgT: T.msgT, mode: V.mode, sponge: sponge.slice(-8).map((x) => ({ text: String(x.text).slice(0, 200), c: (x.c || []).slice(0, 12), t: x.t })) });
@@ -9074,7 +9087,7 @@ function ltUnalias(a0) { const a = ltNorm(a0).toLowerCase(); const v = LT.al.get
 try { BOXINFO.lattice = ['Relational lattice (aliases, nodes, synapses)', 1]; BXALWAYS.add('lattice'); BXPRUNE.lattice = (d, t) => Object.assign({}, d, { syn: (d.syn || []).slice(0, t === 0 ? 200 : 60), nodes: (d.nodes || []).slice(0, t === 0 ? 300 : 100), made: (d.made || []).slice(0, t === 0 ? 100 : 30) }); } catch (e) { /* quiet */ }
 function ltSave(force) {
   try { const t = Date.now(); if (SCR.act || (!LT.dirty && !force) || (!force && t - LT.saved < 30000) || (!LT.nodes.size && !LT.al.size)) return; LT.saved = t; LT.dirty = false;
-    boxWrite('lattice', ltSnap(t));
+    boxWrite('lattice', bxLazyOk('lattice') ? null : ltSnap(t)); /* build 102: in IndexedDB the copy is made when its write starts */
   } catch (e) { /* quiet */ }
 }
 function ltSnap(t) {
@@ -9085,7 +9098,23 @@ function ltSnap(t) {
     return { v: 1, al, nodes, syn, made, links: LT.links, reinf: LT.reinf, reads: LT.reads, cycles: LT.cycles, t: t || LT.saved || Date.now() };
 }
 try { BXLIVE.lattice = () => ltSnap(); } catch (e) { /* quiet */ }
+/* build 102: what used to be cut off here on load (rows past LTALIAS / LTCAPN / LTCAPS / LTMADE) is no longer dropped. It goes whole to the elastic store
+   (shelves 'lattice.al', 'lattice.nodes', 'lattice.syn', 'lattice.made', in chunks), where it stays retrievable (Oroboro.latticeCold, Oroboro.hub.query); only the
+   working set is loaded into memory, as before. Without IndexedDB the rows are loaded into memory instead, so nothing is lost either way. */
+const LTCOLD = { spilled: { al: 0, nodes: 0, syn: 0, made: 0 }, kept: 0 };
+function ltCold(kind, rows, take) {
+  if (!Array.isArray(rows) || !rows.length) return;
+  let ok = false; try { const items = []; for (let i = 0; i < rows.length; i += 5000) items.push({ t: Date.now(), kind, rows: rows.slice(i, i + 5000) }); ok = OroboroElasticStore.spill('lattice.' + kind, items); } catch (e) { ok = false; }
+  if (ok) LTCOLD.spilled[kind] += rows.length; else { LTCOLD.kept += rows.length; rows.forEach(take); }
+}
+try { (window.Oroboro || (window.Oroboro = {})).latticeCold = LTCOLD; } catch (e) { /* quiet */ }
+LTCOLD.rows = async (kind) => { const out = new Map(); const sh = await OroboroElasticStore.all('lattice.' + kind); for (const it of sh) { (it && Array.isArray(it.rows) ? it.rows : []).forEach((r) => { if (!Array.isArray(r)) return; const o = out.get(r[0]); if (!o || (+r[r.length - 1] || 0) >= (+o[o.length - 1] || 0)) out.set(r[0], r); }); await hubYield(); } return out; };
 try { const b = boxRead('lattice'); if (b && typeof b === 'object') {
+  const ltAl = (r) => { if (!Array.isArray(r)) return; const a = ltNorm(r[0]).toLowerCase(), t = ltNorm(r[1]).toLowerCase(); if (!a || !t || a === t || LTSEEDS.has(a)) return; ltConceptAliases[a] = t; LT.al.set(a, { t, s: String(r[2] || 'relabel').slice(0, 10), at: +r[3] || Date.now() }); };
+  const ltNd = (r) => { if (!Array.isArray(r) || typeof r[0] !== 'string' || !Array.isArray(r[1])) return; const g = { id: r[0], labels: new Set(r[1].slice(0, 8).map((x) => String(x).slice(0, 40))), n: Math.max(1, r[2] | 0), t: +r[3] || Date.now() }; LT.nodes.set(g.id, g); if (g.labels.size > 1) LT.multi.add(g.id); };
+  const ltSy = (r) => { if (!Array.isArray(r) || typeof r[0] !== 'string') return; LT.syn.set(r[0], { key: r[0], a: String(r[1]), b: String(r[2]), s: clamp(+r[3] || 1, 0, 60), n: Math.max(1, r[4] | 0), ctx: new Set(Array.isArray(r[5]) ? r[5].slice(0, 6).map(String) : []), t: +r[6] || Date.now() }); };
+  const ltMd = (r) => { if (Array.isArray(r) && typeof r[0] === 'string') LT.made.set(r[0], { s: +r[1] || 1, k: r[2] === 'f' ? 'f' : 'c', t: +r[3] || Date.now() }); };
+  if (Array.isArray(b.al)) ltCold('al', b.al.slice(LTALIAS), ltAl); if (Array.isArray(b.nodes)) ltCold('nodes', b.nodes.slice(LTCAPN), ltNd); if (Array.isArray(b.syn)) ltCold('syn', b.syn.slice(LTCAPS), ltSy); if (Array.isArray(b.made)) ltCold('made', b.made.slice(LTMADE), ltMd);
   (Array.isArray(b.al) ? b.al : []).slice(0, LTALIAS).forEach((r) => { if (!Array.isArray(r)) return; const a = ltNorm(r[0]).toLowerCase(), t = ltNorm(r[1]).toLowerCase(); if (!a || !t || a === t || LTSEEDS.has(a)) return; ltConceptAliases[a] = t; LT.al.set(a, { t, s: String(r[2] || 'relabel').slice(0, 10), at: +r[3] || Date.now() }); });
   (Array.isArray(b.nodes) ? b.nodes : []).slice(0, LTCAPN).forEach((r) => { if (!Array.isArray(r) || typeof r[0] !== 'string' || !Array.isArray(r[1])) return; const g = { id: r[0], labels: new Set(r[1].slice(0, 8).map((x) => String(x).slice(0, 40))), n: Math.max(1, r[2] | 0), t: +r[3] || Date.now() }; LT.nodes.set(g.id, g); if (g.labels.size > 1) LT.multi.add(g.id); });
   (Array.isArray(b.syn) ? b.syn : []).slice(0, LTCAPS).forEach((r) => { if (!Array.isArray(r) || typeof r[0] !== 'string') return; LT.syn.set(r[0], { key: r[0], a: String(r[1]), b: String(r[2]), s: clamp(+r[3] || 1, 0, 60), n: Math.max(1, r[4] | 0), ctx: new Set(Array.isArray(r[5]) ? r[5].slice(0, 6).map(String) : []), t: +r[6] || Date.now() }); });
@@ -14675,7 +14704,7 @@ try {
   function idOfAtt(x) { let i = SS.ids.get(x); if (i === undefined) { const c = cAtt(x); i = c ? idAtt(c) : null; try { SS.ids.set(x, i); } catch (e) { /* quiet */ } } return i; }
   function render() { try { if (window.insightsOpen && window.Oroboro && window.Oroboro.insights) window.Oroboro.insights.render(); } catch (e) { /* quiet */ } }
   function touchBox() { SS.dirty = true; if (SS.wt) return; SS.wt = setTimeout(() => { SS.wt = 0; writeBox(); }, 0); }
-  function writeBox() { try { if (!SS.dirty) return; SS.dirty = false; boxWrite('simshare', union([liveBox()])); } catch (e) { /* quiet */ } }
+  function writeBox() { try { if (!SS.dirty) return; SS.dirty = false; boxWrite('simshare', bxLazyOk('simshare') ? null : union([liveBox()])); } catch (e) { /* quiet */ } }
   try { BXLIVE.simshare = () => union([liveBox()]); } catch (e) { /* quiet */ }
   /* --- take a box (from the network, the gist, or this device's own copy) into the live state: add-only, in place --- */
   function takeIn(d, quiet) {
