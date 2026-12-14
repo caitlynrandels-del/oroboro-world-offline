@@ -980,7 +980,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-13.99', parent: '6a4b324' };
+const BUILD = { id: '2026-12-13.100', parent: '11119f7' };
 /* ---- build 99: visuals switch. The world, inputs, learning, proposals and storage run exactly as before in the background; only the drawing of the
    world / input views is switched. Off by default; ?visuals=1 or window.Oroboro.visuals.on() turns it on (kept in localStorage 'oro.visuals'), ?visuals=0 or .off() turns it off. ---- */
 const VIS = (() => { let on = false; try { const q = new URLSearchParams(location.search).get('visuals'); if (q === '1' || q === '0') localStorage.setItem('oro.visuals', q); on = localStorage.getItem('oro.visuals') === '1'; } catch (e) { /* quiet */ } return { on }; })();
@@ -3618,7 +3618,7 @@ function wframe(tn) {
   if (tn - VW.ft > 1000) { VW.fps = VW.frames * 1000 / (tn - VW.ft); T.fps = VW.fps; VW.frames = 0; VW.ft = tn; if (VW.fps < 26) { if (++VW.low > 2 && VW.q > 0) { VW.q--; VW.low = 0; } } else if (VW.fps > 50 && VW.q < 2) { if (++VW.low > 4) { VW.q++; VW.low = 0; } } else VW.low = 0; }
   if (!W.ready) return;
   if (!SCR.act) sim(dt); (SCR.act ? [] : AG).forEach((a) => { if (tn - (a.tt || 0) > 120) { a.tt = tn; a.trail.push([a.x, a.y, a.z]); if (a.trail.length > 36) a.trail.shift(); } });
-  autopilot(dt); if (visOn()) { W.visClr = 0; render(tn); } else { if (!W.visClr) { W.visClr = 1; try { wx.clearRect(0, 0, VW.w, VW.h); } catch (e) { /* quiet */ } } if (!SCR.act) W.th = W.th.filter((th) => (tn - th.t) / 1000 <= (th.kind === 'a' ? 16 : 10)); }
+  autopilot(dt); if (visOn()) { W.visAt = 0; render(tn); } else { if (!W.visAt || VW.w !== W.visW || VW.h !== W.visH || tn - W.visAt > 15000) { W.visAt = tn || 1; W.visW = VW.w; W.visH = VW.h; render(tn); } else if (!SCR.act) W.th = W.th.filter((th) => (tn - th.t) / 1000 <= (th.kind === 'a' ? 16 : 10)); } /* build 100: with visuals off the world shows as a still frame (once loaded, on resize, every 15 s) instead of an empty screen */
 }
 
 /* ---------- architect panel: world section ---------- */
