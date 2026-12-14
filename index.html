@@ -758,8 +758,9 @@ const BXPRUNE = {};
    so every boxRead/store.get below stays synchronous. localStorage keeps only the small boxes (settings, toggles, camera, mind, quest, roam…). Existing localStorage copies are migrated once:
    written to IDB, verified, then removed. If IndexedDB is unavailable (KV.ok false) everything behaves exactly as before. ---------- */
 const KVX = window.__ORO_KV || { ok: false, data: {}, led: null, ledKeys: [], ledD: [], ledDKeys: [] };
-const KV = { ok: !!KVX.ok, data: KVX.data || {}, pend: new Map(), busy: false, timer: 0, wrote: 0, fail: 0, persisted: null, mig: {}, seq: 0, db: null, flushes: 0 };
+const KV = { ok: !!KVX.ok, data: KVX.data || {}, pend: new Map(), fly: new Map(), busy: false, timer: 0, wrote: 0, fail: 0, persisted: null, mig: {}, seq: 0, db: null, flushes: 0 };
 const KVBOX = new Set(['mesh', 'lattice', 'strings', 'ingest', 'layers', 'knowledge', 'loops', 'webcache', 'relabel', 'synapses', 'thoughts', 'agents', 'chat', 'sim']);
+const BXLIVE = {}; /* build 101: boxes that can rebuild their data from the live structures they save (lattice, mesh, sim-share). Once such a box's IndexedDB write has committed, its in-memory copy is let go; a later boxRead rebuilds it from the live state. */
 const KVKEY = new Set(['oro.cache.v2', 'oro.index.v2', 'oro.repos.v2']);
 let kvDbP = null;
 const kvDb = () => kvDbP || (kvDbP = new Promise((res) => { try { const r = indexedDB.open('oroboro-boxes', 1); r.onupgradeneeded = () => { try { r.result.createObjectStore('boxes'); } catch (e) { /* quiet */ } }; r.onsuccess = () => { KV.db = r.result; res(r.result); }; r.onerror = () => res(null); r.onblocked = () => res(null); } catch (e) { res(null); } }));
@@ -782,12 +783,13 @@ async function kvFlush() { /* build 76: every queued record is handed to Indexed
     let rec; try { rec = it.get(); } catch (e) { KV.pend.delete(key); continue; }
     if (rec === undefined) { KV.pend.delete(key); continue; }
     if (it.fl === rec) continue; /* this very copy is already on its way */
-    it.fl = rec; const t0 = performance.now();
+    if (KV.fly.has(key)) continue; /* build 101: one write per key at a time; the newest copy stays queued (and readable) and goes out the moment the one on its way commits */
+    it.fl = rec; const t0 = performance.now(); KV.fly.set(key, rec);
     try {
       const tx = KV.db.transaction('boxes', 'readwrite'); tx.objectStore('boxes').put(rec, key);
-      tx.oncomplete = () => { (KV.ms || (KV.ms = {}))[key] = performance.now() - t0; KV.wrote++; if (KV.pend.get(key) === it && it.get() === rec) KV.pend.delete(key); if (it.after) { try { it.after(rec); } catch (e) { /* quiet */ } } if (KV.pend.get(key) === it && it.fl !== it.get()) kvKick(0); };
-      tx.onabort = tx.onerror = () => { KV.fail++; it.fl = null; kvKick(3000); };
-    } catch (e) { KV.fail++; it.fl = null; kvKick(3000); }
+      tx.oncomplete = () => { KV.fly.delete(key); (KV.ms || (KV.ms = {}))[key] = performance.now() - t0; KV.wrote++; if (KV.pend.get(key) === it && it.get() === rec) KV.pend.delete(key); if (it.after) { try { it.after(rec); } catch (e) { /* quiet */ } } if (KV.pend.has(key)) kvKick(0); };
+      tx.onabort = tx.onerror = () => { KV.fly.delete(key); KV.fail++; it.fl = null; kvKick(3000); };
+    } catch (e) { KV.fly.delete(key); KV.fail++; it.fl = null; kvKick(3000); }
     await new Promise((r) => setTimeout(r, 0)); /* build 86: the page gets a turn between one record's copy and the next */
   }
 }
@@ -820,7 +822,7 @@ function kvBoxRead0(id) { /* → data or undefined. IDB copy wins unless a newer
 function kvBoxWrite0(id, data) {
   const info = BOXINFO[id] || [id, 1]; const rec = { id, label: info[0], v: info[1], savedAt: Date.now(), data };
   KV.data['kv:box:' + id] = rec; BXM[id] = { v: info[1], savedAt: rec.savedAt, size: 0, where: 'idb', rev: ++KV.seq };
-  kvQueue('kv:box:' + id, () => KV.data['kv:box:' + id], () => { rawDel(BXK + id); const lg = Object.keys(BOXMAP).find((k) => BOXMAP[k] === id); if (lg) rawDel(lg); });
+  kvQueue('kv:box:' + id, () => KV.data['kv:box:' + id], (done) => { rawDel(BXK + id); const lg = Object.keys(BOXMAP).find((k) => BOXMAP[k] === id); if (lg) rawDel(lg); try { bxRelease(id, done); } catch (e) { /* quiet */ } });
   boxIndexSave(); return true;
 }
 /* ---------- build 76: record journal. Every record a box holds (a comparison, a conversation turn, a learned pair, a ledger entry…) is
@@ -886,7 +888,10 @@ function rjMerge(id, data) {
   if (n) { const rec = KV.data['kv:box:' + id]; if (rec && rec.data === data) rec.data = d; else if (!rec) mem['box:' + id] = d; }
   return d;
 }
-function kvBoxRead(id) { if (RJCP && id in RJCP.d) return RJCP.d[id]; return rjMerge(id, kvBoxRead0(id)); } /* a box whose whole copy is still to be written reads as its latest */
+function bxRelease(id, done) { /* build 101: only after this exact copy has committed, and only if no newer write of the box is waiting */
+  const k = 'kv:box:' + id; if (!BXLIVE[id] || !done || KV.data[k] !== done || KV.pend.has(k)) return;
+  KV.data[k] = { id: done.id, label: done.label, v: done.v, savedAt: done.savedAt, rel: 1 }; if (mem['box:' + id] === done.data) delete mem['box:' + id]; }
+function kvBoxRead(id) { if (RJCP && id in RJCP.d) return RJCP.d[id]; const r0 = KV.data['kv:box:' + id]; if (r0 && r0.rel && BXLIVE[id]) { try { return BXLIVE[id](); } catch (e) { return undefined; } } return rjMerge(id, kvBoxRead0(id)); } /* a box whose whole copy is still to be written reads as its latest */
 var RJCP = { t: {}, d: {} }; const RJ_CP_MS = 20000; /* how long a box whose records are all in the journal waits before its whole copy is rewritten */
 function rjCheckpoint(id) { clearTimeout(RJCP.t[id]); delete RJCP.t[id]; if (!(id in RJCP.d)) return; const d = RJCP.d[id]; delete RJCP.d[id]; kvBoxWrite1(id, d); }
 function kvBoxWrite(id, data) {
@@ -980,7 +985,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-13.100', parent: '11119f7' };
+const BUILD = { id: '2026-12-13.101', parent: '11119f7' };
 /* ---- build 99: visuals switch. The world, inputs, learning, proposals and storage run exactly as before in the background; only the drawing of the
    world / input views is switched. Off by default; ?visuals=1 or window.Oroboro.visuals.on() turns it on (kept in localStorage 'oro.visuals'), ?visuals=0 or .off() turns it off. ---- */
 const VIS = (() => { let on = false; try { const q = new URLSearchParams(location.search).get('visuals'); if (q === '1' || q === '0') localStorage.setItem('oro.visuals', q); on = localStorage.getItem('oro.visuals') === '1'; } catch (e) { /* quiet */ } return { on }; })();
@@ -4004,9 +4009,11 @@ const idbDo = async (mode, fn) => { if (SCR.act && mode === 'readwrite') return 
 const idbPut = (k, v) => idbDo('readwrite', (s) => s.put(v, k));
 const idbGet = (k) => idbDo('readonly', (s) => s.get(k));
 const idbDel = (k) => idbDo('readwrite', (s) => (k ? s.delete(k) : s.clear()));
+const bxMeshLite = () => Object.assign({ n: CG.list.length, l: CG.llist.length, idc: CG.id, grown: V.ps.length }, cgSerialize(300));
+try { BXLIVE.mesh = bxMeshLite; } catch (e) { /* quiet */ }
 function bxSaveMesh() {
-  if (!CG.list.length) return; const lite = cgSerialize(300);
-  boxWrite('mesh', Object.assign({ n: CG.list.length, l: CG.llist.length, idc: CG.id, grown: V.ps.length }, lite));
+  if (!CG.list.length) return;
+  boxWrite('mesh', bxMeshLite());
   if ((BXS.persist || BXS.force) && !BXS.noSave && CG.list.length > 300) { const full = cgSerialize(); idbPut('mesh', { savedAt: Date.now(), n: CG.list.length, data: full }).then((ok) => { if (ok && BXM.mesh) BXM.mesh.idb = full.nodes.length; }); }
 }
 const bxMind = () => ({ S: bxNum(S), red: bxNum(reduced), whole: bxNum(whole), thr: +T.thr.toFixed(3), oasis: Object.assign({}, T.oasis), msgU: T.msgU, msgT: T.msgT, mode: V.mode, sponge: sponge.slice(-8).map((x) => ({ text: String(x.text).slice(0, 200), c: (x.c || []).slice(0, 12), t: x.t })) });
@@ -9067,13 +9074,17 @@ function ltUnalias(a0) { const a = ltNorm(a0).toLowerCase(); const v = LT.al.get
 try { BOXINFO.lattice = ['Relational lattice (aliases, nodes, synapses)', 1]; BXALWAYS.add('lattice'); BXPRUNE.lattice = (d, t) => Object.assign({}, d, { syn: (d.syn || []).slice(0, t === 0 ? 200 : 60), nodes: (d.nodes || []).slice(0, t === 0 ? 300 : 100), made: (d.made || []).slice(0, t === 0 ? 100 : 30) }); } catch (e) { /* quiet */ }
 function ltSave(force) {
   try { const t = Date.now(); if (SCR.act || (!LT.dirty && !force) || (!force && t - LT.saved < 30000) || (!LT.nodes.size && !LT.al.size)) return; LT.saved = t; LT.dirty = false;
+    boxWrite('lattice', ltSnap(t));
+  } catch (e) { /* quiet */ }
+}
+function ltSnap(t) {
     const al = [...LT.al].sort((a, b) => (b[1].s === 'man') - (a[1].s === 'man') || b[1].at - a[1].at).map((p) => [p[0], p[1].t, p[1].s, p[1].at]);
     const nodes = [...LT.nodes.values()].sort((a, b) => (b.labels.size * 5 + b.n) - (a.labels.size * 5 + a.n)).map((g) => [g.id, [...g.labels], g.n, g.t]);
     const syn = [...LT.syn.values()].sort((a, b) => b.s - a.s).map((e) => [e.key, e.a, e.b, +e.s.toFixed(1), e.n, [...e.ctx], e.t]);
     const made = [...LT.made].map((p) => [p[0], +p[1].s.toFixed(1), p[1].k, p[1].t]);
-    boxWrite('lattice', { v: 1, al, nodes, syn, made, links: LT.links, reinf: LT.reinf, reads: LT.reads, cycles: LT.cycles, t });
-  } catch (e) { /* quiet */ }
+    return { v: 1, al, nodes, syn, made, links: LT.links, reinf: LT.reinf, reads: LT.reads, cycles: LT.cycles, t: t || LT.saved || Date.now() };
 }
+try { BXLIVE.lattice = () => ltSnap(); } catch (e) { /* quiet */ }
 try { const b = boxRead('lattice'); if (b && typeof b === 'object') {
   (Array.isArray(b.al) ? b.al : []).slice(0, LTALIAS).forEach((r) => { if (!Array.isArray(r)) return; const a = ltNorm(r[0]).toLowerCase(), t = ltNorm(r[1]).toLowerCase(); if (!a || !t || a === t || LTSEEDS.has(a)) return; ltConceptAliases[a] = t; LT.al.set(a, { t, s: String(r[2] || 'relabel').slice(0, 10), at: +r[3] || Date.now() }); });
   (Array.isArray(b.nodes) ? b.nodes : []).slice(0, LTCAPN).forEach((r) => { if (!Array.isArray(r) || typeof r[0] !== 'string' || !Array.isArray(r[1])) return; const g = { id: r[0], labels: new Set(r[1].slice(0, 8).map((x) => String(x).slice(0, 40))), n: Math.max(1, r[2] | 0), t: +r[3] || Date.now() }; LT.nodes.set(g.id, g); if (g.labels.size > 1) LT.multi.add(g.id); });
@@ -14665,6 +14676,7 @@ try {
   function render() { try { if (window.insightsOpen && window.Oroboro && window.Oroboro.insights) window.Oroboro.insights.render(); } catch (e) { /* quiet */ } }
   function touchBox() { SS.dirty = true; if (SS.wt) return; SS.wt = setTimeout(() => { SS.wt = 0; writeBox(); }, 0); }
   function writeBox() { try { if (!SS.dirty) return; SS.dirty = false; boxWrite('simshare', union([liveBox()])); } catch (e) { /* quiet */ } }
+  try { BXLIVE.simshare = () => union([liveBox()]); } catch (e) { /* quiet */ }
   /* --- take a box (from the network, the gist, or this device's own copy) into the live state: add-only, in place --- */
   function takeIn(d, quiet) {
     const h = live(); if (!h || !isO(d)) return 0; const SIMm = h.SIM; let add = 0, sorted = false;
