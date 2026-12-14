@@ -1,5 +1,5 @@
 {
-  "id": "2026-12-13.98",
-  "parent": "2e2b5ea",
-  "note": "Build 98: consolidated release on latest main (Round 51 + Case Law Hopper batch-018 data untouched). Adds the Arcade Cabinet (window.Oroboro.arcade; game 1 Block World + Shrines, game 2 NHL 27 Avalanche vs. Capitals Fixed Ends, game 3 NHL 27 Alternating Nets, all embedded on this page's live Hopper / Ledger / Sorter / Storage / Super Smelter / Comparator via window.parent, no copied world) and the Project Hail Mary hub (Build 97): oroboro-elastic IndexedDB overflow shelf so older thoughts and full world saves spill whole instead of being trimmed, window.Oroboro.hub (query / stats / yield / tabs), and off-screen Arcade frames painting less while logic stays on the real clock. Nothing is capped. Speculative modeling only."
+  "id": "2026-12-13.102",
+  "parent": "11119f7",
+  "note": "Build 102: visuals off by default (?visuals=1 or Oroboro.visuals.on() turns them on; the World shows a still frame meanwhile); lattice, mesh and sim-share saved without holding copies in memory, one IndexedDB write per box at a time; the lattice's load-time cut-offs no longer drop anything (rows past them go whole to oroboro-elastic, retrievable via Oroboro.latticeCold / Oroboro.hub.query). Learning logic unchanged. Speculative modeling only."
 }
