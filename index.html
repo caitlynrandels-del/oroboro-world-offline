@@ -998,7 +998,7 @@ const NETUP = { v: true };
 const ORO_DATA = (window.ORO_DATA = window.ORO_DATA || {});
 const ORO_SRC = ['data/', 'https://ccrandels.com/data/', 'https://cdn.jsdelivr.net/gh/caitlynrandels-del/oroboro-world-offline@main/data/', 'https://caitlynrandels-del.github.io/oroboro-world-offline/data/'];
 
-const BUILD = { id: '2026-12-13.102', parent: '11119f7' };
+const BUILD = { id: '2026-12-13.103', parent: 'a05e16f' };
 /* ---- build 99: visuals switch. The world, inputs, learning, proposals and storage run exactly as before in the background; only the drawing of the
    world / input views is switched. Off by default; ?visuals=1 or window.Oroboro.visuals.on() turns it on (kept in localStorage 'oro.visuals'), ?visuals=0 or .off() turns it off. ---- */
 const VIS = (() => { let on = false; try { const q = new URLSearchParams(location.search).get('visuals'); if (q === '1' || q === '0') localStorage.setItem('oro.visuals', q); on = localStorage.getItem('oro.visuals') === '1'; } catch (e) { /* quiet */ } return { on }; })();
@@ -14839,12 +14839,28 @@ try { (function () {
   Object.assign(window.Oroboro || (window.Oroboro = {}), { arcade: api });
   /* Game #1: the block world and its Zelda shrines (build 79/88/95). It already runs in its own worker in the background; the cabinet shows it and
      hands the world view back. Reads only what Oroboro.blocks already reports. */
+  function bwDrawMap(cv, tp, B) { /* build 103: top-down view of its trail, what it built and the shrines it knows */
+    const M = B.map && B.map(); if (!M) return; const x = cv.getContext('2d'), W = cv.width, H = cv.height; x.clearRect(0, 0, W, H);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; const ext = (a, b) => { if (a < x0) x0 = a; if (a > x1) x1 = a; if (b < y0) y0 = b; if (b > y1) y1 = b; };
+    Object.keys(M.trail).forEach((k) => { const c = k.split(','); ext(+c[0], +c[1]); }); Object.keys(M.changed).forEach((k) => { const c = k.split(','); ext(+c[0], +c[1]); }); M.shrines.forEach((s) => ext(s.at[0], s.at[1])); if (M.pos) ext(M.pos[0], M.pos[1]);
+    if (!Number.isFinite(x0)) return; const sc = Math.min((W - 10) / Math.max(1, x1 - x0), (H - 10) / Math.max(1, y1 - y0)), X = (v) => 5 + (v - x0) * sc, Y = (v) => 5 + (v - y0) * sc, col = (b) => { let h = 0; for (let i = 0; i < b.length; i++) h = (h * 31 + b.charCodeAt(i)) % 360; return 'hsl(' + h + ',70%,60%)'; };
+    x.fillStyle = 'rgba(255,255,255,.25)'; Object.keys(M.trail).forEach((k) => { const c = k.split(','); x.fillRect(X(+c[0]), Y(+c[1]), Math.max(1, sc), Math.max(1, sc)); });
+    Object.keys(M.changed).forEach((k) => { const b = M.changed[k]; if (b === 'air') return; const c = k.split(','); x.fillStyle = col(b); x.fillRect(X(+c[0]), Y(+c[1]), Math.max(1, sc), Math.max(1, sc)); });
+    M.shrines.forEach((s) => { x.strokeStyle = s.solved ? '#ffd166' : s.discovered ? '#7fe7ff' : 'rgba(255,79,160,.8)'; x.lineWidth = 1.5; x.beginPath(); x.arc(X(s.at[0]), Y(s.at[1]), 4, 0, 6.2832); x.stroke(); });
+    if (M.pos) { x.fillStyle = '#fff'; x.beginPath(); x.arc(X(M.pos[0]), Y(M.pos[1]), 3, 0, 6.2832); x.fill(); }
+    const S = B.sheets && B.sheets(), tb = S && S.sheets; if (!tb) { tp.textContent = ''; return; }
+    const lines = []; Object.keys(tb.cells).forEach((k) => lines.push('cell ' + k + ' = ' + tb.cells[k].v + ' (step ' + tb.cells[k].at + ')'));
+    Object.keys(tb.charts).forEach((k) => { const C = tb.charts[k], q = C.pts[C.pts.length - 1]; lines.push('chart ' + k + ' · ' + C.n + ' points · last ' + (q ? q[1] : '—')); });
+    Object.keys(tb.tables).forEach((k) => { const T = tb.tables[k]; lines.push('table ' + k + ' · ' + T.n + ' rows · columns ' + T.cols.join(', ')); });
+    tp.textContent = 'map · visited ' + M.visited + ' places · ' + M.shrines.length + ' shrines known\n' + lines.join('\n');
+  }
   register({ id: 'block-world', title: '⛏ Block World + Shrines', about: 'The endless block world with scattered shrines (★ star stickers), running in its own sandboxed worker.',
     running: () => !!(window.__oroBlocks && window.__oroBlocks.ok),
     status: () => { const B = window.Oroboro && window.Oroboro.blocks; if (!B) return ''; const i = B.info(); return 'step ' + i.step + ' · ★ ' + i.starStickers; },
-    panel: (p) => { const B = window.Oroboro && window.Oroboro.blocks; if (!p.firstChild) { p.innerHTML = '<h3>⛏ Block World + Shrines</h3><button type="button" class="arWV">Show the world view</button><pre class="arI"></pre><pre class="arS"></pre>'; p.querySelector('.arWV').addEventListener('click', () => { show(false); try { window.Oroboro.shell.worldView(); } catch (e) { /* quiet */ } }); }
+    panel: (p) => { const B = window.Oroboro && window.Oroboro.blocks; if (!p.firstChild) { p.innerHTML = '<h3>⛏ Block World + Shrines</h3><button type="button" class="arWV">Show the world view</button><pre class="arI"></pre><pre class="arS"></pre><canvas class="arMap" width="360" height="360" style="display:none;width:100%;max-width:360px;background:#07040f;border:1px solid rgba(0,212,255,.2);border-radius:8px"></canvas><pre class="arT" style="display:none"></pre>'; p.querySelector('.arWV').addEventListener('click', () => { show(false); try { window.Oroboro.shell.worldView(); } catch (e) { /* quiet */ } }); }
       if (!B) { p.querySelector('.arI').textContent = 'The block world is starting…'; return; }
       const i = B.info(); p.querySelector('.arI').textContent = (i.describe || '') + (i.look ? '\n' + i.look : '') + '\nstep ' + i.step + ' · strategy ' + (i.strategy || '—') + ' · rules ' + i.modules + ' · proposals ' + i.proposals + ' · ★ star stickers ' + i.starStickers + (i.err ? '\n' + i.err : '');
+      try { const cv = p.querySelector('.arMap'), tp = p.querySelector('.arT'), on = visOn(); cv.style.display = on ? '' : 'none'; tp.style.display = on ? '' : 'none'; if (on) bwDrawMap(cv, tp, B); } catch (e) { /* quiet */ } /* build 103: the map and sheets, shown only with visuals on */
       if (!p._sh) { p._sh = 1; B.shrine().then((s) => { p._sh = 0; if (s) p.querySelector('.arS').textContent = 'Shrine ' + s.id + (s.obviousEntrance ? ' (open entrance)' : '') + ' · distance ' + s.distance + ' · ' + (s.solved ? 'solved' : 'not solved yet') + ' · shrines solved ' + s.shrinesSolved + ' of ' + s.knownCount + ' known'; }).catch(() => { p._sh = 0; }); } },
     play: () => { /* it already plays itself in the background */ } });
   /* Game #2: NHL 27 · Avalanche vs. Capitals on the Minecraft-logic loop (Hopper → water stream → sorter → storage boxes + super smelter → comparator / crafting block, backwards).
@@ -15016,7 +15032,7 @@ try { (function () {
    and the live world is not touched. Rules, proposals and the world are kept in their own IndexedDB ('oroboro-blocks'). Nothing is capped. ---- */
 try {
 (function () {
-  const BK = window.__oroBlocks = { log: [], step: 0, state: null, ok: false, err: '', w: null, ms: 2000, waits: new Map(), seq: 0, proposals: [], modules: [], pseq: 0, trialMs: 2000, last: 0, obs: { placed: {}, broke: {}, blocked: {}, acts: {} }, kinds: [], acts: [], pol: '', pols: [], ctx: null, trials: 0, shEv: [], rewards: [] };
+  const BK = window.__oroBlocks = { log: [], step: 0, state: null, ok: false, err: '', w: null, ms: 2000, waits: new Map(), seq: 0, proposals: [], modules: [], pseq: 0, trialMs: 2000, last: 0, obs: { placed: {}, broke: {}, blocked: {}, acts: {} }, kinds: [], acts: [], pol: '', pols: [], ctx: null, trials: 0, shEv: [], rewards: [], sheetCold: [], sheetOut: 0 };
   const WSRC = function () {
     const BASE = ['dirt', 'stone', 'wood', 'glass', 'water', 'red', 'blue', 'green', 'yellow'];
     const BL = BASE.slice(), PROPS = {};
@@ -15025,6 +15041,11 @@ try {
     let g = {}, p = [4, 3, 1], face = 'south', step = 0, inv = {}, ext = {}, live = true;
     let ACTS = {}, H = { step: [], place: [], brk: [], move: [] }, errs = [], cur = '';
     let POL = {}, active = '', OKS = {}, lastR = ''; /* build 89: swappable strategies (policies) and what each kind of move has done */
+    /* build 103: its own map and its own sheets. BWMAP.trail holds every place it has stood ('x,y' -> [first step, last step, visits, z]); BWTB holds the tables,
+       charts and cells its rules make (api.sheets). Both are part of the saved world. Older table rows and chart points beyond the working set are handed to the
+       page, which keeps them whole in the elastic store; nothing is dropped. */
+    let BWMAP = { trail: {}, n: 0 }, BWTB = { tables: {}, charts: {}, cells: {} }, BWOUT = [], BWMV = null, BWMVs = -1;
+    const BWHOT = 64;
     const key = (x, y, z) => x + ',' + y + ',' + z;
     const hsh = (x, y, z) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(z | 0, 1440662683); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
     const inStart = (x, y) => x >= 0 && x < 9 && y >= 0 && y < 9;
@@ -15098,7 +15119,7 @@ try {
       const k = key(x, y, z); if (nat(x, y, z) === b) delete g[k]; else g[k] = b;
     }
     const pass = (b) => b === 'air' || b === 'water' || !!(PROPS[b] && PROPS[b].pass);
-    function fresh() { g = {}; p = [4, 3, 1]; face = 'south'; inv = {}; ext = {}; }
+    function fresh() { g = {}; p = [4, 3, 1]; face = 'south'; inv = {}; ext = {}; BWMAP = { trail: {}, n: 0 }; BWTB = { tables: {}, charts: {}, cells: {} }; BWMVs = -1; }
     function migrate(s) { /* build 79 saves held the whole 9 x 9 x 6 grid; keep only what differs from the natural world */
       const o = s.g || {}, n = {};
       for (let x = 0; x < 9; x++) for (let y = 0; y < 9; y++) for (let z = 0; z < 6; z++) { const b = o[key(x, y, z)] || 'air'; if (b !== start0(x, y, z)) n[key(x, y, z)] = b; }
@@ -15152,7 +15173,7 @@ try {
     function anyAct() { /* the active strategy picks (build 89); with none, an even pick over every kind of move the world has, including the ones rules added */
       if (active && POL[active]) {
         const S = POL[active]; let a = null;
-        try { a = S.fn({ pos: p.slice(), face, look: look(), inventory: inv, step, blocks: BL.slice(), actions: ['move', 'place', 'break'].concat(Object.keys(ACTS)), outcomes: OKS, last: lastR }); } catch (e) { errs.push({ id: S.id, err: String(e && e.message || e) }); a = null; }
+        try { a = S.fn({ pos: p.slice(), face, look: look(), inventory: inv, step, blocks: BL.slice(), actions: ['move', 'place', 'break'].concat(Object.keys(ACTS)), outcomes: OKS, last: lastR, get map() { return mapView(); }, sheets: BWTB }); } catch (e) { errs.push({ id: S.id, err: String(e && e.message || e) }); a = null; }
         if (a && typeof a === 'object' && typeof a.act === 'string') return a;
         if (!errs.some((x) => x.id === S.id)) errs.push({ id: S.id, err: 'strategy ' + active + ' gave no action' });
       }
@@ -15172,7 +15193,7 @@ try {
         registerBlock(name, props) { name = String(name); if (!BL.includes(name)) BL.push(name); PROPS[name] = Object.assign(PROPS[name] || {}, props || {}); return name; },
         registerAction(name, run, make) { if (typeof run !== 'function') throw new TypeError('registerAction needs a function'); ACTS[String(name)] = { run, make, id }; return String(name); },
         setStrategy(name, fn) { if (typeof fn !== 'function') throw new TypeError('setStrategy needs a function'); name = String(name); POL[name] = { fn, id }; active = name; return name; },
-        strategy: () => active, strategies: () => Object.keys(POL), outcomes: OKS,
+        strategy: () => active, strategies: () => Object.keys(POL), outcomes: OKS, map: () => mapView(), sheets: sheetsApi(id),
         onStep(fn) { H.step.push({ id, fn }); }, onPlace(fn) { H.place.push({ id, fn }); }, onBreak(fn) { H.brk.push({ id, fn }); }, onMove(fn) { H.move.push({ id, fn }); }
       };
     }
@@ -15183,10 +15204,35 @@ try {
       (mods || []).forEach((m) => { try { loadMod(m); } catch (e) { if (report) report(m.id, e); } });
       active = want && POL[want] ? want : (want === '' ? '' : active);
     }
-    const snap = () => ({ v: 2, g, p, face, step, inv, ext, pol: active, sh: SH });
-    function load(s) { shInit(s && s.sh); if (s && s.g) { g = s.v === 2 ? s.g : migrate(s); p = Array.isArray(s.p) ? s.p : p; face = s.face || face; step = s.step || 0; inv = s.inv || {}; ext = s.ext || {}; active = s.pol || ''; } else fresh(); try { shUp(); } catch (e) { /* quiet */ } }
+    const snap = () => ({ v: 2, g, p, face, step, inv, ext, pol: active, sh: SH, mp: BWMAP, tb: BWTB });
+    function load(s) { shInit(s && s.sh); if (s && s.g) { g = s.v === 2 ? s.g : migrate(s); p = Array.isArray(s.p) ? s.p : p; face = s.face || face; step = s.step || 0; inv = s.inv || {}; ext = s.ext || {}; active = s.pol || ''; BWMAP = s.mp && s.mp.trail ? s.mp : { trail: {}, n: 0 }; BWTB = s.tb && s.tb.tables ? s.tb : { tables: {}, charts: {}, cells: {} }; BWMVs = -1; } else fresh(); try { shUp(); } catch (e) { /* quiet */ } }
+    function bwTrail() { const k = p[0] + ',' + p[1], t = BWMAP.trail[k]; if (t) { t[1] = step; t[2]++; t[3] = p[2]; } else { BWMAP.trail[k] = [step, step, 1, p[2]]; BWMAP.n++; } }
+    const brg = (dx, dy) => ((dy < 0 ? 'north' : dy > 0 ? 'south' : '') + (dx && dy ? '-' : '') + (dx > 0 ? 'east' : dx < 0 ? 'west' : '')) || 'here';
+    function mapView() { /* build 103: what the map holds, as seen from where it stands now (made once per step, only when something asks) */
+      if (BWMVs === step && BWMV) return BWMV;
+      const built = {}, extents = {}; for (const k in g) { const b = g[k]; if (b === 'air') continue; built[b] = (built[b] || 0) + 1; const c = k.split(','), x = +c[0], y = +c[1], e = extents[b] || (extents[b] = [x, y, x, y]); if (x < e[0]) e[0] = x; if (y < e[1]) e[1] = y; if (x > e[2]) e[2] = x; if (y > e[3]) e[3] = y; }
+      const shrines = SH ? SH.list.map((S, i) => { const dx = S.c[0] - p[0], dy = S.c[1] - p[1]; return { id: i + 1, at: S.c.slice(), distance: +Math.hypot(dx, dy).toFixed(2), bearing: brg(dx, dy), discovered: !!S.discAt, solved: !!S.solved, origin: S.origin || '' }; }) : [];
+      BWMV = { pos: p.slice(), face, step, visited: BWMAP.n, trail: BWMAP.trail, here: BWMAP.trail[p[0] + ',' + p[1]] || null, visits: (x, y) => { const t = BWMAP.trail[x + ',' + y]; return t ? t[2] : 0; }, built, extents, shrines, cellAt: get, bearing: brg };
+      BWMVs = step; return BWMV;
+    }
+    function bwSpill(kind, name, rows) { BWOUT.push({ kind, name, rows }); }
+    function sheetsApi(id) { /* build 103: tables, charts and cells its rules write to, track and adjust */
+      const jv = (v) => (v == null || typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean') ? v : String(v);
+      return {
+        all: () => BWTB,
+        cell(name, v) { name = String(name); const c = BWTB.cells[name]; if (arguments.length < 2 || v === undefined) return c ? c.v : undefined; BWTB.cells[name] = { v: jv(v), at: step, by: (c && c.by) || id, n: (c ? c.n : 0) + 1 }; return v; },
+        table(name, cols) { name = String(name); const T = BWTB.tables[name] || (BWTB.tables[name] = { cols: [], rows: [], n: 0, out: 0, by: id, at: step }); (cols || []).forEach((c) => { if (T.cols.indexOf(String(c)) < 0) T.cols.push(String(c)); });
+          return { name, get cols() { return T.cols; }, get rows() { return T.rows; }, get n() { return T.n; },
+            col(c) { c = String(c); if (T.cols.indexOf(c) < 0) T.cols.push(c); T.at = step; return c; },
+            add(row) { const r = { step }; Object.keys(row || {}).forEach((c) => { r[c] = jv(row[c]); if (T.cols.indexOf(c) < 0) T.cols.push(c); }); T.rows.push(r); T.n++; T.at = step; if (T.rows.length > BWHOT * 2) { const old = T.rows.splice(0, T.rows.length - BWHOT); T.out += old.length; bwSpill('table', name, old); } return T.n; },
+            set(i, c, v) { const r = T.rows[i < 0 ? T.rows.length + i : i]; if (!r) return false; this.col(c); r[c] = jv(v); T.at = step; return true; } }; },
+        chart(name) { name = String(name); const C = BWTB.charts[name] || (BWTB.charts[name] = { pts: [], n: 0, out: 0, by: id, at: step });
+          return { name, get pts() { return C.pts; }, get n() { return C.n; }, last: () => { const q = C.pts[C.pts.length - 1]; return q ? q[1] : undefined; },
+            push(v) { v = +v; if (!Number.isFinite(v)) return false; const q = C.pts[C.pts.length - 1]; if (q && q[1] === v) return false; C.pts.push([step, v]); C.n++; C.at = step; if (C.pts.length > BWHOT * 2) { const old = C.pts.splice(0, C.pts.length - BWHOT); C.out += old.length; bwSpill('chart', name, old); } return true; } }; }
+      };
+    }
     function run(a) {
-      step++; let r = act(a); const k = String(a && a.act), base = k === 'move' || k === 'place' || k === 'break';
+      step++; let r = act(a); try { bwTrail(); } catch (e) { /* quiet */ } const k = String(a && a.act), base = k === 'move' || k === 'place' || k === 'break';
       const o = OKS[k] || (OKS[k] = [0, 0]); o[1]++; if (base ? /^(moved|placed|broke)/.test(r) : !/failed|unknown/.test(r)) o[0]++;
       const ex = hook(H.step, { step, a, result: r }); r = tail(r, ex); lastR = r; return r;
     }
@@ -15254,7 +15300,8 @@ try {
     function shLook() { const S = SH && (shNear(false) || SH.list[SH.list.length - 1]); if (!S) return null; const cells = []; const [cx, cy] = S.c; for (let x = cx - 2; x <= cx + 2; x++) for (let y = cy - 2; y <= cy + 2; y++) for (let z = 0; z <= 5; z++) { const b = get(x, y, z), k = key(x, y, z); if (b !== 'air' || k in g) cells.push([x, y, z, b, k in g ? 'changed' : 'natural']); } return { S, cells }; }
     function doStep(a, id) {
       const r = run(a); let ev = []; try { ev = shCheck(a, r); } catch (e) { /* quiet */ }
-      postMessage({ type: 'step', id, step, a, result: r, look: look(), describe: describe(), snap: snap(), kinds: BL.slice(), acts: Object.keys(ACTS), pol: active, pols: Object.keys(POL), t: Date.now(), ev });
+      const spill = BWOUT.length ? BWOUT.splice(0) : null;
+      postMessage({ type: 'step', id, step, a, result: r, spill, look: look(), describe: describe(), snap: snap(), kinds: BL.slice(), acts: Object.keys(ACTS), pol: active, pols: Object.keys(POL), t: Date.now(), ev });
       if (errs.length) postMessage({ type: 'moderr', errs }); errs = [];
     }
     function valid() {
@@ -15355,6 +15402,7 @@ try {
         if (m.pols) { BK.pol = m.pol || ''; BK.pols = m.pols; }
         if (m.snap && m.snap.sh && Array.isArray(m.snap.sh.rewards)) { BK.rewards = m.snap.sh.rewards; starHud(); }
         if (m.ev && m.ev.some((x) => x.reward)) { try { keep('rewards', { starStickers: BK.rewards.length, rewards: BK.rewards }, 'oro.blocks.rewards.v1'); } catch (e) { /* quiet */ } }
+        if (m.spill && m.spill.length) { const items = m.spill.map((x) => Object.assign({ t: Date.now() }, x)); let ok = false; try { ok = OroboroElasticStore.spill('blocks.sheets', items); } catch (e) { ok = false; } if (!ok) items.forEach((x) => BK.sheetCold.push(x)); BK.sheetOut += items.length; } /* build 103 */
         if (m.ev && m.ev.length) m.ev.forEach((x) => { BK.shEv.push(Object.assign({ t: Date.now(), step: m.step || BK.step }, x)); try { __oroFeed('shrine', x.head, x.mid, x.text); } catch (e) { /* quiet */ } try { Ledger.add('shrine', x.head, x.text, 1, 'block world'); } catch (e) { /* quiet */ } BK.log.push({ step: m.step || BK.step, t: Date.now(), act: x.head, result: x.mid, text: 'Block world, ' + x.head + ': ' + x.text }); });
         if (m.type === 'ready') { BK.ok = true; BK.describe = m.describe; BK.look = m.look; }
         if (m.type === 'step') {
@@ -15436,7 +15484,30 @@ try {
     const vw = words(), seen = Object.assign({}, O.broke); Object.keys(O.placed).forEach((k) => { seen[k] = (seen[k] || 0) + O.placed[k]; }); Object.keys(O.blocked).forEach((k) => { seen[k] = (seen[k] || 0) + O.blocked[k]; });
     const blk = () => weighted(seen, kinds), word = () => vw.length ? rp(vw) : rp(kinds), fresh = () => (Math.random() < 0.5 ? word() : word() + '-' + blk());
     const good = Object.values(O.acts).filter((s) => s.ok > 0 && s.a && s.a.act).map((s) => s.a);
-    const shape = spec.kind || rp(['block', 'combine', 'drop', 'residue', 'chain', 'carry', 'spread', 'seek']);
+    const shape = spec.kind || rp(['block', 'combine', 'drop', 'residue', 'chain', 'carry', 'spread', 'seek', 'chart', 'table', 'cell', 'adjust', 'mapseek']);
+    /* build 103: measures it can track, made from what it has seen and done */
+    const acts0 = ['move', 'place', 'break'].concat(BK.acts || []);
+    const meas = () => { const b = blk(), a = rp(acts0), k = rp(['x', 'y', 'z', 'visited', 'here', 'shrine', 'built', 'carried', 'worked']);
+      if (k === 'x' || k === 'y' || k === 'z') return [k, 'api.pos()[' + ['x', 'y', 'z'].indexOf(k) + ']'];
+      if (k === 'visited') return ['visited', 'api.map().visited'];
+      if (k === 'here') return ['here-visits', '(() => { const M = api.map(); return M.visits(M.pos[0], M.pos[1]); })()'];
+      if (k === 'shrine') return ['nearest-shrine', '(() => { let m = Infinity; api.map().shrines.forEach((q) => { if (q.distance < m) m = q.distance; }); return m === Infinity ? 0 : m; })()'];
+      if (k === 'built') return ['built-' + b, '(api.map().built[' + J(b) + '] || 0)'];
+      if (k === 'carried') return ['carried-' + b, '(api.inventory[' + J(b) + '] || 0)'];
+      return ['worked-' + a, '(api.outcomes[' + J(a) + '] ? api.outcomes[' + J(a) + '][0] / api.outcomes[' + J(a) + '][1] : 0)']; };
+    const TBn = (BK.state && BK.state.tb) || { tables: {}, charts: {}, cells: {} };
+    if (shape === 'chart' || (shape === 'adjust' && !Object.keys(TBn.charts).length && !Object.keys(TBn.tables).length)) { const [mn, ex] = meas(), n = spec.name || word() + '-' + mn; return { name: 'chart ' + n, code: 'api.onStep(() => { api.sheets.chart(' + J(n) + ').push(' + ex + '); });' }; }
+    if (shape === 'table') { const ev = rp(['place', 'break', 'move']), n = spec.name || word() + '-' + ev, row = ev === 'move' ? '{ dir: e.dir, x: e.to[0], y: e.to[1], z: e.to[2], visits: api.map().visits(e.to[0], e.to[1]) }' : '{ block: e.block, x: e.at[0], y: e.at[1], z: e.at[2] }';
+      return { name: 'table ' + n, code: 'api.on' + (ev === 'place' ? 'Place' : ev === 'break' ? 'Break' : 'Move') + '((e) => { api.sheets.table(' + J(n) + ').add(' + row + '); });' }; }
+    if (shape === 'cell') { if (Math.random() < 0.5) { const a = blk(), ev = rp(['Place', 'Break']), n = spec.name || word() + '-' + ev.toLowerCase() + '-' + a; return { name: 'cell ' + n, code: 'api.on' + ev + '((e) => { if (e.block !== ' + J(a) + ') return; api.sheets.cell(' + J(n) + ', (api.sheets.cell(' + J(n) + ') || 0) + 1); });' }; }
+      const [mn, ex] = meas(), n = spec.name || word() + '-' + mn; return { name: 'cell ' + n, code: 'api.onStep(() => { api.sheets.cell(' + J(n) + ', ' + ex + '); });' }; }
+    if (shape === 'adjust') { const cs = Object.keys(TBn.charts), ts = Object.keys(TBn.tables);
+      if (cs.length && (!ts.length || Math.random() < 0.5)) { const c = rp(cs), n = spec.name || c + '-change'; return { name: 'cell ' + n + ' (from chart ' + c + ')', code: 'api.onStep(() => { const q = api.sheets.chart(' + J(c) + ').pts; if (q.length >= 2) api.sheets.cell(' + J(n) + ', q[q.length - 1][1] - q[q.length - 2][1]); });' }; }
+      const t = rp(ts), [mn, ex] = meas(); return { name: 'column ' + mn + ' on table ' + t, code: 'api.sheets.table(' + J(t) + ').col(' + J(mn) + ');\napi.onStep(() => { const T = api.sheets.table(' + J(t) + '); if (T.rows.length) T.set(-1, ' + J(mn) + ', ' + ex + '); });' }; }
+    if (shape === 'mapseek') { const f = Math.random() < 0.25 ? 'unvisited' : blk(), n = spec.name || 'map-' + f;
+      const find = f === 'unvisited' ? 'for (let r = 1; !best; r++) for (let dx = -r; dx <= r && !best; dx++) for (let dy = -r; dy <= r && !best; dy++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; if (!M.visits(px + dx, py + dy)) best = [px + dx, py + dy]; }'
+        : 'const e = M.extents[' + J(f) + ']; if (e) { for (const k in api.world.g) { if (api.world.g[k] !== ' + J(f) + ') continue; const c = k.split(","), d = Math.abs(+c[0] - px) + Math.abs(+c[1] - py); if (d && d < bd) { bd = d; best = [+c[0], +c[1]]; } } }';
+      return { name: 'action ' + n, code: 'api.registerAction(' + J(n) + ', () => { const M = api.map(), px = M.pos[0], py = M.pos[1]; let best = null, bd = Infinity; ' + find + ' if (!best) return ' + J('nothing mapped as ' + f) + '; const dx = best[0] - px, dy = best[1] - py; const dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? "east" : "west") : (dy > 0 ? "south" : "north"); return api.act({ act: "move", dir }) + ' + J(' toward mapped ' + f) + '; });' }; }
     const where = () => rp(['north', 'south', 'east', 'west', 'up', 'down']);
     if (shape === 'block') { const n = spec.name || fresh(), ps = spec.pass != null ? !!spec.pass : Math.random() < 0.3; return { name: 'block ' + n, code: 'api.registerBlock(' + J(n) + ', { pass: ' + ps + ' });' }; }
     if (shape === 'combine') { const a = spec.a || blk(), b = spec.b || blk(), c = spec.c || fresh(); return { name: a + ' beside ' + b + ' becomes ' + c, code: 'api.registerBlock(' + J(c) + ', {});\napi.onPlace((e) => { if (e.block !== ' + J(a) + ') return; const [x, y, z] = e.at; for (const d of api.near) if (api.get(x + d[0], y + d[1], z + d[2]) === ' + J(b) + ') { api.set(x, y, z, ' + J(c) + '); return ' + J(a + ' beside ' + b + ' became ' + c) + '; } });' }; }
@@ -15455,8 +15526,16 @@ try {
   /* ---- build 89: the block world's own Context. createStrategy(goal) asks the knowledge base about what is around the player (look,
      inventory, recent outcomes) and the goal; blocks and kinds of move gain weight from the knowledge that mentions them and from how
      they have worked out; the result is a strategy (code) that goes through the same throwaway sandbox before it leads the live world. ---- */
+  let bwMT = '', bwMTs = -1;
+  function mapText() { /* build 103: the map in words, as one more input next to what it sees and carries */
+    try { const st = BK.state; if (!st || !st.p) return ''; if (bwMTs === st.step) return bwMT; const [px, py] = st.p;
+      const brg = (dx, dy) => ((dy < 0 ? 'north' : dy > 0 ? 'south' : '') + (dx && dy ? '-' : '') + (dx > 0 ? 'east' : dx < 0 ? 'west' : '')) || 'here';
+      const built = {}; for (const k in (st.g || {})) { const b = st.g[k]; if (b !== 'air') built[b] = (built[b] || 0) + 1; }
+      const sh = st.sh && Array.isArray(st.sh.list) ? st.sh.list.map((S, i) => [i + 1, S, Math.hypot(S.c[0] - px, S.c[1] - py)]).sort((a, b) => a[2] - b[2]) : [];
+      bwMT = 'map visited ' + ((st.mp && st.mp.n) || 0) + ' built ' + Object.keys(built).map((b) => b + ' ' + built[b]).join(' ') + ' ' + sh.map(([id, S, d]) => 'shrine ' + id + ' ' + brg(S.c[0] - px, S.c[1] - py) + ' ' + Math.round(d) + (S.solved ? ' solved' : S.discAt ? ' discovered' : ' unfound')).join(' ');
+      bwMTs = st.step; return bwMT; } catch (e) { return ''; } }
   const wctx = () => { const inv = (BK.state && BK.state.inv) || {}, O = BK.obs; const recent = Object.keys(O.broke).concat(Object.keys(O.placed), Object.keys(O.blocked));
-    return { text: (BK.look || '') + ' ' + Object.keys(inv).filter((k) => inv[k] > 0).join(' ') + ' ' + recent.join(' '), pos: BK.state && BK.state.p, inventory: inv, terms: (BK.look || '') + ' ' + Object.keys(inv).join(' ') }; };
+    return { text: (BK.look || '') + ' ' + Object.keys(inv).filter((k) => inv[k] > 0).join(' ') + ' ' + recent.join(' ') + ' ' + mapText(), pos: BK.state && BK.state.p, inventory: inv, terms: (BK.look || '') + ' ' + Object.keys(inv).join(' ') }; };
   const bctx = () => BK.ctx || (window.Oroboro && Oroboro.strategy && Oroboro.strategy.Context ? (BK.ctx = new Oroboro.strategy.Context('block world')) : null);
   function bwPlan(goal) {
     const S = window.Oroboro && Oroboro.strategy, c = wctx(), g = String(goal || c.text);
@@ -15520,6 +15599,9 @@ try {
       propose, createNew, grow, proposals: BK.proposals, modules: BK.modules, rollback: (id) => disable(id, 'rolled back by hand'), disable: (id) => disable(id, 'turned off by hand'),
       enable: (id) => { const mm = BK.modules.find((x) => x.id === id); if (!mm || mm.on) return false; mm.on = true; mm.why = ''; saveRules(); if (BK.w) BK.w.postMessage({ type: 'mods', mods: live() }); note('rule ' + id + ' back on', mm.name || id, 'turned on by hand'); return true; },
       flush: () => { dirty = true; return Promise.all([save(), saveRules()]); },
+      map: () => { const st = BK.state; if (!st) return null; return { pos: st.p, step: st.step, visited: (st.mp && st.mp.n) || 0, trail: (st.mp && st.mp.trail) || {}, changed: st.g || {}, shrines: st.sh ? st.sh.list.map((S, i) => ({ id: i + 1, at: S.c, discovered: !!S.discAt, solved: !!S.solved, origin: S.origin || '' })) : [], text: mapText() }; },
+      sheets: () => { const st = BK.state; return { sheets: (st && st.tb) || null, kept: BK.sheetOut, inMemoryFallback: BK.sheetCold.length }; },
+      sheetRows: async (name) => { const st = BK.state, tb = (st && st.tb) || { tables: {}, charts: {} }; let cold = []; try { cold = await OroboroElasticStore.all('blocks.sheets'); } catch (e) { cold = []; } cold = cold.concat(BK.sheetCold); const old = []; cold.forEach((x) => { if (x && x.name === name) (x.rows || []).forEach((r) => old.push(r)); }); const hot = (tb.tables[name] && tb.tables[name].rows) || (tb.charts[name] && tb.charts[name].pts) || []; return old.concat(hot); },
       strategy: () => ({ active: BK.pol, list: BK.pols.slice(), context: BK.ctx ? BK.ctx.name : '', history: BK.ctx ? BK.ctx.history : [] }),
       setStrategy: bwSet, createStrategy: (goal, meta) => bwCreate(goal, meta), plan: (goal) => bwPlan(goal),
       shrine: () => ask({ type: 'shrine' }).then((m) => { if (!m || !m.sh) return null; const S = m.cur || {}, c = S.c || [0, 0], p = m.pos || [0, 0, 0];
