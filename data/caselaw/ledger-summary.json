@@ -2,44 +2,44 @@
  "disclaimer": "Speculative modeling and literature synthesis only. Not legal advice. No claim of completeness or accuracy; not for use in court or for any legal decision. Heuristic extraction from OCR text is approximate.",
  "version": 1,
  "created": "2026-12-10T16:06:45-07:00",
- "updated": "2026-12-17T01:56:34-07:00",
+ "updated": "2026-12-17T03:56:26-07:00",
  "totals": {
-  "cases": 14684,
-  "batches": 74,
+  "cases": 14884,
+  "batches": 75,
   "domains": {
-   "evidence_procedure": 7239,
-   "contract_commercial": 4187,
-   "property_land": 3033,
-   "debt_bankruptcy": 936,
-   "wills_trusts_estates": 766,
-   "criminal": 1418,
-   "admiralty_maritime": 545,
-   "family_domestic": 2080,
-   "torts": 614,
-   "constitutional_public": 1556,
+   "evidence_procedure": 7325,
+   "contract_commercial": 4226,
+   "property_land": 3070,
+   "debt_bankruptcy": 943,
+   "wills_trusts_estates": 777,
+   "criminal": 1436,
+   "admiralty_maritime": 546,
+   "family_domestic": 2083,
+   "torts": 621,
+   "constitutional_public": 1576,
    "jurisdiction_courts": 349,
-   "tax_revenue_customs": 1029,
-   "ip_patent_copyright": 289,
-   "labor_employment": 652,
-   "immigration": 116,
-   "antitrust_securities": 180,
-   "environment_resources": 118,
-   "civil_rights": 168,
+   "tax_revenue_customs": 1047,
+   "ip_patent_copyright": 290,
+   "labor_employment": 664,
+   "immigration": 117,
+   "antitrust_securities": 186,
+   "environment_resources": 119,
+   "civil_rights": 172,
    "postconviction_habeas": 19
   },
   "outcomes": {
-   "unknown": 3256,
+   "unknown": 3294,
    "evidence_ruling": 124,
-   "reversed": 3466,
-   "motion_denied": 629,
-   "motion_granted": 243,
-   "new_trial": 176,
+   "reversed": 3497,
+   "motion_denied": 645,
+   "motion_granted": 246,
+   "new_trial": 178,
    "judgment_plaintiff": 46,
-   "affirmed": 4935,
-   "dismissed": 1264,
+   "affirmed": 5007,
+   "dismissed": 1297,
    "judgment_defendant": 38,
-   "vacated_remanded": 401,
-   "modified": 106
+   "vacated_remanded": 403,
+   "modified": 109
   },
   "years": [
    1754,
@@ -48,41 +48,41 @@
   "multi_court": {
    "since": "batch-015",
    "note": "Court-tier and track totals cover schema-v2 batches only (batch-015 onward); batches 001-014 predate these fields.",
-   "cases": 11884,
+   "cases": 12084,
    "court_tiers": {
-    "supreme": 2961,
-    "appellate": 3165,
-    "federal_trial": 2190,
+    "supreme": 3011,
+    "appellate": 3215,
+    "federal_trial": 2240,
     "trial_nisi_prius": 62,
-    "federal_appellate": 3494,
+    "federal_appellate": 3544,
     "other": 12
    },
    "tracks": {
-    "administrative_public": 1415,
-    "criminal": 1880,
-    "civil": 3949,
-    "probate_family": 1259,
-    "unclear": 3381
+    "administrative_public": 1447,
+    "criminal": 1914,
+    "civil": 4009,
+    "probate_family": 1265,
+    "unclear": 3449
    },
    "track_details": {
-    "administrative_regulatory": 1030,
-    "criminal": 1880,
-    "civil": 3222,
-    "probate_estate": 298,
-    "unclear": 3381,
-    "equity": 271,
+    "administrative_regulatory": 1058,
+    "criminal": 1914,
+    "civil": 3259,
+    "probate_estate": 304,
+    "unclear": 3449,
+    "equity": 285,
     "family_domestic": 961,
-    "water_mining_land": 456,
-    "constitutional_public": 385
+    "water_mining_land": 465,
+    "constitutional_public": 389
    },
    "track_outcomes": {
     "administrative_public": {
-     "dismissed": 165,
-     "motion_denied": 95,
-     "unknown": 438,
-     "reversed": 269,
+     "dismissed": 169,
+     "motion_denied": 98,
+     "unknown": 445,
+     "reversed": 276,
      "evidence_ruling": 6,
-     "affirmed": 338,
+     "affirmed": 349,
      "motion_granted": 36,
      "vacated_remanded": 38,
      "judgment_plaintiff": 2,
@@ -91,36 +91,36 @@
      "modified": 12
     },
     "criminal": {
-     "reversed": 249,
-     "affirmed": 755,
-     "unknown": 541,
-     "new_trial": 40,
-     "dismissed": 114,
-     "motion_denied": 71,
+     "reversed": 253,
+     "affirmed": 768,
+     "unknown": 551,
+     "new_trial": 41,
+     "dismissed": 116,
+     "motion_denied": 73,
      "motion_granted": 18,
      "evidence_ruling": 13,
-     "vacated_remanded": 64,
+     "vacated_remanded": 65,
      "judgment_plaintiff": 2,
-     "modified": 13
+     "modified": 14
     },
     "civil": {
-     "reversed": 1187,
-     "motion_denied": 152,
-     "affirmed": 1482,
-     "unknown": 694,
-     "modified": 26,
+     "reversed": 1197,
+     "motion_denied": 158,
+     "affirmed": 1505,
+     "unknown": 704,
+     "modified": 27,
      "vacated_remanded": 51,
-     "dismissed": 234,
+     "dismissed": 243,
      "new_trial": 40,
      "judgment_plaintiff": 8,
-     "motion_granted": 57,
+     "motion_granted": 58,
      "evidence_ruling": 13,
      "judgment_defendant": 5
     },
     "probate_family": {
-     "reversed": 455,
-     "dismissed": 82,
-     "affirmed": 496,
+     "reversed": 456,
+     "dismissed": 84,
+     "affirmed": 499,
      "unknown": 116,
      "motion_granted": 5,
      "new_trial": 7,
@@ -131,58 +131,58 @@
      "judgment_defendant": 1
     },
     "unclear": {
-     "motion_denied": 173,
-     "affirmed": 980,
-     "motion_granted": 79,
-     "reversed": 543,
-     "unknown": 893,
-     "dismissed": 490,
+     "motion_denied": 178,
+     "affirmed": 1002,
+     "motion_granted": 81,
+     "reversed": 552,
+     "unknown": 904,
+     "dismissed": 506,
      "judgment_defendant": 13,
      "evidence_ruling": 16,
-     "vacated_remanded": 126,
-     "modified": 28,
+     "vacated_remanded": 127,
+     "modified": 29,
      "judgment_plaintiff": 5,
-     "new_trial": 35
+     "new_trial": 36
     }
    },
    "tier_outcomes": {
     "supreme": {
-     "dismissed": 146,
-     "motion_denied": 97,
-     "reversed": 1047,
-     "unknown": 235,
-     "affirmed": 1301,
+     "dismissed": 150,
+     "motion_denied": 99,
+     "reversed": 1065,
+     "unknown": 241,
+     "affirmed": 1320,
      "motion_granted": 33,
      "new_trial": 18,
      "evidence_ruling": 5,
-     "vacated_remanded": 53,
+     "vacated_remanded": 54,
      "judgment_defendant": 3,
      "modified": 22,
      "judgment_plaintiff": 1
     },
     "appellate": {
-     "affirmed": 1511,
-     "reversed": 1290,
-     "dismissed": 103,
-     "unknown": 115,
-     "motion_denied": 40,
+     "affirmed": 1540,
+     "reversed": 1299,
+     "dismissed": 111,
+     "unknown": 116,
+     "motion_denied": 43,
      "vacated_remanded": 88,
      "modified": 11,
      "new_trial": 6,
      "judgment_plaintiff": 1
     },
     "federal_trial": {
-     "unknown": 1013,
-     "dismissed": 403,
-     "motion_denied": 319,
-     "affirmed": 71,
-     "new_trial": 42,
-     "motion_granted": 135,
+     "unknown": 1029,
+     "dismissed": 419,
+     "motion_denied": 329,
+     "affirmed": 72,
+     "new_trial": 43,
+     "motion_granted": 138,
      "judgment_plaintiff": 10,
      "judgment_defendant": 10,
-     "reversed": 40,
+     "reversed": 42,
      "vacated_remanded": 98,
-     "modified": 28,
+     "modified": 29,
      "evidence_ruling": 21
     },
     "trial_nisi_prius": {
@@ -198,16 +198,16 @@
      "affirmed": 1
     },
     "federal_appellate": {
-     "affirmed": 1164,
-     "reversed": 324,
-     "dismissed": 424,
-     "new_trial": 62,
-     "unknown": 1274,
-     "vacated_remanded": 90,
+     "affirmed": 1187,
+     "reversed": 326,
+     "dismissed": 429,
+     "new_trial": 63,
+     "unknown": 1289,
+     "vacated_remanded": 91,
      "evidence_ruling": 22,
-     "modified": 29,
+     "modified": 31,
      "judgment_plaintiff": 5,
-     "motion_denied": 64,
+     "motion_denied": 65,
      "motion_granted": 24,
      "judgment_defendant": 12
     },
@@ -219,39 +219,39 @@
      "reversed": 1
     }
    },
-   "cross_tier_edges": 88249,
+   "cross_tier_edges": 89812,
    "tier_edges": {
-    "federal_appellate->supreme": 34910,
-    "federal_appellate->federal_appellate": 31788,
-    "federal_trial->supreme": 22833,
-    "federal_trial->federal_appellate": 10482,
-    "federal_trial->unknown": 3989,
+    "federal_appellate->supreme": 35363,
+    "federal_appellate->federal_appellate": 32056,
+    "federal_trial->supreme": 23392,
+    "federal_trial->federal_appellate": 10786,
+    "federal_trial->unknown": 4043,
     "trial_nisi_prius->supreme": 295,
-    "supreme->supreme": 12590,
-    "appellate->supreme": 14083,
-    "federal_appellate->federal_trial": 2517,
-    "supreme->unknown": 4187,
+    "supreme->supreme": 12772,
+    "appellate->supreme": 14262,
+    "federal_appellate->federal_trial": 2544,
+    "supreme->unknown": 4228,
     "trial_nisi_prius->unknown": 145,
-    "federal_appellate->unknown": 7597,
-    "appellate->unknown": 3895,
+    "federal_appellate->unknown": 7658,
+    "appellate->unknown": 3956,
     "trial_nisi_prius->federal_appellate": 23,
-    "federal_trial->federal_trial": 5392,
-    "federal_trial->appellate": 731,
-    "federal_appellate->appellate": 735,
+    "federal_trial->federal_trial": 5495,
+    "federal_trial->appellate": 744,
+    "federal_appellate->appellate": 737,
     "trial_nisi_prius->appellate": 21,
-    "federal_trial->other": 178,
-    "federal_appellate->other": 317,
-    "appellate->federal_appellate": 332,
+    "federal_trial->other": 179,
+    "federal_appellate->other": 322,
+    "appellate->federal_appellate": 340,
     "trial_nisi_prius->federal_trial": 1,
-    "appellate->appellate": 5741,
-    "federal_appellate->trial_nisi_prius": 3,
+    "appellate->appellate": 5759,
+    "federal_appellate->trial_nisi_prius": 4,
     "supreme->trial_nisi_prius": 7,
     "supreme->federal_trial": 88,
     "appellate->federal_trial": 124,
     "other->unknown": 2,
     "other->supreme": 13,
-    "supreme->appellate": 806,
-    "supreme->federal_appellate": 244,
+    "supreme->appellate": 818,
+    "supreme->federal_appellate": 249,
     "appellate->other": 159,
     "supreme->other": 42,
     "federal_trial->trial_nisi_prius": 1
@@ -34508,6 +34508,296 @@
    "cases": 200,
    "file": "outputs/batch-074.json",
    "schema": 2
+  },
+  {
+   "batch_id": "batch-075",
+   "date": "2026-12-17T03:56:26-07:00",
+   "reporter": "multi:colorado_focus",
+   "reporters": {
+    "colo": 50,
+    "colo-app": 50,
+    "f2d": 50,
+    "f-supp": 50
+   },
+   "units": {
+    "cap:colo": 50,
+    "cap:colo-app": 50,
+    "cap:f2d:colorado": 50,
+    "cap:f-supp:d-colo": 50
+   },
+   "slices": [
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "25",
+     "from": 39,
+     "to": 89,
+     "volume_cases": 89,
+     "taken": 50
+    },
+    {
+     "reporter": "colo-app",
+     "unit": "cap:colo-app",
+     "volume": "22",
+     "from": 12,
+     "to": 62,
+     "volume_cases": 82,
+     "taken": 50
+    },
+    {
+     "reporter": "f2d",
+     "unit": "cap:f2d:colorado",
+     "volume": "408",
+     "from": 205,
+     "to": 325,
+     "volume_cases": 325,
+     "taken": 4,
+     "filtered": true
+    },
+    {
+     "reporter": "f2d",
+     "unit": "cap:f2d:colorado",
+     "volume": "409",
+     "from": 0,
+     "to": 388,
+     "volume_cases": 388,
+     "taken": 6,
+     "filtered": true
+    },
+    {
+     "reporter": "f2d",
+     "unit": "cap:f2d:colorado",
+     "volume": "410",
+     "from": 0,
+     "to": 321,
+     "volume_cases": 321,
+     "taken": 6,
+     "filtered": true
+    },
+    {
+     "reporter": "f2d",
+     "unit": "cap:f2d:colorado",
+     "volume": "411",
+     "from": 0,
+     "to": 369,
+     "volume_cases": 369,
+     "taken": 13,
+     "filtered": true
+    },
+    {
+     "reporter": "f2d",
+     "unit": "cap:f2d:colorado",
+     "volume": "412",
+     "from": 0,
+     "to": 311,
+     "volume_cases": 311,
+     "taken": 3,
+     "filtered": true
+    },
+    {
+     "reporter": "f2d",
+     "unit": "cap:f2d:colorado",
+     "volume": "413",
+     "from": 0,
+     "to": 333,
+     "volume_cases": 333,
+     "taken": 7,
+     "filtered": true
+    },
+    {
+     "reporter": "f2d",
+     "unit": "cap:f2d:colorado",
+     "volume": "414",
+     "from": 0,
+     "to": 290,
+     "volume_cases": 290,
+     "taken": 4,
+     "filtered": true
+    },
+    {
+     "reporter": "f2d",
+     "unit": "cap:f2d:colorado",
+     "volume": "415",
+     "from": 0,
+     "to": 145,
+     "volume_cases": 338,
+     "taken": 7,
+     "filtered": true
+    },
+    {
+     "reporter": "f-supp",
+     "unit": "cap:f-supp:d-colo",
+     "volume": "788",
+     "from": 222,
+     "to": 267,
+     "volume_cases": 267,
+     "taken": 1,
+     "filtered": true
+    },
+    {
+     "reporter": "f-supp",
+     "unit": "cap:f-supp:d-colo",
+     "volume": "789",
+     "from": 0,
+     "to": 250,
+     "volume_cases": 250,
+     "taken": 5,
+     "filtered": true
+    },
+    {
+     "reporter": "f-supp",
+     "unit": "cap:f-supp:d-colo",
+     "volume": "790",
+     "from": 0,
+     "to": 232,
+     "volume_cases": 232,
+     "taken": 8,
+     "filtered": true
+    },
+    {
+     "reporter": "f-supp",
+     "unit": "cap:f-supp:d-colo",
+     "volume": "791",
+     "from": 0,
+     "to": 244,
+     "volume_cases": 244,
+     "taken": 2,
+     "filtered": true
+    },
+    {
+     "reporter": "f-supp",
+     "unit": "cap:f-supp:d-colo",
+     "volume": "792",
+     "from": 0,
+     "to": 231,
+     "volume_cases": 231,
+     "taken": 0,
+     "filtered": true
+    },
+    {
+     "reporter": "f-supp",
+     "unit": "cap:f-supp:d-colo",
+     "volume": "793",
+     "from": 0,
+     "to": 223,
+     "volume_cases": 223,
+     "taken": 7,
+     "filtered": true
+    },
+    {
+     "reporter": "f-supp",
+     "unit": "cap:f-supp:d-colo",
+     "volume": "794",
+     "from": 0,
+     "to": 214,
+     "volume_cases": 214,
+     "taken": 1,
+     "filtered": true
+    },
+    {
+     "reporter": "f-supp",
+     "unit": "cap:f-supp:d-colo",
+     "volume": "795",
+     "from": 0,
+     "to": 219,
+     "volume_cases": 219,
+     "taken": 2,
+     "filtered": true
+    },
+    {
+     "reporter": "f-supp",
+     "unit": "cap:f-supp:d-colo",
+     "volume": "796",
+     "from": 0,
+     "to": 233,
+     "volume_cases": 233,
+     "taken": 5,
+     "filtered": true
+    },
+    {
+     "reporter": "f-supp",
+     "unit": "cap:f-supp:d-colo",
+     "volume": "797",
+     "from": 0,
+     "to": 208,
+     "volume_cases": 208,
+     "taken": 9,
+     "filtered": true
+    },
+    {
+     "reporter": "f-supp",
+     "unit": "cap:f-supp:d-colo",
+     "volume": "798",
+     "from": 0,
+     "to": 209,
+     "volume_cases": 209,
+     "taken": 2,
+     "filtered": true
+    },
+    {
+     "reporter": "f-supp",
+     "unit": "cap:f-supp:d-colo",
+     "volume": "799",
+     "from": 0,
+     "to": 185,
+     "volume_cases": 185,
+     "taken": 1,
+     "filtered": true
+    },
+    {
+     "reporter": "f-supp",
+     "unit": "cap:f-supp:d-colo",
+     "volume": "800",
+     "from": 0,
+     "to": 191,
+     "volume_cases": 191,
+     "taken": 0,
+     "filtered": true
+    },
+    {
+     "reporter": "f-supp",
+     "unit": "cap:f-supp:d-colo",
+     "volume": "801",
+     "from": 0,
+     "to": 147,
+     "volume_cases": 147,
+     "taken": 4,
+     "filtered": true
+    },
+    {
+     "reporter": "f-supp",
+     "unit": "cap:f-supp:d-colo",
+     "volume": "802",
+     "from": 0,
+     "to": 176,
+     "volume_cases": 176,
+     "taken": 0,
+     "filtered": true
+    },
+    {
+     "reporter": "f-supp",
+     "unit": "cap:f-supp:d-colo",
+     "volume": "803",
+     "from": 0,
+     "to": 177,
+     "volume_cases": 177,
+     "taken": 1,
+     "filtered": true
+    },
+    {
+     "reporter": "f-supp",
+     "unit": "cap:f-supp:d-colo",
+     "volume": "804",
+     "from": 0,
+     "to": 15,
+     "volume_cases": 219,
+     "taken": 2,
+     "filtered": true
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-075.json",
+   "schema": 2
   }
  ],
  "next_slice": {
@@ -34516,35 +34806,35 @@
    {
     "unit_id": "cap:colo",
     "cursor": {
-     "volume_idx": 24,
-     "case_idx": 39
+     "volume_idx": 25,
+     "case_idx": 0
     }
    },
    {
     "unit_id": "cap:colo-app",
     "cursor": {
      "volume_idx": 21,
-     "case_idx": 12
+     "case_idx": 62
     }
    },
    {
     "unit_id": "cap:f2d:colorado",
     "cursor": {
-     "volume_idx": 407,
-     "case_idx": 205
+     "volume_idx": 414,
+     "case_idx": 145
     }
    },
    {
     "unit_id": "cap:f-supp:d-colo",
     "cursor": {
-     "volume_idx": 786,
-     "case_idx": 222
+     "volume_idx": 802,
+     "case_idx": 15
     }
    }
   ],
   "cursor": {
-   "volume_idx": 24,
-   "case_idx": 39
+   "volume_idx": 25,
+   "case_idx": 0
   },
   "command": "python3 scripts/run_batch.py"
  },
@@ -34560,15 +34850,15 @@
   "New Hampshire Committee of the Privy Council": 1,
   "Philadelphia Mayor's Court": 1,
   "New York Supreme Court": 51,
-  "Colorado Supreme Court": 3289,
-  "Colorado Court of Appeals": 3087,
+  "Colorado Supreme Court": 3339,
+  "Colorado Court of Appeals": 3137,
   "United States Circuit Court for the District of Colorado": 80,
   "Supreme Court of California": 10,
   "Kentucky Court of Appeals": 10,
   "Massachusetts Supreme Judicial Court": 1,
   "Circuit Court for the District of Colorado": 3,
   "California Superior Court": 1,
-  "United States District Court for the District of Colorado": 2061,
+  "United States District Court for the District of Colorado": 2111,
   "Arapahoe County District Court": 27,
   "Teller County District Court": 2,
   "Bent County District Court": 1,
@@ -34580,7 +34870,7 @@
   "Fremont County District Court": 1,
   "Larimer County District Court": 2,
   "Garfield County District Court": 1,
-  "United States Court of Appeals for the Tenth Circuit": 3493,
+  "United States Court of Appeals for the Tenth Circuit": 3543,
   "Department of Interior": 6,
   "Iowa Supreme Court": 4,
   "United States District Court for the District of Ohio": 1,
@@ -34804,7 +35094,7 @@
   "31": {
    "status": "in_progress",
    "counts": {
-    "cases_processed": 6499,
+    "cases_processed": 6599,
     "batches": [
      "batch-013",
      "batch-014",
@@ -34867,7 +35157,8 @@
      "batch-071",
      "batch-072",
      "batch-073",
-     "batch-074"
+     "batch-074",
+     "batch-075"
     ]
    },
    "cap_id": 31,
@@ -36104,7 +36395,7 @@
   "39": {
    "status": "in_progress",
    "counts": {
-    "cases_processed": 7520,
+    "cases_processed": 7620,
     "batches": [
      "batch-002",
      "batch-003",
@@ -36167,7 +36458,8 @@
      "batch-071",
      "batch-072",
      "batch-073",
-     "batch-074"
+     "batch-074",
+     "batch-075"
     ]
    },
    "cap_id": 39,
@@ -36568,7 +36860,7 @@
     "courtlistener-bulk"
    ],
    "counts": {
-    "cases_processed": 3493,
+    "cases_processed": 3543,
     "batches": [
      "batch-015",
      "batch-016",
@@ -36620,7 +36912,8 @@
      "batch-071",
      "batch-072",
      "batch-073",
-     "batch-074"
+     "batch-074",
+     "batch-075"
     ]
    }
   },
