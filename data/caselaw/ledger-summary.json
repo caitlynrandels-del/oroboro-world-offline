@@ -2,44 +2,44 @@
  "disclaimer": "Speculative modeling and literature synthesis only. Not legal advice. No claim of completeness or accuracy; not for use in court or for any legal decision. Heuristic extraction from OCR text is approximate.",
  "version": 1,
  "created": "2026-12-10T16:06:45-07:00",
- "updated": "2026-12-23T19:54:38-07:00",
+ "updated": "2026-12-30T05:55:42-07:00",
  "totals": {
-  "cases": 30884,
-  "batches": 155,
+  "cases": 46264,
+  "batches": 232,
   "domains": {
-   "evidence_procedure": 15380,
-   "contract_commercial": 7790,
-   "property_land": 6362,
-   "debt_bankruptcy": 1414,
-   "wills_trusts_estates": 1559,
-   "criminal": 2972,
-   "admiralty_maritime": 642,
-   "family_domestic": 3065,
-   "torts": 1467,
-   "constitutional_public": 2587,
-   "jurisdiction_courts": 676,
-   "tax_revenue_customs": 2304,
-   "ip_patent_copyright": 398,
-   "labor_employment": 1419,
-   "immigration": 162,
-   "antitrust_securities": 399,
-   "environment_resources": 288,
-   "civil_rights": 320,
-   "postconviction_habeas": 25
+   "evidence_procedure": 22379,
+   "contract_commercial": 12249,
+   "property_land": 10165,
+   "debt_bankruptcy": 2242,
+   "wills_trusts_estates": 2481,
+   "criminal": 4539,
+   "admiralty_maritime": 1614,
+   "family_domestic": 3878,
+   "torts": 1961,
+   "constitutional_public": 4847,
+   "jurisdiction_courts": 1123,
+   "tax_revenue_customs": 4220,
+   "ip_patent_copyright": 1268,
+   "labor_employment": 1691,
+   "immigration": 212,
+   "antitrust_securities": 499,
+   "environment_resources": 335,
+   "civil_rights": 348,
+   "postconviction_habeas": 27
   },
   "outcomes": {
-   "unknown": 5065,
-   "evidence_ruling": 164,
-   "reversed": 8229,
-   "motion_denied": 1045,
-   "motion_granted": 388,
-   "new_trial": 301,
-   "judgment_plaintiff": 64,
-   "affirmed": 12642,
-   "dismissed": 2046,
-   "judgment_defendant": 66,
-   "vacated_remanded": 712,
-   "modified": 162
+   "unknown": 6488,
+   "evidence_ruling": 217,
+   "reversed": 12145,
+   "motion_denied": 1493,
+   "motion_granted": 724,
+   "new_trial": 415,
+   "judgment_plaintiff": 85,
+   "affirmed": 20098,
+   "dismissed": 3250,
+   "judgment_defendant": 86,
+   "vacated_remanded": 998,
+   "modified": 265
   },
   "years": [
    1754,
@@ -48,9 +48,9 @@
   "multi_court": {
    "since": "batch-015",
    "note": "Court-tier and track totals cover schema-v2 batches only (batch-015 onward); batches 001-014 predate these fields.",
-   "cases": 28084,
+   "cases": 43464,
    "court_tiers": {
-    "supreme": 15282,
+    "supreme": 30662,
     "appellate": 3661,
     "federal_trial": 2873,
     "trial_nisi_prius": 62,
@@ -58,107 +58,108 @@
     "other": 12
    },
    "tracks": {
-    "administrative_public": 4467,
-    "criminal": 4296,
-    "civil": 9607,
-    "probate_family": 2268,
-    "unclear": 7446
+    "administrative_public": 6957,
+    "criminal": 7206,
+    "civil": 15028,
+    "probate_family": 2979,
+    "unclear": 11294
    },
    "track_details": {
-    "administrative_regulatory": 3443,
-    "criminal": 4296,
-    "civil": 7606,
-    "probate_estate": 936,
-    "unclear": 7446,
-    "equity": 714,
-    "family_domestic": 1332,
-    "water_mining_land": 1287,
-    "constitutional_public": 1024
+    "administrative_regulatory": 5526,
+    "criminal": 7206,
+    "civil": 12062,
+    "probate_estate": 1462,
+    "unclear": 11294,
+    "equity": 1222,
+    "family_domestic": 1517,
+    "water_mining_land": 1744,
+    "constitutional_public": 1431
    },
    "track_outcomes": {
     "administrative_public": {
-     "dismissed": 355,
-     "motion_denied": 190,
-     "unknown": 826,
-     "reversed": 1213,
-     "evidence_ruling": 8,
-     "affirmed": 1652,
-     "motion_granted": 71,
-     "vacated_remanded": 95,
-     "judgment_plaintiff": 4,
-     "judgment_defendant": 14,
-     "new_trial": 16,
-     "modified": 23
+     "dismissed": 534,
+     "motion_denied": 265,
+     "unknown": 1062,
+     "reversed": 1846,
+     "evidence_ruling": 11,
+     "affirmed": 2880,
+     "motion_granted": 125,
+     "vacated_remanded": 140,
+     "judgment_plaintiff": 7,
+     "judgment_defendant": 18,
+     "new_trial": 23,
+     "modified": 46
     },
     "criminal": {
-     "reversed": 800,
-     "affirmed": 1871,
-     "unknown": 1005,
-     "new_trial": 88,
-     "dismissed": 195,
-     "motion_denied": 128,
-     "motion_granted": 34,
-     "evidence_ruling": 35,
-     "vacated_remanded": 115,
+     "reversed": 1479,
+     "affirmed": 3215,
+     "unknown": 1372,
+     "new_trial": 143,
+     "dismissed": 333,
+     "motion_denied": 225,
+     "motion_granted": 144,
+     "evidence_ruling": 55,
+     "vacated_remanded": 187,
      "judgment_plaintiff": 2,
-     "modified": 23
-    },
-    "civil": {
-     "reversed": 3232,
-     "motion_denied": 264,
-     "affirmed": 4279,
-     "unknown": 1088,
-     "modified": 37,
-     "vacated_remanded": 132,
-     "dismissed": 376,
-     "new_trial": 71,
-     "judgment_plaintiff": 15,
-     "motion_granted": 81,
-     "evidence_ruling": 21,
-     "judgment_defendant": 11
-    },
-    "probate_family": {
-     "reversed": 782,
-     "dismissed": 132,
-     "affirmed": 1027,
-     "unknown": 152,
-     "motion_granted": 9,
-     "new_trial": 11,
-     "motion_denied": 61,
-     "modified": 18,
-     "vacated_remanded": 73,
-     "evidence_ruling": 2,
+     "modified": 50,
      "judgment_defendant": 1
     },
+    "civil": {
+     "reversed": 4772,
+     "motion_denied": 395,
+     "affirmed": 7072,
+     "unknown": 1410,
+     "modified": 73,
+     "vacated_remanded": 207,
+     "dismissed": 770,
+     "new_trial": 102,
+     "judgment_plaintiff": 30,
+     "motion_granted": 136,
+     "evidence_ruling": 38,
+     "judgment_defendant": 23
+    },
+    "probate_family": {
+     "reversed": 974,
+     "dismissed": 177,
+     "affirmed": 1398,
+     "unknown": 203,
+     "motion_granted": 30,
+     "new_trial": 15,
+     "motion_denied": 71,
+     "modified": 21,
+     "vacated_remanded": 83,
+     "evidence_ruling": 5,
+     "judgment_defendant": 2
+    },
     "unclear": {
-     "motion_denied": 297,
-     "affirmed": 2929,
-     "motion_granted": 145,
-     "reversed": 1439,
-     "unknown": 1420,
-     "dismissed": 809,
-     "judgment_defendant": 28,
-     "evidence_ruling": 23,
-     "vacated_remanded": 226,
-     "modified": 46,
-     "judgment_plaintiff": 14,
-     "new_trial": 70
+     "motion_denied": 432,
+     "affirmed": 4649,
+     "motion_granted": 241,
+     "reversed": 2311,
+     "unknown": 1867,
+     "dismissed": 1257,
+     "judgment_defendant": 30,
+     "evidence_ruling": 33,
+     "vacated_remanded": 310,
+     "modified": 60,
+     "judgment_plaintiff": 17,
+     "new_trial": 87
     }
    },
    "tier_outcomes": {
     "supreme": {
-     "dismissed": 574,
-     "motion_denied": 335,
-     "reversed": 5334,
-     "unknown": 742,
-     "affirmed": 7835,
-     "motion_granted": 98,
-     "new_trial": 69,
-     "evidence_ruling": 12,
-     "vacated_remanded": 218,
-     "judgment_defendant": 12,
-     "modified": 47,
-     "judgment_plaintiff": 6
+     "dismissed": 1778,
+     "motion_denied": 783,
+     "reversed": 9250,
+     "unknown": 2165,
+     "affirmed": 15291,
+     "motion_granted": 434,
+     "new_trial": 183,
+     "evidence_ruling": 65,
+     "vacated_remanded": 504,
+     "judgment_defendant": 32,
+     "modified": 150,
+     "judgment_plaintiff": 27
     },
     "appellate": {
      "affirmed": 1780,
@@ -221,7 +222,7 @@
      "reversed": 1
     }
    },
-   "cross_tier_edges": 152431,
+   "cross_tier_edges": 160560,
    "tier_edges": {
     "federal_appellate->supreme": 72832,
     "federal_appellate->federal_appellate": 56396,
@@ -229,10 +230,10 @@
     "federal_trial->federal_appellate": 15770,
     "federal_trial->unknown": 4952,
     "trial_nisi_prius->supreme": 295,
-    "supreme->supreme": 65575,
+    "supreme->supreme": 166227,
     "appellate->supreme": 16654,
     "federal_appellate->federal_trial": 5649,
-    "supreme->unknown": 40149,
+    "supreme->unknown": 66338,
     "trial_nisi_prius->unknown": 145,
     "federal_appellate->unknown": 11205,
     "appellate->unknown": 6545,
@@ -247,15 +248,15 @@
     "trial_nisi_prius->federal_trial": 1,
     "appellate->appellate": 6385,
     "federal_appellate->trial_nisi_prius": 4,
-    "supreme->trial_nisi_prius": 12,
-    "supreme->federal_trial": 241,
+    "supreme->trial_nisi_prius": 297,
+    "supreme->federal_trial": 1815,
     "appellate->federal_trial": 128,
     "other->unknown": 2,
     "other->supreme": 13,
-    "supreme->appellate": 5190,
-    "supreme->federal_appellate": 2163,
+    "supreme->appellate": 6919,
+    "supreme->federal_appellate": 6704,
     "appellate->other": 159,
-    "supreme->other": 60,
+    "supreme->other": 219,
     "federal_trial->trial_nisi_prius": 1
    }
   },
@@ -46425,22 +46426,3702 @@
    "cases": 200,
    "file": "outputs/batch-155.json",
    "schema": 2
+  },
+  {
+   "batch_id": "batch-156",
+   "date": "2026-12-23T21:56:53-07:00",
+   "reporter": "colo",
+   "reporters": {
+    "colo": 200
+   },
+   "units": {
+    "cap:colo": 200
+   },
+   "slices": [
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "150",
+     "from": 12,
+     "to": 112,
+     "volume_cases": 112,
+     "taken": 100
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "151",
+     "from": 0,
+     "to": 92,
+     "volume_cases": 92,
+     "taken": 92
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "152",
+     "from": 0,
+     "to": 8,
+     "volume_cases": 103,
+     "taken": 8
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-156.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-157",
+   "date": "2026-12-23T23:53:43-07:00",
+   "reporter": "colo",
+   "reporters": {
+    "colo": 200
+   },
+   "units": {
+    "cap:colo": 200
+   },
+   "slices": [
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "152",
+     "from": 8,
+     "to": 103,
+     "volume_cases": 103,
+     "taken": 95
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "153",
+     "from": 0,
+     "to": 93,
+     "volume_cases": 93,
+     "taken": 93
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "154",
+     "from": 0,
+     "to": 12,
+     "volume_cases": 102,
+     "taken": 12
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-157.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-158",
+   "date": "2026-12-24T01:52:03-07:00",
+   "reporter": "colo",
+   "reporters": {
+    "colo": 200
+   },
+   "units": {
+    "cap:colo": 200
+   },
+   "slices": [
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "154",
+     "from": 12,
+     "to": 102,
+     "volume_cases": 102,
+     "taken": 90
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "155",
+     "from": 0,
+     "to": 110,
+     "volume_cases": 112,
+     "taken": 110
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-158.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-159",
+   "date": "2026-12-24T03:52:15-07:00",
+   "reporter": "colo",
+   "reporters": {
+    "colo": 200
+   },
+   "units": {
+    "cap:colo": 200
+   },
+   "slices": [
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "155",
+     "from": 110,
+     "to": 112,
+     "volume_cases": 112,
+     "taken": 2
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "156",
+     "from": 0,
+     "to": 100,
+     "volume_cases": 100,
+     "taken": 100
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "157",
+     "from": 0,
+     "to": 96,
+     "volume_cases": 96,
+     "taken": 96
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "158",
+     "from": 0,
+     "to": 2,
+     "volume_cases": 102,
+     "taken": 2
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-159.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-160",
+   "date": "2026-12-24T05:55:43-07:00",
+   "reporter": "colo",
+   "reporters": {
+    "colo": 200
+   },
+   "units": {
+    "cap:colo": 200
+   },
+   "slices": [
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "158",
+     "from": 2,
+     "to": 102,
+     "volume_cases": 102,
+     "taken": 100
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "159",
+     "from": 0,
+     "to": 96,
+     "volume_cases": 96,
+     "taken": 96
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "160",
+     "from": 0,
+     "to": 4,
+     "volume_cases": 108,
+     "taken": 4
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-160.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-161",
+   "date": "2026-12-24T07:55:53-07:00",
+   "reporter": "colo",
+   "reporters": {
+    "colo": 200
+   },
+   "units": {
+    "cap:colo": 200
+   },
+   "slices": [
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "160",
+     "from": 4,
+     "to": 108,
+     "volume_cases": 108,
+     "taken": 104
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "161",
+     "from": 0,
+     "to": 96,
+     "volume_cases": 118,
+     "taken": 96
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-161.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-162",
+   "date": "2026-12-24T09:48:24-07:00",
+   "reporter": "colo",
+   "reporters": {
+    "colo": 200
+   },
+   "units": {
+    "cap:colo": 200
+   },
+   "slices": [
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "161",
+     "from": 96,
+     "to": 118,
+     "volume_cases": 118,
+     "taken": 22
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "162",
+     "from": 0,
+     "to": 111,
+     "volume_cases": 111,
+     "taken": 111
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "163",
+     "from": 0,
+     "to": 67,
+     "volume_cases": 119,
+     "taken": 67
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-162.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-163",
+   "date": "2026-12-24T11:53:05-07:00",
+   "reporter": "colo",
+   "reporters": {
+    "colo": 200
+   },
+   "units": {
+    "cap:colo": 200
+   },
+   "slices": [
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "163",
+     "from": 67,
+     "to": 119,
+     "volume_cases": 119,
+     "taken": 52
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "164",
+     "from": 0,
+     "to": 98,
+     "volume_cases": 98,
+     "taken": 98
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "165",
+     "from": 0,
+     "to": 50,
+     "volume_cases": 99,
+     "taken": 50
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-163.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-164",
+   "date": "2026-12-24T13:54:26-07:00",
+   "reporter": "colo",
+   "reporters": {
+    "colo": 200
+   },
+   "units": {
+    "cap:colo": 200
+   },
+   "slices": [
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "165",
+     "from": 50,
+     "to": 99,
+     "volume_cases": 99,
+     "taken": 49
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "166",
+     "from": 0,
+     "to": 87,
+     "volume_cases": 87,
+     "taken": 87
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "167",
+     "from": 0,
+     "to": 64,
+     "volume_cases": 89,
+     "taken": 64
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-164.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-165",
+   "date": "2026-12-24T15:50:28-07:00",
+   "reporter": "colo",
+   "reporters": {
+    "colo": 200
+   },
+   "units": {
+    "cap:colo": 200
+   },
+   "slices": [
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "167",
+     "from": 64,
+     "to": 89,
+     "volume_cases": 89,
+     "taken": 25
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "168",
+     "from": 0,
+     "to": 86,
+     "volume_cases": 86,
+     "taken": 86
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "169",
+     "from": 0,
+     "to": 84,
+     "volume_cases": 84,
+     "taken": 84
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "170",
+     "from": 0,
+     "to": 5,
+     "volume_cases": 87,
+     "taken": 5
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-165.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-166",
+   "date": "2026-12-24T17:57:22-07:00",
+   "reporter": "colo",
+   "reporters": {
+    "colo": 200
+   },
+   "units": {
+    "cap:colo": 200
+   },
+   "slices": [
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "170",
+     "from": 5,
+     "to": 87,
+     "volume_cases": 87,
+     "taken": 82
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "171",
+     "from": 0,
+     "to": 82,
+     "volume_cases": 82,
+     "taken": 82
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "172",
+     "from": 0,
+     "to": 36,
+     "volume_cases": 90,
+     "taken": 36
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-166.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-167",
+   "date": "2026-12-24T19:54:03-07:00",
+   "reporter": "colo",
+   "reporters": {
+    "colo": 200
+   },
+   "units": {
+    "cap:colo": 200
+   },
+   "slices": [
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "172",
+     "from": 36,
+     "to": 90,
+     "volume_cases": 90,
+     "taken": 54
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "173",
+     "from": 0,
+     "to": 102,
+     "volume_cases": 102,
+     "taken": 102
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "174",
+     "from": 0,
+     "to": 44,
+     "volume_cases": 100,
+     "taken": 44
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-167.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-168",
+   "date": "2026-12-24T21:49:15-07:00",
+   "reporter": "colo",
+   "reporters": {
+    "colo": 200
+   },
+   "units": {
+    "cap:colo": 200
+   },
+   "slices": [
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "174",
+     "from": 44,
+     "to": 100,
+     "volume_cases": 100,
+     "taken": 56
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "175",
+     "from": 0,
+     "to": 102,
+     "volume_cases": 102,
+     "taken": 102
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "176",
+     "from": 0,
+     "to": 42,
+     "volume_cases": 97,
+     "taken": 42
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-168.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-169",
+   "date": "2026-12-24T23:56:58-07:00",
+   "reporter": "colo",
+   "reporters": {
+    "colo": 200
+   },
+   "units": {
+    "cap:colo": 200
+   },
+   "slices": [
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "176",
+     "from": 42,
+     "to": 97,
+     "volume_cases": 97,
+     "taken": 55
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "177",
+     "from": 0,
+     "to": 84,
+     "volume_cases": 84,
+     "taken": 84
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "178",
+     "from": 0,
+     "to": 61,
+     "volume_cases": 89,
+     "taken": 61
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-169.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-170",
+   "date": "2026-12-25T01:51:40-07:00",
+   "reporter": "colo",
+   "reporters": {
+    "colo": 200
+   },
+   "units": {
+    "cap:colo": 200
+   },
+   "slices": [
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "178",
+     "from": 61,
+     "to": 89,
+     "volume_cases": 89,
+     "taken": 28
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "179",
+     "from": 0,
+     "to": 85,
+     "volume_cases": 85,
+     "taken": 85
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "180",
+     "from": 0,
+     "to": 87,
+     "volume_cases": 92,
+     "taken": 87
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-170.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-171",
+   "date": "2026-12-25T03:52:17-07:00",
+   "reporter": "colo",
+   "reporters": {
+    "colo": 200
+   },
+   "units": {
+    "cap:colo": 200
+   },
+   "slices": [
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "180",
+     "from": 87,
+     "to": 92,
+     "volume_cases": 92,
+     "taken": 5
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "181",
+     "from": 0,
+     "to": 87,
+     "volume_cases": 87,
+     "taken": 87
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "182",
+     "from": 0,
+     "to": 90,
+     "volume_cases": 90,
+     "taken": 90
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "183",
+     "from": 0,
+     "to": 18,
+     "volume_cases": 84,
+     "taken": 18
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-171.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-172",
+   "date": "2026-12-25T05:49:56-07:00",
+   "reporter": "colo",
+   "reporters": {
+    "colo": 200
+   },
+   "units": {
+    "cap:colo": 200
+   },
+   "slices": [
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "183",
+     "from": 18,
+     "to": 84,
+     "volume_cases": 84,
+     "taken": 66
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "184",
+     "from": 0,
+     "to": 85,
+     "volume_cases": 85,
+     "taken": 85
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "185",
+     "from": 0,
+     "to": 49,
+     "volume_cases": 88,
+     "taken": 49
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-172.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-173",
+   "date": "2026-12-25T07:52:15-07:00",
+   "reporter": "colo",
+   "reporters": {
+    "colo": 200
+   },
+   "units": {
+    "cap:colo": 200
+   },
+   "slices": [
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "185",
+     "from": 49,
+     "to": 88,
+     "volume_cases": 88,
+     "taken": 39
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "186",
+     "from": 0,
+     "to": 81,
+     "volume_cases": 81,
+     "taken": 81
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "187",
+     "from": 0,
+     "to": 80,
+     "volume_cases": 97,
+     "taken": 80
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-173.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-174",
+   "date": "2026-12-25T09:54:08-07:00",
+   "reporter": "colo",
+   "reporters": {
+    "colo": 200
+   },
+   "units": {
+    "cap:colo": 200
+   },
+   "slices": [
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "187",
+     "from": 80,
+     "to": 97,
+     "volume_cases": 97,
+     "taken": 17
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "188",
+     "from": 0,
+     "to": 84,
+     "volume_cases": 84,
+     "taken": 84
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "189",
+     "from": 0,
+     "to": 99,
+     "volume_cases": 141,
+     "taken": 99
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-174.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-175",
+   "date": "2026-12-25T11:54:54-07:00",
+   "reporter": "colo",
+   "reporters": {
+    "colo": 200
+   },
+   "units": {
+    "cap:colo": 200
+   },
+   "slices": [
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "189",
+     "from": 99,
+     "to": 141,
+     "volume_cases": 141,
+     "taken": 42
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "190",
+     "from": 0,
+     "to": 125,
+     "volume_cases": 125,
+     "taken": 125
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "191",
+     "from": 0,
+     "to": 33,
+     "volume_cases": 120,
+     "taken": 33
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-175.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-176",
+   "date": "2026-12-25T13:56:22-07:00",
+   "reporter": "colo",
+   "reporters": {
+    "colo": 200
+   },
+   "units": {
+    "cap:colo": 200
+   },
+   "slices": [
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "191",
+     "from": 33,
+     "to": 120,
+     "volume_cases": 120,
+     "taken": 87
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "192",
+     "from": 0,
+     "to": 113,
+     "volume_cases": 128,
+     "taken": 113
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-176.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-177",
+   "date": "2026-12-25T15:53:01-07:00",
+   "reporter": "colo",
+   "reporters": {
+    "colo": 200
+   },
+   "units": {
+    "cap:colo": 200
+   },
+   "slices": [
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "192",
+     "from": 113,
+     "to": 128,
+     "volume_cases": 128,
+     "taken": 15
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "193",
+     "from": 0,
+     "to": 130,
+     "volume_cases": 130,
+     "taken": 130
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "194",
+     "from": 0,
+     "to": 55,
+     "volume_cases": 126,
+     "taken": 55
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-177.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-178",
+   "date": "2026-12-25T17:55:47-07:00",
+   "reporter": "colo",
+   "reporters": {
+    "colo": 200
+   },
+   "units": {
+    "cap:colo": 200
+   },
+   "slices": [
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "194",
+     "from": 55,
+     "to": 126,
+     "volume_cases": 126,
+     "taken": 71
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "195",
+     "from": 0,
+     "to": 113,
+     "volume_cases": 113,
+     "taken": 113
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "196",
+     "from": 0,
+     "to": 16,
+     "volume_cases": 126,
+     "taken": 16
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-178.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-179",
+   "date": "2026-12-25T19:53:44-07:00",
+   "reporter": "colo",
+   "reporters": {
+    "colo": 200
+   },
+   "units": {
+    "cap:colo": 200
+   },
+   "slices": [
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "196",
+     "from": 16,
+     "to": 126,
+     "volume_cases": 126,
+     "taken": 110
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "197",
+     "from": 0,
+     "to": 90,
+     "volume_cases": 121,
+     "taken": 90
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-179.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-180",
+   "date": "2026-12-25T21:51:17-07:00",
+   "reporter": "colo",
+   "reporters": {
+    "colo": 200
+   },
+   "units": {
+    "cap:colo": 200
+   },
+   "slices": [
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "197",
+     "from": 90,
+     "to": 121,
+     "volume_cases": 121,
+     "taken": 31
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "198",
+     "from": 0,
+     "to": 133,
+     "volume_cases": 133,
+     "taken": 133
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "199",
+     "from": 0,
+     "to": 36,
+     "volume_cases": 114,
+     "taken": 36
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-180.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-181",
+   "date": "2026-12-25T23:54:57-07:00",
+   "reporter": "colo",
+   "reporters": {
+    "colo": 180
+   },
+   "units": {
+    "cap:colo": 180
+   },
+   "slices": [
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "199",
+     "from": 36,
+     "to": 114,
+     "volume_cases": 114,
+     "taken": 78
+    },
+    {
+     "reporter": "colo",
+     "unit": "cap:colo",
+     "volume": "200",
+     "from": 0,
+     "to": 102,
+     "volume_cases": 102,
+     "taken": 102
+    }
+   ],
+   "cases": 180,
+   "file": "outputs/batch-181.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-182",
+   "date": "2026-12-26T01:54:01-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "46",
+     "from": 32,
+     "to": 37,
+     "volume_cases": 37,
+     "taken": 5
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "47",
+     "from": 0,
+     "to": 36,
+     "volume_cases": 36,
+     "taken": 36
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "48",
+     "from": 0,
+     "to": 42,
+     "volume_cases": 42,
+     "taken": 42
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "49",
+     "from": 0,
+     "to": 40,
+     "volume_cases": 40,
+     "taken": 40
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "50",
+     "from": 0,
+     "to": 49,
+     "volume_cases": 49,
+     "taken": 49
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "51",
+     "from": 0,
+     "to": 28,
+     "volume_cases": 41,
+     "taken": 28
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-182.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-183",
+   "date": "2026-12-26T03:54:30-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "51",
+     "from": 28,
+     "to": 41,
+     "volume_cases": 41,
+     "taken": 13
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "52",
+     "from": 0,
+     "to": 47,
+     "volume_cases": 47,
+     "taken": 47
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "53",
+     "from": 0,
+     "to": 47,
+     "volume_cases": 47,
+     "taken": 47
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "54",
+     "from": 0,
+     "to": 50,
+     "volume_cases": 50,
+     "taken": 50
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "55",
+     "from": 0,
+     "to": 43,
+     "volume_cases": 57,
+     "taken": 43
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-183.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-184",
+   "date": "2026-12-26T05:53:31-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "55",
+     "from": 43,
+     "to": 57,
+     "volume_cases": 57,
+     "taken": 14
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "56",
+     "from": 0,
+     "to": 37,
+     "volume_cases": 37,
+     "taken": 37
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "57",
+     "from": 0,
+     "to": 44,
+     "volume_cases": 44,
+     "taken": 44
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "58",
+     "from": 0,
+     "to": 68,
+     "volume_cases": 68,
+     "taken": 68
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "59",
+     "from": 0,
+     "to": 37,
+     "volume_cases": 95,
+     "taken": 37
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-184.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-185",
+   "date": "2026-12-26T07:53:34-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "59",
+     "from": 37,
+     "to": 95,
+     "volume_cases": 95,
+     "taken": 58
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "60",
+     "from": 0,
+     "to": 62,
+     "volume_cases": 62,
+     "taken": 62
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "61",
+     "from": 0,
+     "to": 72,
+     "volume_cases": 72,
+     "taken": 72
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "62",
+     "from": 0,
+     "to": 8,
+     "volume_cases": 67,
+     "taken": 8
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-185.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-186",
+   "date": "2026-12-26T09:56:58-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "62",
+     "from": 8,
+     "to": 67,
+     "volume_cases": 67,
+     "taken": 59
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "63",
+     "from": 0,
+     "to": 56,
+     "volume_cases": 56,
+     "taken": 56
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "64",
+     "from": 0,
+     "to": 59,
+     "volume_cases": 59,
+     "taken": 59
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "65",
+     "from": 0,
+     "to": 26,
+     "volume_cases": 65,
+     "taken": 26
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-186.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-187",
+   "date": "2026-12-26T11:50:29-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "65",
+     "from": 26,
+     "to": 65,
+     "volume_cases": 65,
+     "taken": 39
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "66",
+     "from": 0,
+     "to": 73,
+     "volume_cases": 73,
+     "taken": 73
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "67",
+     "from": 0,
+     "to": 41,
+     "volume_cases": 41,
+     "taken": 41
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "68",
+     "from": 0,
+     "to": 47,
+     "volume_cases": 76,
+     "taken": 47
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-187.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-188",
+   "date": "2026-12-26T13:57:05-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "68",
+     "from": 47,
+     "to": 76,
+     "volume_cases": 76,
+     "taken": 29
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "69",
+     "from": 0,
+     "to": 58,
+     "volume_cases": 58,
+     "taken": 58
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "70",
+     "from": 0,
+     "to": 75,
+     "volume_cases": 75,
+     "taken": 75
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "71",
+     "from": 0,
+     "to": 38,
+     "volume_cases": 56,
+     "taken": 38
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-188.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-189",
+   "date": "2026-12-26T15:56:55-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "71",
+     "from": 38,
+     "to": 56,
+     "volume_cases": 56,
+     "taken": 18
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "72",
+     "from": 0,
+     "to": 74,
+     "volume_cases": 74,
+     "taken": 74
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "73",
+     "from": 0,
+     "to": 98,
+     "volume_cases": 98,
+     "taken": 98
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "74",
+     "from": 0,
+     "to": 10,
+     "volume_cases": 85,
+     "taken": 10
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-189.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-190",
+   "date": "2026-12-26T17:51:25-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "74",
+     "from": 10,
+     "to": 85,
+     "volume_cases": 85,
+     "taken": 75
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "75",
+     "from": 0,
+     "to": 65,
+     "volume_cases": 65,
+     "taken": 65
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "76",
+     "from": 0,
+     "to": 60,
+     "volume_cases": 107,
+     "taken": 60
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-190.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-191",
+   "date": "2026-12-26T19:57:28-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "76",
+     "from": 60,
+     "to": 107,
+     "volume_cases": 107,
+     "taken": 47
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "77",
+     "from": 0,
+     "to": 69,
+     "volume_cases": 69,
+     "taken": 69
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "78",
+     "from": 0,
+     "to": 61,
+     "volume_cases": 61,
+     "taken": 61
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "79",
+     "from": 0,
+     "to": 23,
+     "volume_cases": 63,
+     "taken": 23
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-191.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-192",
+   "date": "2026-12-26T21:56:28-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "79",
+     "from": 23,
+     "to": 63,
+     "volume_cases": 63,
+     "taken": 40
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "80",
+     "from": 0,
+     "to": 85,
+     "volume_cases": 85,
+     "taken": 85
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "81",
+     "from": 0,
+     "to": 68,
+     "volume_cases": 68,
+     "taken": 68
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "82",
+     "from": 0,
+     "to": 7,
+     "volume_cases": 83,
+     "taken": 7
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-192.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-193",
+   "date": "2026-12-26T23:51:29-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "82",
+     "from": 7,
+     "to": 83,
+     "volume_cases": 83,
+     "taken": 76
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "83",
+     "from": 0,
+     "to": 60,
+     "volume_cases": 60,
+     "taken": 60
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "84",
+     "from": 0,
+     "to": 64,
+     "volume_cases": 72,
+     "taken": 64
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-193.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-194",
+   "date": "2026-12-27T01:53:39-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "84",
+     "from": 64,
+     "to": 72,
+     "volume_cases": 72,
+     "taken": 8
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "85",
+     "from": 0,
+     "to": 63,
+     "volume_cases": 63,
+     "taken": 63
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "86",
+     "from": 0,
+     "to": 64,
+     "volume_cases": 64,
+     "taken": 64
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "87",
+     "from": 0,
+     "to": 63,
+     "volume_cases": 63,
+     "taken": 63
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "88",
+     "from": 0,
+     "to": 2,
+     "volume_cases": 68,
+     "taken": 2
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-194.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-195",
+   "date": "2026-12-27T03:51:40-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "88",
+     "from": 2,
+     "to": 68,
+     "volume_cases": 68,
+     "taken": 66
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "89",
+     "from": 0,
+     "to": 48,
+     "volume_cases": 48,
+     "taken": 48
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "90",
+     "from": 0,
+     "to": 43,
+     "volume_cases": 43,
+     "taken": 43
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "91",
+     "from": 0,
+     "to": 43,
+     "volume_cases": 104,
+     "taken": 43
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-195.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-196",
+   "date": "2026-12-27T05:55:13-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "91",
+     "from": 43,
+     "to": 104,
+     "volume_cases": 104,
+     "taken": 61
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "92",
+     "from": 0,
+     "to": 96,
+     "volume_cases": 96,
+     "taken": 96
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "93",
+     "from": 0,
+     "to": 43,
+     "volume_cases": 95,
+     "taken": 43
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-196.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-197",
+   "date": "2026-12-27T07:48:48-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "93",
+     "from": 43,
+     "to": 95,
+     "volume_cases": 95,
+     "taken": 52
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "94",
+     "from": 0,
+     "to": 127,
+     "volume_cases": 127,
+     "taken": 127
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "95",
+     "from": 0,
+     "to": 21,
+     "volume_cases": 112,
+     "taken": 21
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-197.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-198",
+   "date": "2026-12-27T09:56:07-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "95",
+     "from": 21,
+     "to": 112,
+     "volume_cases": 112,
+     "taken": 91
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "96",
+     "from": 0,
+     "to": 99,
+     "volume_cases": 99,
+     "taken": 99
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "97",
+     "from": 0,
+     "to": 10,
+     "volume_cases": 81,
+     "taken": 10
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-198.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-199",
+   "date": "2026-12-27T11:50:41-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "97",
+     "from": 10,
+     "to": 81,
+     "volume_cases": 81,
+     "taken": 71
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "98",
+     "from": 0,
+     "to": 66,
+     "volume_cases": 66,
+     "taken": 66
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "99",
+     "from": 0,
+     "to": 63,
+     "volume_cases": 95,
+     "taken": 63
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-199.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-200",
+   "date": "2026-12-27T13:57:50-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "99",
+     "from": 63,
+     "to": 95,
+     "volume_cases": 95,
+     "taken": 32
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "100",
+     "from": 0,
+     "to": 83,
+     "volume_cases": 83,
+     "taken": 83
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "101",
+     "from": 0,
+     "to": 85,
+     "volume_cases": 120,
+     "taken": 85
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-200.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-201",
+   "date": "2026-12-27T15:49:59-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "101",
+     "from": 85,
+     "to": 120,
+     "volume_cases": 120,
+     "taken": 35
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "102",
+     "from": 0,
+     "to": 88,
+     "volume_cases": 88,
+     "taken": 88
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "103",
+     "from": 0,
+     "to": 77,
+     "volume_cases": 128,
+     "taken": 77
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-201.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-202",
+   "date": "2026-12-27T17:55:36-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "103",
+     "from": 77,
+     "to": 128,
+     "volume_cases": 128,
+     "taken": 51
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "104",
+     "from": 0,
+     "to": 119,
+     "volume_cases": 119,
+     "taken": 119
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "105",
+     "from": 0,
+     "to": 30,
+     "volume_cases": 109,
+     "taken": 30
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-202.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-203",
+   "date": "2026-12-27T19:54:01-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "105",
+     "from": 30,
+     "to": 109,
+     "volume_cases": 109,
+     "taken": 79
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "106",
+     "from": 0,
+     "to": 100,
+     "volume_cases": 100,
+     "taken": 100
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "107",
+     "from": 0,
+     "to": 21,
+     "volume_cases": 74,
+     "taken": 21
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-203.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-204",
+   "date": "2026-12-27T21:54:30-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "107",
+     "from": 21,
+     "to": 74,
+     "volume_cases": 74,
+     "taken": 53
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "108",
+     "from": 0,
+     "to": 88,
+     "volume_cases": 88,
+     "taken": 88
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "109",
+     "from": 0,
+     "to": 59,
+     "volume_cases": 92,
+     "taken": 59
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-204.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-205",
+   "date": "2026-12-27T23:52:36-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "109",
+     "from": 59,
+     "to": 92,
+     "volume_cases": 92,
+     "taken": 33
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "110",
+     "from": 0,
+     "to": 91,
+     "volume_cases": 91,
+     "taken": 91
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "111",
+     "from": 0,
+     "to": 76,
+     "volume_cases": 96,
+     "taken": 76
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-205.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-206",
+   "date": "2026-12-28T01:55:11-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "111",
+     "from": 76,
+     "to": 96,
+     "volume_cases": 96,
+     "taken": 20
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "112",
+     "from": 0,
+     "to": 84,
+     "volume_cases": 84,
+     "taken": 84
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "113",
+     "from": 0,
+     "to": 86,
+     "volume_cases": 86,
+     "taken": 86
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "114",
+     "from": 0,
+     "to": 10,
+     "volume_cases": 78,
+     "taken": 10
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-206.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-207",
+   "date": "2026-12-28T03:58:25-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "114",
+     "from": 10,
+     "to": 78,
+     "volume_cases": 78,
+     "taken": 68
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "115",
+     "from": 0,
+     "to": 74,
+     "volume_cases": 74,
+     "taken": 74
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "116",
+     "from": 0,
+     "to": 58,
+     "volume_cases": 90,
+     "taken": 58
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-207.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-208",
+   "date": "2026-12-28T05:53:03-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "116",
+     "from": 58,
+     "to": 90,
+     "volume_cases": 90,
+     "taken": 32
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "117",
+     "from": 0,
+     "to": 79,
+     "volume_cases": 79,
+     "taken": 79
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "118",
+     "from": 0,
+     "to": 69,
+     "volume_cases": 69,
+     "taken": 69
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "119",
+     "from": 0,
+     "to": 20,
+     "volume_cases": 84,
+     "taken": 20
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-208.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-209",
+   "date": "2026-12-28T07:52:31-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "119",
+     "from": 20,
+     "to": 84,
+     "volume_cases": 84,
+     "taken": 64
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "120",
+     "from": 0,
+     "to": 86,
+     "volume_cases": 86,
+     "taken": 86
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "121",
+     "from": 0,
+     "to": 50,
+     "volume_cases": 64,
+     "taken": 50
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-209.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-210",
+   "date": "2026-12-28T09:50:52-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "121",
+     "from": 50,
+     "to": 64,
+     "volume_cases": 64,
+     "taken": 14
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "122",
+     "from": 0,
+     "to": 59,
+     "volume_cases": 59,
+     "taken": 59
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "123",
+     "from": 0,
+     "to": 72,
+     "volume_cases": 72,
+     "taken": 72
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "124",
+     "from": 0,
+     "to": 55,
+     "volume_cases": 81,
+     "taken": 55
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-210.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-211",
+   "date": "2026-12-28T11:49:06-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "124",
+     "from": 55,
+     "to": 81,
+     "volume_cases": 81,
+     "taken": 26
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "125",
+     "from": 0,
+     "to": 54,
+     "volume_cases": 54,
+     "taken": 54
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "126",
+     "from": 0,
+     "to": 1,
+     "volume_cases": 1,
+     "taken": 1
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "127",
+     "from": 0,
+     "to": 82,
+     "volume_cases": 82,
+     "taken": 82
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "128",
+     "from": 0,
+     "to": 37,
+     "volume_cases": 73,
+     "taken": 37
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-211.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-212",
+   "date": "2026-12-28T13:54:40-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "128",
+     "from": 37,
+     "to": 73,
+     "volume_cases": 73,
+     "taken": 36
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "129",
+     "from": 0,
+     "to": 67,
+     "volume_cases": 67,
+     "taken": 67
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "130",
+     "from": 0,
+     "to": 72,
+     "volume_cases": 72,
+     "taken": 72
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "131",
+     "from": 0,
+     "to": 25,
+     "volume_cases": 45,
+     "taken": 25
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-212.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-213",
+   "date": "2026-12-28T15:55:39-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "131",
+     "from": 25,
+     "to": 45,
+     "volume_cases": 45,
+     "taken": 20
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "132",
+     "from": 0,
+     "to": 84,
+     "volume_cases": 84,
+     "taken": 84
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "133",
+     "from": 0,
+     "to": 57,
+     "volume_cases": 57,
+     "taken": 57
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "134",
+     "from": 0,
+     "to": 39,
+     "volume_cases": 63,
+     "taken": 39
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-213.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-214",
+   "date": "2026-12-28T17:58:18-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "134",
+     "from": 39,
+     "to": 63,
+     "volume_cases": 63,
+     "taken": 24
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "135",
+     "from": 0,
+     "to": 51,
+     "volume_cases": 51,
+     "taken": 51
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "136",
+     "from": 0,
+     "to": 36,
+     "volume_cases": 36,
+     "taken": 36
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "137",
+     "from": 0,
+     "to": 84,
+     "volume_cases": 84,
+     "taken": 84
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "138",
+     "from": 0,
+     "to": 5,
+     "volume_cases": 62,
+     "taken": 5
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-214.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-215",
+   "date": "2026-12-28T19:49:58-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "138",
+     "from": 5,
+     "to": 62,
+     "volume_cases": 62,
+     "taken": 57
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "139",
+     "from": 0,
+     "to": 68,
+     "volume_cases": 68,
+     "taken": 68
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "140",
+     "from": 0,
+     "to": 71,
+     "volume_cases": 71,
+     "taken": 71
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "141",
+     "from": 0,
+     "to": 4,
+     "volume_cases": 71,
+     "taken": 4
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-215.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-216",
+   "date": "2026-12-28T21:55:51-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "141",
+     "from": 4,
+     "to": 71,
+     "volume_cases": 71,
+     "taken": 67
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "142",
+     "from": 0,
+     "to": 56,
+     "volume_cases": 56,
+     "taken": 56
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "143",
+     "from": 0,
+     "to": 42,
+     "volume_cases": 42,
+     "taken": 42
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "144",
+     "from": 0,
+     "to": 35,
+     "volume_cases": 72,
+     "taken": 35
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-216.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-217",
+   "date": "2026-12-28T23:55:50-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "144",
+     "from": 35,
+     "to": 72,
+     "volume_cases": 72,
+     "taken": 37
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "145",
+     "from": 0,
+     "to": 55,
+     "volume_cases": 55,
+     "taken": 55
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "146",
+     "from": 0,
+     "to": 55,
+     "volume_cases": 55,
+     "taken": 55
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "147",
+     "from": 0,
+     "to": 53,
+     "volume_cases": 63,
+     "taken": 53
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-217.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-218",
+   "date": "2026-12-29T01:49:11-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "147",
+     "from": 53,
+     "to": 63,
+     "volume_cases": 63,
+     "taken": 10
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "148",
+     "from": 0,
+     "to": 67,
+     "volume_cases": 67,
+     "taken": 67
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "149",
+     "from": 0,
+     "to": 74,
+     "volume_cases": 74,
+     "taken": 74
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "150",
+     "from": 0,
+     "to": 49,
+     "volume_cases": 76,
+     "taken": 49
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-218.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-219",
+   "date": "2026-12-29T03:55:47-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "150",
+     "from": 49,
+     "to": 76,
+     "volume_cases": 76,
+     "taken": 27
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "151",
+     "from": 0,
+     "to": 63,
+     "volume_cases": 63,
+     "taken": 63
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "152",
+     "from": 0,
+     "to": 70,
+     "volume_cases": 70,
+     "taken": 70
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "153",
+     "from": 0,
+     "to": 40,
+     "volume_cases": 57,
+     "taken": 40
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-219.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-220",
+   "date": "2026-12-29T05:53:06-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "153",
+     "from": 40,
+     "to": 57,
+     "volume_cases": 57,
+     "taken": 17
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "154",
+     "from": 0,
+     "to": 183,
+     "volume_cases": 221,
+     "taken": 183
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-220.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-221",
+   "date": "2026-12-29T07:58:47-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "154",
+     "from": 183,
+     "to": 221,
+     "volume_cases": 221,
+     "taken": 38
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "155",
+     "from": 0,
+     "to": 74,
+     "volume_cases": 74,
+     "taken": 74
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "156",
+     "from": 0,
+     "to": 57,
+     "volume_cases": 57,
+     "taken": 57
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "157",
+     "from": 0,
+     "to": 31,
+     "volume_cases": 49,
+     "taken": 31
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-221.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-222",
+   "date": "2026-12-29T09:52:11-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "157",
+     "from": 31,
+     "to": 49,
+     "volume_cases": 49,
+     "taken": 18
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "158",
+     "from": 0,
+     "to": 55,
+     "volume_cases": 55,
+     "taken": 55
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "159",
+     "from": 0,
+     "to": 62,
+     "volume_cases": 62,
+     "taken": 62
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "160",
+     "from": 0,
+     "to": 58,
+     "volume_cases": 58,
+     "taken": 58
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "161",
+     "from": 0,
+     "to": 7,
+     "volume_cases": 65,
+     "taken": 7
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-222.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-223",
+   "date": "2026-12-29T11:54:59-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "161",
+     "from": 7,
+     "to": 65,
+     "volume_cases": 65,
+     "taken": 58
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "162",
+     "from": 0,
+     "to": 46,
+     "volume_cases": 46,
+     "taken": 46
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "163",
+     "from": 0,
+     "to": 58,
+     "volume_cases": 58,
+     "taken": 58
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "164",
+     "from": 0,
+     "to": 38,
+     "volume_cases": 71,
+     "taken": 38
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-223.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-224",
+   "date": "2026-12-29T13:51:53-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "164",
+     "from": 38,
+     "to": 71,
+     "volume_cases": 71,
+     "taken": 33
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "165",
+     "from": 0,
+     "to": 69,
+     "volume_cases": 69,
+     "taken": 69
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "166",
+     "from": 0,
+     "to": 51,
+     "volume_cases": 51,
+     "taken": 51
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "167",
+     "from": 0,
+     "to": 47,
+     "volume_cases": 54,
+     "taken": 47
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-224.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-225",
+   "date": "2026-12-29T15:49:34-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "167",
+     "from": 47,
+     "to": 54,
+     "volume_cases": 54,
+     "taken": 7
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "168",
+     "from": 0,
+     "to": 72,
+     "volume_cases": 72,
+     "taken": 72
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "169",
+     "from": 0,
+     "to": 46,
+     "volume_cases": 46,
+     "taken": 46
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "170",
+     "from": 0,
+     "to": 53,
+     "volume_cases": 53,
+     "taken": 53
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "171",
+     "from": 0,
+     "to": 22,
+     "volume_cases": 49,
+     "taken": 22
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-225.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-226",
+   "date": "2026-12-29T17:54:59-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "171",
+     "from": 22,
+     "to": 49,
+     "volume_cases": 49,
+     "taken": 27
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "172",
+     "from": 0,
+     "to": 49,
+     "volume_cases": 49,
+     "taken": 49
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "173",
+     "from": 0,
+     "to": 87,
+     "volume_cases": 87,
+     "taken": 87
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "174",
+     "from": 0,
+     "to": 37,
+     "volume_cases": 58,
+     "taken": 37
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-226.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-227",
+   "date": "2026-12-29T19:56:44-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "174",
+     "from": 37,
+     "to": 58,
+     "volume_cases": 58,
+     "taken": 21
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "175",
+     "from": 0,
+     "to": 50,
+     "volume_cases": 50,
+     "taken": 50
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "176",
+     "from": 0,
+     "to": 51,
+     "volume_cases": 51,
+     "taken": 51
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "177",
+     "from": 0,
+     "to": 69,
+     "volume_cases": 69,
+     "taken": 69
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "178",
+     "from": 0,
+     "to": 9,
+     "volume_cases": 48,
+     "taken": 9
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-227.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-228",
+   "date": "2026-12-29T21:55:27-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "178",
+     "from": 9,
+     "to": 48,
+     "volume_cases": 48,
+     "taken": 39
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "179",
+     "from": 0,
+     "to": 62,
+     "volume_cases": 62,
+     "taken": 62
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "180",
+     "from": 0,
+     "to": 53,
+     "volume_cases": 53,
+     "taken": 53
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "181",
+     "from": 0,
+     "to": 46,
+     "volume_cases": 112,
+     "taken": 46
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-228.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-229",
+   "date": "2026-12-29T23:48:54-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "181",
+     "from": 46,
+     "to": 112,
+     "volume_cases": 112,
+     "taken": 66
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "182",
+     "from": 0,
+     "to": 24,
+     "volume_cases": 24,
+     "taken": 24
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "183",
+     "from": 0,
+     "to": 96,
+     "volume_cases": 96,
+     "taken": 96
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "184",
+     "from": 0,
+     "to": 14,
+     "volume_cases": 52,
+     "taken": 14
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-229.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-230",
+   "date": "2026-12-30T01:52:50-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "184",
+     "from": 14,
+     "to": 52,
+     "volume_cases": 52,
+     "taken": 38
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "185",
+     "from": 0,
+     "to": 40,
+     "volume_cases": 40,
+     "taken": 40
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "186",
+     "from": 0,
+     "to": 82,
+     "volume_cases": 82,
+     "taken": 82
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "187",
+     "from": 0,
+     "to": 40,
+     "volume_cases": 153,
+     "taken": 40
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-230.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-231",
+   "date": "2026-12-30T03:57:19-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "187",
+     "from": 40,
+     "to": 153,
+     "volume_cases": 153,
+     "taken": 113
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "188",
+     "from": 0,
+     "to": 73,
+     "volume_cases": 73,
+     "taken": 73
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "189",
+     "from": 0,
+     "to": 14,
+     "volume_cases": 110,
+     "taken": 14
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-231.json",
+   "schema": 2
+  },
+  {
+   "batch_id": "batch-232",
+   "date": "2026-12-30T05:55:42-07:00",
+   "reporter": "us",
+   "reporters": {
+    "us": 200
+   },
+   "units": {
+    "cap:us": 200
+   },
+   "slices": [
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "189",
+     "from": 14,
+     "to": 110,
+     "volume_cases": 110,
+     "taken": 96
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "190",
+     "from": 0,
+     "to": 62,
+     "volume_cases": 62,
+     "taken": 62
+    },
+    {
+     "reporter": "us",
+     "unit": "cap:us",
+     "volume": "191",
+     "from": 0,
+     "to": 42,
+     "volume_cases": 138,
+     "taken": 42
+    }
+   ],
+   "cases": 200,
+   "file": "outputs/batch-232.json",
+   "schema": 2
   }
  ],
  "next_slice": {
-  "reporter": "colo",
+  "reporter": "us",
   "units": [
    {
-    "unit_id": "cap:colo",
+    "unit_id": "cap:us",
     "cursor": {
-     "volume_idx": 149,
-     "case_idx": 12
+     "volume_idx": 190,
+     "case_idx": 42
     }
    }
   ],
   "cursor": {
-   "volume_idx": 149,
-   "case_idx": 12
+   "volume_idx": 190,
+   "case_idx": 42
   },
   "command": "python3 scripts/run_batch.py"
  },
@@ -46451,12 +50132,12 @@
   "Philadelphia County Court of Common Pleas": 118,
   "United States Court of Appeals for the Federal Circuit": 8,
   "United States Circuit Court for the District of Pennsylvania": 63,
-  "Supreme Court of the United States": 1753,
+  "Supreme Court of the United States": 11953,
   "Delaware Court of Errors and Appeals": 2,
   "New Hampshire Committee of the Privy Council": 1,
   "Philadelphia Mayor's Court": 1,
   "New York Supreme Court": 51,
-  "Colorado Supreme Court": 15610,
+  "Colorado Supreme Court": 20790,
   "Colorado Court of Appeals": 3583,
   "United States Circuit Court for the District of Colorado": 80,
   "Supreme Court of California": 10,
@@ -46700,7 +50381,7 @@
   "31": {
    "status": "in_progress",
    "counts": {
-    "cases_processed": 19316,
+    "cases_processed": 24496,
     "batches": [
      "batch-013",
      "batch-014",
@@ -46844,7 +50525,33 @@
      "batch-152",
      "batch-153",
      "batch-154",
-     "batch-155"
+     "batch-155",
+     "batch-156",
+     "batch-157",
+     "batch-158",
+     "batch-159",
+     "batch-160",
+     "batch-161",
+     "batch-162",
+     "batch-163",
+     "batch-164",
+     "batch-165",
+     "batch-166",
+     "batch-167",
+     "batch-168",
+     "batch-169",
+     "batch-170",
+     "batch-171",
+     "batch-172",
+     "batch-173",
+     "batch-174",
+     "batch-175",
+     "batch-176",
+     "batch-177",
+     "batch-178",
+     "batch-179",
+     "batch-180",
+     "batch-181"
     ]
    },
    "cap_id": 31,
@@ -48081,7 +51788,7 @@
   "39": {
    "status": "in_progress",
    "counts": {
-    "cases_processed": 10903,
+    "cases_processed": 21103,
     "batches": [
      "batch-002",
      "batch-003",
@@ -48177,7 +51884,58 @@
      "batch-104",
      "batch-105",
      "batch-106",
-     "batch-107"
+     "batch-107",
+     "batch-182",
+     "batch-183",
+     "batch-184",
+     "batch-185",
+     "batch-186",
+     "batch-187",
+     "batch-188",
+     "batch-189",
+     "batch-190",
+     "batch-191",
+     "batch-192",
+     "batch-193",
+     "batch-194",
+     "batch-195",
+     "batch-196",
+     "batch-197",
+     "batch-198",
+     "batch-199",
+     "batch-200",
+     "batch-201",
+     "batch-202",
+     "batch-203",
+     "batch-204",
+     "batch-205",
+     "batch-206",
+     "batch-207",
+     "batch-208",
+     "batch-209",
+     "batch-210",
+     "batch-211",
+     "batch-212",
+     "batch-213",
+     "batch-214",
+     "batch-215",
+     "batch-216",
+     "batch-217",
+     "batch-218",
+     "batch-219",
+     "batch-220",
+     "batch-221",
+     "batch-222",
+     "batch-223",
+     "batch-224",
+     "batch-225",
+     "batch-226",
+     "batch-227",
+     "batch-228",
+     "batch-229",
+     "batch-230",
+     "batch-231",
+     "batch-232"
     ]
    },
    "cap_id": 39,
@@ -48427,7 +52185,7 @@
     "courtlistener-bulk"
    ],
    "counts": {
-    "cases_processed": 1753,
+    "cases_processed": 11953,
     "batches": [
      "batch-003",
      "batch-004",
@@ -48448,7 +52206,58 @@
      "batch-023",
      "batch-035",
      "batch-036",
-     "batch-038"
+     "batch-038",
+     "batch-182",
+     "batch-183",
+     "batch-184",
+     "batch-185",
+     "batch-186",
+     "batch-187",
+     "batch-188",
+     "batch-189",
+     "batch-190",
+     "batch-191",
+     "batch-192",
+     "batch-193",
+     "batch-194",
+     "batch-195",
+     "batch-196",
+     "batch-197",
+     "batch-198",
+     "batch-199",
+     "batch-200",
+     "batch-201",
+     "batch-202",
+     "batch-203",
+     "batch-204",
+     "batch-205",
+     "batch-206",
+     "batch-207",
+     "batch-208",
+     "batch-209",
+     "batch-210",
+     "batch-211",
+     "batch-212",
+     "batch-213",
+     "batch-214",
+     "batch-215",
+     "batch-216",
+     "batch-217",
+     "batch-218",
+     "batch-219",
+     "batch-220",
+     "batch-221",
+     "batch-222",
+     "batch-223",
+     "batch-224",
+     "batch-225",
+     "batch-226",
+     "batch-227",
+     "batch-228",
+     "batch-229",
+     "batch-230",
+     "batch-231",
+     "batch-232"
     ]
    }
   },
@@ -50336,8 +54145,7 @@
   "reporters_in_queue": 405,
   "by_group_status": {
    "colorado_focus": {
-    "in_progress": 1,
-    "done": 6
+    "done": 7
    },
    "scotus": {
     "in_progress": 1
